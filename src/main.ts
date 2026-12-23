@@ -4,10 +4,12 @@ import { Sound } from './core/audio';
 import { Input } from './core/input';
 import { loadSave, writeSave } from './core/save';
 import { Stage } from './core/scene';
+import { loadSettings } from './core/settings';
 import { loadHuman } from './figure/human';
 import { FollowCamera } from './player/camera';
 import { Character } from './player/character';
 import { Player } from './player/player';
+import { Menu } from './ui/menu';
 import { Terrain } from './world/terrain';
 import { World } from './world/world';
 
@@ -32,6 +34,9 @@ const world = new World(seed, VIEW_RADIUS);
 const input = new Input(canvas);
 const player = new Player();
 const sound = new Sound([swingUrl]);
+const menu = new Menu(loadSettings(), canvas, (settings) => {
+  sound.muted = !settings.sound;
+});
 const parts = await loadHuman().catch((error: unknown) => {
   loadingText.textContent = 'Não foi possível carregar o personagem. Feche e abra o jogo.';
   throw error;
@@ -58,7 +63,6 @@ let started = false;
 let accumulator = 0;
 let sinceSave = 0;
 let last = performance.now();
-let fps = 60;
 let wasSwinging = false;
 /** Posição no passo de física anterior, para interpolar entre passos. */
 const previous = { x: player.x, y: player.y, z: player.z };
@@ -78,6 +82,7 @@ function frame(now: number) {
   last = now;
   // Depois de uma pausa longa (app em segundo plano) não simula o tempo perdido.
   const dt = Math.min(elapsed, 0.1);
+  menu.tick(elapsed);
 
   world.update(player.x, player.z);
   if (!started) {
@@ -126,10 +131,9 @@ function frame(now: number) {
   }
 
   if (!debug.hidden) {
-    fps += (1 / Math.max(elapsed, 0.001) - fps) * 0.05;
     const { calls, triangles } = stage.renderer.info.render;
     debug.textContent = [
-      `${fps.toFixed(0)} fps · ${stage.renderer.getPixelRatio()}x`,
+      `${menu.fps} fps · ${stage.renderer.getPixelRatio()}x`,
       `${calls} draws · ${(triangles / 1000).toFixed(0)}k tris · ${world.loaded} chunks`,
       `${player.x.toFixed(1)} ${player.y.toFixed(1)} ${player.z.toFixed(1)}`,
       `${terrain.biome(Math.floor(player.x), Math.floor(player.z))} · seed ${seed}`,

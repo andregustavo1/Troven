@@ -1,5 +1,6 @@
 /** Efeitos sonoros. O iOS só libera o áudio depois de um toque. */
 export class Sound {
+  muted = false;
   private context?: AudioContext;
   private readonly buffers = new Map<string, AudioBuffer>();
 
@@ -10,7 +11,7 @@ export class Sound {
 
   play(url: string, volume = 1) {
     const buffer = this.buffers.get(url);
-    if (!buffer || this.context?.state !== 'running') return;
+    if (this.muted || !buffer || this.context?.state !== 'running') return;
     const source = this.context.createBufferSource();
     source.buffer = buffer;
     // Uma leve variação evita o efeito de metralhadora.
