@@ -7,8 +7,8 @@ export interface Model {
   equipment: Equipment;
 }
 
-/** Rosto de 6 cubos de largura; olhos de 1 cubo, com 2 entre eles. */
-const face = () => new Vox().box([0, 5], [0, 4], [0, 3], SKIN).box(1, 0, 2, EYE).box(4, 0, 2, EYE);
+/** Rosto de 5 cubos de largura; olhos de 1 cubo, com 1 entre eles. */
+const face = () => new Vox().box([0, 4], [0, 4], [0, 3], SKIN).box(1, 0, 2, EYE).box(3, 0, 2, EYE);
 
 const limb = (upper: number | null, lower: number | null) => {
   const vox = new Vox();
@@ -35,14 +35,14 @@ function adventurer(): Model {
   const gold = 0xf4c247;
   return {
     head: face()
-      .box([0, 5], [2, 4], [2, 3], hair)
-      .box([0, 5], 4, 1, hair)
-      .box([0, 5], 1, 3, hair)
-      .box([0, 5], [-1, 4], 4, hair)
+      .box([0, 4], [2, 4], [2, 3], hair)
+      .box([0, 4], 4, 1, hair)
+      .box([0, 4], 1, 3, hair)
+      .box([0, 4], [-1, 4], 4, hair)
       .box([1, 2], -1, 3, hair)
-      .box(5, -1, 3, hair)
-      .box([1, 4], [0, 3], 5, hair)
-      .box(3, 1, 6, hair),
+      .box(4, -1, 3, hair)
+      .box([1, 3], [0, 3], 5, hair)
+      .box(2, 1, 6, hair),
     equipment: {
       armor: {
         chest: new Vox()
@@ -78,27 +78,27 @@ function viking(): Model {
   const dark = 0x5a3620;
   return {
     head: face()
-      .box([0, 5], [2, 4], [0, 3], hair)
+      .box([0, 4], [2, 4], [0, 3], hair)
       .box(0, [-1, 1], [0, 3], hair)
-      .box(5, [-1, 1], [0, 3], hair)
-      .box([0, 5], 0, 0, hair)
-      .box([1, 4], -1, [-1, 0], hair)
-      .box([2, 3], -1, -2, hair)
-      .box(6, 2, [-1, 0], hair)
-      .box(7, 2, -2, hair)
-      .box([0, 5], [-1, 4], 4, hair)
-      .box([1, 4], [0, 3], 5, hair),
+      .box(4, [-1, 1], [0, 3], hair)
+      .box([0, 4], 0, 0, hair)
+      .box([1, 3], -1, [-1, 0], hair)
+      .box(2, -1, -2, hair)
+      .box(5, 2, [-1, 0], hair)
+      .box(6, 2, -2, hair)
+      .box([0, 4], [-1, 4], 4, hair)
+      .box([1, 3], [0, 3], 5, hair),
     equipment: {
       helmet: {
         head: new Vox()
-          .box([-1, 6], [-2, 5], 3, iron)
-          .box([0, 5], [-1, 4], [4, 5], steel)
-          .box([1, 4], [0, 3], 6, steel)
-          .box([2, 3], -2, 4, iron)
+          .box([-1, 5], [-2, 5], 3, iron)
+          .box([0, 4], [-1, 4], [4, 5], steel)
+          .box([1, 3], [0, 3], 6, steel)
+          .box(2, -2, 4, iron)
           .box([-2, -1], 2, 4, horn)
           .box(-2, 2, [5, 6], horn)
-          .box([6, 7], 2, 4, horn)
-          .box(7, 2, [5, 6], horn),
+          .box([5, 6], 2, 4, horn)
+          .box(6, 2, [5, 6], horn),
       },
       armor: {
         chest: new Vox()
@@ -133,22 +133,22 @@ function knight(): Model {
   const gem = 0x3fb7e8;
   return {
     head: face()
-      .box([0, 5], [1, 4], [0, 3], hair)
-      .box([0, 5], [-1, 4], 4, hair)
-      .box([1, 4], [0, 4], 5, hair)
+      .box([0, 4], [1, 4], [0, 3], hair)
+      .box([0, 4], [-1, 4], 4, hair)
+      .box([1, 3], [0, 4], 5, hair)
       .box(0, [-1, 0], [1, 3], hair)
-      .box(5, [-1, 0], [0, 3], hair)
-      .box([3, 4], [-1, 0], 3, hair)
+      .box(4, [-1, 0], [0, 3], hair)
+      .box([2, 3], [-1, 0], 3, hair)
       .box(0, 1, 1, SKIN)
       .box(0, 1, 5, hair)
-      .box(5, 2, 5, hair)
-      .box([1, 4], 5, [0, 2], hair),
+      .box(4, 2, 5, hair)
+      .box([1, 3], 5, [0, 2], hair),
     equipment: {
       helmet: {
         head: new Vox()
-          .box([0, 5], [-1, 4], 4, silver)
-          .box([2, 3], -1, 4, gem)
-          .box([2, 3], -1, 5, silver),
+          .box([0, 4], [-1, 4], 4, silver)
+          .box(2, -1, 4, gem)
+          .box(2, -1, 5, silver),
       },
       armor: {
         chest: new Vox()

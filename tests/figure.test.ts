@@ -9,9 +9,9 @@ import { type BoneName, BONE_NAMES, createSkeleton, type Skeleton } from '../src
 describe('herói', () => {
   const { adventurer, viking } = MODELS;
 
-  it('tem 6 cubos de rosto, com 2 cubos entre os olhos', () => {
-    const row = Array.from({ length: 6 }, (_, x) => adventurer.head.color(x, 0, 2) === EYE);
-    expect(row).toEqual([false, true, false, false, true, false]);
+  it('tem 5 cubos de rosto, com 1 cubo entre os olhos', () => {
+    const row = Array.from({ length: 5 }, (_, x) => adventurer.head.color(x, 0, 2) === EYE);
+    expect(row).toEqual([false, true, false, true, false]);
   });
 
   it('sem equipamento, tem o corpo inteiro e nenhuma arma', () => {

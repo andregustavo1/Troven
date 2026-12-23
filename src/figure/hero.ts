@@ -54,7 +54,7 @@ export function assemble({ head, chest, hips, arm, leg, weapon }: Pieces): Figur
   const hand = arm?.geometry(CUBE, [0.5, 0.5], -CUBE);
   const foot = leg?.geometry(CUBE, [0.5, 0.5], -2);
   return {
-    head: head?.geometry(HEAD_CUBE, [3, 2.5], -4.2, 1.2),
+    head: head?.geometry(HEAD_CUBE, [2.5, 2.5], -4.2, 1.2),
     chest: chest?.geometry(CUBE, [2, 1.5], -1.45),
     belt: hips?.geometry(CUBE, [2, 1.5], -1.85),
     handL: hand,
