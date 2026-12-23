@@ -1,100 +1,62 @@
-import * as THREE from 'three';
-import { toGeometry } from '../world/geometry';
-import { meshVoxels } from '../world/mesher';
+import type * as THREE from 'three';
 import type { BoneName } from './skeleton';
+import { SKIN, Vox } from './vox';
 
 /** Lado de cada cubo do corpo, nas unidades do esqueleto. */
-const CUBE = 2.75;
-/** Um pouco menor, para o cabo não coincidir com as faces das mãos. */
-const SWORD_CUBE = 2.2;
+const CUBE = 2.4;
 /** A animação encolhe a cabeça; isto deixa os cubos dela iguais aos do corpo. */
 const HEAD_CUBE = CUBE / 0.9;
+const WEAPON_CUBE = 1.9;
+const WEAPON_BOTTOM = -4.2;
+const UNDERWEAR = 0xf4f4f6;
 
-const COLORS: Record<string, number> = {
-  H: 0x9a5a2c, // cabelo
-  S: 0xf2b990, // pele
-  E: 0x0c0c0c, // olhos
-  T: 0x3d7cc9, // túnica
-  B: 0x4a2a17, // cinto e botas
-  G: 0xf2c14e, // fivela
-  P: 0x565b6b, // calça
-  M: 0xc9ced6, // lâmina
-  D: 0x2e2e33, // cabo
+/** Trecho cortante da arma (cubos 4 a 11), para o rastro do golpe. */
+export const BLADE = {
+  base: 4 * WEAPON_CUBE + WEAPON_BOTTOM,
+  tip: 12 * WEAPON_CUBE + WEAPON_BOTTOM,
 };
 
-/**
- * Peças desenhadas em camadas, de cima para baixo. Em cada camada, a primeira
- * linha é a frente e as letras vão da esquerda para a direita do personagem.
- */
-type Layers = string[][];
-
-const HEAD: Layers = [
-  ['.HH..', '..HH.', '.....'],
-  ['HHHHH', 'HHHHH', 'HHHHH'],
-  ['SESES', 'HSSSH', 'HHHHH'],
-  ['SSSSS', 'SSSSS', 'HHHHH'],
-];
-const CHEST: Layers = [
-  ['TSST', 'TTTT'],
-  ['TTTT', 'TTTT'],
-];
-const BELT: Layers = [['BGGB', 'BBBB']];
-const ARM: Layers = [['T'], ['S']];
-const LEG: Layers = [['P'], ['B']];
-const SWORD: Layers = [
-  ...Array.from({ length: 6 }, () => ['.', 'M', '.']),
-  ['D', 'D', 'D'],
-  ...Array.from({ length: 3 }, () => ['.', 'D', '.']),
-];
-
-/** Altura da lâmina no eixo da espada, para o rastro do golpe. */
-export const BLADE = { base: 4.5, tip: 17.8 };
-
-export type FigureParts = Partial<Record<BoneName, THREE.BufferGeometry>>;
-
-/** Malha centrada em x/y, com a base em `bottom`. */
-function build(layers: Layers, cube: number, bottom: number, y = 0) {
-  const size = [layers[0][0].length, layers[0].length, layers.length] as const;
-  const at = (i: number, j: number, k: number) =>
-    layers[size[2] - 1 - k]?.[size[1] - 1 - j]?.[i] ?? '.';
-  const color = new THREE.Color();
-  const mesh = meshVoxels(
-    size,
-    (i, j, k) => at(i, j, k) !== '.',
-    (i, j, k, out) => {
-      const letter = at(i, j, k);
-      color.setHex(COLORS[letter]);
-      // Cada cubo tem um tom próprio; os olhos ficam pretos puros.
-      const noise = (Math.imul(i * 73 + j * 151 + k * 283 + 7, 0x5bd1e995) >>> 24) / 255;
-      const tint = letter === 'E' ? 1 : 0.66 + noise * 0.34;
-      out[0] = color.r * 255 * tint;
-      out[1] = color.g * 255 * tint;
-      out[2] = color.b * 255 * tint;
-      out[3] = 255;
-    },
-  );
-  const { positions } = mesh;
-  const scaled = new Float32Array((positions.length / 4) * 3);
-  for (let i = 0, o = 0; i < positions.length; i += 4) {
-    scaled[o++] = (positions[i] - size[0] / 2) * cube;
-    scaled[o++] = (positions[i + 1] - size[1] / 2) * cube + y;
-    scaled[o++] = positions[i + 2] * cube + bottom;
-  }
-  return toGeometry(mesh).setAttribute('position', new THREE.BufferAttribute(scaled, 3));
+/** Partes do corpo que um item pode cobrir. Braços e pernas têm 2 cubos. */
+export interface Pieces {
+  head?: Vox;
+  chest?: Vox;
+  hips?: Vox;
+  arm?: Vox;
+  leg?: Vox;
+  weapon?: Vox;
 }
 
-/** O herói: cada peça já posicionada em relação ao seu osso. */
-export function createHero(): FigureParts {
-  const arm = build(ARM, CUBE, -CUBE);
-  const leg = build(LEG, CUBE, -2);
+export type Slot = 'helmet' | 'armor' | 'boots' | 'weapon';
+export type Equipment = Partial<Record<Slot, Pieces>>;
+export type FigureParts = Partial<Record<BoneName, THREE.BufferGeometry>>;
+
+/** Ordem em que os itens são vestidos: os últimos ficam por cima. */
+const SLOTS: Slot[] = ['armor', 'boots', 'helmet', 'weapon'];
+
+/** Monta o personagem: a cabeça dada, um corpo só de cueca e os itens por cima. */
+export function createHero(head: Vox, equipment: Equipment = {}): FigureParts {
+  const body = {
+    head: new Vox().wear(head),
+    chest: new Vox().box([0, 3], [0, 2], [0, 2], SKIN),
+    hips: new Vox().box([0, 3], [0, 2], 0, UNDERWEAR),
+    arm: new Vox().box(0, 0, [0, 1], SKIN),
+    leg: new Vox().box(0, 0, [0, 1], SKIN),
+  };
+  for (const slot of SLOTS) {
+    const item = equipment[slot];
+    for (const part of Object.keys(body) as (keyof typeof body)[]) body[part].wear(item?.[part]);
+  }
+
+  const arm = body.arm.geometry(CUBE, [0.5, 0.5], -CUBE);
+  const leg = body.leg.geometry(CUBE, [0.5, 0.5], -2);
   return {
-    head: build(HEAD, HEAD_CUBE, -4.2, 2),
-    chest: build(CHEST, CUBE, 0.25),
-    belt: build(BELT, CUBE, -0.5),
+    head: body.head.geometry(HEAD_CUBE, [3, 2.5], -4.2, 1.2),
+    chest: body.chest.geometry(CUBE, [2, 1.5], -1.45),
+    belt: body.hips.geometry(CUBE, [2, 1.5], -1.85),
     handL: arm,
     handR: arm,
     footL: leg,
     footR: leg,
-    main: build(SWORD, SWORD_CUBE, -4.2),
+    main: equipment.weapon?.weapon?.geometry(WEAPON_CUBE, [0.5, 1.5], WEAPON_BOTTOM),
   };
 }

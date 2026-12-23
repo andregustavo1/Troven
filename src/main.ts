@@ -6,6 +6,7 @@ import { loadSave, writeSave } from './core/save';
 import { Stage } from './core/scene';
 import { loadSettings } from './core/settings';
 import { createHero } from './figure/hero';
+import { MODELS } from './figure/models';
 import { FollowCamera } from './player/camera';
 import { Character } from './player/character';
 import { Player } from './player/player';
@@ -39,7 +40,8 @@ const menu = new Menu(loadSettings(), canvas, (settings) => {
   sound.muted = !settings.sound;
 });
 const health = new HealthBar();
-const character = new Character(createHero(), stage.scene);
+const { head, equipment } = MODELS.adventurer;
+const character = new Character(createHero(head, equipment), stage.scene);
 const follow = new FollowCamera(stage.camera);
 stage.scene.add(world.group);
 

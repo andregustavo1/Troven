@@ -42,7 +42,10 @@ export class Character {
   private readonly bladeBase = new THREE.Vector3();
   private readonly bladeTip = new THREE.Vector3();
 
+  private readonly armed: boolean;
+
   constructor(parts: FigureParts, scene: THREE.Scene) {
+    this.armed = parts.main !== undefined;
     const material = new THREE.MeshLambertMaterial({ vertexColors: true });
     this.bones = Object.fromEntries(BONE_NAMES.map((n) => [n, new THREE.Group()])) as typeof this.bones;
 
@@ -100,6 +103,7 @@ export class Character {
     this.bladeTip.set(0, 0, BLADE.tip).applyMatrix4(blade);
     // A pose segue o golpe com atraso, então o rastro avança um pouco na recuperação.
     const cutting =
+      this.armed &&
       attack.active &&
       (attack.stage === 'action' || (attack.stage === 'recover' && attack.progress < 0.5));
     this.trail.update(dt, cutting, this.bladeBase, this.bladeTip);

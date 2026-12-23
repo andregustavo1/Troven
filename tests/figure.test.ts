@@ -1,21 +1,44 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import * as anim from '../src/figure/animations';
-import { BLADE, createHero } from '../src/figure/hero';
-import { BONE_NAMES, createSkeleton, type Skeleton } from '../src/figure/skeleton';
+import { BLADE, createHero, type FigureParts } from '../src/figure/hero';
+import { MODELS } from '../src/figure/models';
+import { EYE } from '../src/figure/vox';
+import { type BoneName, BONE_NAMES, createSkeleton, type Skeleton } from '../src/figure/skeleton';
 
 describe('herói', () => {
-  const parts = createHero();
+  const { adventurer, viking } = MODELS;
 
-  it('tem geometria em todas as peças visíveis', () => {
-    for (const name of ['head', 'chest', 'belt', 'handL', 'handR', 'footL', 'footR', 'main'] as const) {
-      expect(parts[name]!.index!.count).toBeGreaterThan(0);
-    }
+  it('tem 6 cubos de rosto, com 2 cubos entre os olhos', () => {
+    const row = Array.from({ length: 6 }, (_, x) => adventurer.head.color(x, 0, 2) === EYE);
+    expect(row).toEqual([false, true, false, false, true, false]);
   });
 
-  it('tem a ponta da lâmina onde o rastro começa', () => {
-    parts.main!.computeBoundingBox();
-    expect(parts.main!.boundingBox!.max.z).toBeCloseTo(BLADE.tip);
+  it('sem equipamento, tem o corpo inteiro e nenhuma arma', () => {
+    const bare = createHero(adventurer.head);
+    for (const name of ['head', 'chest', 'belt', 'handL', 'handR', 'footL', 'footR'] as const) {
+      expect(bare[name]!.index!.count).toBeGreaterThan(0);
+    }
+    expect(bare.main).toBeUndefined();
+  });
+
+  it('cada espaço muda só a sua parte', () => {
+    const colors = (parts: FigureParts, name: BoneName) => [...parts[name]!.getAttribute('color').array];
+    const bare = createHero(adventurer.head);
+    const helmet = createHero(adventurer.head, { helmet: viking.equipment.helmet });
+    expect(colors(helmet, 'head')).not.toEqual(colors(bare, 'head'));
+    expect(colors(helmet, 'chest')).toEqual(colors(bare, 'chest'));
+    const boots = createHero(adventurer.head, { boots: viking.equipment.boots });
+    expect(colors(boots, 'footL')).not.toEqual(colors(bare, 'footL'));
+    expect(colors(boots, 'belt')).toEqual(colors(bare, 'belt'));
+  });
+
+  it('tem a ponta de toda lâmina onde o rastro termina', () => {
+    for (const { head, equipment } of Object.values(MODELS)) {
+      const { main } = createHero(head, equipment);
+      main!.computeBoundingBox();
+      expect(main!.boundingBox!.max.z).toBeCloseTo(BLADE.tip);
+    }
   });
 });
 

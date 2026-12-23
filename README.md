@@ -35,8 +35,9 @@ Adicione `?debug` à URL para ver fps, triângulos, posição, bioma e seed.
 
 - `src/world/`: terreno determinístico (`terrain.ts`), malha com oclusão ambiente
   (`mesher.ts`), ambos num Web Worker, e carregamento de chunks (`world.ts`)
-- `src/figure/`: herói em cubos (`hero.ts`, desenhado em camadas de texto) e
-  esqueleto e animações portados do Veloren
+- `src/figure/`: personagem em cubos: `models.ts` tem os modelos (aventureiro, viking e
+  cavaleiro) e seus itens, `hero.ts` veste capacete, armadura, bota e arma sobre o
+  corpo base; esqueleto e animações portados do Veloren
 - `src/player/`: física, jogador, ataque, personagem e câmera
 - `src/core/`: entrada, cena/luz e save (localStorage)
 - `scripts/icon.svg`: origem dos ícones PNG em `public/`
