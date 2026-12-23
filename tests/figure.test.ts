@@ -1,10 +1,18 @@
-import { Vector3 } from 'three';
+import { type Box3, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import * as anim from '../src/figure/animations';
 import { createHero, type FigureParts } from '../src/figure/hero';
 import { MODELS } from '../src/figure/models';
 import { EYE } from '../src/figure/vox';
 import { type BoneName, BONE_NAMES, createSkeleton, type Skeleton } from '../src/figure/skeleton';
+
+const motion = (over: Partial<anim.Motion> = {}): anim.Motion => ({
+  velocity: new Vector3(),
+  averageVelocity: new Vector3(),
+  orientation: new Vector3(0, 1, 0),
+  lastOrientation: new Vector3(0, 1, 0),
+  stride: 3, time: 12, stateTime: 1.3, jumpSide: 1, ...over,
+});
 
 describe('herói', () => {
   const { adventurer, viking } = MODELS;
@@ -22,6 +30,17 @@ describe('herói', () => {
     expect(bare.main).toBeUndefined();
   });
 
+  it('tem a cabeça centrada no tronco', () => {
+    const { head, chest } = createHero(adventurer.head);
+    const pose = createSkeleton();
+    anim.stand(pose, motion());
+    head!.computeBoundingBox();
+    chest!.computeBoundingBox();
+    const middle = (box: Box3) => (box.min.y + box.max.y) / 2;
+    const headY = middle(head!.boundingBox!) * pose.head.s.y + pose.head.p.y;
+    expect(headY).toBeCloseTo(middle(chest!.boundingBox!));
+  });
+
   it('cada espaço muda só a sua parte', () => {
     const colors = (parts: FigureParts, name: BoneName) => [...parts[name]!.getAttribute('color').array];
     const bare = createHero(adventurer.head);
@@ -35,13 +54,6 @@ describe('herói', () => {
 });
 
 describe('animações', () => {
-  const motion = (over: Partial<anim.Motion> = {}): anim.Motion => ({
-    velocity: new Vector3(),
-    averageVelocity: new Vector3(),
-    orientation: new Vector3(0, 1, 0),
-    lastOrientation: new Vector3(0, 1, 0),
-    stride: 3, time: 12, stateTime: 1.3, jumpSide: 1, ...over,
-  });
   const values = (s: Skeleton) =>
     BONE_NAMES.flatMap((n) => [...s[n].p.toArray(), ...s[n].q.toArray(), ...s[n].s.toArray()]);
 

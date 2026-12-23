@@ -132,7 +132,7 @@ export function run(next: Skeleton, m: Motion) {
   const lookX = sin(glance * 7331) * 0.2;
   const lookY = sin(glance * 1337) * 0.1;
 
-  next.head.p.set(0, HEAD[0] * 1.5, HEAD[1] + short * 0.1);
+  next.head.p.set(0, HEAD[0], HEAD[1] + short * 0.1);
   orient(
     next.head,
     rz(tilt * -2.5 + lookX * 0.2 + short * -0.3 * speednorm),

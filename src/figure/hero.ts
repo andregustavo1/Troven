@@ -8,6 +8,8 @@ const CUBE = 2.4;
 const HEAD_CUBE = CUBE / 0.9;
 /** A cabeça do herói é menor, para não esconder o corpo; a dos goblins, não. */
 const HERO_HEAD_SCALE = 0.8;
+/** O osso da cabeça fica 2,3 atrás do eixo do tronco; isto a traz para o centro. */
+const HEAD_FORWARD = 2.3 / 0.9;
 const WEAPON_CUBE = 1.9;
 const WEAPON_BOTTOM = -4.2;
 const UNDERWEAR = 0xf4f4f6;
@@ -56,7 +58,7 @@ export function assemble(
   const hand = arm?.geometry(CUBE, [0.5, 0.5], -CUBE);
   const foot = leg?.geometry(CUBE, [0.5, 0.5], -2);
   return {
-    head: head?.geometry(HEAD_CUBE * headScale, [2.5, 2.5], -4.2, 1.2),
+    head: head?.geometry(HEAD_CUBE * headScale, [2.5, 2.5], -4.2, HEAD_FORWARD),
     chest: chest?.geometry(CUBE, [2, 1.5], -1.45),
     belt: hips?.geometry(CUBE, [2, 1.5], -1.85),
     handL: hand,
