@@ -42,11 +42,11 @@ export class Character {
   private readonly bladeBase = new THREE.Vector3();
   private readonly bladeTip = new THREE.Vector3();
 
-  private readonly armed: boolean;
+  private readonly material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  private readonly meshes: THREE.Mesh[] = [];
+  private armed = false;
 
   constructor(parts: FigureParts, scene: THREE.Scene) {
-    this.armed = parts.main !== undefined;
-    const material = new THREE.MeshLambertMaterial({ vertexColors: true });
     this.bones = Object.fromEntries(BONE_NAMES.map((n) => [n, new THREE.Group()])) as typeof this.bones;
 
     // Eixos do Veloren (x direita, y frente, z cima) → os do jogo (z frente, y cima).
@@ -64,13 +64,27 @@ export class Character {
     for (const name of BONE_NAMES) {
       const parent = BONE_PARENTS[name];
       (parent ? this.bones[parent] : axes).add(this.bones[name]);
+    }
+    this.setParts(parts);
+    scene.add(this.root, this.trail.mesh);
+  }
+
+  /** Troca as malhas do personagem, mantendo a pose. */
+  setParts(parts: FigureParts) {
+    for (const mesh of this.meshes) {
+      mesh.removeFromParent();
+      mesh.geometry.dispose();
+    }
+    this.meshes.length = 0;
+    for (const name of BONE_NAMES) {
       const geometry = parts[name];
       if (!geometry) continue;
-      const mesh = new THREE.Mesh(geometry, material);
+      const mesh = new THREE.Mesh(geometry, this.material);
       mesh.castShadow = mesh.receiveShadow = true;
       this.bones[name].add(mesh);
+      this.meshes.push(mesh);
     }
-    scene.add(this.root, this.trail.mesh);
+    this.armed = parts.main !== undefined;
   }
 
   /** Chamar depois de posicionar `root`. */

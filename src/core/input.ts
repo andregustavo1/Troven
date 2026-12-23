@@ -75,9 +75,9 @@ export class Input {
     document.addEventListener('visibilitychange', this.reset);
 
     // O Safari ignora user-scalable=no; isto impede o zoom, a lupa e o menu.
-    // O menu fica de fora: sem o toque padrão, seus botões não recebem "click".
+    // Os menus ficam de fora: sem o toque padrão, seus botões não recebem "click".
     const prevent = (e: Event) => {
-      if (!(e.target as Element).closest?.('#menu')) e.preventDefault();
+      if (!(e.target as Element).closest?.('#menu, #inventory')) e.preventDefault();
     };
     for (const type of ['gesturestart', 'touchstart', 'touchmove', 'contextmenu', 'dblclick']) {
       document.addEventListener(type, prevent, { passive: false });

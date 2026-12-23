@@ -46,17 +46,21 @@ export function createHero(head: Vox, equipment: Equipment = {}): FigureParts {
     const item = equipment[slot];
     for (const part of Object.keys(body) as (keyof typeof body)[]) body[part].wear(item?.[part]);
   }
+  return assemble({ ...body, weapon: equipment.weapon?.weapon });
+}
 
-  const arm = body.arm.geometry(CUBE, [0.5, 0.5], -CUBE);
-  const leg = body.leg.geometry(CUBE, [0.5, 0.5], -2);
+/** Transforma as peças em malhas, cada uma já posicionada em relação ao seu osso. */
+export function assemble({ head, chest, hips, arm, leg, weapon }: Pieces): FigureParts {
+  const hand = arm?.geometry(CUBE, [0.5, 0.5], -CUBE);
+  const foot = leg?.geometry(CUBE, [0.5, 0.5], -2);
   return {
-    head: body.head.geometry(HEAD_CUBE, [3, 2.5], -4.2, 1.2),
-    chest: body.chest.geometry(CUBE, [2, 1.5], -1.45),
-    belt: body.hips.geometry(CUBE, [2, 1.5], -1.85),
-    handL: arm,
-    handR: arm,
-    footL: leg,
-    footR: leg,
-    main: equipment.weapon?.weapon?.geometry(WEAPON_CUBE, [0.5, 1.5], WEAPON_BOTTOM),
+    head: head?.geometry(HEAD_CUBE, [3, 2.5], -4.2, 1.2),
+    chest: chest?.geometry(CUBE, [2, 1.5], -1.45),
+    belt: hips?.geometry(CUBE, [2, 1.5], -1.85),
+    handL: hand,
+    handR: hand,
+    footL: foot,
+    footR: foot,
+    main: weapon?.geometry(WEAPON_CUBE, [0.5, 1.5], WEAPON_BOTTOM),
   };
 }

@@ -22,6 +22,7 @@ Adicione `?debug` à URL para ver fps, triângulos, posição, bioma e seed.
 | Andar | arrastar na metade esquerda | WASD / setas |
 | Câmera | arrastar na metade direita | arrastar o mouse |
 | Atacar (segurar emenda o combo) | botão ⚔ | F |
+| Inventário | botão da mochila | I |
 | Pular / nadar para cima | botão ▲ | espaço |
 
 ## No iPhone
@@ -38,7 +39,8 @@ Adicione `?debug` à URL para ver fps, triângulos, posição, bioma e seed.
 - `src/figure/`: personagem em cubos: `models.ts` tem os modelos (aventureiro, viking e
   cavaleiro) e seus itens, `hero.ts` veste capacete, armadura, bota e arma sobre o
   corpo base; esqueleto e animações portados do Veloren
-- `src/player/`: física, jogador, ataque, personagem e câmera
+- `src/player/`: física, jogador, ataque, personagem, câmera, itens (`items.ts`) e
+  inventário (`inventory.ts`)
 - `src/core/`: entrada, cena/luz e save (localStorage)
 - `scripts/icon.svg`: origem dos ícones PNG em `public/`
 

@@ -9,8 +9,10 @@ import { createHero } from './figure/hero';
 import { MODELS } from './figure/models';
 import { FollowCamera } from './player/camera';
 import { Character } from './player/character';
+import { loadInventory } from './player/inventory';
 import { Player } from './player/player';
 import { HealthBar } from './ui/health';
+import { InventoryScreen } from './ui/inventory';
 import { Menu } from './ui/menu';
 import { Terrain } from './world/terrain';
 import { World } from './world/world';
@@ -40,8 +42,11 @@ const menu = new Menu(loadSettings(), canvas, (settings) => {
   sound.muted = !settings.sound;
 });
 const health = new HealthBar();
-const { head, equipment } = MODELS.adventurer;
-const character = new Character(createHero(head, equipment), stage.scene);
+const inventory = loadInventory();
+const dress = () => createHero(MODELS.adventurer.head, inventory.equipment);
+const character = new Character(dress(), stage.scene);
+inventory.onChange = () => character.setParts(dress());
+const inventoryScreen = new InventoryScreen(inventory, dress);
 const follow = new FollowCamera(stage.camera);
 stage.scene.add(world.group);
 
@@ -124,6 +129,7 @@ function frame(now: number) {
   stage.follow(x, y, z);
   stage.adaptResolution(dt);
   stage.render();
+  inventoryScreen.update(dt);
 
   sinceSave += dt;
   if (sinceSave > SAVE_INTERVAL) {

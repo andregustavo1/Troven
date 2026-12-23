@@ -28,13 +28,30 @@
       <div id="menu">
         <div id="status">
           <span id="fps" title="Quadros por segundo"></span>
-          <button id="settings-button" type="button" aria-label="Configurações" aria-expanded="false" aria-controls="settings">
+          <button id="inventory-button" class="icon-button" type="button" aria-label="Inventário" aria-expanded="false" aria-controls="inventory">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20V11a6 6 0 0 1 12 0v9zM9.5 5.5V4.5a2.5 2.5 0 0 1 5 0v1M6 14h12M12 14v2.5" stroke-linejoin="round" /></svg>
+          </button>
+          <button id="settings-button" class="icon-button" type="button" aria-label="Configurações" aria-expanded="false" aria-controls="settings">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.5" /><circle cx="8" cy="17" r="2.5" /></svg>
           </button>
         </div>
         <div id="settings" hidden>
           <label>Som <input type="checkbox" name="sound" /></label>
           <label>FPS <input type="checkbox" name="fps" /></label>
+        </div>
+      </div>
+      <div id="inventory" role="dialog" aria-label="Inventário" hidden>
+        <div class="panel">
+          <div id="slots"></div>
+          <canvas id="portrait"></canvas>
+          <div id="backpack">
+            <header>
+              <span>Dano <b id="damage"></b></span>
+              <button id="inventory-close" type="button" aria-label="Fechar">✕</button>
+            </header>
+            <div id="bag"></div>
+            <p id="item-info" aria-live="polite"></p>
+          </div>
         </div>
       </div>
     </div>

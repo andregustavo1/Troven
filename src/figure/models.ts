@@ -17,7 +17,7 @@ const limb = (upper: number | null, lower: number | null) => {
   return vox;
 };
 
-const sword = (blade: number, guard: number, grip: number, pommel: number, edge?: number) => {
+export const sword = (blade: number, guard: number, grip: number, pommel: number, edge?: number) => {
   const vox = new Vox()
     .box(0, 1, 0, pommel)
     .box(0, 1, [1, 2], grip)
