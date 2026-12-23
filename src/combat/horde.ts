@@ -79,7 +79,9 @@ export class Horde {
     for (const goblin of goblins) {
       if (!ground.ready(goblin.x, goblin.z)) continue;
       goblin.step(player, ground.solid, dt);
-      if (goblin.dead || !goblin.attack.landed) continue;
+      if (goblin.dead) continue;
+      if (goblin.chasing) player.sinceCombat = 0;
+      if (!goblin.attack.landed) continue;
       events.swing?.(goblin);
       if (player.dead || !inReach(goblin, player, goblin.stats.reach)) continue;
       player.hurt(goblin.stats.damage, goblin);

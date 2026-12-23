@@ -54,10 +54,22 @@ describe('animações', () => {
           const s = createSkeleton();
           base(s, m);
           anim.wield(s, m);
+          for (const progress of [0, 0.3, 0.6, 0.9, 1]) anim.putAway(s, progress, -4);
           for (const strike of [0, 1]) anim.doubleSlash(s, strike, 'action', 0.5);
           expect(values(s).every(Number.isFinite)).toBe(true);
         }
       }
+    }
+  });
+
+  it('guardar a espada termina nela guardada e com a mão de volta', () => {
+    const [done, stowed] = [createSkeleton(), createSkeleton()];
+    for (const s of [done, stowed]) anim.stand(s, motion());
+    anim.putAway(done, 1, -4);
+    anim.sheathe(stowed, -4);
+    for (const name of ['main', 'handL', 'handR'] as const) {
+      expect(done[name].p.distanceTo(stowed[name].p)).toBeCloseTo(0);
+      expect(done[name].q.angleTo(stowed[name].q)).toBeCloseTo(0);
     }
   });
 

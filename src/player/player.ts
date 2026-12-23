@@ -12,6 +12,8 @@ const JUMP_SPEED = 11.4;
 const TERMINAL_SPEED = 45;
 
 const KNOCKBACK = 6;
+/** Fora de combate por este tempo, guarda a arma. */
+const READY_TIME = 2;
 /** Sem levar golpes por este tempo, a vida volta aos poucos. */
 const REGEN_DELAY = 6;
 const REGEN_RATE = 4;
@@ -41,6 +43,12 @@ export class Player implements Body {
   /** Tempo desde que morreu e desde o último golpe levado, em segundos. */
   deadTime = 0;
   sinceHurt = Infinity;
+  /** Tempo desde que atacou, apanhou ou foi perseguido. */
+  sinceCombat = Infinity;
+
+  get ready() {
+    return this.sinceCombat < READY_TIME;
+  }
 
   get dead() {
     return this.hp <= 0;
@@ -49,7 +57,7 @@ export class Player implements Body {
   hurt(damage: number, from: { x: number; z: number }) {
     if (this.dead) return;
     this.hp = Math.max(0, this.hp - damage);
-    this.sinceHurt = 0;
+    this.sinceHurt = this.sinceCombat = 0;
     const away = Math.atan2(this.x - from.x, this.z - from.z);
     this.vx += Math.sin(away) * KNOCKBACK;
     this.vz += Math.cos(away) * KNOCKBACK;
@@ -68,6 +76,7 @@ export class Player implements Body {
   step(controls: Controls, yaw: number, solid: SolidAt, dt: number, target?: { x: number; z: number }) {
     const input = this.dead ? { moveX: 0, moveY: 0, jump: false, attack: false, attackQueued: false } : controls;
     this.sinceHurt += dt;
+    this.sinceCombat = this.attack.active ? 0 : this.sinceCombat + dt;
     if (this.dead) {
       this.deadTime += dt;
       this.attack.cancel();

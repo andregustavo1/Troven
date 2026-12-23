@@ -96,6 +96,34 @@ describe('combate', () => {
   });
 });
 
+describe('arma guardada', () => {
+  const idle = { moveX: 0, moveY: 0, jump: false, attack: false, attackQueued: false };
+  const wait = (player: Player, seconds: number) => {
+    for (let i = 0; i < seconds * 60; i++) player.step(idle, 0, flat.solid, DT);
+  };
+
+  it('fica na mão até 2 s depois do último golpe', () => {
+    const { player } = setup();
+    expect(player.ready).toBe(false);
+    player.step({ ...idle, attack: true }, 0, flat.solid, DT);
+    while (player.attack.active) player.step(idle, 0, flat.solid, DT);
+    wait(player, 1.8);
+    expect(player.ready).toBe(true);
+    wait(player, 0.4);
+    expect(player.ready).toBe(false);
+  });
+
+  it('não guarda enquanto um goblin persegue', () => {
+    const { player, horde } = setup();
+    horde.goblins.push(new Goblin('classic', 0.5, FLOOR, 12.5));
+    for (let i = 0; i < 30; i++) horde.step(player, 5, DT);
+    expect(player.ready).toBe(true);
+    horde.clear();
+    wait(player, 2.1);
+    expect(player.ready).toBe(false);
+  });
+});
+
 describe('surgimento', () => {
   it('espalha os três tipos em volta, longe do jogador e até o limite', () => {
     const { player, horde } = setup();

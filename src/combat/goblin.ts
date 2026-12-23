@@ -48,6 +48,8 @@ export class Goblin implements Body {
   deadTime = 0;
   sinceHurt = Infinity;
   chasing = false;
+  /** Está sempre de arma na mão. */
+  readonly ready = true;
   readonly stats: Stats;
   readonly attack: Attack;
   /** Posição no passo anterior, para interpolar o desenho. */

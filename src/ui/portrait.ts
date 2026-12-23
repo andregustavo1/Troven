@@ -30,6 +30,7 @@ export class Portrait {
   constructor(private readonly canvas: HTMLCanvasElement, parts: FigureParts) {
     this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
     this.player.onGround = true;
+    this.player.sinceCombat = 0; // arma na mão, para aparecer no retrato
     this.character = new Character(parts, this.scene);
     this.camera.position.set(0, 1.9, 8.8);
     this.camera.lookAt(0, 1.4, 0);

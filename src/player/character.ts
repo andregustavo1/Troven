@@ -17,12 +17,19 @@ import type { Body } from './physics';
 const UNIT = ((20 / 9) * 1.05) / 25;
 /** Quedas mais curtas que isto (descer degraus) mantêm a animação de corrida. */
 const AIR_DELAY = 0.3;
+/** Segundos para guardar e para sacar a arma. */
+const SHEATHE_TIME = 0.7;
+const DRAW_TIME = 0.3;
+/** Até uma capa; pontas que se afastam mais do corpo não contam. */
+const MAX_BACK = -6;
 
 /** Quem pode ser animado: o jogador e os inimigos. */
 export interface Actor extends Body {
   swimming: boolean;
   facing: number;
   attack: Attack;
+  /** Em combate: arma na mão. Fora dele, nas costas. */
+  ready: boolean;
 }
 
 type State = 'wield' | 'attack' | 'swim';
@@ -54,6 +61,10 @@ export class Character {
   private readonly meshes: THREE.Mesh[] = [];
   private armed = false;
   private bladeEnd = 0;
+  /** Profundidade das costas, para a arma guardada não atravessar a capa. */
+  private back = 0;
+  /** 0 = arma na mão, 1 = guardada nas costas. */
+  private stowed?: number;
 
   constructor(parts: FigureParts, scene: THREE.Scene) {
     this.bones = Object.fromEntries(BONE_NAMES.map((n) => [n, new THREE.Group()])) as typeof this.bones;
@@ -97,6 +108,8 @@ export class Character {
     this.armed = parts.main !== undefined;
     parts.main?.computeBoundingBox();
     this.bladeEnd = parts.main?.boundingBox?.max.z ?? 0;
+    parts.chest?.computeBoundingBox();
+    this.back = Math.max(MAX_BACK, parts.chest?.boundingBox?.min.y ?? 0);
   }
 
   /** Clarão de quem levou um golpe, de 0 a 1. */
@@ -128,13 +141,15 @@ export class Character {
     resetSkeleton(target);
     if (this.state === 'swim') {
       anim.swim(target, m);
-      anim.sheathe(target);
+      anim.sheathe(target, this.back);
     } else {
       if (this.airborne) anim.jump(target, m);
       else if (Math.hypot(m.velocity.x, m.velocity.y) > 0.32) anim.run(target, m);
       else anim.stand(target, m);
       if (attack.active) anim.doubleSlash(target, attack.strike, attack.stage, attack.progress);
-      else anim.wield(target, m);
+      else if (this.stowed === 0) anim.wield(target, m);
+      else if (this.stowed === 1) anim.sheathe(target, this.back);
+      else anim.putAway(target, this.stowed!, this.back);
     }
     blendSkeleton(pose, target, 1 - Math.exp(-15 * dt));
     for (const name of BONE_NAMES) {
@@ -155,6 +170,17 @@ export class Character {
     this.trail.update(dt, cutting, this.bladeBase, this.bladeTip);
   }
 
+  /** Avança o gesto de guardar ou sacar a arma. */
+  private stow({ ready, swimming, attack }: Actor, dt: number) {
+    const goal = ready && !swimming ? 0 : 1;
+    // O golpe já saca a arma, nadando ela vai direto para as costas, e sem arma
+    // (ou recém-chegado) não há gesto.
+    if (attack.active) this.stowed = 0;
+    else if (this.stowed === undefined || swimming || !this.armed) this.stowed = goal;
+    else if (goal) this.stowed = Math.min(1, this.stowed + dt / SHEATHE_TIME);
+    else this.stowed = Math.max(0, this.stowed - dt / DRAW_TIME);
+  }
+
   /** Converte o movimento do jogador para as grandezas que as animações usam. */
   private track(actor: Actor, dt: number) {
     const { motion: m } = this;
@@ -166,6 +192,7 @@ export class Character {
       this.state = state;
       m.stateTime = 0;
     }
+    this.stow(actor, dt);
     this.airTime = actor.onGround ? 0 : this.airTime + dt;
     const airborne = !actor.onGround && (actor.vy > 1 || this.airTime > AIR_DELAY || this.airborne);
     if (airborne && !this.airborne) m.jumpSide = m.jumpSide === 1 ? -1 : 1;

@@ -295,10 +295,45 @@ export function swim(next: Skeleton, m: Motion) {
   orient(next.torso, rx(lean), ry(tilt * 2), rz(tilt * 3));
 }
 
-/** Espada de duas mãos guardada nas costas. */
-export function sheathe(next: Skeleton) {
-  next.main.p.set(-7, -5, 15);
-  orient(next.main, ry(2.5), rz(PI / 2));
+/** Espada nas costas: cabo atrás do ombro esquerdo, lâmina na diagonal. */
+const SHEATH = { x: -8, z: 8, q: ry(2.2).multiply(rz(PI / 2)) };
+const SHEATH_BLADE = Z.clone().applyQuaternion(SHEATH.q);
+/** Quanto a espada fica fora da bainha antes de deslizar para dentro. */
+const SHEATH_TRAVEL = 10;
+
+/** Espada guardada. `back` é a profundidade das costas, contando capa e afins. */
+export function sheathe(next: Skeleton, back: number) {
+  next.main.p.set(SHEATH.x, back - 1.2, SHEATH.z);
+  next.main.q.copy(SHEATH.q);
+}
+
+const smoothstep = (from: number, to: number, v: number) => {
+  const t = min(1, max(0, (v - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * Guarda a espada, por cima de `stand`, `run` ou `jump`: a mão a leva por cima do
+ * ombro, desliza para as costas e volta. De 1 para 0, saca.
+ */
+export function putAway(next: Skeleton, progress: number, back: number) {
+  const lift = smoothstep(0, 0.45, progress);
+  const slide = smoothstep(0.45, 0.8, progress);
+  const release = smoothstep(0.8, 1, progress);
+  const { main, handL } = next;
+
+  sheathe(next, back);
+  main.p.addScaledVector(SHEATH_BLADE, (slide - 1) * SHEATH_TRAVEL);
+  const guard = new Vector3(SC[0] - HAND[0] * 0.2, SC[1], SC[2]);
+  main.p.lerpVectors(guard, main.p.clone(), lift);
+  // Passa por cima do ombro, e não por dentro do corpo.
+  main.p.x -= sin(lift * PI) * 3;
+  main.p.z += sin(lift * PI) * 5;
+  main.q.slerpQuaternions(rx(SC[3]), SHEATH.q, lift);
+
+  const grip = main.p.clone().add(new Vector3(SHL[0], SHL[1], SHL[2]));
+  handL.p.lerpVectors(grip, handL.p.clone(), release);
+  handL.q.slerpQuaternions(rx(SHL[3] + lift * 1.2), handL.q.clone(), release);
 }
 
 /** Espada empunhada, por cima de `stand`, `run` ou `jump`. */
