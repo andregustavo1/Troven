@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import swingUrl from './assets/veloren/swing_sword.mp3?url';
+import { Horde } from './combat/horde';
+import { HordeView } from './combat/view';
 import { Sound } from './core/audio';
 import { Input } from './core/input';
 import { loadSave, writeSave } from './core/save';
@@ -20,6 +22,8 @@ import { World } from './world/world';
 const VIEW_RADIUS = 6;
 const STEP = 1 / 60;
 const SAVE_INTERVAL = 5;
+/** Segundos caído antes de renascer. */
+const REVIVE_TIME = 2.5;
 /** Raio, em chunks, que precisa estar pronto antes de o jogo aparecer. */
 const START_RADIUS = 2;
 
@@ -48,6 +52,28 @@ const character = new Character(dress(), stage.scene);
 inventory.onChange = () => character.setParts(dress());
 const inventoryScreen = new InventoryScreen(inventory, dress);
 const follow = new FollowCamera(stage.camera);
+const hordeView = new HordeView(stage.scene, stage.camera);
+const hurtFlash = document.getElementById('hurt')!;
+const deathScreen = document.getElementById('death')!;
+const horde = new Horde(
+  {
+    height: (x, z) => terrain.height(x, z),
+    solid: world.isSolid,
+    ready: (x, z) => world.hasChunkAt(x, z),
+  },
+  {
+    hit: (goblin, damage) => hordeView.showDamage(goblin, damage),
+    swing: (goblin) => {
+      const distance = Math.hypot(goblin.x - player.x, goblin.z - player.z);
+      sound.play(swingUrl, 0.4 / (1 + distance / 4));
+    },
+    playerHurt: () => {
+      hurtFlash.getAnimations().forEach((animation) => animation.cancel());
+      hurtFlash.animate({ opacity: [1, 0] }, { duration: 350, easing: 'ease-out' });
+    },
+  },
+);
+if (!debug.hidden) Object.assign(window, { troven: { player, horde } });
 stage.scene.add(world.group);
 
 if (save) {
@@ -68,7 +94,6 @@ let started = false;
 let accumulator = 0;
 let sinceSave = 0;
 let last = performance.now();
-let wasSwinging = false;
 /** Posição no passo de física anterior, para interpolar entre passos. */
 const previous = { x: player.x, y: player.y, z: player.z };
 let smoothY = player.y;
@@ -79,6 +104,7 @@ function start() {
   player.unstuck(world.isSolid);
   Object.assign(previous, { x: player.x, y: player.y, z: player.z });
   smoothY = player.y;
+  horde.populate(player);
   loading.classList.add('done');
 }
 
@@ -101,16 +127,19 @@ function frame(now: number) {
   const look = input.consumeLook();
   follow.rotate(look.x, look.y);
 
-  accumulator += dt;
+  // O inventário pausa o mundo: dá para trocar de item no meio da luta.
+  if (!inventoryScreen.open) accumulator += dt;
   while (accumulator >= STEP) {
     accumulator -= STEP;
     Object.assign(previous, { x: player.x, y: player.y, z: player.z });
     if (!world.hasChunkAt(player.x, player.z)) continue;
-    player.step(input, follow.yaw, world.isSolid, STEP);
-    const { active, stage: phase } = player.attack;
-    const swinging = active && phase === 'action';
-    if (swinging && !wasSwinging) sound.play(swingUrl, 0.6);
-    wasSwinging = swinging;
+    player.step(input, follow.yaw, world.isSolid, STEP, horde.target(player));
+    if (player.attack.landed) sound.play(swingUrl, 0.6);
+    horde.step(player, inventory.damage, STEP);
+    if (player.deadTime > REVIVE_TIME) {
+      player.revive();
+      horde.clear();
+    }
   }
 
   const t = accumulator / STEP;
@@ -122,10 +151,14 @@ function frame(now: number) {
 
   character.root.position.set(x, smoothY, z);
   character.root.rotation.y = player.facing;
+  character.collapse(player.deadTime);
+  character.flash(1 - player.sinceHurt / 0.15);
   character.update(player, dt);
+  deathScreen.hidden = !player.dead;
   health.update(player.hp, player.maxHp);
   follow.update(cameraTarget.set(x, smoothY + 1.7, z), world.blocksCamera, dt);
   world.viewDistance = follow.distance;
+  hordeView.update(horde.goblins, t, dt);
   stage.follow(x, y, z);
   stage.adaptResolution(dt);
   stage.render();
@@ -143,6 +176,7 @@ function frame(now: number) {
       `${menu.fps} fps · ${stage.renderer.getPixelRatio()}x`,
       `${calls} draws · ${(triangles / 1000).toFixed(0)}k tris · ${world.loaded} chunks`,
       `${player.x.toFixed(1)} ${player.y.toFixed(1)} ${player.z.toFixed(1)}`,
+      `${horde.goblins.length} goblins`,
       `${terrain.biome(Math.floor(player.x), Math.floor(player.z))} · seed ${seed}`,
     ].join('\n');
   }

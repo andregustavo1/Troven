@@ -41,6 +41,8 @@ Adicione `?debug` à URL para ver fps, triângulos, posição, bioma e seed.
   corpo base; esqueleto e animações portados do Veloren
 - `src/player/`: física, jogador, ataque, personagem, câmera, itens (`items.ts`) e
   inventário (`inventory.ts`)
+- `src/combat/`: goblins (`goblin.ts` tem os atributos e o comportamento), surgimento e
+  golpes (`horde.ts`) e o desenho deles (`view.ts`)
 - `src/core/`: entrada, cena/luz e save (localStorage)
 - `scripts/icon.svg`: origem dos ícones PNG em `public/`
 

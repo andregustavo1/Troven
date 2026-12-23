@@ -1,4 +1,3 @@
-import type { Input } from '../core/input';
 import { SEA } from '../world/blocks';
 import { Attack } from './attack';
 import { collides, moveBody, type Body, type SolidAt } from './physics';
@@ -11,6 +10,19 @@ const GRAVITY = 28;
 /** Alcança cerca de 2,3 blocos de altura. */
 const JUMP_SPEED = 11.4;
 const TERMINAL_SPEED = 45;
+
+const KNOCKBACK = 6;
+/** Sem levar golpes por este tempo, a vida volta aos poucos. */
+const REGEN_DELAY = 6;
+const REGEN_RATE = 4;
+
+export interface Controls {
+  moveX: number;
+  moveY: number;
+  jump: boolean;
+  attack: boolean;
+  attackQueued: boolean;
+}
 
 export class Player implements Body {
   x = 0;
@@ -26,9 +38,43 @@ export class Player implements Body {
   readonly maxHp = 100;
   hp = this.maxHp;
   readonly attack = new Attack();
+  /** Tempo desde que morreu e desde o último golpe levado, em segundos. */
+  deadTime = 0;
+  sinceHurt = Infinity;
 
-  /** `yaw` é o ângulo da câmera: "para frente" é para longe dela. */
-  step(input: Input, yaw: number, solid: SolidAt, dt: number) {
+  get dead() {
+    return this.hp <= 0;
+  }
+
+  hurt(damage: number, from: { x: number; z: number }) {
+    if (this.dead) return;
+    this.hp = Math.max(0, this.hp - damage);
+    this.sinceHurt = 0;
+    const away = Math.atan2(this.x - from.x, this.z - from.z);
+    this.vx += Math.sin(away) * KNOCKBACK;
+    this.vz += Math.cos(away) * KNOCKBACK;
+  }
+
+  revive() {
+    this.hp = this.maxHp;
+    this.deadTime = 0;
+    this.sinceHurt = Infinity;
+  }
+
+  /**
+   * `yaw` é o ângulo da câmera: "para frente" é para longe dela. Atacando, o
+   * personagem se vira para `target`, se houver.
+   */
+  step(controls: Controls, yaw: number, solid: SolidAt, dt: number, target?: { x: number; z: number }) {
+    const input = this.dead ? { moveX: 0, moveY: 0, jump: false, attack: false, attackQueued: false } : controls;
+    this.sinceHurt += dt;
+    if (this.dead) {
+      this.deadTime += dt;
+      this.attack.cancel();
+      controls.attackQueued = false;
+    } else if (this.sinceHurt > REGEN_DELAY) {
+      this.hp = Math.min(this.maxHp, this.hp + REGEN_RATE * dt);
+    }
     this.swimming = this.y + 0.9 < SEA;
     if (this.swimming) {
       this.attack.cancel();
@@ -56,8 +102,9 @@ export class Player implements Body {
       this.vy = Math.max(-TERMINAL_SPEED, this.vy - GRAVITY * dt);
     }
 
-    // Atacando, olha para onde a câmera aponta; senão, para onde anda.
-    if (this.attack.active) this.turnTo(yaw + Math.PI, 24, dt);
+    // Atacando, olha para o alvo ou para onde a câmera aponta; senão, para onde anda.
+    const aim = target ? Math.atan2(target.x - this.x, target.z - this.z) : yaw + Math.PI;
+    if (this.attack.active) this.turnTo(aim, 24, dt);
     else if (input.moveX || input.moveY) this.turnTo(Math.atan2(targetX, targetZ), 14, dt);
     moveBody(this, solid, dt);
   }

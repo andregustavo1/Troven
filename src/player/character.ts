@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import * as anim from '../figure/animations';
-import { BLADE, type FigureParts } from '../figure/hero';
+import { BLADE_BASE, type FigureParts } from '../figure/hero';
 import {
   BONE_NAMES,
   BONE_PARENTS,
@@ -10,16 +10,24 @@ import {
   type BoneName,
 } from '../figure/skeleton';
 import { WeaponTrail } from '../figure/trail';
-import type { Player } from './player';
+import type { Attack } from './attack';
+import type { Body } from './physics';
 
 /** Metros por unidade do esqueleto (humano masculino do Veloren). */
 const UNIT = ((20 / 9) * 1.05) / 25;
 /** Quedas mais curtas que isto (descer degraus) mantêm a animação de corrida. */
 const AIR_DELAY = 0.3;
 
+/** Quem pode ser animado: o jogador e os inimigos. */
+export interface Actor extends Body {
+  swimming: boolean;
+  facing: number;
+  attack: Attack;
+}
+
 type State = 'wield' | 'attack' | 'swim';
 
-/** O herói: malhas presas a ossos, animadas por código. */
+/** Um personagem: malhas presas a ossos, animadas por código. */
 export class Character {
   readonly root = new THREE.Group();
   private readonly trail = new WeaponTrail();
@@ -45,6 +53,7 @@ export class Character {
   private readonly material = new THREE.MeshLambertMaterial({ vertexColors: true });
   private readonly meshes: THREE.Mesh[] = [];
   private armed = false;
+  private bladeEnd = 0;
 
   constructor(parts: FigureParts, scene: THREE.Scene) {
     this.bones = Object.fromEntries(BONE_NAMES.map((n) => [n, new THREE.Group()])) as typeof this.bones;
@@ -59,6 +68,7 @@ export class Character {
       ),
     );
     axes.scale.setScalar(UNIT);
+    this.root.rotation.order = 'YXZ'; // tomba para trás seja qual for a direção
     this.root.add(axes);
 
     for (const name of BONE_NAMES) {
@@ -85,13 +95,35 @@ export class Character {
       this.meshes.push(mesh);
     }
     this.armed = parts.main !== undefined;
+    parts.main?.computeBoundingBox();
+    this.bladeEnd = parts.main?.boundingBox?.max.z ?? 0;
+  }
+
+  /** Clarão de quem levou um golpe, de 0 a 1. */
+  flash(amount: number) {
+    this.material.emissive.setScalar(Math.max(0, amount) * 0.35);
+  }
+
+  /** Cai de costas ao morrer; 0 = em pé. Chamar depois de posicionar `root`. */
+  collapse(deadTime: number) {
+    const fall = Math.min(1, deadTime / 0.35) ** 2;
+    this.root.rotation.x = (-Math.PI / 2) * fall;
+    // Deitado, o eixo do corpo fica acima do chão.
+    this.root.position.y += fall * 0.5 * this.root.scale.y;
+  }
+
+  /** Tira da cena. As malhas podem ser de vários personagens e ficam. */
+  dispose() {
+    this.root.removeFromParent();
+    this.material.dispose();
+    this.trail.dispose();
   }
 
   /** Chamar depois de posicionar `root`. */
-  update(player: Player, dt: number) {
-    this.track(player, dt);
+  update(actor: Actor, dt: number) {
+    this.track(actor, dt);
     const { motion: m, target, pose } = this;
-    const { attack } = player;
+    const { attack } = actor;
 
     resetSkeleton(target);
     if (this.state === 'swim') {
@@ -113,8 +145,8 @@ export class Character {
 
     this.root.updateMatrixWorld(true);
     const blade = this.bones.main.matrixWorld;
-    this.bladeBase.set(0, 0, BLADE.base).applyMatrix4(blade);
-    this.bladeTip.set(0, 0, BLADE.tip).applyMatrix4(blade);
+    this.bladeBase.set(0, 0, BLADE_BASE).applyMatrix4(blade);
+    this.bladeTip.set(0, 0, this.bladeEnd).applyMatrix4(blade);
     // A pose segue o golpe com atraso, então o rastro avança um pouco na recuperação.
     const cutting =
       this.armed &&
@@ -124,24 +156,24 @@ export class Character {
   }
 
   /** Converte o movimento do jogador para as grandezas que as animações usam. */
-  private track(player: Player, dt: number) {
+  private track(actor: Actor, dt: number) {
     const { motion: m } = this;
     m.time += dt;
     m.stateTime += dt;
 
-    const state: State = player.swimming ? 'swim' : player.attack.active ? 'attack' : 'wield';
+    const state: State = actor.swimming ? 'swim' : actor.attack.active ? 'attack' : 'wield';
     if (state !== this.state) {
       this.state = state;
       m.stateTime = 0;
     }
-    this.airTime = player.onGround ? 0 : this.airTime + dt;
-    const airborne = !player.onGround && (player.vy > 1 || this.airTime > AIR_DELAY || this.airborne);
+    this.airTime = actor.onGround ? 0 : this.airTime + dt;
+    const airborne = !actor.onGround && (actor.vy > 1 || this.airTime > AIR_DELAY || this.airborne);
     if (airborne && !this.airborne) m.jumpSide = m.jumpSide === 1 ? -1 : 1;
     this.airborne = airborne;
 
-    m.velocity.set(-player.vx, player.vz, airborne || player.swimming ? player.vy : 0);
+    m.velocity.set(-actor.vx, actor.vz, airborne || actor.swimming ? actor.vy : 0);
     m.averageVelocity.lerp(m.velocity, 1 - 0.1 ** dt);
-    m.orientation.set(-Math.sin(player.facing), Math.cos(player.facing), 0);
+    m.orientation.set(-Math.sin(actor.facing), Math.cos(actor.facing), 0);
     m.lastOrientation.lerp(m.orientation, 1 - Math.exp(-15 * dt));
     m.stride += m.averageVelocity.length() ** 0.65 * 2.95 * dt;
   }

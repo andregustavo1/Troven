@@ -53,4 +53,10 @@ export class WeaponTrail {
     this.positions.needsUpdate = this.colors.needsUpdate = true;
     this.mesh.geometry.setDrawRange(0, (this.samples.length - 1) * 6);
   }
+
+  dispose() {
+    this.mesh.removeFromParent();
+    this.mesh.geometry.dispose();
+    (this.mesh.material as THREE.Material).dispose();
+  }
 }

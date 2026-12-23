@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import * as anim from '../src/figure/animations';
-import { BLADE, createHero, type FigureParts } from '../src/figure/hero';
+import { createHero, type FigureParts } from '../src/figure/hero';
 import { MODELS } from '../src/figure/models';
 import { EYE } from '../src/figure/vox';
 import { type BoneName, BONE_NAMES, createSkeleton, type Skeleton } from '../src/figure/skeleton';
@@ -31,14 +31,6 @@ describe('herói', () => {
     const boots = createHero(adventurer.head, { boots: viking.equipment.boots });
     expect(colors(boots, 'footL')).not.toEqual(colors(bare, 'footL'));
     expect(colors(boots, 'belt')).toEqual(colors(bare, 'belt'));
-  });
-
-  it('tem a ponta de toda lâmina onde o rastro termina', () => {
-    for (const { head, equipment } of Object.values(MODELS)) {
-      const { main } = createHero(head, equipment);
-      main!.computeBoundingBox();
-      expect(main!.boundingBox!.max.z).toBeCloseTo(BLADE.tip);
-    }
   });
 });
 

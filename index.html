@@ -17,6 +17,8 @@
   <body>
     <canvas id="game"></canvas>
     <div id="hud">
+      <div id="hurt"></div>
+      <div id="combat"></div>
       <div id="debug" hidden></div>
       <div id="stick" hidden><div id="knob"></div></div>
       <button id="jump" class="action" type="button" aria-label="Pular">▲</button>
@@ -25,6 +27,7 @@
         <div id="health-fill"></div>
         <span id="health-label"></span>
       </div>
+      <p id="death" hidden>Você caiu</p>
       <div id="menu">
         <div id="status">
           <span id="fps" title="Quadros por segundo"></span>

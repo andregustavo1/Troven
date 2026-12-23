@@ -10,7 +10,7 @@ export interface Model {
 /** Rosto de 5 cubos de largura; olhos de 1 cubo, com 1 entre eles. */
 const face = () => new Vox().box([0, 4], [0, 4], [0, 3], SKIN).box(1, 0, 2, EYE).box(3, 0, 2, EYE);
 
-const limb = (upper: number | null, lower: number | null) => {
+export const limb = (upper: number | null, lower: number | null) => {
   const vox = new Vox();
   if (upper !== null) vox.box(0, 0, 1, upper);
   if (lower !== null) vox.box(0, 0, 0, lower);

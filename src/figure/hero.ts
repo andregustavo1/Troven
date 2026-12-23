@@ -10,11 +10,8 @@ const WEAPON_CUBE = 1.9;
 const WEAPON_BOTTOM = -4.2;
 const UNDERWEAR = 0xf4f4f6;
 
-/** Trecho cortante da arma (cubos 4 a 11), para o rastro do golpe. */
-export const BLADE = {
-  base: 4 * WEAPON_CUBE + WEAPON_BOTTOM,
-  tip: 12 * WEAPON_CUBE + WEAPON_BOTTOM,
-};
+/** Altura em que o cabo acaba (4 cubos) e começa o rastro do golpe. */
+export const BLADE_BASE = 4 * WEAPON_CUBE + WEAPON_BOTTOM;
 
 /** Partes do corpo que um item pode cobrir. Braços e pernas têm 2 cubos. */
 export interface Pieces {

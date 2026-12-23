@@ -54,9 +54,13 @@ export class InventoryScreen {
     this.canvas.addEventListener('lostpointercapture', () => (last = null));
   }
 
+  get open() {
+    return !this.screen.hidden;
+  }
+
   /** Chamar a cada quadro. */
   update(dt: number) {
-    if (!this.screen.hidden) this.portrait?.render(dt);
+    if (this.open) this.portrait?.render(dt);
   }
 
   private toggle(open: boolean) {
