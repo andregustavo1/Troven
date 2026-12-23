@@ -21,7 +21,6 @@ export class InventoryScreen {
   private readonly button = el('inventory-button');
   private readonly slots = el('slots');
   private readonly bag = el('bag');
-  private readonly info = el('item-info');
   private readonly damage = el('damage');
   private readonly canvas = el<HTMLCanvasElement>('portrait');
   /** Criado só ao abrir, para não custar nada a quem não abre. */
@@ -70,19 +69,19 @@ export class InventoryScreen {
     if (!open) return;
     if (this.portrait) this.portrait.wear(this.parts());
     else this.portrait = new Portrait(this.canvas, this.parts());
-    this.show(this.inventory.equipped('weapon'));
+    this.show();
   }
 
-  private show(id?: ItemId) {
+  private show() {
     const { inventory } = this;
     this.slots.replaceChildren(
       ...SLOTS.map(([slot, label]) => {
         const item = inventory.equipped(slot);
         const cell = this.cell(item, () => {
           inventory.unequip(slot);
-          this.changed(item);
+          this.changed();
         });
-        if (!item) cell.textContent = label;
+        if (!item) cell.innerHTML = `<svg class="icon"><use href="#icon-${slot}" /></svg>`;
         cell.setAttribute('aria-label', item ? `${label}: ${ITEMS[item].name}. Tirar` : `${label}: vazio`);
         return cell;
       }),
@@ -94,7 +93,7 @@ export class InventoryScreen {
         const item = bag[i] as ItemId | undefined;
         const cell = this.cell(item, () => {
           inventory.equip(item!);
-          this.changed(item);
+          this.changed();
         });
         if (item) cell.setAttribute('aria-label', `${ITEMS[item].name}. Vestir`);
         return cell;
@@ -102,13 +101,11 @@ export class InventoryScreen {
     );
 
     this.damage.textContent = String(inventory.damage);
-    const item = id && ITEMS[id];
-    this.info.textContent = item ? item.name + (item.damage ? ` · ${item.damage} de dano` : '') : '';
   }
 
-  private changed(item?: ItemId) {
+  private changed() {
     this.portrait!.wear(this.parts());
-    this.show(item);
+    this.show();
   }
 
   private cell(item: ItemId | undefined, onClick: () => void) {
@@ -122,6 +119,12 @@ export class InventoryScreen {
       image.alt = '';
       image.draggable = false;
       cell.append(image);
+      const { damage } = ITEMS[item];
+      if (damage) {
+        const badge = document.createElement('b');
+        badge.textContent = String(damage);
+        cell.append(badge);
+      }
       cell.addEventListener('click', onClick);
     }
     return cell;

@@ -15,6 +15,16 @@
     <link rel="stylesheet" href="/src/ui/style.css" />
   </head>
   <body>
+    <svg hidden>
+      <symbol id="icon-helmet" viewBox="0 0 24 24"><path d="M4 19v-6a8 8 0 0 1 16 0v6h-5v-5H9v5zM12 5v4" /></symbol>
+      <symbol id="icon-armor" viewBox="0 0 24 24"><path d="M8 4c1 2 7 2 8 0l5 3-2 5-2-1v9H7v-9l-2 1-2-5z" /></symbol>
+      <symbol id="icon-boots" viewBox="0 0 24 24"><path d="M7 4h7v9l4 1.500a3 3 0 0 1 2 3V20H7zM7 16.500h13" /></symbol>
+      <symbol id="icon-weapon" viewBox="0 0 24 24"><path d="M9 12l8.500-8H20v2.500L12 15zM6.500 11.500l6 6M9 15l-5 5" /></symbol>
+      <symbol id="icon-sound" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6a8.500 8.500 0 0 1 0 12" /></symbol>
+      <symbol id="icon-fps" viewBox="0 0 24 24"><path d="M5 18a9 9 0 1 1 14 0M12 14l4-5" /></symbol>
+      <symbol id="icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></symbol>
+      <symbol id="icon-skull" viewBox="0 0 24 24"><path d="M8 17v3h8v-3c2.500-1 4-3 4-6a8 8 0 0 0-16 0c0 3 1.500 5 4 6zM12 17v3" /><path d="M9 11v1M15 11v1" stroke-width="3" /></symbol>
+    </svg>
     <canvas id="game"></canvas>
     <div id="hud">
       <div id="hurt"></div>
@@ -27,7 +37,7 @@
         <div id="health-fill"></div>
         <span id="health-label"></span>
       </div>
-      <p id="death" hidden>Você caiu</p>
+      <div id="death" role="img" aria-label="Você caiu" hidden><svg class="icon"><use href="#icon-skull" /></svg></div>
       <div id="menu">
         <div id="status">
           <span id="fps" title="Quadros por segundo"></span>
@@ -39,8 +49,8 @@
           </button>
         </div>
         <div id="settings" hidden>
-          <label>Som <input type="checkbox" name="sound" /></label>
-          <label>FPS <input type="checkbox" name="fps" /></label>
+          <label><svg class="icon"><use href="#icon-sound" /></svg><input type="checkbox" name="sound" aria-label="Som" /></label>
+          <label><svg class="icon"><use href="#icon-fps" /></svg><input type="checkbox" name="fps" aria-label="FPS" /></label>
         </div>
       </div>
       <div id="inventory" role="dialog" aria-label="Inventário" hidden>
@@ -49,18 +59,18 @@
           <canvas id="portrait"></canvas>
           <div id="backpack">
             <header>
-              <span>Dano <b id="damage"></b></span>
-              <button id="inventory-close" type="button" aria-label="Fechar">✕</button>
+              <span role="img" aria-label="Dano"><svg class="icon"><use href="#icon-weapon" /></svg></span>
+              <b id="damage"></b>
+              <button id="inventory-close" type="button" aria-label="Fechar"><svg class="icon"><use href="#icon-close" /></svg></button>
             </header>
             <div id="bag"></div>
-            <p id="item-info" aria-live="polite"></p>
           </div>
         </div>
       </div>
     </div>
     <div id="loading">
-      <h1>TROVEN</h1>
-      <p id="loading-text">Gerando o mundo…</p>
+      <img src="/icon-192.png" alt="Troven" />
+      <div id="progress" role="progressbar" aria-label="Gerando o mundo"><i></i></div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

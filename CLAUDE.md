@@ -15,6 +15,8 @@ Projeto pessoal e privado. Responda em português do Brasil.
 
 - Visual minimalista: poucos cubos, grandes, de cor lisa. Olhos são um cubo preto.
 - Interface discreta, pensada para toque e para a área segura do iPhone.
+- Na tela, ícones em vez de palavras; só números aparecem escritos. O texto fica
+  apenas em `aria-label`. Os ícones são `<symbol>` em `index.html`.
 - O Safari do iPhone não informa a bateria a PWAs; não recriar esse indicador.
 
 Comandos, controles e estrutura do código: ver `README.md`.

@@ -1,7 +1,7 @@
 import type { Equipment } from './hero';
 import { EYE, SKIN, Vox } from './vox';
 
-/** Um personagem pronto: rosto com cabelo e os itens que ele usa. */
+/** Um personagem pronto: cabeça e os itens que ele usa. */
 export interface Model {
   head: Vox;
   equipment: Equipment;
@@ -26,23 +26,14 @@ export const sword = (blade: number, guard: number, grip: number, pommel: number
   return edge === undefined ? vox : vox.box(0, 0, [4, 9], edge).box(0, 2, [4, 10], edge);
 };
 
-/** Aventureiro: cabelo castanho curto, cachecol vermelho e túnica azul. */
+/** Aventureiro: careca, com cachecol vermelho e túnica azul. */
 function adventurer(): Model {
-  const hair = 0x8a4f28;
   const tunic = 0x3f82d0;
   const scarf = 0xd8433b;
   const leather = 0x5a3620;
   const gold = 0xf4c247;
   return {
-    head: face()
-      .box([0, 4], [2, 4], [2, 3], hair)
-      .box([0, 4], 4, 1, hair)
-      .box([0, 4], 1, 3, hair)
-      .box([0, 4], [-1, 4], 4, hair)
-      .box([1, 2], -1, 3, hair)
-      .box(4, -1, 3, hair)
-      .box([1, 3], [0, 3], 5, hair)
-      .box(2, 1, 6, hair),
+    head: face().box([0, 4], [0, 4], 4, SKIN),
     equipment: {
       armor: {
         chest: new Vox()
@@ -146,7 +137,10 @@ function knight(): Model {
     equipment: {
       helmet: {
         head: new Vox()
-          .box([0, 4], [-1, 4], 4, silver)
+          .box([0, 4], -1, 4, silver)
+          .box([0, 4], 4, 4, silver)
+          .box(0, [0, 3], 4, silver)
+          .box(4, [0, 3], 4, silver)
           .box(2, -1, 4, gem)
           .box(2, -1, 5, silver),
       },

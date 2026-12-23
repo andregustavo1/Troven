@@ -29,7 +29,7 @@ const START_RADIUS = 2;
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const loading = document.getElementById('loading')!;
-const loadingText = document.getElementById('loading-text')!;
+const progressBar = document.querySelector<HTMLElement>('#progress i')!;
 const debug = document.getElementById('debug')!;
 const params = new URLSearchParams(location.search);
 debug.hidden = !params.has('debug');
@@ -118,7 +118,7 @@ function frame(now: number) {
   world.update(player.x, player.z);
   if (!started) {
     const progress = world.progress(START_RADIUS);
-    loadingText.textContent = `Gerando o mundo… ${Math.round(progress * 100)}%`;
+    progressBar.style.transform = `scaleX(${progress})`;
     if (progress < 1) return;
     start();
   }
