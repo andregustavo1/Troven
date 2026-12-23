@@ -1,62 +1,133 @@
 import * as THREE from 'three';
+import * as anim from '../figure/animations';
+import type { FigureParts } from '../figure/human';
+import {
+  BONE_NAMES,
+  BONE_PARENTS,
+  blendSkeleton,
+  createSkeleton,
+  resetSkeleton,
+  type BoneName,
+} from '../figure/skeleton';
+import { WeaponTrail } from '../figure/trail';
+import type { Player } from './player';
 
-const SKIN = 0xf0c08f;
-const HAIR = 0x7b3f1d;
-const TUNIC = 0x2f7fc4;
-const TROUSERS = 0x5a4634;
-const EYES = 0x26313d;
+/** Metros por voxel do humano masculino no Veloren. */
+const VOXEL = ((20 / 9) * 1.05) / 25;
+/** Extremos da lâmina ao longo do eixo da espada, em voxels. */
+const BLADE_BASE = 8;
+const BLADE_TIP = 30;
+/** Quedas mais curtas que isto (descer degraus) mantêm a animação de corrida. */
+const AIR_DELAY = 0.3;
 
-type Vec3 = [number, number, number];
+type State = 'wield' | 'attack' | 'swim';
 
-/** Personagem provisório de caixas, com proporções "cabeçudas". Pés em y = 0. */
+/** O humano do Veloren: malhas presas a ossos, animadas por código. */
 export class Character {
   readonly root = new THREE.Group();
-  private readonly body = new THREE.Group();
-  private readonly legs: THREE.Group[] = [];
-  private readonly arms: THREE.Group[] = [];
-  private phase = 0;
-  private swing = 0;
+  private readonly trail = new WeaponTrail();
+  private readonly bones: Record<BoneName, THREE.Group>;
+  private readonly pose = createSkeleton();
+  private readonly target = createSkeleton();
+  private readonly motion: anim.Motion = {
+    velocity: new THREE.Vector3(),
+    averageVelocity: new THREE.Vector3(),
+    orientation: new THREE.Vector3(),
+    lastOrientation: new THREE.Vector3(),
+    stride: 0,
+    time: 0,
+    stateTime: 0,
+    jumpSide: 1,
+  };
+  private state: State = 'wield';
+  private airTime = 0;
+  private airborne = false;
+  private readonly bladeBase = new THREE.Vector3();
+  private readonly bladeTip = new THREE.Vector3();
 
-  constructor() {
-    this.root.add(this.body);
-    this.box(this.body, [0.62, 0.55, 0.4], [0, 0.72, 0], TUNIC);
-    this.box(this.body, [0.64, 0.1, 0.42], [0, 0.5, 0], HAIR);
-    this.box(this.body, [0.8, 0.7, 0.72], [0, 1.35, 0], SKIN);
-    this.box(this.body, [0.88, 0.24, 0.8], [0, 1.68, 0], HAIR);
-    this.box(this.body, [0.88, 0.6, 0.24], [0, 1.44, -0.3], HAIR);
-    for (const side of [-1, 1]) {
-      this.box(this.body, [0.1, 0.18, 0.04], [side * 0.18, 1.33, 0.37], EYES);
-      this.legs.push(this.limb([side * 0.17, 0.45, 0], [0.24, 0.45, 0.28], TROUSERS));
-      this.arms.push(this.limb([side * 0.42, 0.95, 0], [0.2, 0.5, 0.24], SKIN));
-    }
-  }
+  constructor(parts: FigureParts, scene: THREE.Scene) {
+    const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+    this.bones = Object.fromEntries(BONE_NAMES.map((n) => [n, new THREE.Group()])) as typeof this.bones;
 
-  animate(dt: number, speed: number, onGround: boolean, swimming: boolean) {
-    this.phase += dt * (swimming ? 6 : 4 + speed * 1.1);
-    const target = swimming ? 0.7 : onGround ? Math.min(1, speed / 7) : 0.35;
-    this.swing += (target - this.swing) * (1 - Math.exp(-dt * 12));
-    const angle = Math.sin(this.phase) * this.swing;
-    [this.legs[0].rotation.x, this.legs[1].rotation.x] = [angle, -angle];
-    [this.arms[0].rotation.x, this.arms[1].rotation.x] = [-angle, angle];
-    this.body.position.y = Math.abs(Math.cos(this.phase)) * 0.07 * this.swing;
-  }
-
-  /** Membro que gira em torno do ombro ou do quadril. */
-  private limb(pivot: Vec3, size: Vec3, color: number) {
-    const group = new THREE.Group();
-    group.position.set(...pivot);
-    this.box(group, size, [0, -size[1] / 2, 0], color);
-    this.body.add(group);
-    return group;
-  }
-
-  private box(parent: THREE.Object3D, size: Vec3, position: Vec3, color: number) {
-    const mesh = new THREE.Mesh(
-      new THREE.BoxGeometry(...size),
-      new THREE.MeshLambertMaterial({ color }),
+    // Eixos do Veloren (x direita, y frente, z cima) → os do jogo (z frente, y cima).
+    const axes = new THREE.Group();
+    axes.quaternion.setFromRotationMatrix(
+      new THREE.Matrix4().makeBasis(
+        new THREE.Vector3(-1, 0, 0),
+        new THREE.Vector3(0, 0, 1),
+        new THREE.Vector3(0, 1, 0),
+      ),
     );
-    mesh.position.set(...position);
-    mesh.castShadow = mesh.receiveShadow = true;
-    parent.add(mesh);
+    axes.scale.setScalar(VOXEL);
+    this.root.add(axes);
+
+    for (const name of BONE_NAMES) {
+      const parent = BONE_PARENTS[name];
+      (parent ? this.bones[parent] : axes).add(this.bones[name]);
+      const geometry = parts[name];
+      if (!geometry) continue;
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.castShadow = mesh.receiveShadow = true;
+      this.bones[name].add(mesh);
+    }
+    scene.add(this.root, this.trail.mesh);
+  }
+
+  /** Chamar depois de posicionar `root`. */
+  update(player: Player, dt: number) {
+    this.track(player, dt);
+    const { motion: m, target, pose } = this;
+    const { attack } = player;
+
+    resetSkeleton(target);
+    if (this.state === 'swim') {
+      anim.swim(target, m);
+      anim.sheathe(target);
+    } else {
+      if (this.airborne) anim.jump(target, m);
+      else if (Math.hypot(m.velocity.x, m.velocity.y) > 0.32) anim.run(target, m);
+      else anim.stand(target, m);
+      if (attack.active) anim.doubleSlash(target, attack.strike, attack.stage, attack.progress);
+      else anim.wield(target, m);
+    }
+    blendSkeleton(pose, target, 1 - Math.exp(-15 * dt));
+    for (const name of BONE_NAMES) {
+      this.bones[name].position.copy(pose[name].p);
+      this.bones[name].quaternion.copy(pose[name].q);
+      this.bones[name].scale.copy(pose[name].s);
+    }
+
+    this.root.updateMatrixWorld(true);
+    const blade = this.bones.main.matrixWorld;
+    this.bladeBase.set(0, 0, BLADE_BASE).applyMatrix4(blade);
+    this.bladeTip.set(0, 0, BLADE_TIP).applyMatrix4(blade);
+    // A pose segue o golpe com atraso, então o rastro avança um pouco na recuperação.
+    const cutting =
+      attack.active &&
+      (attack.stage === 'action' || (attack.stage === 'recover' && attack.progress < 0.5));
+    this.trail.update(dt, cutting, this.bladeBase, this.bladeTip);
+  }
+
+  /** Converte o movimento do jogador para as grandezas que as animações usam. */
+  private track(player: Player, dt: number) {
+    const { motion: m } = this;
+    m.time += dt;
+    m.stateTime += dt;
+
+    const state: State = player.swimming ? 'swim' : player.attack.active ? 'attack' : 'wield';
+    if (state !== this.state) {
+      this.state = state;
+      m.stateTime = 0;
+    }
+    this.airTime = player.onGround ? 0 : this.airTime + dt;
+    const airborne = !player.onGround && (player.vy > 1 || this.airTime > AIR_DELAY || this.airborne);
+    if (airborne && !this.airborne) m.jumpSide = m.jumpSide === 1 ? -1 : 1;
+    this.airborne = airborne;
+
+    m.velocity.set(-player.vx, player.vz, airborne || player.swimming ? player.vy : 0);
+    m.averageVelocity.lerp(m.velocity, 1 - 0.1 ** dt);
+    m.orientation.set(-Math.sin(player.facing), Math.cos(player.facing), 0);
+    m.lastOrientation.lerp(m.orientation, 1 - Math.exp(-15 * dt));
+    m.stride += m.averageVelocity.length() ** 0.65 * 2.95 * dt;
   }
 }

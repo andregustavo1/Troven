@@ -29,36 +29,28 @@ const LINEAR = BLOCK_COLORS.map((hex) =>
   [16, 8, 0].map((shift) => toLinear(((hex >> shift) & 255) / 255) * 255),
 );
 
-/** Gera só as faces expostas, com cor por bloco e oclusão ambiente nos vértices. */
-export function meshChunk(blocks: Uint8Array, cx: number, cz: number): MeshData {
+/** Cor linear (0–255) e alfa do voxel; `out` é reaproveitado entre chamadas. */
+type Paint = (x: number, y: number, z: number, out: number[]) => void;
+
+/** Gera só as faces expostas, com cor por voxel e oclusão ambiente nos vértices. */
+export function meshVoxels(
+  [sizeX, sizeY, sizeZ]: readonly [number, number, number],
+  solid: (x: number, y: number, z: number) => boolean,
+  paint: Paint,
+): Omit<MeshData, 'top'> {
   const positions: number[] = [];
   const normals: number[] = [];
   const colors: number[] = [];
   const indices: number[] = [];
-  let top = 0;
-
-  const solid = (x: number, y: number, z: number) =>
-    y < 0 || (y < HEIGHT && blocks[blockIndex(x, y, z)] !== 0) ? 1 : 0;
-
-  for (let i = blocks.length - 1; i >= 0; i--) {
-    if (blocks[i]) {
-      top = Math.floor(i / (PAD * PAD)) + 1;
-      break;
-    }
-  }
+  const solidity = (x: number, y: number, z: number) => (solid(x, y, z) ? 1 : 0);
 
   const ao = [0, 0, 0, 0];
-  for (let y = 0; y < top; y++) {
-    for (let z = 0; z < CHUNK; z++) {
-      for (let x = 0; x < CHUNK; x++) {
-        const block = blocks[blockIndex(x, y, z)];
-        if (!block) continue;
-        const color = LINEAR[block];
-        const alpha = block >= Block.Wood ? 0 : 255;
-        const wx = x + cx * CHUNK;
-        const wz = z + cz * CHUNK;
-        const noise = Math.imul(wx * 73856093 ^ y * 19349663 ^ wz * 83492791, 0x5bd1e995) >>> 24;
-        const tint = 0.9 + (noise / 255) * 0.1;
+  const color = [0, 0, 0, 0];
+  for (let y = 0; y < sizeY; y++) {
+    for (let z = 0; z < sizeZ; z++) {
+      for (let x = 0; x < sizeX; x++) {
+        if (!solid(x, y, z)) continue;
+        paint(x, y, z, color);
 
         for (const { n, o, u, v } of FACES) {
           const nx = x + n[0];
@@ -70,15 +62,15 @@ export function meshChunk(blocks: Uint8Array, cx: number, cz: number): MeshData 
             const [a, b] = CORNERS[c];
             const su = a * 2 - 1;
             const sv = b * 2 - 1;
-            const s1 = solid(nx + u[0] * su, ny + u[1] * su, nz + u[2] * su);
-            const s2 = solid(nx + v[0] * sv, ny + v[1] * sv, nz + v[2] * sv);
-            const s3 = solid(
+            const s1 = solidity(nx + u[0] * su, ny + u[1] * su, nz + u[2] * su);
+            const s2 = solidity(nx + v[0] * sv, ny + v[1] * sv, nz + v[2] * sv);
+            const s3 = solidity(
               nx + u[0] * su + v[0] * sv,
               ny + u[1] * su + v[1] * sv,
               nz + u[2] * su + v[2] * sv,
             );
             ao[c] = s1 && s2 ? 0 : 3 - s1 - s2 - s3;
-            const light = OCCLUSION[ao[c]] * tint;
+            const light = OCCLUSION[ao[c]];
             positions.push(
               x + o[0] + u[0] * a + v[0] * b,
               y + o[1] + u[1] * a + v[1] * b,
@@ -86,7 +78,7 @@ export function meshChunk(blocks: Uint8Array, cx: number, cz: number): MeshData 
               0,
             );
             normals.push(n[0] * 127, n[1] * 127, n[2] * 127, 0);
-            colors.push(color[0] * light, color[1] * light, color[2] * light, alpha);
+            colors.push(color[0] * light, color[1] * light, color[2] * light, color[3]);
           }
           // Escolhe a diagonal que evita o degradê torto da oclusão.
           if (ao[0] + ao[2] >= ao[1] + ao[3]) {
@@ -104,6 +96,29 @@ export function meshChunk(blocks: Uint8Array, cx: number, cz: number): MeshData 
     normals: new Int8Array(normals),
     colors: new Uint8Array(colors),
     indices: new Uint32Array(indices),
-    top,
   };
+}
+
+export function meshChunk(blocks: Uint8Array, cx: number, cz: number): MeshData {
+  let top = 0;
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    if (blocks[i]) {
+      top = Math.floor(i / (PAD * PAD)) + 1;
+      break;
+    }
+  }
+  const mesh = meshVoxels(
+    [CHUNK, top, CHUNK],
+    (x, y, z) => y < 0 || (y < HEIGHT && blocks[blockIndex(x, y, z)] !== 0),
+    (x, y, z, out) => {
+      const block = blocks[blockIndex(x, y, z)];
+      const wx = x + cx * CHUNK;
+      const wz = z + cz * CHUNK;
+      const noise = Math.imul(wx * 73856093 ^ y * 19349663 ^ wz * 83492791, 0x5bd1e995) >>> 24;
+      const tint = 0.9 + (noise / 255) * 0.1;
+      for (let i = 0; i < 3; i++) out[i] = LINEAR[block][i] * tint;
+      out[3] = block >= Block.Wood ? 0 : 255;
+    },
+  );
+  return { ...mesh, top };
 }

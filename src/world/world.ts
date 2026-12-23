@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Block, CHUNK, HEIGHT, blockIndex } from './blocks';
 import type { ChunkRequest, ChunkResult } from './chunk.worker';
+import { toGeometry } from './geometry';
 import { createWorldMaterial } from './material';
 
 interface Chunk {
@@ -127,11 +128,7 @@ export class World {
   }
 
   private add({ cx, cz, blocks, mesh: data }: ChunkResult) {
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(data.positions, 4));
-    geometry.setAttribute('normal', new THREE.BufferAttribute(data.normals, 4, true));
-    geometry.setAttribute('color', new THREE.BufferAttribute(data.colors, 4, true));
-    geometry.setIndex(new THREE.BufferAttribute(data.indices, 1));
+    const geometry = toGeometry(data);
     const half = CHUNK / 2;
     geometry.boundingSphere = new THREE.Sphere(
       new THREE.Vector3(half, data.top / 2, half),

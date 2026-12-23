@@ -1,7 +1,10 @@
 import * as THREE from 'three';
+import swingUrl from './assets/veloren/swing_sword.mp3?url';
+import { Sound } from './core/audio';
 import { Input } from './core/input';
 import { loadSave, writeSave } from './core/save';
 import { Stage } from './core/scene';
+import { loadHuman } from './figure/human';
 import { FollowCamera } from './player/camera';
 import { Character } from './player/character';
 import { Player } from './player/player';
@@ -28,9 +31,14 @@ const stage = new Stage(canvas, VIEW_RADIUS);
 const world = new World(seed, VIEW_RADIUS);
 const input = new Input(canvas);
 const player = new Player();
-const character = new Character();
+const sound = new Sound([swingUrl]);
+const parts = await loadHuman().catch((error: unknown) => {
+  loadingText.textContent = 'Não foi possível carregar o personagem. Feche e abra o jogo.';
+  throw error;
+});
+const character = new Character(parts, stage.scene);
 const follow = new FollowCamera(stage.camera);
-stage.scene.add(world.group, character.root);
+stage.scene.add(world.group);
 
 if (save) {
   Object.assign(player, { x: save.x, y: save.y, z: save.z });
@@ -51,6 +59,7 @@ let accumulator = 0;
 let sinceSave = 0;
 let last = performance.now();
 let fps = 60;
+let wasSwinging = false;
 /** Posição no passo de física anterior, para interpolar entre passos. */
 const previous = { x: player.x, y: player.y, z: player.z };
 let smoothY = player.y;
@@ -86,7 +95,12 @@ function frame(now: number) {
   while (accumulator >= STEP) {
     accumulator -= STEP;
     Object.assign(previous, { x: player.x, y: player.y, z: player.z });
-    if (world.hasChunkAt(player.x, player.z)) player.step(input, follow.yaw, world.isSolid, STEP);
+    if (!world.hasChunkAt(player.x, player.z)) continue;
+    player.step(input, follow.yaw, world.isSolid, STEP);
+    const { active, stage: phase } = player.attack;
+    const swinging = active && phase === 'action';
+    if (swinging && !wasSwinging) sound.play(swingUrl, 0.6);
+    wasSwinging = swinging;
   }
 
   const t = accumulator / STEP;
@@ -98,8 +112,8 @@ function frame(now: number) {
 
   character.root.position.set(x, smoothY, z);
   character.root.rotation.y = player.facing;
-  character.animate(dt, Math.hypot(player.vx, player.vz), player.onGround, player.swimming);
-  follow.update(cameraTarget.set(x, smoothY + 1.5, z), world.blocksCamera, dt);
+  character.update(player, dt);
+  follow.update(cameraTarget.set(x, smoothY + 1.7, z), world.blocksCamera, dt);
   world.viewDistance = follow.distance;
   stage.follow(x, y, z);
   stage.adaptResolution(dt);

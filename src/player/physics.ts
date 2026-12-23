@@ -12,7 +12,7 @@ export interface Body {
 }
 
 export const HALF_WIDTH = 0.4;
-export const BODY_HEIGHT = 1.8;
+export const BODY_HEIGHT = 2.2;
 const EPS = 1e-4;
 /** Menor que um bloco, para nunca atravessar uma parede num passo só. */
 const MAX_STEP = 0.5;

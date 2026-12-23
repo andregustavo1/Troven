@@ -47,12 +47,10 @@ html, body {
   background: #ffffffb3;
 }
 
-#jump {
+.action {
   position: absolute;
-  right: calc(env(safe-area-inset-right) + 28px);
-  bottom: calc(env(safe-area-inset-bottom) + 32px);
-  width: 76px;
-  height: 76px;
+  width: 72px;
+  height: 72px;
   border-radius: 50%;
   border: 2px solid #ffffff80;
   background: #0f3b5466;
@@ -61,7 +59,18 @@ html, body {
   pointer-events: auto;
   touch-action: none;
 }
-#jump.pressed { background: #0f3b54b3; }
+.action.pressed { background: #0f3b54b3; }
+#attack {
+  right: calc(env(safe-area-inset-right) + 24px);
+  bottom: calc(env(safe-area-inset-bottom) + 96px);
+  width: 88px;
+  height: 88px;
+  font-size: 38px;
+}
+#jump {
+  right: calc(env(safe-area-inset-right) + 112px);
+  bottom: calc(env(safe-area-inset-bottom) + 32px);
+}
 
 #loading {
   position: absolute;
@@ -77,5 +86,5 @@ html, body {
 #loading h1 { font-size: 52px; font-weight: 900; letter-spacing: 6px; text-shadow: 0 4px 0 #2c6f9b; }
 
 @media (hover: hover) and (pointer: fine) {
-  #jump { display: none; }
+  .action { display: none; }
 }

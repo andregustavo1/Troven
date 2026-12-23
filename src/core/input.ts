@@ -4,23 +4,53 @@ const LOOK_SPEED = 0.006;
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
+/** Botão da tela que conta como apertado até o dedo que o tocou sair. */
+class HoldButton {
+  private pointer: number | null = null;
+
+  constructor(private readonly element: HTMLElement, onPress?: () => void) {
+    element.addEventListener('pointerdown', (e) => {
+      this.pointer = e.pointerId;
+      element.classList.add('pressed');
+      onPress?.();
+    });
+    const up = (e: PointerEvent) => {
+      if (e.pointerId === this.pointer) this.release();
+    };
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  }
+
+  get held() {
+    return this.pointer !== null;
+  }
+
+  release() {
+    this.pointer = null;
+    this.element.classList.remove('pressed');
+  }
+}
+
 /**
  * Toque: metade esquerda = direcional que aparece sob o dedo; direita = câmera.
- * Computador: WASD/setas, espaço e arrastar o mouse.
+ * Computador: WASD/setas, espaço, F para atacar e arrastar o mouse.
  */
 export class Input {
   /** Direção de movimento, com módulo até 1. `moveY` positivo = para frente. */
   moveX = 0;
   moveY = 0;
   jump = false;
+  attack = false;
+  /** Toque curto que o jogador ainda não consumiu. */
+  attackQueued = false;
 
   private readonly keys = new Set<string>();
   private readonly stick = el('stick');
   private readonly knob = el('knob');
-  private readonly jumpButton = el('jump');
+  private readonly jumpButton = new HoldButton(el('jump'));
+  private readonly attackButton = new HoldButton(el('attack'), () => (this.attackQueued = true));
   private stickPointer: number | null = null;
   private lookPointer: number | null = null;
-  private jumpPointer: number | null = null;
   private stickX = 0;
   private stickY = 0;
   private originX = 0;
@@ -35,12 +65,11 @@ export class Input {
     window.addEventListener('pointermove', this.onMove);
     window.addEventListener('pointerup', this.onUp);
     window.addEventListener('pointercancel', this.onUp);
-    this.jumpButton.addEventListener('pointerdown', (e) => {
-      this.jumpPointer = e.pointerId;
-      this.jumpButton.classList.add('pressed');
-    });
 
-    window.addEventListener('keydown', (e) => this.keys.add(e.code));
+    window.addEventListener('keydown', (e) => {
+      this.keys.add(e.code);
+      if (e.code === 'KeyF' && !e.repeat) this.attackQueued = true;
+    });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', this.reset);
     document.addEventListener('visibilitychange', this.reset);
@@ -64,7 +93,8 @@ export class Input {
     }
     this.moveX = x;
     this.moveY = y;
-    this.jump = this.jumpPointer !== null || this.keys.has('Space');
+    this.jump = this.jumpButton.held || this.keys.has('Space');
+    this.attack = this.attackButton.held || this.keys.has('KeyF');
   }
 
   /** Giro de câmera acumulado desde a última chamada, em radianos. */
@@ -115,14 +145,15 @@ export class Input {
   private onUp = (e: PointerEvent) => {
     if (e.pointerId === this.stickPointer) this.releaseStick();
     if (e.pointerId === this.lookPointer) this.lookPointer = null;
-    if (e.pointerId === this.jumpPointer) this.releaseJump();
   };
 
   /** Ao sair do app o iOS pode não avisar que o dedo saiu da tela. */
   private reset = () => {
     this.keys.clear();
     this.releaseStick();
-    this.releaseJump();
+    this.jumpButton.release();
+    this.attackButton.release();
+    this.attackQueued = false;
     this.lookPointer = null;
   };
 
@@ -130,11 +161,6 @@ export class Input {
     this.stickPointer = null;
     this.stickX = this.stickY = 0;
     this.stick.hidden = true;
-  }
-
-  private releaseJump() {
-    this.jumpPointer = null;
-    this.jumpButton.classList.remove('pressed');
   }
 
   private moveKnob(x: number, y: number) {
