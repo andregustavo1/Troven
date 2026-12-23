@@ -35,13 +35,14 @@ Adicione `?debug` à URL para ver fps, triângulos, posição, bioma e seed.
 
 - `src/world/`: terreno determinístico (`terrain.ts`), malha com oclusão ambiente
   (`mesher.ts`), ambos num Web Worker, e carregamento de chunks (`world.ts`)
-- `src/figure/`: leitor de `.vox`, esqueleto e animações portados do Veloren
+- `src/figure/`: herói em cubos (`hero.ts`, desenhado em camadas de texto) e
+  esqueleto e animações portados do Veloren
 - `src/player/`: física, jogador, ataque, personagem e câmera
 - `src/core/`: entrada, cena/luz e save (localStorage)
 - `scripts/icon.svg`: origem dos ícones PNG em `public/`
 
-O personagem, a espada e as animações vêm do Veloren (GPL-3.0); origem de cada
-arquivo em `src/assets/veloren/README.md`.
+As animações e o som da espada vêm do Veloren (GPL-3.0); detalhes em
+`src/assets/veloren/README.md`.
 
 O mundo é função pura de (seed, coordenada); o save guarda só a seed e a posição.
 Mudar `terrain.ts` muda o mundo dos saves existentes.

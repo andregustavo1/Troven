@@ -88,13 +88,6 @@ html, body {
   text-shadow: 0 1px 2px #0006;
 }
 
-#battery { position: relative; display: flex; gap: 1.5px; width: 26px; height: 13px; padding: 2px; border: 1.5px solid #fff; border-radius: 4px; }
-#battery::after { content: ''; position: absolute; right: -4px; top: 3px; width: 2px; height: 4px; border-radius: 0 1px 1px 0; background: #fff; }
-#battery i { flex: 1; border-radius: 1px; }
-#battery[data-bars='4'] i, #battery[data-bars='3'] i:nth-child(-n + 3) { background: #43d963; }
-#battery[data-bars='2'] i:nth-child(-n + 2) { background: #ff9f0a; }
-#battery[data-bars='1'] i:first-child { background: #ff3b30; }
-
 #settings-button { width: 44px; height: 44px; padding: 11px; border: 0; background: none; }
 #settings-button svg { display: block; width: 22px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; filter: drop-shadow(0 1px 1px #0006); }
 

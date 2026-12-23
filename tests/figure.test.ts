@@ -1,34 +1,21 @@
-import { readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import * as anim from '../src/figure/animations';
+import { BLADE, createHero } from '../src/figure/hero';
 import { BONE_NAMES, createSkeleton, type Skeleton } from '../src/figure/skeleton';
-import { parseVox, toSegment, unite, type Segment } from '../src/figure/vox';
 
-const vox = (name: string) =>
-  parseVox(new Uint8Array(readFileSync(`src/assets/veloren/${name}.vox`)).buffer);
+describe('herói', () => {
+  const parts = createHero();
 
-describe('modelos .vox', () => {
-  it('lê o tamanho e usa a cor do material nos índices reservados', () => {
-    const skin = [1, 2, 3] as const;
-    const materials = {
-      skin, skinDark: skin, skinLight: skin, hair: skin, eyeDark: skin, eyeLight: skin, eyeWhite: skin,
-    };
-    const hand = toSegment(vox('hand'), { materials });
-    expect(hand.size).toEqual([3, 3, 5]);
-    expect(hand.cells.filter(Boolean).every((c) => c!.color === skin)).toBe(true);
-    expect(vox('sword').size).toEqual([3, 8, 35]);
+  it('tem geometria em todas as peças visíveis', () => {
+    for (const name of ['head', 'chest', 'belt', 'handL', 'handR', 'footL', 'footR', 'main'] as const) {
+      expect(parts[name]!.index!.count).toBeGreaterThan(0);
+    }
   });
 
-  it('une peças pelo canto mínimo, com a última por cima', () => {
-    const dot = (r: number): Segment => ({ size: [1, 1, 1], cells: [{ color: [r, 0, 0], kind: 'filled' }] });
-    const { segment, min } = unite([
-      { segment: dot(1), at: [0, 0, 0] },
-      { segment: dot(2), at: [0, 0, 0] },
-      { segment: dot(3), at: [-1, 0, 0] },
-    ]);
-    expect(min).toEqual([-1, 0, 0]);
-    expect(segment.cells.map((c) => c?.color[0])).toEqual([3, 2]);
+  it('tem a ponta da lâmina onde o rastro começa', () => {
+    parts.main!.computeBoundingBox();
+    expect(parts.main!.boundingBox!.max.z).toBeCloseTo(BLADE.tip);
   });
 });
 

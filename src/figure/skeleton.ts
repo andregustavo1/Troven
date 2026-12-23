@@ -25,7 +25,7 @@ export const BONE_PARENTS = {
 
 export type BoneName = keyof typeof BONE_PARENTS;
 export const BONE_NAMES = Object.keys(BONE_PARENTS) as BoneName[];
-/** Pose em unidades de voxel e nos eixos do Veloren: x direita, y frente, z cima. */
+/** Pose nas unidades e nos eixos do Veloren: x direita, y frente, z cima. */
 export type Skeleton = Record<BoneName, Bone>;
 
 export function createSkeleton(): Skeleton {

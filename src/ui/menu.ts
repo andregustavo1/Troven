@@ -1,9 +1,8 @@
 import { saveSettings, type Settings } from '../core/settings';
-import { showBattery } from './battery';
 
 const el = (id: string) => document.getElementById(id)!;
 
-/** Canto superior direito: fps, bateria e configurações. */
+/** Canto superior direito: fps e configurações. */
 export class Menu {
   /** Média de quadros por segundo do último meio segundo. */
   fps = 0;
@@ -30,7 +29,6 @@ export class Menu {
       onChange(settings);
     };
     apply();
-    void showBattery(el('battery'));
   }
 
   /** Chamar a cada quadro, com o tempo real decorrido em segundos. */

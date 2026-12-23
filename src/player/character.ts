@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import * as anim from '../figure/animations';
-import type { FigureParts } from '../figure/human';
+import { BLADE, type FigureParts } from '../figure/hero';
 import {
   BONE_NAMES,
   BONE_PARENTS,
@@ -12,17 +12,14 @@ import {
 import { WeaponTrail } from '../figure/trail';
 import type { Player } from './player';
 
-/** Metros por voxel do humano masculino no Veloren. */
-const VOXEL = ((20 / 9) * 1.05) / 25;
-/** Extremos da lâmina ao longo do eixo da espada, em voxels. */
-const BLADE_BASE = 8;
-const BLADE_TIP = 30;
+/** Metros por unidade do esqueleto (humano masculino do Veloren). */
+const UNIT = ((20 / 9) * 1.05) / 25;
 /** Quedas mais curtas que isto (descer degraus) mantêm a animação de corrida. */
 const AIR_DELAY = 0.3;
 
 type State = 'wield' | 'attack' | 'swim';
 
-/** O humano do Veloren: malhas presas a ossos, animadas por código. */
+/** O herói: malhas presas a ossos, animadas por código. */
 export class Character {
   readonly root = new THREE.Group();
   private readonly trail = new WeaponTrail();
@@ -58,7 +55,7 @@ export class Character {
         new THREE.Vector3(0, 1, 0),
       ),
     );
-    axes.scale.setScalar(VOXEL);
+    axes.scale.setScalar(UNIT);
     this.root.add(axes);
 
     for (const name of BONE_NAMES) {
@@ -99,8 +96,8 @@ export class Character {
 
     this.root.updateMatrixWorld(true);
     const blade = this.bones.main.matrixWorld;
-    this.bladeBase.set(0, 0, BLADE_BASE).applyMatrix4(blade);
-    this.bladeTip.set(0, 0, BLADE_TIP).applyMatrix4(blade);
+    this.bladeBase.set(0, 0, BLADE.base).applyMatrix4(blade);
+    this.bladeTip.set(0, 0, BLADE.tip).applyMatrix4(blade);
     // A pose segue o golpe com atraso, então o rastro avança um pouco na recuperação.
     const cutting =
       attack.active &&
