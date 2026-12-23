@@ -6,6 +6,8 @@ import { SKIN, Vox } from './vox';
 const CUBE = 2.4;
 /** A animação encolhe a cabeça; isto deixa os cubos dela iguais aos do corpo. */
 const HEAD_CUBE = CUBE / 0.9;
+/** A cabeça do herói é menor, para não esconder o corpo; a dos goblins, não. */
+const HERO_HEAD_SCALE = 0.8;
 const WEAPON_CUBE = 1.9;
 const WEAPON_BOTTOM = -4.2;
 const UNDERWEAR = 0xf4f4f6;
@@ -43,15 +45,18 @@ export function createHero(head: Vox, equipment: Equipment = {}): FigureParts {
     const item = equipment[slot];
     for (const part of Object.keys(body) as (keyof typeof body)[]) body[part].wear(item?.[part]);
   }
-  return assemble({ ...body, weapon: equipment.weapon?.weapon });
+  return assemble({ ...body, weapon: equipment.weapon?.weapon }, HERO_HEAD_SCALE);
 }
 
 /** Transforma as peças em malhas, cada uma já posicionada em relação ao seu osso. */
-export function assemble({ head, chest, hips, arm, leg, weapon }: Pieces): FigureParts {
+export function assemble(
+  { head, chest, hips, arm, leg, weapon }: Pieces,
+  headScale = 1,
+): FigureParts {
   const hand = arm?.geometry(CUBE, [0.5, 0.5], -CUBE);
   const foot = leg?.geometry(CUBE, [0.5, 0.5], -2);
   return {
-    head: head?.geometry(HEAD_CUBE, [2.5, 2.5], -4.2, 1.2),
+    head: head?.geometry(HEAD_CUBE * headScale, [2.5, 2.5], -4.2, 1.2),
     chest: chest?.geometry(CUBE, [2, 1.5], -1.45),
     belt: hips?.geometry(CUBE, [2, 1.5], -1.85),
     handL: hand,
