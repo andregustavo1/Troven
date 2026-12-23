@@ -83,7 +83,7 @@ html, body {
   border-radius: 9px;
   background: #00000059;
 }
-#health-fill { height: 100%; background: #e5484d; transform-origin: left; transition: transform 0.2s; }
+#health-fill { height: 100%; background: #35b454; transform-origin: left; transition: transform 0.2s; }
 #health-label {
   position: absolute;
   inset: 0;
