@@ -23,6 +23,8 @@ export class Player implements Body {
   swimming = false;
   /** Direção para onde o personagem olha, em radianos (0 = +z). */
   facing = 0;
+  readonly maxHp = 100;
+  hp = this.maxHp;
   readonly attack = new Attack();
 
   /** `yaw` é o ângulo da câmera: "para frente" é para longe dela. */

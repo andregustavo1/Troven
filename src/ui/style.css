@@ -72,6 +72,29 @@ html, body {
   bottom: calc(env(safe-area-inset-bottom) + 32px);
 }
 
+#health {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 8px);
+  width: min(200px, 44vw);
+  height: 18px;
+  transform: translateX(-50%);
+  overflow: hidden;
+  border-radius: 9px;
+  background: #00000059;
+}
+#health-fill { height: 100%; background: #e5484d; transform-origin: left; transition: transform 0.2s; }
+#health-label {
+  position: absolute;
+  inset: 0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 1px #0008;
+}
+
 #menu {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 6px);

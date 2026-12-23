@@ -9,6 +9,7 @@ import { createHero } from './figure/hero';
 import { FollowCamera } from './player/camera';
 import { Character } from './player/character';
 import { Player } from './player/player';
+import { HealthBar } from './ui/health';
 import { Menu } from './ui/menu';
 import { Terrain } from './world/terrain';
 import { World } from './world/world';
@@ -37,6 +38,7 @@ const sound = new Sound([swingUrl]);
 const menu = new Menu(loadSettings(), canvas, (settings) => {
   sound.muted = !settings.sound;
 });
+const health = new HealthBar();
 const character = new Character(createHero(), stage.scene);
 const follow = new FollowCamera(stage.camera);
 stage.scene.add(world.group);
@@ -114,6 +116,7 @@ function frame(now: number) {
   character.root.position.set(x, smoothY, z);
   character.root.rotation.y = player.facing;
   character.update(player, dt);
+  health.update(player.hp, player.maxHp);
   follow.update(cameraTarget.set(x, smoothY + 1.7, z), world.blocksCamera, dt);
   world.viewDistance = follow.distance;
   stage.follow(x, y, z);
