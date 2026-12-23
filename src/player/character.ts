@@ -146,10 +146,11 @@ export class Character {
       if (this.airborne) anim.jump(target, m);
       else if (Math.hypot(m.velocity.x, m.velocity.y) > 0.32) anim.run(target, m);
       else anim.stand(target, m);
-      if (attack.active) anim.doubleSlash(target, attack.strike, attack.stage, attack.progress);
+      if (attack.active) anim.strike(target, attack.strike, attack.stage, attack.progress);
       else if (this.stowed === 0) anim.wield(target, m);
       else if (this.stowed === 1) anim.sheathe(target, this.back);
       else anim.putAway(target, this.stowed!, this.back);
+      anim.seatHead(target);
     }
     blendSkeleton(pose, target, 1 - Math.exp(-15 * dt));
     for (const name of BONE_NAMES) {

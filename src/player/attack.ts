@@ -2,26 +2,35 @@ import type { AttackStage } from '../figure/animations';
 
 /** A espada inicial do Veloren é lenta. */
 const SWORD_TEMPO = 0.8;
-/** Tempos do `basic_double_slash`, em segundos. */
-const STRIKES: Record<AttackStage, number>[] = [
-  { buildup: 0.15, action: 0.05, recover: 0.1 },
-  { buildup: 0.1, action: 0.1, recover: 0.2 },
-];
+/** Segundos entre o começo de um golpe e o do seguinte. */
+const SWORD_INTERVAL = 1;
+/** Um toque adiantado até este tempo é guardado; antes disso, é ignorado. */
+const EARLY = 0.3;
+/** Duração das etapas, em segundos. */
+const STAGES: Record<AttackStage, number> = { buildup: 0.15, action: 0.08, recover: 0.2 };
+/** Variações do golpe, que se alternam. */
+export const STRIKES = 3;
 
-/** Combo de dois golpes: atacar de novo durante o golpe emenda o segundo. */
+/** Um golpe por vez, alternando as variações. */
 export class Attack {
   active = false;
-  strike = 0;
+  /** Qual das variações. */
+  strike = STRIKES - 1;
   stage: AttackStage = 'buildup';
   /** Verdadeiro só no passo em que o golpe acerta. */
   landed = false;
   private timer = 0;
+  /** Quanto falta para poder golpear de novo. */
+  private wait = 0;
 
-  /** `tempo` divide todas as durações: menor é mais lento. */
-  constructor(private readonly tempo = SWORD_TEMPO) {}
+  /** `tempo` divide a duração das etapas: menor é mais lento. */
+  constructor(
+    private readonly tempo = SWORD_TEMPO,
+    private readonly interval = SWORD_INTERVAL,
+  ) {}
 
   private get duration() {
-    return STRIKES[this.strike][this.stage] / this.tempo;
+    return STAGES[this.stage] / this.tempo;
   }
 
   /** Fração já decorrida da etapa atual, de 0 a 1. */
@@ -33,34 +42,31 @@ export class Attack {
     this.active = this.landed = false;
   }
 
-  /** `wanted` = botão apertado ou toque guardado. Devolve true se o consumiu. */
+  /**
+   * `wanted` = botão apertado ou toque guardado. Devolve true se o toque deve ser
+   * esquecido: virou golpe ou veio cedo demais.
+   */
   step(wanted: boolean, dt: number): boolean {
     this.landed = false;
+    this.wait = Math.max(0, this.wait - dt);
     if (!this.active) {
-      if (!wanted) return false;
+      if (!wanted || this.wait > 0) return this.wait > EARLY;
       this.active = true;
-      this.enter(0, 'buildup');
+      this.strike = (this.strike + 1) % STRIKES;
+      this.wait = this.interval;
+      this.enter('buildup');
       return true;
     }
     this.timer += dt;
-    if (this.timer < this.duration) return false;
-    if (this.stage === 'buildup') {
-      this.enter(this.strike, 'action');
-    } else if (this.stage === 'action') {
-      // Emendar pula a recuperação deste golpe.
-      if (wanted && this.strike + 1 < STRIKES.length) {
-        this.enter(this.strike + 1, 'buildup');
-        return true;
-      }
-      this.enter(this.strike, 'recover');
-    } else {
-      this.active = false;
+    if (this.timer >= this.duration) {
+      if (this.stage === 'buildup') this.enter('action');
+      else if (this.stage === 'action') this.enter('recover');
+      else this.active = false;
     }
-    return false;
+    return this.wait > EARLY;
   }
 
-  private enter(strike: number, stage: AttackStage) {
-    this.strike = strike;
+  private enter(stage: AttackStage) {
     this.stage = stage;
     this.timer = 0;
     this.landed = stage === 'action';

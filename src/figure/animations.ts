@@ -37,6 +37,9 @@ const FOOT = [3.4, 0.5, 2] as const;
 const SHL = [-0.75, -1, 0.5, 1.47, -0.2] as const;
 const SC = [-6, 6, 0, -0.5] as const;
 
+/** Centro da base da cabeça, a partir do osso dela. */
+const NECK = new Vector3(0, -HEAD[0], -4.2 * HEAD_SCALE);
+
 const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
 const Z = new Vector3(0, 0, 1);
@@ -47,9 +50,6 @@ const orient = (bone: Bone, first: Quaternion, ...rest: Quaternion[]) => {
   bone.q.copy(first);
   for (const q of rest) bone.q.multiply(q);
 };
-/** Gira em torno dos eixos do pai (o `rotate_x/z` da biblioteca vek). */
-const turn = (bone: Bone, q: Quaternion) => bone.q.premultiply(q);
-
 /** Quanto o personagem está virando, com sinal, até `limit` radianos. */
 function turning({ orientation: o, lastOrientation: l }: Motion, limit: number) {
   const lengths = Math.hypot(o.x, o.y) * Math.hypot(l.x, l.y);
@@ -60,6 +60,15 @@ function turning({ orientation: o, lastOrientation: l }: Motion, limit: number) 
 
 const swing = (phase: number, a: number, b: number) =>
   sqrt(1 / (a + b * sin(phase) ** 2)) * sin(phase);
+
+/**
+ * Mantém a base da cabeça no centro do topo do tronco, seja qual for o giro dela.
+ * Chamar uma vez, depois das outras animações.
+ */
+export function seatHead({ head }: Skeleton) {
+  const neck = NECK.clone().applyQuaternion(head.q);
+  head.p.set(-neck.x, -neck.y, head.p.z + NECK.z - neck.z);
+}
 
 export function stand(next: Skeleton, m: Motion) {
   const slow = sin(m.stateTime);
@@ -95,6 +104,9 @@ export function stand(next: Skeleton, m: Motion) {
   next.footR.p.set(FOOT[0], FOOT[1] + impact * 0.15, FOOT[2]);
   orient(next.footR, rx(impact * -0.02));
 }
+
+/** Inclinação do tronco na corrida; no original é 0,5 e joga a cabeça para a frente. */
+const LEAN = 0.2;
 
 export function run(next: Skeleton, m: Motion) {
   const { velocity: v, orientation: o } = m;
@@ -136,7 +148,7 @@ export function run(next: Skeleton, m: Motion) {
   orient(
     next.head,
     rz(tilt * -2.5 + lookX * 0.2 + short * -0.3 * speednorm),
-    rx(lookY + 0.45 * speednorm + shortalt2 * -0.05),
+    rx(lookY + 0.18 * speednorm + shortalt2 * -0.05),
   );
   next.head.s.setScalar(HEAD_SCALE);
   next.chest.p.set(0, CHEST[0], CHEST[1] + speednorm + shortalt * 1.1);
@@ -145,14 +157,14 @@ export function run(next: Skeleton, m: Motion) {
     rx(impact * 0.07),
     rz(short * 0.4 * speednorm + tilt * -0.6),
     ry(tilt * 2 + short * 0.2 * speednorm),
-    rx(shortalt2 * 0.03 + speednorm * -0.5 + abs(tilt)),
+    rx(shortalt2 * 0.03 + speednorm * -LEAN + abs(tilt)),
   );
   next.belt.p.set(0, 0.25 + BELT[0], 0.25 + BELT[1]);
-  orient(next.belt, rx(0.1 * speednorm), rz(short * -0.2 + tilt * -1.1), ry(tilt * 0.5));
+  orient(next.belt, rx(0.04 * speednorm), rz(short * -0.2 + tilt * -1.1), ry(tilt * 0.5));
   next.shorts.p.set(0, 0.65 + SHORTS[0], 0.65 * speednorm + SHORTS[1]);
   orient(
     next.shorts,
-    rx(0.2 * speednorm),
+    rx(0.08 * speednorm),
     rz(short * -0.9 * speednorm + tilt * -1.5),
     ry(tilt * 0.7 + short * 0.08),
   );
@@ -387,53 +399,86 @@ export function wield(next: Skeleton, m: Motion) {
 
 export type AttackStage = 'buildup' | 'action' | 'recover';
 
-/** Ataque principal da espada (`basic_double_slash`), em dois golpes. */
-export function doubleSlash(next: Skeleton, strike: number, stage: AttackStage, progress: number) {
-  const pullback = stage === 'recover' ? 1 - progress ** 4 : 1;
-  for (let action = 0; action <= strike; action++) {
-    const current = action === strike;
-    const build = current && stage === 'buildup' ? progress : 1;
-    const hit = !current || stage === 'recover' ? 1 : stage === 'action' ? progress : 0;
-    const move1 = build ** 0.25 * pullback;
-    const move2 = hit ** 2 * pullback;
-    const move2alt = hit ** 0.25 * pullback;
+/** Rotação que aponta a lâmina para uma direção do tronco. */
+const point = (x: number, y: number, z: number) =>
+  new Quaternion().setFromUnitVectors(Z, new Vector3(x, y, z).normalize());
 
-    if (action === 0) {
-      next.handL.p.set(SHL[0], SHL[1], SHL[2]);
-      orient(next.handL, rx(SHL[3]), ry(SHL[4]));
-      next.chest.p.y += move1 * -0.5 + move2;
-      orient(next.chest, ry(move1 * 0.1 + move2alt * -0.15), rz(move1 * 1.2 + move2alt * -2));
-      orient(
-        next.head,
-        rx(move1 * 0.2 + move2alt * -0.24),
-        ry(move1 * 0.3 + move2alt * -0.36),
-        rz(move1 * -0.3 + move2alt * 0.72),
-      );
-      orient(next.belt, rz(move1 * -0.8 + move2alt));
-      orient(next.shorts, rz(-move1 + move2alt * 1.6));
-      next.handR.p.set(-SC[0] + 6 + move1 * -12, -4 + move1 * 3, -2);
-      orient(next.handR, rx(0.9 + move1 * 0.5));
-      next.control.p.set(
-        SC[0] + move1 * -3 + move2 * 20,
-        SC[1],
-        SC[2] + move1 * 10 + move2alt * -10,
-      );
-      orient(
-        next.control,
-        rx(SC[3] + move2alt * -1.2),
-        ry(move1 * -1.2 + move2 * 2.3),
-        rz(move2alt * -1.5),
-      );
-    } else {
-      turn(next.control, rx(move1 * 3.2));
-      turn(next.control, rz(move1));
-      turn(next.chest, rz(move2 * 1.4));
-      turn(next.head, rz(move2 * -0.4));
-      orient(next.belt, rz(move1 * -0.275 + move2 * 0.22));
-      orient(next.shorts, rz(move1 * -0.66 + move2 * 0.33));
-      turn(next.control, rz(move2 * 2.7));
-      next.control.p.x += move2 * -27;
-      next.control.p.z += move2 * 5;
-    }
-  }
+/** Um golpe: posição das mãos, lâmina e tronco ao armar, no meio e no fim do corte. */
+interface Swing {
+  grip: [Vector3, Vector3, Vector3];
+  blade: [Quaternion, Quaternion, Quaternion];
+  chest: [Quaternion, Quaternion];
+}
+
+/** Corte de volta, da direita para a esquerda. */
+const BACKHAND: Swing = {
+  grip: [new Vector3(8, 4, 3), new Vector3(1, 10, 1), new Vector3(-8, 5, -1)],
+  blade: [point(0.9, -0.3, 0.6), point(0.1, 1, 0.1), point(-0.95, 0.2, -0.15)],
+  chest: [rz(-0.8), rz(0.8)],
+};
+/** Golpe de cima para baixo, ao lado do corpo para ser visto de costas. */
+const OVERHEAD: Swing = {
+  grip: [new Vector3(-4, 3, 20), new Vector3(-6, 11, 13), new Vector3(-7, 9, -1)],
+  blade: [point(0, -0.8, 0.7), point(0, 0.8, 0.8), point(0, 0.9, -0.6)],
+  chest: [rx(0.25), rx(-0.35)],
+};
+
+/** Os três golpes da espada: corte de ida (do Veloren), corte de volta e de cima. */
+export function strike(next: Skeleton, kind: number, stage: AttackStage, progress: number) {
+  const pullback = stage === 'recover' ? 1 - progress ** 4 : 1;
+  const build = stage === 'buildup' ? progress : 1;
+  const hit = stage === 'recover' ? 1 : stage === 'action' ? progress : 0;
+  next.handL.p.set(SHL[0], SHL[1], SHL[2]);
+  orient(next.handL, rx(SHL[3]), ry(SHL[4]));
+  if (kind === 0) slash(next, build, hit, pullback);
+  else swordSwing(next, kind === 1 ? BACKHAND : OVERHEAD, build, hit, pullback);
+}
+
+/** Primeiro golpe do `basic_double_slash`, da esquerda para a direita. */
+function slash(next: Skeleton, build: number, hit: number, pullback: number) {
+  const move1 = build ** 0.25 * pullback;
+  const move2 = hit ** 2 * pullback;
+  const move2alt = hit ** 0.25 * pullback;
+
+  next.chest.p.y += move1 * -0.5 + move2;
+  orient(next.chest, ry(move1 * 0.1 + move2alt * -0.15), rz(move1 * 1.2 + move2alt * -2));
+  orient(
+    next.head,
+    rx(move1 * 0.2 + move2alt * -0.24),
+    ry(move1 * 0.1 + move2alt * -0.12),
+    rz(move1 * -0.3 + move2alt * 0.72),
+  );
+  orient(next.belt, rz(move1 * -0.8 + move2alt));
+  orient(next.shorts, rz(-move1 + move2alt * 1.6));
+  next.handR.p.set(-SC[0] + 6 + move1 * -12, -4 + move1 * 3, -2);
+  orient(next.handR, rx(0.9 + move1 * 0.5));
+  next.control.p.set(SC[0] + move1 * -3 + move2 * 20, SC[1], SC[2] + move1 * 10 + move2alt * -10);
+  orient(next.control, rx(SC[3] + move2alt * -1.2), ry(move1 * -1.2 + move2 * 2.3), rz(move2alt * -1.5));
+}
+
+function swordSwing(next: Skeleton, swing: Swing, build: number, hit: number, pullback: number) {
+  const { grip, blade, chest } = swing;
+  const { control } = next;
+  const guard = { p: new Vector3(SC[0], SC[1], SC[2]), q: rx(SC[3]) };
+  const armed = sqrt(build);
+  // O corte passa pelo ponto do meio, para a lâmina dar a volta pela frente.
+  const half = hit < 0.5 ? 0 : 1;
+  const t = hit * 2 - half;
+  control.p.lerpVectors(grip[half], grip[half + 1], t);
+  control.q.slerpQuaternions(blade[half], blade[half + 1], t);
+  // Entra e sai do golpe pela posição de guarda.
+  const weight = armed * pullback;
+  control.p.lerpVectors(guard.p, control.p.clone(), weight);
+  control.q.slerpQuaternions(guard.q, control.q.clone(), weight);
+
+  const still = new Quaternion();
+  const body = chest[0].clone().slerp(chest[1], hit);
+  next.chest.q.copy(still.clone().slerp(body, weight));
+  // A cabeça e as pernas compensam o giro do tronco e seguem de frente.
+  const counter = body.clone().invert();
+  next.head.q.copy(still.clone().slerp(counter, weight * 0.7));
+  next.belt.q.copy(still.clone().slerp(counter, weight * 0.4));
+  next.shorts.q.copy(still.clone().slerp(counter, weight * 0.7));
+  next.handR.p.set(0, -1, -2);
+  orient(next.handR, rx(1.4));
 }

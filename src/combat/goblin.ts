@@ -68,7 +68,7 @@ export class Goblin implements Body {
   ) {
     this.stats = STATS[kind];
     this.hp = this.stats.hp;
-    this.attack = new Attack(this.stats.tempo);
+    this.attack = new Attack(this.stats.tempo, 0);
     this.previous = { x, y, z };
     this.facing = this.heading = random() * Math.PI * 2;
   }

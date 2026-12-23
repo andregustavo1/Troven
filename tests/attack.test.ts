@@ -16,20 +16,33 @@ function record(wanted: (time: number) => boolean, seconds: number) {
 
 describe('Attack', () => {
   it('um toque dá um golpe só, com recuperação', () => {
-    expect(record((t) => t === 0, 1)).toEqual(['0:buildup', '0:action', '0:recover', 'livre']);
+    expect(record((t) => t === 0, 2)).toEqual(['0:buildup', '0:action', '0:recover', 'livre']);
   });
 
-  it('segurar emenda o segundo golpe sem recuperar do primeiro e recomeça', () => {
-    expect(record(() => true, 0.9).slice(0, 7)).toEqual([
-      '0:buildup', '0:action', '1:buildup', '1:action', '1:recover', 'livre', '0:buildup',
-    ]);
+  it('segurando, dá um golpe por segundo e alterna as 3 variações', () => {
+    const attack = new Attack();
+    const hits: { time: number; strike: number }[] = [];
+    for (let t = 0; t < 4.5; t += DT) {
+      attack.step(true, DT);
+      if (attack.landed) hits.push({ time: t, strike: attack.strike });
+    }
+    expect(hits.map((h) => h.strike)).toEqual([0, 1, 2, 0, 1]);
+    for (let i = 1; i < hits.length; i++) expect(hits[i].time - hits[i - 1].time).toBeCloseTo(1, 1);
   });
 
-  it('só consome o toque guardado quando ele vira golpe', () => {
+  it('guarda o toque pouco adiantado e esquece o que veio cedo demais', () => {
     const attack = new Attack();
     expect(attack.step(true, DT)).toBe(true);
+    const wait = (seconds: number) => {
+      for (let t = 0; t < seconds; t += DT) attack.step(false, DT);
+    };
+    wait(0.5);
+    expect(attack.step(true, DT)).toBe(true);
+    expect(attack.active && attack.strike === 1).toBe(false);
+    wait(0.35);
     expect(attack.step(true, DT)).toBe(false);
-    while (attack.strike === 0) if (attack.step(true, DT)) break;
-    expect(attack).toMatchObject({ active: true, strike: 1, stage: 'buildup' });
+    wait(0.2);
+    expect(attack.step(true, DT)).toBe(true);
+    expect(attack).toMatchObject({ active: true, strike: 1 });
   });
 });

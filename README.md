@@ -21,7 +21,7 @@ Adicione `?debug` à URL para ver fps, triângulos, posição, bioma e seed.
 |---|---|---|
 | Andar | arrastar na metade esquerda | WASD / setas |
 | Câmera | arrastar na metade direita | arrastar o mouse |
-| Atacar (segurar emenda o combo) | botão ⚔ | F |
+| Atacar (1 golpe por segundo; segurar repete) | botão ⚔ | F |
 | Inventário | botão da mochila | I |
 | Pular / nadar para cima | botão ▲ | espaço |
 
