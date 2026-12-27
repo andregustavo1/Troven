@@ -50,15 +50,20 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** Aproximação suave que não depende da taxa de quadros. */
 const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 
-/** Acrobacia do pulo carregado: mortal duplo para a frente, encolhido como uma bola. */
-const FLIP = { turns: 2, crouch: 1, lean: 1.5, flipper: -0.7 };
+/** Acrobacias do pulo carregado. Voltas positivas giram para a frente, negativas para trás. */
+const FLIPS = {
+  /** Parado: mortal para trás, com o corpo arqueado. */
+  back: { turns: -1, crouch: 0, lean: -3, flipper: 2.5 },
+  /** Correndo: mortal duplo, encolhido como uma bola. */
+  tuck: { turns: 2, crouch: 1, lean: 1.5, flipper: -0.7 },
+};
 
 /** O giro é mostrado em poses, como numa animação quadro a quadro. */
 const SPIN_POSES = 24;
 const GHOST_COLORS = ['#c6cad3', '#bcc0ca', '#b4b8c3'];
 const GHOST_EVERY = 0.045;
 
-interface Flip { time: number; direction: 1 | -1 }
+interface Flip { move: (typeof FLIPS)[keyof typeof FLIPS]; time: number; direction: 1 | -1 }
 
 interface Knot { x: number; y: number; px: number; py: number }
 
@@ -86,7 +91,8 @@ export class Penguin {
     if (event === 'jump') this.squashSpeed = 5;
     if (event === 'highJump') {
       this.squashSpeed = 9;
-      this.flip = { time: 0, direction: player.facing };
+      const running = Math.abs(player.vx) > TUNING.runSpeed * 0.3;
+      this.flip = { move: running ? FLIPS.tuck : FLIPS.back, time: 0, direction: player.facing };
     }
     if (event === 'land' && this.flip) {
       this.flip = null;
@@ -114,7 +120,7 @@ export class Penguin {
     this.flourish = player.grounded ? Math.max(0, this.flourish - dt) : 0;
     const windup = player.charge > 0 ? 0.4 + 0.6 * Math.min(1, player.charge / TUNING.chargeTime) : 0;
     const spinning = this.flipProgress() > 0.08 && this.flipProgress() < 0.84;
-    const pose = spinning ? FLIP : null;
+    const pose = spinning && this.flip ? this.flip.move : null;
     const crouch = Math.max(windup, pose ? pose.crouch : this.flourish > 0 ? 0.55 : 0);
     this.crouch = lerp(this.crouch, crouch, ease(crouch ? 20 : pose || !this.flip ? 45 : 18, dt));
 
@@ -267,8 +273,9 @@ export class Penguin {
     if (!this.flip) return 0;
     const t = Math.min(1, Math.max(0, (this.flipProgress() - 0.05) / 0.85));
     const eased = lerp(t, t * t * (3 - 2 * t), 0.6);
-    const pose = Math.round(eased * FLIP.turns * SPIN_POSES) % SPIN_POSES;
-    return (pose / SPIN_POSES) * Math.PI * 2 * this.flip.direction;
+    const { move, direction } = this.flip;
+    const pose = Math.round(eased * Math.abs(move.turns) * SPIN_POSES) % SPIN_POSES;
+    return (pose / SPIN_POSES) * Math.PI * 2 * Math.sign(move.turns) * direction;
   }
 
   /** Centro do corpo, em torno do qual ele gira. */
