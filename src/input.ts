@@ -1,9 +1,10 @@
+import type { CombatControls } from './combat';
 import type { Controls } from './player';
 
 /** Medidas dos controles, em pixels do jogo. */
 export const STICK_RADIUS = 20;
-export const JUMP_RADIUS = 17;
-/** Distância do centro, em pixels do jogo, a partir da qual o pinguim anda. */
+export const BUTTON_RADIUS = 15;
+/** Distância do centro, em pixels do jogo, a partir da qual o direcional vale. */
 const DEAD_ZONE = 4;
 
 export interface View {
@@ -14,15 +15,24 @@ export interface View {
   safe: { left: number; right: number; bottom: number };
 }
 
-/** Direcional fixo, que aceita toques em toda a metade esquerda; na direita, qualquer ponto pula. */
+export type ButtonName = 'jump' | 'attack' | 'parry';
+const BUTTONS: ButtonName[] = ['jump', 'attack', 'parry'];
+
+const KEYS: Record<string, ButtonName | 'left' | 'right' | 'up' | 'down'> = {
+  Space: 'jump', KeyJ: 'attack', KeyF: 'attack', KeyK: 'parry', KeyG: 'parry',
+  ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
+  ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
+};
+
+/** Direcional fixo na metade esquerda; na direita, cada toque vale para o botão mais próximo. */
 export class Input {
   touch = matchMedia('(pointer: coarse)').matches;
   stick = { active: false, knobX: 0, knobY: 0 };
-  jumpTouches = new Set<number>();
   private stickId = -1;
-  private axis = 0;
-  private released = false;
+  private touches = new Map<number, ButtonName>();
   private keys = new Set<string>();
+  private pressed = new Set<ButtonName>();
+  private released = new Set<ButtonName>();
 
   constructor(target: HTMLElement, private view: View) {
     target.addEventListener('pointerdown', (e) => {
@@ -37,7 +47,7 @@ export class Input {
         this.stick.active = true;
         this.drag(x, y);
       } else {
-        this.jumpTouches.add(e.pointerId);
+        this.press(this.nearest(x, y), () => this.touches.set(e.pointerId, this.nearest(x, y)));
       }
     });
     addEventListener('pointermove', (e) => {
@@ -45,19 +55,25 @@ export class Input {
     });
     for (const type of ['pointerup', 'pointercancel'] as const) {
       addEventListener(type, (e) => {
-        // Só soltar de verdade pula; um toque cancelado pelo sistema, não.
-        if (this.jumpTouches.delete(e.pointerId) && type === 'pointerup' && !this.jumpHeld) this.released = true;
+        const button = this.touches.get(e.pointerId);
+        this.touches.delete(e.pointerId);
+        // Só soltar de verdade age; um toque cancelado pelo sistema, não.
+        if (button && type === 'pointerup' && !this.held(button)) this.released.add(button);
         if (e.pointerId === this.stickId) this.releaseStick();
       });
     }
 
     addEventListener('keydown', (e) => {
-      if (!KEYS.has(e.code)) return;
+      const action = KEYS[e.code];
+      if (!action) return;
       e.preventDefault();
-      this.keys.add(e.code);
+      if (e.repeat) return;
+      if (isButton(action)) this.press(action, () => this.keys.add(e.code));
+      else this.keys.add(e.code);
     });
     addEventListener('keyup', (e) => {
-      if (this.keys.delete(e.code) && JUMP_KEYS.includes(e.code) && !this.jumpHeld) this.released = true;
+      const action = KEYS[e.code];
+      if (this.keys.delete(e.code) && action && isButton(action) && !this.held(action)) this.released.add(action);
     });
 
     // Uma ligação ou troca de app pode engolir o "soltar": zera tudo.
@@ -76,22 +92,61 @@ export class Input {
     return { x: safe.left + STICK_RADIUS + 16, y: height - safe.bottom - STICK_RADIUS - 8 };
   }
 
-  get jumpHome() {
+  buttonHome(name: ButtonName) {
     const { width, height, safe } = this.view;
-    return { x: width - safe.right - JUMP_RADIUS - 18, y: height - safe.bottom - JUMP_RADIUS - 11 };
+    const x = width - safe.right - BUTTON_RADIUS - 14;
+    const y = height - safe.bottom - BUTTON_RADIUS - 11;
+    const gap = BUTTON_RADIUS * 2 + 7;
+    if (name === 'jump') return { x, y };
+    if (name === 'attack') return { x: x - gap, y };
+    // Com a tela em pé não cabem três lado a lado: o parry sobe.
+    return width / 2 < gap * 3 + safe.right + 14 ? { x: x - gap / 2, y: y - gap } : { x: x - gap * 2, y };
   }
 
-  get jumpHeld() {
-    return this.jumpTouches.size > 0 || JUMP_KEYS.some((k) => this.keys.has(k));
+  held(name: ButtonName) {
+    if ([...this.touches.values()].includes(name)) return true;
+    return [...this.keys].some((code) => KEYS[code] === name);
   }
 
-  /** Lê os controles do próximo passo; o soltar do pulo é entregue uma única vez. */
-  read(): Controls {
-    const right = this.keys.has('ArrowRight') || this.keys.has('KeyD');
-    const left = this.keys.has('ArrowLeft') || this.keys.has('KeyA');
-    const jumpReleased = this.released;
-    this.released = false;
-    return { axis: this.axis || Number(right) - Number(left), jumpHeld: this.jumpHeld, jumpReleased };
+  /** Lê os controles do próximo passo; apertar e soltar são entregues uma única vez. */
+  read(): Controls & CombatControls {
+    const key = (name: string) => Number([...this.keys].some((code) => KEYS[code] === name));
+    const { knobX, knobY } = this.stick;
+    let aimX = key('right') - key('left');
+    let aimY = key('down') - key('up');
+    let axis = aimX;
+    if (Math.hypot(knobX, knobY) >= DEAD_ZONE) {
+      aimX = knobX / STICK_RADIUS;
+      aimY = knobY / STICK_RADIUS;
+      axis = stickAxis(knobX, knobY);
+    }
+    const controls = {
+      axis,
+      aimX,
+      aimY,
+      jumpHeld: this.held('jump'),
+      jumpReleased: this.released.has('jump'),
+      attackPressed: this.pressed.has('attack'),
+      attackHeld: this.held('attack'),
+      attackReleased: this.released.has('attack'),
+      parryPressed: this.pressed.has('parry'),
+    };
+    this.pressed.clear();
+    this.released.clear();
+    return controls;
+  }
+
+  private press(name: ButtonName, hold: () => void) {
+    if (!this.held(name)) this.pressed.add(name);
+    hold();
+  }
+
+  private nearest(x: number, y: number): ButtonName {
+    const distance = (name: ButtonName) => {
+      const home = this.buttonHome(name);
+      return Math.hypot(home.x - x, home.y - y);
+    };
+    return BUTTONS.reduce((a, b) => (distance(b) < distance(a) ? b : a));
   }
 
   private drag(x: number, y: number) {
@@ -101,27 +156,29 @@ export class Input {
     const reach = Math.max(1, Math.hypot(dx, dy) / STICK_RADIUS);
     this.stick.knobX = dx / reach;
     this.stick.knobY = dy / reach;
-    this.axis = stickAxis(dx);
   }
 
   private releaseStick() {
     this.stickId = -1;
-    this.axis = 0;
-    this.stick.active = false;
+    this.stick = { active: false, knobX: 0, knobY: 0 };
   }
 
   private reset() {
     this.releaseStick();
-    this.jumpTouches.clear();
+    this.touches.clear();
     this.keys.clear();
-    this.released = false;
+    this.pressed.clear();
+    this.released.clear();
   }
 }
 
-const JUMP_KEYS = ['Space', 'ArrowUp', 'KeyW'];
-const KEYS = new Set([...JUMP_KEYS, 'ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD']);
+const isButton = (action: string): action is ButtonName => (BUTTONS as string[]).includes(action);
 
-/** Tudo ou nada: parado perto do centro, velocidade total fora dele. */
-export function stickAxis(dx: number): -1 | 0 | 1 {
-  return Math.abs(dx) < DEAD_ZONE ? 0 : dx > 0 ? 1 : -1;
+/**
+ * Tudo ou nada: parado perto do centro, velocidade total fora dele. Apontar para cima ou para
+ * baixo (o setor de 45 graus) não anda, para dar para mirar sem sair do lugar.
+ */
+export function stickAxis(dx: number, dy = 0): -1 | 0 | 1 {
+  if (Math.abs(dx) < DEAD_ZONE || Math.abs(dx) < Math.abs(dy) * Math.tan(Math.PI / 8)) return 0;
+  return dx > 0 ? 1 : -1;
 }

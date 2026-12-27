@@ -81,6 +81,8 @@ export class Penguin {
   private flip: Flip | null = null;
   /** Tempo restante da pose de pouso do mortal. */
   private flourish = 0;
+  /** Para onde a nadadeira aponta ao golpear, mirar ou aparar; nulo segue a animação. */
+  arm: number | null = null;
   private layer = new Layer();
   /** Silhuetas recentes do giro, da mais nova para a mais velha. */
   private ghosts: { at: number; cells: number[] }[] = [];
@@ -146,6 +148,14 @@ export class Penguin {
       lean = 1 + windup * 1.6;
       flipper = 0.5 + windup * 1.1;
     }
+    if (player.stun > 0) {
+      this.flip = null;
+      lean = -4;
+      flipper = 2.2;
+    } else if (this.arm !== null) {
+      const angle = Math.atan2(-Math.cos(this.arm) * player.facing, Math.sin(this.arm));
+      flipper = angle > Math.PI / 2 ? angle - Math.PI * 2 : angle;
+    }
     this.lean = lerp(this.lean, lean, ease(24, dt));
     this.flipper = lerp(this.flipper, flipper, ease(20, dt));
 
@@ -202,7 +212,7 @@ export class Penguin {
     const angle = this.spin();
     const place: Plot = (px, py, color) => plot(ox + px, oy + py, color);
     const target = angle ? this.layer.set : place;
-    const put: Plot = (lx, ly, color) => target(f > 0 ? lx : -lx - 1, ly, color);
+    const put: Plot = (lx, ly, color) => target(f > 0 ? lx : -lx - 1, ly, player.stun > 0.27 ? '#ffffff' : color);
     if (angle) this.layer.clear();
     this.drawGhosts(plot);
 
@@ -252,6 +262,19 @@ export class Penguin {
         this.ghosts.unshift({ at: this.time, cells });
       }
     }
+  }
+
+  /** Onde a lança em repouso é segurada, `ahead` pixels à frente do corpo, e o giro atual. */
+  grip(player: Player, ahead: number) {
+    const angle = this.spin();
+    const pivot = this.pivot();
+    const x = ahead * player.facing;
+    const y = -FEET_H - this.torso(1) * 0.8 - pivot;
+    return {
+      x: player.x + x * Math.cos(angle) - y * Math.sin(angle),
+      y: player.y + pivot + x * Math.sin(angle) + y * Math.cos(angle),
+      angle,
+    };
   }
 
   /** Rastro claro do giro, que some aos poucos. */

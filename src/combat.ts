@@ -1,0 +1,345 @@
+import type { Player } from './player';
+
+/** Regras do combate, sem desenho. Mesmas unidades do jogador; ângulos em radianos, 0 = direita. */
+export const COMBAT = {
+  spearLength: 28,
+  /** Espeto: tempo total, trecho em que machuca e quanto a lança avança. */
+  stabTime: 0.2,
+  stabHitFrom: 0.03,
+  stabHitTo: 0.13,
+  stabReach: 15,
+  /** Os três níveis do arremesso: segundos segurando e velocidade. O primeiro separa toque de segurar. */
+  throwLevels: [
+    { hold: 0.2, speed: 260 },
+    { hold: 0.55, speed: 380 },
+    { hold: 0.95, speed: 520 },
+  ],
+  /** Tempo que a mira resiste depois de soltar o direcional. */
+  aimGrace: 0.15,
+  /** Janela do parry e, dentro dela, o começo que conta como perfeito. */
+  parryWindow: 0.2,
+  perfectWindow: 0.1,
+  /** Espera depois de um parry que errou, contada do fim da janela. Acertar zera. */
+  parryCooldown: 0.5,
+  pickupRange: 20,
+};
+
+export interface CombatControls {
+  /** Direção do direcional; (0, 0) se está solto. */
+  aimX: number;
+  aimY: number;
+  attackPressed: boolean;
+  attackHeld: boolean;
+  attackReleased: boolean;
+  parryPressed: boolean;
+}
+
+export interface Box { x0: number; x1: number; y0: number; y1: number }
+
+export type CombatEvent =
+  | { type: 'stab' | 'pickup' | 'parry' | 'stick' }
+  | { type: 'level' | 'throw'; level: number }
+  | { type: 'hit'; kind: 'stab' | 'throw'; level: number; x: number; y: number; angle: number };
+
+export type SpearState = 'held' | 'flying' | 'falling' | 'grounded';
+
+/** Lança fora da mão; (x, y) é o meio dela. */
+export interface Spear {
+  state: SpearState;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  angle: number;
+  spin: number;
+  age: number;
+  level: number;
+}
+
+export type Defense = 'perfect' | 'block' | null;
+
+const HALF = COMBAT.spearLength / 2;
+const GROUND_REST = -2;
+/** Quanto da ponta entra no chão. */
+const BURIED = 3;
+
+export class Combat {
+  spear: Spear = { state: 'held', x: 0, y: 0, vx: 0, vy: 0, angle: 0, spin: 0, age: 0, level: 0 };
+  /** Direção da mira livre (arremesso). */
+  aim = 0;
+  stabAngle = 0;
+  /** Segundos desde o início do espeto; fora dele, passa de stabTime. */
+  stabAge = Infinity;
+  parryAge = Infinity;
+  /** Lança no chão e ao alcance da mão. */
+  canPick = false;
+  private guard = 0;
+  private hold = -1;
+  /** Segundos desde que o direcional foi solto. */
+  private idleAim = Infinity;
+  private stabQueued = 0;
+  private stabLanded = false;
+
+  get armed() {
+    return this.spear.state === 'held';
+  }
+
+  get stabbing() {
+    return this.armed && this.stabAge < COMBAT.stabTime;
+  }
+
+  /** 0 enquanto ainda pode ser um toque; 1 a 3 mirando o arremesso. */
+  get level() {
+    return COMBAT.throwLevels.filter((l) => this.hold >= l.hold).length;
+  }
+
+  get aiming() {
+    return this.level > 0;
+  }
+
+  get parrying() {
+    return this.parryAge < COMBAT.parryWindow;
+  }
+
+  /** Em pose de defesa: durante a janela e por um instante depois de acertar. */
+  get guarding() {
+    return this.parrying || this.guard > 0;
+  }
+
+  get parryReady() {
+    return this.parryAge >= COMBAT.parryWindow + COMBAT.parryCooldown;
+  }
+
+  /** Quanto a lança está à frente da mão durante o espeto. */
+  get stabReach() {
+    const t = this.stabAge / COMBAT.stabTime;
+    if (t >= 1) return 0;
+    return COMBAT.stabReach * (t < 0.3 ? t / 0.3 : 1 - ((t - 0.3) / 0.7) ** 2);
+  }
+
+  step(dt: number, input: CombatControls, player: Player, width: number, targets: Box[]): CombatEvent[] {
+    const events: CombatEvent[] = [];
+    this.parryAge += dt;
+    this.stabAge += dt;
+    this.stabQueued -= dt;
+    this.guard -= dt;
+    const stunned = player.stun > 0;
+
+    if (stunned) {
+      this.hold = -1;
+      this.stabQueued = 0;
+    }
+    if (input.parryPressed && this.parryReady && !stunned) {
+      this.parryAge = 0;
+      this.hold = -1;
+      events.push({ type: 'parry' });
+    }
+
+    this.canPick = this.spear.state === 'grounded' && this.distanceTo(player) < COMBAT.pickupRange;
+    if (input.attackPressed && !stunned) {
+      if (this.armed) this.hold = 0;
+      else if (this.canPick) {
+        this.spear.state = 'held';
+        this.canPick = false;
+        events.push({ type: 'pickup' });
+      }
+    }
+
+    if (this.hold >= 0) {
+      const before = this.level;
+      if (input.attackReleased) {
+        this.hold = -1;
+        if (before > 0) this.throwSpear(player, before, events);
+        else this.stabQueued = 0.15;
+      } else if (input.attackHeld) {
+        this.hold += dt;
+        if (this.level > before) events.push({ type: 'level', level: this.level });
+      } else {
+        // Toque cancelado pelo sistema: desiste do arremesso.
+        this.hold = -1;
+      }
+    }
+
+    if (this.armed) {
+      // Soltar os dois polegares quase juntos não pode estragar a mira.
+      this.idleAim = input.aimX || input.aimY ? 0 : this.idleAim + dt;
+      if (!this.aiming || this.idleAim === 0 || this.idleAim > COMBAT.aimGrace) this.aim = aimAngle(input, player.facing);
+      if (this.aiming && Math.abs(Math.cos(this.aim)) > 0.2) player.facing = Math.cos(this.aim) > 0 ? 1 : -1;
+      if (this.stabQueued > 0 && !this.stabbing && !this.parrying) {
+        this.stabQueued = 0;
+        this.stabAge = 0;
+        this.stabLanded = false;
+        this.stabAngle = stabDirection(input, player.facing, player.grounded);
+        if (Math.abs(Math.cos(this.stabAngle)) > 0.2) player.facing = Math.cos(this.stabAngle) > 0 ? 1 : -1;
+        events.push({ type: 'stab' });
+      }
+      this.checkStab(player, targets, events);
+    } else {
+      this.moveSpear(dt, width, targets, events);
+    }
+    return events;
+  }
+
+  /** Um ataque chegou agora: o parry pegou? Acertar libera outro parry na hora. */
+  defend(): Defense {
+    if (!this.parrying) return null;
+    const result = this.parryAge < COMBAT.perfectWindow ? 'perfect' : 'block';
+    this.parryAge = Infinity;
+    this.guard = 0.15;
+    return result;
+  }
+
+  /** Trajetória de um arremesso solto agora, com um ponto a cada `every` pixels. */
+  preview(player: Player, seconds: number, every: number): { x: number; y: number }[] {
+    const ghost = launch(player, this.aim, this.level);
+    const dt = 1 / 120;
+    const points = [];
+    let next = every;
+    let travelled = 0;
+    for (let t = dt; t < seconds; t += dt) {
+      fly(ghost, dt);
+      const tip = tipOf(ghost);
+      if (tip.y > 0) break;
+      travelled += Math.hypot(ghost.vx, ghost.vy) * dt;
+      if (travelled >= next) {
+        points.push(tip);
+        next += every;
+      }
+    }
+    return points;
+  }
+
+  /** Mantém a lança alcançável quando a tela muda de tamanho. */
+  resize(ratio: number, width: number) {
+    this.spear.x = clamp(this.spear.x * ratio, HALF, width - HALF);
+  }
+
+  private throwSpear(player: Player, level: number, events: CombatEvent[]) {
+    this.spear = launch(player, this.aim, level);
+    events.push({ type: 'throw', level });
+  }
+
+  private checkStab(player: Player, targets: Box[], events: CombatEvent[]) {
+    if (this.stabLanded || this.stabAge < COMBAT.stabHitFrom || this.stabAge > COMBAT.stabHitTo) return;
+    const hand = handOf(player);
+    const reach = HALF + 4 + this.stabReach;
+    for (let d = 4; d <= reach; d += 2) {
+      const x = hand.x + Math.cos(this.stabAngle) * d;
+      const y = hand.y + Math.sin(this.stabAngle) * d;
+      if (!targets.some((b) => inside(b, x, y))) continue;
+      this.stabLanded = true;
+      events.push({ type: 'hit', kind: 'stab', level: 0, x, y, angle: this.stabAngle });
+      return;
+    }
+  }
+
+  private moveSpear(dt: number, width: number, targets: Box[], events: CombatEvent[]) {
+    const s = this.spear;
+    if (s.state === 'flying') {
+      fly(s, dt);
+      const tip = tipOf(s);
+      if (targets.some((b) => inside(b, tip.x, tip.y))) {
+        events.push({ type: 'hit', kind: 'throw', level: s.level, x: tip.x, y: tip.y, angle: s.angle });
+        this.drop();
+      } else if (tip.x < 0 || tip.x > width) {
+        this.drop();
+      } else if (tip.y >= BURIED && s.vy > 0) {
+        // Recua pela própria haste até só a ponta ficar enterrada.
+        const back = (tip.y - BURIED) / Math.max(0.1, Math.sin(s.angle));
+        s.x -= Math.cos(s.angle) * back;
+        s.y -= Math.sin(s.angle) * back;
+        s.state = 'grounded';
+        events.push({ type: 'stick' });
+      }
+    } else if (s.state === 'falling') {
+      s.vy += 700 * dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.angle += s.spin * dt;
+      if (s.y >= GROUND_REST && s.vy > 0) {
+        s.y = GROUND_REST;
+        if (s.vy > 90) {
+          s.vy *= -0.35;
+          s.vx *= 0.5;
+          s.spin *= 0.6;
+        } else {
+          s.angle = Math.cos(s.angle) >= 0 ? 0 : Math.PI;
+          s.state = 'grounded';
+          events.push({ type: 'stick' });
+        }
+      }
+    }
+    if (s.state !== 'flying') s.x = clamp(s.x, HALF, width - HALF);
+  }
+
+  /** Bateu em algo: quica para trás e cai rodando. */
+  private drop() {
+    const s = this.spear;
+    s.state = 'falling';
+    s.spin = s.vx > 0 ? -11 : 11;
+    s.vx *= -0.16;
+    s.vy = -110;
+  }
+
+  private distanceTo(player: Player) {
+    const s = this.spear;
+    const dx = Math.cos(s.angle);
+    const dy = Math.sin(s.angle);
+    const px = player.x - s.x;
+    const py = player.y - 6 - s.y;
+    const along = clamp(px * dx + py * dy, -HALF, HALF);
+    return Math.hypot(px - dx * along, py - dy * along);
+  }
+}
+
+/** Altura da mão, de onde saem os golpes. */
+export function handOf(player: Player) {
+  return { x: player.x, y: player.y - 11 };
+}
+
+/** Mira livre, em 360 graus; com o direcional solto, para onde ele olha. */
+export function aimAngle(input: CombatControls, facing: number): number {
+  if (!input.aimX && !input.aimY) return facing > 0 ? 0 : Math.PI;
+  return Math.atan2(input.aimY, input.aimX);
+}
+
+/** Direção do espeto, em 8 direções. No chão não há por que espetar para baixo: vai para a frente. */
+export function stabDirection(input: CombatControls, facing: number, grounded: boolean): number {
+  const eighth = Math.PI / 4;
+  const snapped = Math.round(aimAngle(input, facing) / eighth) * eighth;
+  if (!grounded || Math.sin(snapped) < 0.1) return snapped;
+  const x = Math.cos(snapped);
+  return (Math.abs(x) > 0.1 ? x : facing) > 0 ? 0 : Math.PI;
+}
+
+function launch(player: Player, angle: number, level: number): Spear {
+  const hand = handOf(player);
+  const { speed } = COMBAT.throwLevels[Math.max(0, level - 1)]!;
+  return {
+    state: 'flying',
+    x: hand.x + Math.cos(angle) * 6,
+    y: hand.y + Math.sin(angle) * 6,
+    vx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed,
+    angle,
+    spin: 0,
+    age: 0,
+    level,
+  };
+}
+
+/** Voa reto no começo, depois cai; o peso extra no fim evita que suma por cima da tela. */
+function fly(s: Spear, dt: number) {
+  s.age += dt;
+  s.vy += (s.age < 0.12 ? 0 : s.age < 0.5 ? 260 : 700) * dt;
+  s.x += s.vx * dt;
+  s.y += s.vy * dt;
+  s.angle = Math.atan2(s.vy, s.vx);
+}
+
+function tipOf(s: Spear) {
+  return { x: s.x + Math.cos(s.angle) * HALF, y: s.y + Math.sin(s.angle) * HALF };
+}
+
+const inside = (b: Box, x: number, y: number) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1;
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));

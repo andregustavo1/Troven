@@ -28,6 +28,8 @@ export interface Controls {
   jumpHeld: boolean;
   /** Verdadeiro só no passo em que o botão foi solto; é o que dispara o pulo. */
   jumpReleased: boolean;
+  /** Mirando: no ar, mantém o embalo em vez de obedecer ao direcional. */
+  coast?: boolean;
 }
 
 export type PlayerEvent = 'jump' | 'highJump' | 'charged' | 'land' | 'turn';
@@ -43,23 +45,38 @@ export class Player {
   impact = 0;
   /** Há quanto tempo ele está agachado, preparando o pulo; 0 se não está. */
   charge = 0;
+  /** Tempo restante sem controle depois de levar um golpe. */
+  stun = 0;
   private buffer = 0;
 
   get charged() {
     return this.charge >= TUNING.chargeTime;
   }
 
+  /** Levou um golpe: é jogado para trás e perde o controle por um instante. */
+  knock(vx: number, vy: number, stun: number) {
+    this.vx = vx;
+    this.vy = vy;
+    this.grounded = false;
+    this.charge = this.buffer = 0;
+    this.stun = stun;
+  }
+
   /** Avança um passo fixo dentro de [minX, maxX] e devolve o que aconteceu. */
   step(dt: number, input: Controls, minX: number, maxX: number): PlayerEvent[] {
     const t = TUNING;
     const events: PlayerEvent[] = [];
+    if (this.stun > 0) {
+      this.stun -= dt;
+      input = { axis: 0, jumpHeld: false, jumpReleased: false, coast: true };
+    }
 
     const target = input.axis * (this.grounded ? t.runSpeed : t.airSpeed);
     const speedingUp = target !== 0 && Math.sign(target) === Math.sign(this.vx || target)
       && Math.abs(target) > Math.abs(this.vx);
     const braking = this.grounded ? t.groundBrake : target === 0 ? t.airBrake : t.airAccel;
     const rate = speedingUp ? (this.grounded ? t.groundAccel : t.airAccel) : braking;
-    this.vx = approach(this.vx, target, rate * dt);
+    if (this.grounded || !input.coast) this.vx = approach(this.vx, target, rate * dt);
 
     if (input.axis !== 0 && Math.sign(input.axis) !== this.facing) {
       this.facing = input.axis > 0 ? 1 : -1;

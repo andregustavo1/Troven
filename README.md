@@ -1,7 +1,8 @@
 # Troven
 
 Jogo 2D de duelo em pixel art, para jogar como PWA no iPhone. O protagonista é um
-pinguim. Neste primeiro protótipo há só o jogador: andar e pular.
+pinguim. Neste protótipo há o jogador, sua lança e um
+boneco de neve de treino, que joga bolas de neve para praticar o parry.
 
 ## Comandos
 
@@ -17,8 +18,10 @@ npm run preview  # serve dist/, com service worker
 
 | | iPhone | Computador |
 |---|---|---|
-| Andar | direcional fixo à esquerda | A D / ← → |
-| Pular: toque curto; pulo alto: segurar até carregar e soltar | metade direita | espaço / W / ↑ |
+| Andar e mirar | direcional fixo à esquerda | A D W S / setas |
+| Pular: toque curto; pulo alto: segurar até carregar e soltar | botão da seta | espaço |
+| Espetar (8 direções): toque; arremessar (360°, 3 forças): segurar e soltar; pegar a lança caída: toque perto dela | botão da lança | J / F |
+| Parry (0,2 s; perfeito nos primeiros 0,1 s) | botão do escudo | K / G |
 
 O service worker exige HTTPS. Com `dist/` servido por HTTPS, use Compartilhar →
 Adicionar à Tela de Início.
@@ -26,6 +29,8 @@ Adicionar à Tela de Início.
 ## Estrutura
 
 - `src/player.ts`: física do jogador; os ajustes de sensação ficam em `TUNING`
+- `src/combat.ts`: regras do combate (espeto, arremesso, parry); ajustes em `COMBAT`
+- `src/spear.ts`, `src/snowman.ts`: desenho da lança e boneco de treino
 - `src/penguin.ts`: desenho do pinguim (em texto, um caractere por pixel) e animação
 - `src/layer.ts`: rotação do sprite em pixel art, usada nos mortais do pulo carregado
 - `src/input.ts`: toque e teclado

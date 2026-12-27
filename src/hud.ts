@@ -1,28 +1,55 @@
-import { JUMP_RADIUS, STICK_RADIUS, type Input } from './input';
+import { BUTTON_RADIUS, STICK_RADIUS, type ButtonName, type Input } from './input';
 
-/** `charge` (0 a 1) enche o botão de pulo. Controles de toque, desenhados na mesma grade de pixels do jogo. */
-export function drawHud(ctx: CanvasRenderingContext2D, input: Input, charge: number) {
+const ICONS: Record<ButtonName, string[]> = {
+  jump: ['.....#.....', '....###....', '...#####...', '..#######..', '.#########.', '###########'],
+  attack: [
+    '.......####', '........###', '.......####', '......##.##', '.....##...#', '....##.....', '...##......', '..##.......',
+    '.##........', '##.........',
+  ],
+  parry: [
+    '....###....', '.#########.', '.#########.', '.#########.', '.#########.', '..#######..', '..#######..', '...#####...',
+    '....###....', '.....#.....',
+  ],
+};
+
+export interface HudState {
+  /** Quanto cada botão está carregado, de 0 a 1. */
+  fill: Record<ButtonName, number>;
+  /** Botões que agora não fariam nada ficam apagados. */
+  ready: Record<ButtonName, boolean>;
+  /** A lança está ao alcance: o botão de ataque chama a atenção. */
+  pickup: boolean;
+}
+
+/** Controles de toque, desenhados na mesma grade de pixels do jogo. */
+export function drawHud(ctx: CanvasRenderingContext2D, input: Input, state: HudState) {
   if (!input.touch) return;
   const { stick } = input;
   const base = input.stickHome;
   ctx.globalAlpha = stick.active ? 0.75 : 0.4;
   disc(ctx, base.x, base.y, STICK_RADIUS, '#8d8aa3', 1);
-  disc(
-    ctx,
-    base.x + (stick.active ? stick.knobX : 0),
-    base.y + (stick.active ? stick.knobY : 0),
-    8,
-    '#f6f4ef',
-  );
+  disc(ctx, base.x + stick.knobX, base.y + stick.knobY, 8, '#f6f4ef');
 
-  const held = input.jumpTouches.size > 0;
-  const { x, y } = input.jumpHome;
-  ctx.globalAlpha = held ? 0.9 : 0.4;
-  disc(ctx, x, y, JUMP_RADIUS, '#f6f4ef', 1);
-  if (held) disc(ctx, x, y, Math.round(8 + (JUMP_RADIUS - 8) * charge), charge < 1 ? '#c9cddb' : '#f6f4ef');
-  ctx.fillStyle = held ? '#1f1626' : '#f6f4ef';
-  for (let i = 0; i < 6; i++) ctx.fillRect(Math.round(x) - i, Math.round(y) - 4 + i, i * 2 + 1, 1);
+  for (const name of ['jump', 'attack', 'parry'] as const) {
+    const { x, y } = input.buttonHome(name);
+    const held = input.held(name);
+    const fill = state.fill[name];
+    const bright = name === 'attack' && state.pickup;
+    ctx.globalAlpha = held || bright ? 0.9 : state.ready[name] ? 0.45 : 0.18;
+    disc(ctx, x, y, BUTTON_RADIUS, '#f6f4ef', 1);
+    if (held) disc(ctx, x, y, Math.round(9 + (BUTTON_RADIUS - 9) * fill), fill < 1 ? '#c9cddb' : '#f6f4ef');
+    icon(ctx, ICONS[name], x, y, held ? '#1f1626' : '#f6f4ef');
+  }
   ctx.globalAlpha = 1;
+}
+
+function icon(ctx: CanvasRenderingContext2D, rows: string[], x: number, y: number, color: string) {
+  ctx.fillStyle = color;
+  const left = Math.round(x) - 5;
+  const top = Math.round(y) - Math.floor(rows.length / 2);
+  rows.forEach((row, dy) => {
+    for (let dx = 0; dx < row.length; dx++) if (row[dx] === '#') ctx.fillRect(left + dx, top + dy, 1, 1);
+  });
 }
 
 /** Círculo cheio ou, com `line`, só o contorno; por linhas, para não haver suavização. */
