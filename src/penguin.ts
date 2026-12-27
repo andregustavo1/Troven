@@ -7,7 +7,7 @@ const PALETTE: Record<string, string> = {
   N: '#3b3d5e', // brilho das penas
   W: '#f6f4ef', // barriga
   G: '#c9cddb', // sombra da barriga
-  E: '#f6f4ef', // olho
+  E: '#1b1a2c', // olho
   O: '#f39a2d', // bico e pés
   D: '#c4661f',
   R: '#d8343c', // cachecol
@@ -16,36 +16,36 @@ const PALETTE: Record<string, string> = {
 
 /** Pinguim de perfil, olhando para a direita. Pés, nadadeira e ponta do cachecol são à parte. */
 const BODY = [
-  '.....KKKK.....',
-  '...KKKKKKK....',
-  '..KKNNKKKKK...',
-  '..KNKKKKKKK...',
-  '..KKKKKKKKK...',
-  '..KKKEKKKKK...',
-  '..KKKEEEKKOO..',
-  '..KKKEEEEKOOO.',
-  '..KKKKKKKKDD..',
-  '..KKKKKKWWK...',
-  '...KKKKWWWK...',
-  '..SRRRRRRRR...',
-  '..SSRRRRRRS...',
-  '...KKKWWWWK...',
-  '..KKKKWWWWWK..',
-  '..KKKKWWWWWK..',
-  '..KKKWWWWWWK..',
-  '.KKKKWWWWWWK..',
-  '.KKKKWWWWWWK..',
-  '.KKKKWWWWWWK..',
-  'KKKKKGWWWWGK..',
-  'KKKKKGGWWGGK..',
-  '..KKKKGGGGK...',
-  '....KKKKKK....',
+  '.....KKKKK......',
+  '...KKKKKKKKK....',
+  '..KKNNKKKKKKK...',
+  '..KNKKKKWWWKK...',
+  '..KKKKKWWWWWK...',
+  '..KKKKKWWEWWOO..',
+  '..KKKKKWWEWWOOO.',
+  '..KKKKKWWWWWDD..',
+  '...KKKKKWWWKK...',
+  '...SRRRRRRRR....',
+  '...SSRRRRRRS....',
+  '....KKKWWWWK....',
+  '...KKKKWWWWWK...',
+  '...KKKKWWWWWK...',
+  '...KKKWWWWWWK...',
+  '..KKKKWWWWWWK...',
+  '..KKKKWWWWWWK...',
+  '..KKKKWWWWWWK...',
+  '.KKKKKGWWWWGK...',
+  '.KKKKKGGWWGGK...',
+  '...KKKKGGGGK....',
+  '.....KKKKKK.....',
 ];
-const BODY_W = 14;
+const BODY_W = 16;
 const BODY_H = BODY.length;
 const FEET_H = 2;
-/** Base do olho triangular: é o risco que sobra quando ele pisca. */
-const EYE_BASE_ROW = 7;
+/** Linha de baixo do olho: é o que sobra quando ele pisca. */
+const EYE_BASE_ROW = 6;
+/** Linhas da cabeça, que se move inteira: inclinada linha a linha, o olho se partiria. */
+const HEAD_ROWS = 9;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** Aproximação suave que não depende da taxa de quadros. */
@@ -159,11 +159,12 @@ export class Penguin {
     const left = -Math.floor(width / 2);
     for (let up = 0; up < height; up++) {
       const row = BODY_H - 1 - Math.floor(((up + 0.5) / height) * BODY_H);
+      const tilt = shear(row < HEAD_ROWS ? BODY_H - HEAD_ROWS / 2 : up);
       for (let c = 0; c < width; c++) {
         let cell = BODY[row]![Math.floor(((c + 0.5) / width) * BODY_W)]!;
         if (cell === '.') continue;
-        if (blink && cell === 'E' && row < EYE_BASE_ROW) cell = 'K';
-        put(left + c + shear(up), base - 1 - up, PALETTE[cell]!);
+        if (blink && cell === 'E' && row < EYE_BASE_ROW) cell = 'W';
+        put(left + c + tilt, base - 1 - up, PALETTE[cell]!);
       }
     }
 
