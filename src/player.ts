@@ -14,7 +14,7 @@ export const TUNING = {
   maxFall: 380,
   /** Altura do toque simples e do pulo carregado. */
   jumpHeight: 32,
-  highJumpHeight: 66,
+  highJumpHeight: 56,
   /** Tempo segurando o botão, em segundos, para carregar o pulo alto. */
   chargeTime: 0.35,
   /** Um toque completo pouco antes de pousar vale como pulo simples. */
@@ -104,6 +104,12 @@ export class Player {
     }
     return events;
   }
+}
+
+/** Duração de um pulo até voltar ao chão, em segundos. */
+export function airTime(height: number): number {
+  const { gravity, fallGravity } = TUNING;
+  return Math.sqrt((2 * height) / gravity) + Math.sqrt((2 * height) / (gravity * fallGravity));
 }
 
 export function approach(value: number, target: number, delta: number): number {

@@ -60,7 +60,7 @@ function step() {
     if (event === 'jump') dust.burst(player.x, 5, 45);
     if (event === 'highJump') dust.burst(player.x, 14, 95);
     if (event === 'charged') dust.burst(player.x, 6, 55);
-    if (event === 'land') dust.burst(player.x, 8, 70);
+    if (event === 'land') dust.burst(player.x, player.impact > 300 ? 16 : 8, player.impact > 300 ? 100 : 70);
     if (event === 'turn' && Math.abs(player.vx) > 60) dust.burst(player.x, 4, 60, -player.facing);
   }
   penguin.update(STEP, player);

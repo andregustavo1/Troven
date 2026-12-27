@@ -1,4 +1,5 @@
-import { TUNING, type Player, type PlayerEvent } from './player';
+import { Layer } from './layer';
+import { TUNING, airTime, type Player, type PlayerEvent } from './player';
 
 export type Plot = (x: number, y: number, color: string) => void;
 
@@ -49,6 +50,23 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** Aproximação suave que não depende da taxa de quadros. */
 const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 
+/** Acrobacias do pulo carregado. Voltas positivas giram para a frente, negativas para trás. */
+const FLIPS = {
+  /** Parado: mortal para trás, com o corpo arqueado. */
+  back: { turns: -1, crouch: 0, lean: -3, flipper: 2.5 },
+  /** Correndo: mortal duplo, encolhido como uma bola. */
+  tuck: { turns: 2, crouch: 1, lean: 1.5, flipper: -0.7 },
+  /** Correndo: mortal simples, esticado e de asas abertas. */
+  open: { turns: 1, crouch: 0, lean: 1.5, flipper: 1.7 },
+};
+
+/** O giro é mostrado em poses, como numa animação quadro a quadro. */
+const SPIN_POSES = 24;
+const GHOST_COLORS = ['#c6cad3', '#bcc0ca', '#b4b8c3'];
+const GHOST_EVERY = 0.045;
+
+interface Flip { move: (typeof FLIPS)[keyof typeof FLIPS]; time: number; direction: 1 | -1 }
+
 interface Knot { x: number; y: number; px: number; py: number }
 
 /** Pose e animação do pinguim. Tudo é desenhado em pixels inteiros, sem suavização. */
@@ -62,12 +80,28 @@ export class Penguin {
   private turn = 0;
   /** 0 de pé, 1 totalmente agachado para o pulo alto. */
   private crouch = 0;
+  private flip: Flip | null = null;
+  private runningFlips = 0;
+  /** Tempo restante da pose de pouso do mortal. */
+  private flourish = 0;
+  private layer = new Layer();
+  /** Silhuetas recentes do giro, da mais nova para a mais velha. */
+  private ghosts: { at: number; cells: number[] }[] = [];
   private blinkAt = 2;
   private scarf: Knot[] = [];
 
   react(event: PlayerEvent, player: Player) {
     if (event === 'jump') this.squashSpeed = 5;
-    if (event === 'highJump') this.squashSpeed = 9;
+    if (event === 'highJump') {
+      this.squashSpeed = 9;
+      const running = Math.abs(player.vx) > TUNING.runSpeed * 0.3;
+      const move = !running ? FLIPS.back : this.runningFlips++ % 2 ? FLIPS.open : FLIPS.tuck;
+      this.flip = { move, time: 0, direction: player.facing };
+    }
+    if (event === 'land' && this.flip) {
+      this.flip = null;
+      this.flourish = 0.22;
+    }
     if (event === 'land') this.squashSpeed = -(2 + player.impact / 60);
     if (event === 'turn') this.turn = 1;
   }
@@ -86,8 +120,13 @@ export class Penguin {
     this.turn = Math.max(0, this.turn - dt / 0.12);
 
     // Agacha um pouco na hora e continua descendo até carregar; ao soltar, estica de vez.
+    if (this.flip) this.flip.time += dt;
+    this.flourish = player.grounded ? Math.max(0, this.flourish - dt) : 0;
     const windup = player.charge > 0 ? 0.4 + 0.6 * Math.min(1, player.charge / TUNING.chargeTime) : 0;
-    this.crouch = lerp(this.crouch, windup, ease(windup ? 20 : 45, dt));
+    const spinning = this.flipProgress() > 0.08 && this.flipProgress() < 0.84;
+    const pose = spinning && this.flip ? this.flip.move : null;
+    const crouch = Math.max(windup, pose ? pose.crouch : this.flourish > 0 ? 0.55 : 0);
+    this.crouch = lerp(this.crouch, crouch, ease(crouch ? 20 : pose || !this.flip ? 45 : 18, dt));
 
     let lean = 0;
     let flipper = 0.2 + Math.sin(this.time * 2.4) * 0.08;
@@ -98,6 +137,13 @@ export class Penguin {
       const waddle = Math.sin(this.stride) * lerp(1.6, 1, speed);
       lean = forward < 0 ? -3 : waddle + speed * 2.2;
       flipper = 0.3 + speed * 0.9 + Math.sin(this.stride) * 0.25;
+    }
+    if (pose) {
+      lean = pose.lean;
+      flipper = pose.flipper + Math.sin(this.time * 30) * 0.12;
+    } else if (this.flourish > 0) {
+      lean = 1;
+      flipper = 2.1;
     }
     if (player.charge > 0) {
       // Tronco para a frente e nadadeiras para trás, tomando impulso.
@@ -113,8 +159,13 @@ export class Penguin {
 
   private updateScarf(dt: number, player: Player) {
     const f = player.facing;
-    const ax = player.x - f * 5;
-    const ay = player.y - FEET_H - this.torso(1) + 1;
+    // A capa fica presa na nuca, que dá a volta junto com o corpo.
+    const angle = this.spin();
+    const pivot = this.pivot();
+    const nx = -f * 5;
+    const ny = -FEET_H - this.torso(1) + 1 - pivot;
+    const ax = player.x + nx * Math.cos(angle) - ny * Math.sin(angle);
+    const ay = player.y + pivot + nx * Math.sin(angle) + ny * Math.cos(angle);
     if (!this.scarf.length) {
       for (let i = 0; i < 6; i++) this.scarf.push({ x: ax - f * i, y: ay + i, px: ax - f * i, py: ay + i });
     }
@@ -152,7 +203,12 @@ export class Penguin {
     const ox = Math.round(x);
     const oy = Math.round(y);
     // Coordenadas locais: x para a frente do pinguim, y para baixo, 0 no chão.
-    const put: Plot = (lx, ly, color) => plot(f > 0 ? ox + lx : ox - lx - 1, oy + ly, color);
+    const angle = this.spin();
+    const place: Plot = (px, py, color) => plot(ox + px, oy + py, color);
+    const target = angle ? this.layer.set : place;
+    const put: Plot = (lx, ly, color) => target(f > 0 ? lx : -lx - 1, ly, color);
+    if (angle) this.layer.clear();
+    this.drawGhosts(plot);
 
     const moving = player.grounded && Math.abs(player.vx) > TUNING.runSpeed * 0.03;
     const breath = player.grounded && !moving && Math.sin(this.time * 2.4) > 0.3 ? 1 : 0;
@@ -189,6 +245,46 @@ export class Penguin {
 
     const shoulder = Math.round(torso * 0.76);
     this.drawFlipper(put, -2 + shear(shoulder) + tremble, base - shoulder);
+
+    if (angle) {
+      const cells: number[] = [];
+      this.layer.rotate(angle, this.pivot(), (px, py, color) => {
+        place(px, py, color);
+        cells.push(ox + px, oy + py);
+      });
+      if (!this.ghosts[0] || this.time - this.ghosts[0].at >= GHOST_EVERY) {
+        this.ghosts.unshift({ at: this.time, cells });
+      }
+    }
+  }
+
+  /** Rastro claro do giro, que some aos poucos. */
+  private drawGhosts(plot: Plot) {
+    const age = (at: number) => Math.floor((this.time - at) / GHOST_EVERY);
+    this.ghosts = this.ghosts.filter((g) => age(g.at) < GHOST_COLORS.length);
+    for (const g of [...this.ghosts].reverse()) {
+      const color = GHOST_COLORS[age(g.at)]!;
+      for (let i = 0; i < g.cells.length; i += 2) plot(g.cells[i]!, g.cells[i + 1]!, color);
+    }
+  }
+
+  private flipProgress() {
+    return this.flip ? this.flip.time / airTime(TUNING.highJumpHeight) : 0;
+  }
+
+  /** Ângulo atual do mortal na tela; 0 quando está de pé. Termina antes do pouso. */
+  private spin() {
+    if (!this.flip) return 0;
+    const t = Math.min(1, Math.max(0, (this.flipProgress() - 0.05) / 0.85));
+    const eased = lerp(t, t * t * (3 - 2 * t), 0.6);
+    const { move, direction } = this.flip;
+    const pose = Math.round(eased * Math.abs(move.turns) * SPIN_POSES) % SPIN_POSES;
+    return (pose / SPIN_POSES) * Math.PI * 2 * Math.sign(move.turns) * direction;
+  }
+
+  /** Centro do corpo, em torno do qual ele gira. */
+  private pivot() {
+    return -(FEET_H + this.torso(1) + HEAD_ROWS) / 2;
   }
 
   /** Altura do tronco, em pixels, com o agachamento atual. */

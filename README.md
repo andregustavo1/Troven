@@ -27,6 +27,7 @@ Adicionar à Tela de Início.
 
 - `src/player.ts`: física do jogador; os ajustes de sensação ficam em `TUNING`
 - `src/penguin.ts`: desenho do pinguim (em texto, um caractere por pixel) e animação
+- `src/layer.ts`: rotação do sprite em pixel art, usada nos mortais do pulo carregado
 - `src/input.ts`: toque e teclado
 - `src/hud.ts`, `src/dust.ts`: controles na tela e poeira
 - `src/main.ts`: tela, escala inteira de pixels e laço do jogo
