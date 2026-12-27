@@ -1,6 +1,7 @@
 # Troven
 
-RPG voxel 3D de exploração (TypeScript, Three.js, Vite), jogado como PWA no iPhone.
+Jogo 2D de duelo em pixel art (TypeScript, canvas 2D, Vite), jogado como PWA no iPhone.
+O protagonista é um pinguim; haverá um adversário na mesma tela.
 Projeto pessoal e privado. Responda em português do Brasil.
 
 ## Git: sempre direto na `main`
@@ -13,10 +14,10 @@ Projeto pessoal e privado. Responda em português do Brasil.
 
 ## Estilo
 
-- Visual minimalista: poucos cubos, grandes, de cor lisa. Olhos são um cubo preto.
+- Pixel art de verdade: tudo na mesma grade de pixels, em escala inteira, sem suavização.
 - Interface discreta, pensada para toque e para a área segura do iPhone.
-- Na tela, ícones em vez de palavras; só números aparecem escritos. O texto fica
-  apenas em `aria-label`. Os ícones são `<symbol>` em `index.html`.
+- Na tela, ícones em vez de palavras; só números aparecem escritos. Os ícones
+  são desenhados no canvas, em `src/hud.ts`.
 - O Safari do iPhone não informa a bateria a PWAs; não recriar esse indicador.
 
 Comandos, controles e estrutura do código: ver `README.md`.

@@ -1,191 +1,92 @@
-import * as THREE from 'three';
-import swingUrl from './assets/veloren/swing_sword.mp3?url';
-import { Horde } from './combat/horde';
-import { HordeView } from './combat/view';
-import { Sound } from './core/audio';
-import { Input } from './core/input';
-import { loadSave, writeSave } from './core/save';
-import { Stage } from './core/scene';
-import { loadSettings } from './core/settings';
-import { createHero } from './figure/hero';
-import { MODELS } from './figure/models';
-import { FollowCamera } from './player/camera';
-import { Character } from './player/character';
-import { loadInventory } from './player/inventory';
-import { Player } from './player/player';
-import { HealthBar } from './ui/health';
-import { InventoryScreen } from './ui/inventory';
-import { Menu } from './ui/menu';
-import { Terrain } from './world/terrain';
-import { World } from './world/world';
+import { Dust } from './dust';
+import { drawHud } from './hud';
+import { Input, type View } from './input';
+import { Penguin, type Plot } from './penguin';
+import { Player } from './player';
 
-const VIEW_RADIUS = 6;
-const STEP = 1 / 60;
-const SAVE_INTERVAL = 5;
-/** Segundos caído antes de renascer. */
-const REVIVE_TIME = 2.5;
-/** Raio, em chunks, que precisa estar pronto antes de o jogo aparecer. */
-const START_RADIUS = 2;
+const SKY = '#adb1bc';
+const GROUND = '#1f1626';
+const GROUND_EDGE = '#3a3044';
 
-const canvas = document.getElementById('game') as HTMLCanvasElement;
-const loading = document.getElementById('loading')!;
-const progressBar = document.querySelector<HTMLElement>('#progress i')!;
-const debug = document.getElementById('debug')!;
-const params = new URLSearchParams(location.search);
-debug.hidden = !params.has('debug');
+/** Menor lado da tela, em pixels do jogo (aproximado: a escala é sempre inteira). */
+const TARGET_SIZE = 180;
+const STEP = 1 / 120;
 
-const save = loadSave();
-const seed = save?.seed ?? Math.floor(Math.random() * 2 ** 31);
-const terrain = new Terrain(seed);
-const stage = new Stage(canvas, VIEW_RADIUS);
-const world = new World(seed, VIEW_RADIUS);
-const input = new Input(canvas);
+const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
+const ctx = canvas.getContext('2d', { alpha: false })!;
+const view: View = { width: 0, height: 0, scale: 1, safe: { left: 0, right: 0, bottom: 0 } };
+let groundY = 0;
+
+const input = new Input(canvas, view);
 const player = new Player();
-const sound = new Sound([swingUrl]);
-const menu = new Menu(loadSettings(), canvas, (settings) => {
-  sound.muted = !settings.sound;
-});
-const health = new HealthBar();
-const inventory = loadInventory();
-const dress = () => createHero(MODELS.adventurer.head, inventory.equipment);
-const character = new Character(dress(), stage.scene);
-inventory.onChange = () => character.setParts(dress());
-const inventoryScreen = new InventoryScreen(inventory, dress);
-const follow = new FollowCamera(stage.camera);
-const hordeView = new HordeView(stage.scene, stage.camera);
-const hurtFlash = document.getElementById('hurt')!;
-const deathScreen = document.getElementById('death')!;
-const horde = new Horde(
-  {
-    height: (x, z) => terrain.height(x, z),
-    solid: world.isSolid,
-    ready: (x, z) => world.hasChunkAt(x, z),
-  },
-  {
-    hit: (goblin, damage) => hordeView.showDamage(goblin, damage),
-    swing: (goblin) => {
-      const distance = Math.hypot(goblin.x - player.x, goblin.z - player.z);
-      sound.play(swingUrl, 0.4 / (1 + distance / 4));
-    },
-    playerHurt: () => {
-      hurtFlash.getAnimations().forEach((animation) => animation.cancel());
-      hurtFlash.animate({ opacity: [1, 0] }, { duration: 350, easing: 'ease-out' });
-    },
-  },
-);
-if (!debug.hidden) Object.assign(window, { troven: { player, horde } });
-stage.scene.add(world.group);
+const penguin = new Penguin();
+const dust = new Dust();
 
-if (save) {
-  Object.assign(player, { x: save.x, y: save.y, z: save.z });
-  follow.yaw = save.yaw;
-} else {
-  const spawn = terrain.findSpawn();
-  Object.assign(player, { x: spawn.x + 0.5, y: terrain.height(spawn.x, spawn.z), z: spawn.z + 0.5 });
+/** Cada pixel do jogo ocupa um número inteiro de pixels físicos, então nada fica borrado. */
+function resize() {
+  const dpr = devicePixelRatio || 1;
+  const w = innerWidth * dpr;
+  const h = innerHeight * dpr;
+  if (!w || !h) return;
+  const old = view.width;
+  const zoom = Math.max(1, Math.round(Math.min(w, h) / TARGET_SIZE));
+  view.width = canvas.width = Math.ceil(w / zoom);
+  view.height = canvas.height = Math.ceil(h / zoom);
+  view.scale = zoom / dpr;
+  canvas.style.width = `${view.width * view.scale}px`;
+  canvas.style.height = `${view.height * view.scale}px`;
+  const pad = getComputedStyle(document.body);
+  view.safe.left = parseFloat(pad.paddingLeft) / view.scale;
+  view.safe.right = parseFloat(pad.paddingRight) / view.scale;
+  view.safe.bottom = parseFloat(pad.paddingBottom) / view.scale;
+  groundY = Math.round(view.height * 0.66);
+  // Girar o aparelho mantém o pinguim na mesma posição relativa.
+  player.x = old ? (player.x / old) * view.width : view.width * 0.3;
 }
+addEventListener('resize', resize);
+resize();
 
-player.facing = follow.yaw + Math.PI; // de costas para a câmera
+const plot: Plot = (x, y, color) => {
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, 1, 1);
+};
 
-function persist() {
-  writeSave({ seed, x: player.x, y: player.y, z: player.z, yaw: follow.yaw });
-}
-
-let started = false;
-let accumulator = 0;
-let sinceSave = 0;
 let last = performance.now();
-/** Posição no passo de física anterior, para interpolar entre passos. */
-const previous = { x: player.x, y: player.y, z: player.z };
-let smoothY = player.y;
-const cameraTarget = new THREE.Vector3();
+let pending = 0;
 
-function start() {
-  started = true;
-  player.unstuck(world.isSolid);
-  Object.assign(previous, { x: player.x, y: player.y, z: player.z });
-  smoothY = player.y;
-  horde.populate(player);
-  loading.classList.add('done');
+function step() {
+  for (const event of player.step(STEP, input.read(), 0, view.width)) {
+    penguin.react(event, player);
+    if (event === 'jump') dust.burst(player.x, 5, 45);
+    if (event === 'land') dust.burst(player.x, 8, 70);
+    if (event === 'turn' && Math.abs(player.vx) > 60) dust.burst(player.x, 4, 60, -player.facing);
+  }
+  penguin.update(STEP, player);
+  dust.update(STEP);
+}
+
+function draw() {
+  ctx.fillStyle = SKY;
+  ctx.fillRect(0, 0, view.width, groundY);
+  ctx.fillStyle = GROUND;
+  ctx.fillRect(0, groundY, view.width, view.height - groundY);
+  ctx.fillStyle = GROUND_EDGE;
+  ctx.fillRect(0, groundY + 2, view.width, 1);
+
+  penguin.draw(plot, player.x, groundY + player.y, player);
+  dust.draw(plot, groundY);
+  drawHud(ctx, input);
 }
 
 function frame(now: number) {
-  const elapsed = (now - last) / 1000;
+  // Depois de uma pausa longa, retoma de onde parou em vez de simular tudo.
+  pending += Math.min(0.1, (now - last) / 1000);
   last = now;
-  // Depois de uma pausa longa (app em segundo plano) não simula o tempo perdido.
-  const dt = Math.min(elapsed, 0.1);
-  menu.tick(elapsed);
-
-  world.update(player.x, player.z);
-  if (!started) {
-    const progress = world.progress(START_RADIUS);
-    progressBar.style.transform = `scaleX(${progress})`;
-    if (progress < 1) return;
-    start();
+  while (pending >= STEP) {
+    step();
+    pending -= STEP;
   }
-
-  input.update();
-  const look = input.consumeLook();
-  follow.rotate(look.x, look.y);
-
-  // O inventário pausa o mundo: dá para trocar de item no meio da luta.
-  if (!inventoryScreen.open) accumulator += dt;
-  while (accumulator >= STEP) {
-    accumulator -= STEP;
-    Object.assign(previous, { x: player.x, y: player.y, z: player.z });
-    if (!world.hasChunkAt(player.x, player.z)) continue;
-    player.step(input, follow.yaw, world.isSolid, STEP, horde.target(player));
-    if (player.attack.landed) sound.play(swingUrl, 0.6);
-    horde.step(player, inventory.damage, STEP);
-    if (player.deadTime > REVIVE_TIME) {
-      player.revive();
-      horde.clear();
-    }
-  }
-
-  const t = accumulator / STEP;
-  const x = previous.x + (player.x - previous.x) * t;
-  const y = previous.y + (player.y - previous.y) * t;
-  const z = previous.z + (player.z - previous.z) * t;
-  // Suaviza o "teleporte" de 1 bloco ao subir degraus.
-  smoothY = player.onGround ? smoothY + (y - smoothY) * (1 - Math.exp(-dt * 18)) : y;
-
-  character.root.position.set(x, smoothY, z);
-  character.root.rotation.y = player.facing;
-  character.collapse(player.deadTime);
-  character.flash(1 - player.sinceHurt / 0.15);
-  character.update(player, dt);
-  deathScreen.hidden = !player.dead;
-  health.update(player.hp, player.maxHp);
-  follow.update(cameraTarget.set(x, smoothY + 1.7, z), world.blocksCamera, dt);
-  world.viewDistance = follow.distance;
-  hordeView.update(horde.goblins, t, dt);
-  stage.follow(x, y, z);
-  stage.adaptResolution(dt);
-  stage.render();
-  inventoryScreen.update(dt);
-
-  sinceSave += dt;
-  if (sinceSave > SAVE_INTERVAL) {
-    sinceSave = 0;
-    persist();
-  }
-
-  if (!debug.hidden) {
-    const { calls, triangles } = stage.renderer.info.render;
-    debug.textContent = [
-      `${menu.fps} fps · ${stage.renderer.getPixelRatio()}x`,
-      `${calls} draws · ${(triangles / 1000).toFixed(0)}k tris · ${world.loaded} chunks`,
-      `${player.x.toFixed(1)} ${player.y.toFixed(1)} ${player.z.toFixed(1)}`,
-      `${horde.goblins.length} goblins`,
-      `${terrain.biome(Math.floor(player.x), Math.floor(player.z))} · seed ${seed}`,
-    ].join('\n');
-  }
+  draw();
+  requestAnimationFrame(frame);
 }
-
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && started) persist();
-});
-// Reduz a chance de o iOS apagar o progresso; se não houver suporte, segue sem.
-void navigator.storage?.persist?.().catch(() => {});
-
-stage.renderer.setAnimationLoop(frame);
+requestAnimationFrame(frame);
