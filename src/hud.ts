@@ -4,7 +4,7 @@ import { JUMP_RADIUS, STICK_RADIUS, type Input } from './input';
 export function drawHud(ctx: CanvasRenderingContext2D, input: Input) {
   if (!input.touch) return;
   const { stick } = input;
-  const base = stick.active ? stick : input.stickHome;
+  const base = input.stickHome;
   ctx.globalAlpha = stick.active ? 0.75 : 0.4;
   disc(ctx, base.x, base.y, STICK_RADIUS, '#8d8aa3', 1);
   disc(

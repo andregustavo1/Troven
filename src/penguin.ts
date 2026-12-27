@@ -7,7 +7,7 @@ const PALETTE: Record<string, string> = {
   N: '#3b3d5e', // brilho das penas
   W: '#f6f4ef', // barriga
   G: '#c9cddb', // sombra da barriga
-  E: '#1b1a2c', // olho
+  E: '#f6f4ef', // olho
   O: '#f39a2d', // bico e pés
   D: '#c4661f',
   R: '#d8343c', // cachecol
@@ -16,31 +16,36 @@ const PALETTE: Record<string, string> = {
 
 /** Pinguim de perfil, olhando para a direita. Pés, nadadeira e ponta do cachecol são à parte. */
 const BODY = [
-  '.....KKKKK......',
-  '...KKKKKKKKK....',
-  '..KKNNKKKKKKK...',
-  '..KNKKKKWWWKK...',
-  '..KKKKKWWWWWK...',
-  '..KKKKKWWEWWOO..',
-  '..KKKKKWWEWWOOO.',
-  '..KKKKKWWWWWDD..',
-  '...KKKKKWWWKK...',
-  '..SRRRRRRRRRR...',
-  '..SSRRRRRRRRS...',
-  '..KKKKKWWWWWWK..',
-  '.KKKKKWWWWWWWK..',
-  '.KKKKKWWWWWWWK..',
-  '.KKKKKWWWWWWWWK.',
-  'KKKKKKWWWWWWWWK.',
-  'KKKKKKGWWWWWWGK.',
-  'KKKKKKGGWWWWGGK.',
-  '..KKKKKGGGGGGK..',
-  '....KKKKKKKK....',
+  '.....KKKK.....',
+  '...KKKKKKK....',
+  '..KKNNKKKKK...',
+  '..KNKKKKKKK...',
+  '..KKKKKKKKK...',
+  '..KKKEKKKKK...',
+  '..KKKEEEKKOO..',
+  '..KKKEEEEKOOO.',
+  '..KKKKKKKKDD..',
+  '..KKKKKKWWK...',
+  '...KKKKWWWK...',
+  '..SRRRRRRRR...',
+  '..SSRRRRRRS...',
+  '...KKKWWWWK...',
+  '..KKKKWWWWWK..',
+  '..KKKKWWWWWK..',
+  '..KKKWWWWWWK..',
+  '.KKKKWWWWWWK..',
+  '.KKKKWWWWWWK..',
+  '.KKKKWWWWWWK..',
+  'KKKKKGWWWWGK..',
+  'KKKKKGGWWGGK..',
+  '..KKKKGGGGK...',
+  '....KKKKKK....',
 ];
-const BODY_W = 16;
+const BODY_W = 14;
 const BODY_H = BODY.length;
 const FEET_H = 2;
-const EYE_ROW = 5;
+/** Base do olho triangular: é o risco que sobra quando ele pisca. */
+const EYE_BASE_ROW = 7;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** Aproximação suave que não depende da taxa de quadros. */
@@ -99,7 +104,7 @@ export class Penguin {
   private updateScarf(dt: number, player: Player) {
     const f = player.facing;
     const ax = player.x - f * 5;
-    const ay = player.y - FEET_H - 10;
+    const ay = player.y - FEET_H - 12;
     if (!this.scarf.length) {
       for (let i = 0; i < 6; i++) this.scarf.push({ x: ax - f * i, y: ay + i, px: ax - f * i, py: ay + i });
     }
@@ -157,18 +162,18 @@ export class Penguin {
       for (let c = 0; c < width; c++) {
         let cell = BODY[row]![Math.floor(((c + 0.5) / width) * BODY_W)]!;
         if (cell === '.') continue;
-        if (blink && cell === 'E' && row === EYE_ROW) cell = 'W';
+        if (blink && cell === 'E' && row < EYE_BASE_ROW) cell = 'K';
         put(left + c + shear(up), base - 1 - up, PALETTE[cell]!);
       }
     }
 
-    const shoulder = Math.round(height * 0.42);
+    const shoulder = Math.round(height * 0.36);
     this.drawFlipper(put, -2 + shear(shoulder), base - shoulder);
   }
 
   private drawFeet(put: Plot, player: Player, moving: boolean) {
     for (const side of [0, 1]) {
-      let fx = side ? 1 : -5;
+      let fx = side ? 0 : -4;
       let fy = 0;
       if (!player.grounded) {
         // No ar os pés ficam pendurados e um pouco para trás.
@@ -176,11 +181,11 @@ export class Penguin {
         fy = side ? 0 : 1;
       } else if (moving) {
         const phase = this.stride + side * Math.PI;
-        fx = Math.round(-2 + Math.cos(phase) * 4);
+        fx = Math.round(-2 + Math.cos(phase) * 3);
         fy = -Math.round(Math.max(0, Math.sin(phase)) * 2);
       }
-      for (let i = 0; i < 5; i++) {
-        if (i < 4) put(fx + i, fy - 2, PALETTE.O!);
+      for (let i = 0; i < 4; i++) {
+        if (i < 3) put(fx + i, fy - 2, PALETTE.O!);
         put(fx + i, fy - 1, PALETTE[side ? 'O' : 'D']!);
       }
     }

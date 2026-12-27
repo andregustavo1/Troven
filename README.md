@@ -1,7 +1,7 @@
 # Troven
 
 Jogo 2D de duelo em pixel art, para jogar como PWA no iPhone. O protagonista é um
-pinguim. Neste primeiro protótipo há só o jogador: andar, correr e pular.
+pinguim. Neste primeiro protótipo há só o jogador: andar e pular.
 
 ## Comandos
 
@@ -17,7 +17,7 @@ npm run preview  # serve dist/, com service worker
 
 | | iPhone | Computador |
 |---|---|---|
-| Andar / correr | arrastar na metade esquerda (analógico) | A D / ← → |
+| Andar | direcional fixo à esquerda | A D / ← → |
 | Pular (segurar pula mais alto) | tocar na metade direita | espaço / W / ↑ |
 
 O service worker exige HTTPS. Com `dist/` servido por HTTPS, use Compartilhar →

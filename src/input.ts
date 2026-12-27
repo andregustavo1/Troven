@@ -3,7 +3,8 @@ import type { Controls } from './player';
 /** Medidas dos controles, em pixels do jogo. */
 export const STICK_RADIUS = 20;
 export const JUMP_RADIUS = 17;
-const DEAD_ZONE = 0.18;
+/** Distância do centro, em pixels do jogo, a partir da qual o pinguim anda. */
+const DEAD_ZONE = 4;
 
 export interface View {
   width: number;
@@ -13,10 +14,10 @@ export interface View {
   safe: { left: number; right: number; bottom: number };
 }
 
-/** Direcional flutuante na metade esquerda; tocar em qualquer ponto da direita pula. */
+/** Direcional fixo, que aceita toques em toda a metade esquerda; na direita, qualquer ponto pula. */
 export class Input {
   touch = matchMedia('(pointer: coarse)').matches;
-  stick = { active: false, x: 0, y: 0, knobX: 0, knobY: 0 };
+  stick = { active: false, knobX: 0, knobY: 0 };
   jumpTouches = new Set<number>();
   private stickId = -1;
   private axis = 0;
@@ -33,7 +34,8 @@ export class Input {
       if (x < view.width / 2) {
         if (this.stickId !== -1) return;
         this.stickId = e.pointerId;
-        this.stick = { active: true, x, y, knobX: 0, knobY: 0 };
+        this.stick.active = true;
+        this.drag(x, y);
       } else {
         this.jumpTouches.add(e.pointerId);
         this.queued = true;
@@ -67,7 +69,7 @@ export class Input {
     }
   }
 
-  /** Onde o direcional descansa quando ninguém está tocando. */
+  /** Centro do direcional. */
   get stickHome() {
     const { height, safe } = this.view;
     return { x: safe.left + STICK_RADIUS + 16, y: height - safe.bottom - STICK_RADIUS - 8 };
@@ -92,20 +94,13 @@ export class Input {
   }
 
   private drag(x: number, y: number) {
-    const s = this.stick;
-    let dx = x - s.x;
-    let dy = y - s.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist > STICK_RADIUS) {
-      // A base acompanha o dedo, então inverter a direção responde na hora.
-      s.x = x - (dx / dist) * STICK_RADIUS;
-      s.y = y - (dy / dist) * STICK_RADIUS;
-      dx = x - s.x;
-      dy = y - s.y;
-    }
-    s.knobX = dx;
-    s.knobY = dy;
-    this.axis = stickAxis(dx / STICK_RADIUS);
+    const home = this.stickHome;
+    const dx = x - home.x;
+    const dy = y - home.y;
+    const reach = Math.max(1, Math.hypot(dx, dy) / STICK_RADIUS);
+    this.stick.knobX = dx / reach;
+    this.stick.knobY = dy / reach;
+    this.axis = stickAxis(dx);
   }
 
   private releaseStick() {
@@ -125,8 +120,7 @@ export class Input {
 const JUMP_KEYS = ['Space', 'ArrowUp', 'KeyW'];
 const KEYS = new Set([...JUMP_KEYS, 'ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD']);
 
-/** Tira a zona morta e chega ao máximo antes da borda, para correr sem esticar o dedo. */
-export function stickAxis(raw: number): number {
-  const amount = Math.min(1, Math.max(0, (Math.abs(raw) - DEAD_ZONE) / (0.8 - DEAD_ZONE)));
-  return amount === 0 ? 0 : Math.sign(raw) * amount;
+/** Tudo ou nada: parado perto do centro, velocidade total fora dele. */
+export function stickAxis(dx: number): -1 | 0 | 1 {
+  return Math.abs(dx) < DEAD_ZONE ? 0 : dx > 0 ? 1 : -1;
 }

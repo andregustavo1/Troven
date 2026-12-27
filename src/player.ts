@@ -17,14 +17,14 @@ export const TUNING = {
   coyote: 0.08,
   /** Um toque pouco antes de pousar vale como pulo. */
   buffer: 0.12,
-  halfWidth: 8,
+  halfWidth: 7,
 };
 
 const GRAVITY = (2 * TUNING.jumpHeight) / TUNING.timeToApex ** 2;
 const JUMP_SPEED = (2 * TUNING.jumpHeight) / TUNING.timeToApex;
 
 export interface Controls {
-  /** -1 (esquerda) a 1 (direita), analógico. */
+  /** -1 esquerda, 0 parado, 1 direita. */
   axis: number;
   jumpHeld: boolean;
   /** Verdadeiro só no passo em que o pulo foi apertado. */

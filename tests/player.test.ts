@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { stickAxis } from '../src/input';
 import { Player, TUNING, type Controls } from '../src/player';
 
 const DT = 1 / 120;
@@ -21,10 +22,10 @@ describe('movimento', () => {
     expect(p.vx).toBe(0);
   });
 
-  it('anda devagar com o direcional pela metade', () => {
+  it('vira para o lado em que anda', () => {
     const p = new Player();
-    run(p, 0.5, { axis: -0.5 });
-    expect(p.vx).toBe(-TUNING.runSpeed / 2);
+    run(p, 0.5, { axis: -1 });
+    expect(p.vx).toBe(-TUNING.runSpeed);
     expect(p.facing).toBe(-1);
   });
 
@@ -64,5 +65,11 @@ describe('pulo', () => {
     p.step(DT, { axis: 0, jumpHeld: true, jumpPressed: true }, -1000, 1000);
     run(p, 0.1, { jumpHeld: true });
     expect(p.vy).toBeLessThan(0);
+  });
+});
+
+describe('direcional', () => {
+  it('ou anda ou fica parado, sem meia velocidade', () => {
+    expect([-20, -5, -2, 0, 2, 5, 20].map(stickAxis)).toEqual([-1, -1, 0, 0, 0, 1, 1]);
   });
 });
