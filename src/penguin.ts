@@ -25,25 +25,22 @@ const BODY = [
   '..KKKKKWWEWWOOO.',
   '..KKKKKWWWWWDD..',
   '...KKKKKWWWKK...',
-  '...SRRRRRRRR....',
-  '...SSRRRRRRS....',
-  '....KKKWWWWK....',
-  '...KKKKWWWWWK...',
-  '...KKKKWWWWWK...',
-  '...KKKWWWWWWK...',
-  '..KKKKWWWWWWK...',
-  '..KKKKWWWWWWK...',
-  '..KKKKWWWWWWK...',
-  '.KKKKKGWWWWGK...',
-  '.KKKKKGGWWGGK...',
-  '...KKKKGGGGK....',
-  '.....KKKKKK.....',
+  '..SRRRRRRRRRR...',
+  '..SSRRRRRRRRS...',
+  '..KKKKKWWWWWWK..',
+  '.KKKKKWWWWWWWK..',
+  '.KKKKKWWWWWWWK..',
+  '.KKKKKWWWWWWWWK.',
+  'KKKKKKWWWWWWWWK.',
+  'KKKKKKGWWWWWWGK.',
+  'KKKKKKGGWWWWGGK.',
+  '..KKKKKGGGGGGK..',
+  '....KKKKKKKK....',
 ];
 const BODY_W = 16;
 const BODY_H = BODY.length;
 const FEET_H = 2;
-/** Linha de baixo do olho: é o que sobra quando ele pisca. */
-const EYE_BASE_ROW = 6;
+const EYE_ROW = 5;
 /** Linhas da cabeça, que se move inteira: inclinada linha a linha, o olho se partiria. */
 const HEAD_ROWS = 9;
 
@@ -104,7 +101,7 @@ export class Penguin {
   private updateScarf(dt: number, player: Player) {
     const f = player.facing;
     const ax = player.x - f * 5;
-    const ay = player.y - FEET_H - 12;
+    const ay = player.y - FEET_H - 10;
     if (!this.scarf.length) {
       for (let i = 0; i < 6; i++) this.scarf.push({ x: ax - f * i, y: ay + i, px: ax - f * i, py: ay + i });
     }
@@ -163,18 +160,18 @@ export class Penguin {
       for (let c = 0; c < width; c++) {
         let cell = BODY[row]![Math.floor(((c + 0.5) / width) * BODY_W)]!;
         if (cell === '.') continue;
-        if (blink && cell === 'E' && row < EYE_BASE_ROW) cell = 'W';
+        if (blink && cell === 'E' && row === EYE_ROW) cell = 'W';
         put(left + c + tilt, base - 1 - up, PALETTE[cell]!);
       }
     }
 
-    const shoulder = Math.round(height * 0.36);
+    const shoulder = Math.round(height * 0.42);
     this.drawFlipper(put, -2 + shear(shoulder), base - shoulder);
   }
 
   private drawFeet(put: Plot, player: Player, moving: boolean) {
     for (const side of [0, 1]) {
-      let fx = side ? 0 : -4;
+      let fx = side ? 1 : -5;
       let fy = 0;
       if (!player.grounded) {
         // No ar os pés ficam pendurados e um pouco para trás.
@@ -182,11 +179,11 @@ export class Penguin {
         fy = side ? 0 : 1;
       } else if (moving) {
         const phase = this.stride + side * Math.PI;
-        fx = Math.round(-2 + Math.cos(phase) * 3);
+        fx = Math.round(-2 + Math.cos(phase) * 4);
         fy = -Math.round(Math.max(0, Math.sin(phase)) * 2);
       }
-      for (let i = 0; i < 4; i++) {
-        if (i < 3) put(fx + i, fy - 2, PALETTE.O!);
+      for (let i = 0; i < 5; i++) {
+        if (i < 4) put(fx + i, fy - 2, PALETTE.O!);
         put(fx + i, fy - 1, PALETTE[side ? 'O' : 'D']!);
       }
     }

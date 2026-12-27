@@ -17,7 +17,7 @@ export const TUNING = {
   coyote: 0.08,
   /** Um toque pouco antes de pousar vale como pulo. */
   buffer: 0.12,
-  halfWidth: 7,
+  halfWidth: 8,
 };
 
 const GRAVITY = (2 * TUNING.jumpHeight) / TUNING.timeToApex ** 2;
