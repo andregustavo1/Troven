@@ -18,7 +18,7 @@ npm run preview  # serve dist/, com service worker
 | | iPhone | Computador |
 |---|---|---|
 | Andar | direcional fixo à esquerda | A D / ← → |
-| Pular (segurar pula mais alto) | tocar na metade direita | espaço / W / ↑ |
+| Pular: toque curto; pulo alto: segurar até carregar e soltar | metade direita | espaço / W / ↑ |
 
 O service worker exige HTTPS. Com `dist/` servido por HTTPS, use Compartilhar →
 Adicionar à Tela de Início.

@@ -3,11 +3,11 @@ import { stickAxis } from '../src/input';
 import { Player, TUNING, type Controls } from '../src/player';
 
 const DT = 1 / 120;
-const idle: Controls = { axis: 0, jumpHeld: false, jumpPressed: false };
+const idle: Controls = { axis: 0, jumpHeld: false, jumpReleased: false };
 const run = (p: Player, seconds: number, c: Partial<Controls> = {}) => {
   let top = 0;
   for (let i = 0; i < Math.round(seconds / DT); i++) {
-    p.step(DT, { ...idle, ...c, jumpPressed: !!c.jumpPressed && i === 0 }, -1000, 1000);
+    p.step(DT, { ...idle, ...c, jumpReleased: !!c.jumpReleased && i === 0 }, -1000, 1000);
     top = Math.min(top, p.y);
   }
   return -top;
@@ -37,34 +37,64 @@ describe('movimento', () => {
 });
 
 describe('pulo', () => {
-  it('segurado chega à altura configurada e volta ao chão', () => {
+  const hold = { jumpHeld: true };
+  const release = { jumpReleased: true };
+
+  it('só sai do chão ao soltar', () => {
     const p = new Player();
-    expect(run(p, 1, { jumpPressed: true, jumpHeld: true })).toBeCloseTo(TUNING.jumpHeight, 0);
-    expect(p.grounded).toBe(true);
+    expect(run(p, 2, hold)).toBeCloseTo(0);
+    expect(p.charged).toBe(true);
+  });
+
+  it('toque curto dá o pulo simples', () => {
+    const p = new Player();
+    run(p, 0.08, hold);
+    expect(run(p, 1.5, release)).toBeCloseTo(TUNING.jumpHeight, 0);
     expect(p.y).toBe(0);
   });
 
-  it('toque curto pula mais baixo', () => {
+  it('quase carregado ainda é pulo simples; carregado é alto', () => {
     const p = new Player();
-    const top = run(p, 1, { jumpPressed: true });
-    expect(top).toBeGreaterThan(8);
-    expect(top).toBeLessThan(TUNING.jumpHeight * 0.6);
+    run(p, TUNING.chargeTime - 0.05, hold);
+    expect(run(p, 1.5, release)).toBeCloseTo(TUNING.jumpHeight, 0);
+    run(p, TUNING.chargeTime + 0.05, hold);
+    expect(run(p, 1.5, release)).toBeCloseTo(TUNING.highJumpHeight, 0);
   });
 
-  it('não pula duas vezes no ar', () => {
+  it('toque cancelado não pula e perde a carga', () => {
     const p = new Player();
-    run(p, 0.2, { jumpPressed: true, jumpHeld: true });
-    const events = p.step(DT, { axis: 0, jumpHeld: true, jumpPressed: true }, -1000, 1000);
-    expect(events).not.toContain('jump');
+    run(p, 0.5, hold);
+    expect(run(p, 0.5)).toBeCloseTo(0);
+    expect(p.charge).toBe(0);
   });
 
-  it('um toque pouco antes de pousar vale como pulo', () => {
+  it('segurar no ar só começa a carregar no pouso', () => {
     const p = new Player();
-    p.step(DT, { axis: 0, jumpHeld: true, jumpPressed: true }, -1000, 1000);
-    while (p.vy < 0 || p.y < -10) p.step(DT, { ...idle, jumpHeld: true }, -1000, 1000);
-    p.step(DT, { axis: 0, jumpHeld: true, jumpPressed: true }, -1000, 1000);
-    run(p, 0.1, { jumpHeld: true });
+    run(p, 0.1, release);
+    run(p, 0.1, hold);
+    expect(p.charge).toBe(0);
+    while (!p.grounded) run(p, DT, hold);
+    run(p, 0.1, hold);
+    expect(p.charge).toBeGreaterThan(0);
+    expect(p.charged).toBe(false);
+  });
+
+  it('não pula duas vezes no ar, mas um toque pouco antes de pousar vale', () => {
+    const p = new Player();
+    run(p, 0.1, release);
+    expect(p.step(DT, { ...idle, ...release }, -1000, 1000)).not.toContain('jump');
+    while (p.vy < 0 || p.y < -10) run(p, DT);
+    run(p, 0.1, release);
     expect(p.vy).toBeLessThan(0);
+  });
+
+  it('no ar é ligeiramente mais rápido e volta ao normal no chão', () => {
+    const p = new Player();
+    run(p, 0.5, { axis: 1 });
+    run(p, 0.2, { axis: 1, ...release });
+    expect(p.vx).toBe(TUNING.airSpeed);
+    run(p, 1, { axis: 1 });
+    expect(p.vx).toBe(TUNING.runSpeed);
   });
 });
 

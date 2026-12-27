@@ -43,6 +43,7 @@ const FEET_H = 2;
 const EYE_ROW = 5;
 /** Linhas da cabeça, que se move inteira: inclinada linha a linha, o olho se partiria. */
 const HEAD_ROWS = 9;
+const TORSO_ROWS = BODY_H - HEAD_ROWS;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** Aproximação suave que não depende da taxa de quadros. */
@@ -59,11 +60,14 @@ export class Penguin {
   private squash = 0;
   private squashSpeed = 0;
   private turn = 0;
+  /** 0 de pé, 1 totalmente agachado para o pulo alto. */
+  private crouch = 0;
   private blinkAt = 2;
   private scarf: Knot[] = [];
 
   react(event: PlayerEvent, player: Player) {
     if (event === 'jump') this.squashSpeed = 5;
+    if (event === 'highJump') this.squashSpeed = 9;
     if (event === 'land') this.squashSpeed = -(2 + player.impact / 60);
     if (event === 'turn') this.turn = 1;
   }
@@ -81,6 +85,10 @@ export class Penguin {
     this.squash = Math.max(-0.32, Math.min(0.28, this.squash + this.squashSpeed * dt));
     this.turn = Math.max(0, this.turn - dt / 0.12);
 
+    // Agacha um pouco na hora e continua descendo até carregar; ao soltar, estica de vez.
+    const windup = player.charge > 0 ? 0.4 + 0.6 * Math.min(1, player.charge / TUNING.chargeTime) : 0;
+    this.crouch = lerp(this.crouch, windup, ease(windup ? 20 : 45, dt));
+
     let lean = 0;
     let flipper = 0.2 + Math.sin(this.time * 2.4) * 0.08;
     if (!player.grounded) {
@@ -90,6 +98,11 @@ export class Penguin {
       const waddle = Math.sin(this.stride) * lerp(1.6, 1, speed);
       lean = forward < 0 ? -3 : waddle + speed * 2.2;
       flipper = 0.3 + speed * 0.9 + Math.sin(this.stride) * 0.25;
+    }
+    if (player.charge > 0) {
+      // Tronco para a frente e nadadeiras para trás, tomando impulso.
+      lean = 1 + windup * 1.6;
+      flipper = 0.5 + windup * 1.1;
     }
     this.lean = lerp(this.lean, lean, ease(24, dt));
     this.flipper = lerp(this.flipper, flipper, ease(20, dt));
@@ -101,7 +114,7 @@ export class Penguin {
   private updateScarf(dt: number, player: Player) {
     const f = player.facing;
     const ax = player.x - f * 5;
-    const ay = player.y - FEET_H - 10;
+    const ay = player.y - FEET_H - this.torso(1) + 1;
     if (!this.scarf.length) {
       for (let i = 0; i < 6; i++) this.scarf.push({ x: ax - f * i, y: ay + i, px: ax - f * i, py: ay + i });
     }
@@ -128,7 +141,7 @@ export class Penguin {
         const dy = b.y - a.y;
         const d = Math.hypot(dx, dy) || 1;
         b.x = a.x + (dx / d) * 2;
-        b.y = Math.min(a.y + (dy / d) * 2, -1);
+        b.y = Math.min(a.y + (dy / d) * 2, -2);
       }
     }
   }
@@ -144,8 +157,13 @@ export class Penguin {
     const moving = player.grounded && Math.abs(player.vx) > TUNING.runSpeed * 0.03;
     const breath = player.grounded && !moving && Math.sin(this.time * 2.4) > 0.3 ? 1 : 0;
     const bob = moving && Math.abs(Math.sin(this.stride)) > 0.7 ? 1 : 0;
-    const height = Math.max(12, Math.round(BODY_H * (1 + this.squash)) - breath);
+    // Agachar encolhe só o tronco; a cabeça desce inteira.
+    const stretch = 1 + this.squash;
+    const torso = Math.max(4, this.torso(stretch) - breath);
+    const head = Math.max(6, Math.round(HEAD_ROWS * stretch));
     const width = Math.max(8, Math.round(BODY_W * (1 - this.squash * 0.8) * (1 - this.turn * 0.4)));
+    // Carregado, ele treme de leve: é o sinal de que já pode soltar.
+    const tremble = player.charged && Math.sin(this.time * 75) > 0 ? 1 : 0;
     const base = -FEET_H - bob;
     const shear = (up: number) => Math.round((this.lean * up) / BODY_H);
 
@@ -153,20 +171,29 @@ export class Penguin {
     this.drawFeet(put, player, moving);
 
     const blink = this.time > this.blinkAt;
-    const left = -Math.floor(width / 2);
-    for (let up = 0; up < height; up++) {
-      const row = BODY_H - 1 - Math.floor(((up + 0.5) / height) * BODY_H);
-      const tilt = shear(row < HEAD_ROWS ? BODY_H - HEAD_ROWS / 2 : up);
-      for (let c = 0; c < width; c++) {
-        let cell = BODY[row]![Math.floor(((c + 0.5) / width) * BODY_W)]!;
+    for (let up = 0; up < torso + head; up++) {
+      const inHead = up >= torso;
+      const row = inHead
+        ? HEAD_ROWS - 1 - Math.floor(((up - torso + 0.5) / head) * HEAD_ROWS)
+        : BODY_H - 1 - Math.floor(((up + 0.5) / torso) * TORSO_ROWS);
+      const wide = inHead ? width : width + Math.round(this.crouch * 2);
+      const left = -Math.floor(wide / 2) + tremble;
+      const tilt = shear(inHead ? BODY_H - HEAD_ROWS / 2 : up);
+      for (let c = 0; c < wide; c++) {
+        let cell = BODY[row]![Math.floor(((c + 0.5) / wide) * BODY_W)]!;
         if (cell === '.') continue;
         if (blink && cell === 'E' && row === EYE_ROW) cell = 'W';
         put(left + c + tilt, base - 1 - up, PALETTE[cell]!);
       }
     }
 
-    const shoulder = Math.round(height * 0.42);
-    this.drawFlipper(put, -2 + shear(shoulder), base - shoulder);
+    const shoulder = Math.round(torso * 0.76);
+    this.drawFlipper(put, -2 + shear(shoulder) + tremble, base - shoulder);
+  }
+
+  /** Altura do tronco, em pixels, com o agachamento atual. */
+  private torso(stretch: number) {
+    return Math.round(TORSO_ROWS * stretch - this.crouch * 6);
   }
 
   private drawFeet(put: Plot, player: Player, moving: boolean) {

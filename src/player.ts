@@ -2,36 +2,35 @@
 
 export const TUNING = {
   runSpeed: 125,
+  /** No ar ele é ligeiramente mais rápido que no chão. */
+  airSpeed: 145,
   groundAccel: 850,
   groundBrake: 1100,
   airAccel: 560,
   airBrake: 220,
-  jumpHeight: 46,
-  timeToApex: 0.34,
+  gravity: 800,
   /** A queda é mais rápida que a subida, para o pulo não parecer flutuante. */
   fallGravity: 1.4,
-  /** Soltar o botão cedo corta a subida: toque curto, pulo baixo. */
-  cutGravity: 2.6,
   maxFall: 380,
-  /** Ainda pula logo depois de sair do chão. */
-  coyote: 0.08,
-  /** Um toque pouco antes de pousar vale como pulo. */
+  /** Altura do toque simples e do pulo carregado. */
+  jumpHeight: 32,
+  highJumpHeight: 66,
+  /** Tempo segurando o botão, em segundos, para carregar o pulo alto. */
+  chargeTime: 0.35,
+  /** Um toque completo pouco antes de pousar vale como pulo simples. */
   buffer: 0.12,
   halfWidth: 8,
 };
-
-const GRAVITY = (2 * TUNING.jumpHeight) / TUNING.timeToApex ** 2;
-const JUMP_SPEED = (2 * TUNING.jumpHeight) / TUNING.timeToApex;
 
 export interface Controls {
   /** -1 esquerda, 0 parado, 1 direita. */
   axis: number;
   jumpHeld: boolean;
-  /** Verdadeiro só no passo em que o pulo foi apertado. */
-  jumpPressed: boolean;
+  /** Verdadeiro só no passo em que o botão foi solto; é o que dispara o pulo. */
+  jumpReleased: boolean;
 }
 
-export type PlayerEvent = 'jump' | 'land' | 'turn';
+export type PlayerEvent = 'jump' | 'highJump' | 'charged' | 'land' | 'turn';
 
 export class Player {
   x = 0;
@@ -42,15 +41,20 @@ export class Player {
   grounded = true;
   /** Velocidade de queda no último pouso. */
   impact = 0;
-  private coyote = 0;
+  /** Há quanto tempo ele está agachado, preparando o pulo; 0 se não está. */
+  charge = 0;
   private buffer = 0;
+
+  get charged() {
+    return this.charge >= TUNING.chargeTime;
+  }
 
   /** Avança um passo fixo dentro de [minX, maxX] e devolve o que aconteceu. */
   step(dt: number, input: Controls, minX: number, maxX: number): PlayerEvent[] {
     const t = TUNING;
     const events: PlayerEvent[] = [];
 
-    const target = input.axis * t.runSpeed;
+    const target = input.axis * (this.grounded ? t.runSpeed : t.airSpeed);
     const speedingUp = target !== 0 && Math.sign(target) === Math.sign(this.vx || target)
       && Math.abs(target) > Math.abs(this.vx);
     const braking = this.grounded ? t.groundBrake : target === 0 ? t.airBrake : t.airAccel;
@@ -62,17 +66,24 @@ export class Player {
       if (this.grounded) events.push('turn');
     }
 
-    this.coyote = this.grounded ? t.coyote : this.coyote - dt;
-    this.buffer = input.jumpPressed ? t.buffer : this.buffer - dt;
-    if (this.buffer > 0 && this.coyote > 0) {
-      this.vy = -JUMP_SPEED;
+    this.buffer = input.jumpReleased ? t.buffer : this.buffer - dt;
+    if (this.grounded && this.buffer > 0) {
+      const high = this.charged;
+      this.vy = -Math.sqrt(2 * t.gravity * (high ? t.highJumpHeight : t.jumpHeight));
       this.grounded = false;
-      this.buffer = this.coyote = 0;
-      events.push('jump');
+      this.buffer = this.charge = 0;
+      events.push(high ? 'highJump' : 'jump');
+    } else if (this.grounded && input.jumpHeld) {
+      const before = this.charged;
+      this.charge += dt;
+      if (this.charged && !before) events.push('charged');
+    } else {
+      // Perder o toque (uma ligação, por exemplo) desfaz a preparação sem pular.
+      this.charge = 0;
     }
 
     if (!this.grounded) {
-      const g = GRAVITY * (this.vy >= 0 ? t.fallGravity : input.jumpHeld ? 1 : t.cutGravity);
+      const g = t.gravity * (this.vy >= 0 ? t.fallGravity : 1);
       const before = this.vy;
       this.vy = Math.min(this.vy + g * dt, t.maxFall);
       this.y += ((before + this.vy) / 2) * dt;

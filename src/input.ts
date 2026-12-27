@@ -21,7 +21,7 @@ export class Input {
   jumpTouches = new Set<number>();
   private stickId = -1;
   private axis = 0;
-  private queued = false;
+  private released = false;
   private keys = new Set<string>();
 
   constructor(target: HTMLElement, private view: View) {
@@ -38,7 +38,6 @@ export class Input {
         this.drag(x, y);
       } else {
         this.jumpTouches.add(e.pointerId);
-        this.queued = true;
       }
     });
     addEventListener('pointermove', (e) => {
@@ -46,7 +45,8 @@ export class Input {
     });
     for (const type of ['pointerup', 'pointercancel'] as const) {
       addEventListener(type, (e) => {
-        this.jumpTouches.delete(e.pointerId);
+        // Só soltar de verdade pula; um toque cancelado pelo sistema, não.
+        if (this.jumpTouches.delete(e.pointerId) && type === 'pointerup' && !this.jumpHeld) this.released = true;
         if (e.pointerId === this.stickId) this.releaseStick();
       });
     }
@@ -54,10 +54,11 @@ export class Input {
     addEventListener('keydown', (e) => {
       if (!KEYS.has(e.code)) return;
       e.preventDefault();
-      if (!e.repeat && JUMP_KEYS.includes(e.code)) this.queued = true;
       this.keys.add(e.code);
     });
-    addEventListener('keyup', (e) => this.keys.delete(e.code));
+    addEventListener('keyup', (e) => {
+      if (this.keys.delete(e.code) && JUMP_KEYS.includes(e.code) && !this.jumpHeld) this.released = true;
+    });
 
     // Uma ligação ou troca de app pode engolir o "soltar": zera tudo.
     addEventListener('blur', () => this.reset());
@@ -84,13 +85,13 @@ export class Input {
     return this.jumpTouches.size > 0 || JUMP_KEYS.some((k) => this.keys.has(k));
   }
 
-  /** Lê os controles do próximo passo; o aperto do pulo é entregue uma única vez. */
+  /** Lê os controles do próximo passo; o soltar do pulo é entregue uma única vez. */
   read(): Controls {
     const right = this.keys.has('ArrowRight') || this.keys.has('KeyD');
     const left = this.keys.has('ArrowLeft') || this.keys.has('KeyA');
-    const jumpPressed = this.queued;
-    this.queued = false;
-    return { axis: this.axis || Number(right) - Number(left), jumpHeld: this.jumpHeld, jumpPressed };
+    const jumpReleased = this.released;
+    this.released = false;
+    return { axis: this.axis || Number(right) - Number(left), jumpHeld: this.jumpHeld, jumpReleased };
   }
 
   private drag(x: number, y: number) {
@@ -113,7 +114,7 @@ export class Input {
     this.releaseStick();
     this.jumpTouches.clear();
     this.keys.clear();
-    this.queued = false;
+    this.released = false;
   }
 }
 

@@ -1,7 +1,7 @@
 import { JUMP_RADIUS, STICK_RADIUS, type Input } from './input';
 
-/** Controles de toque, desenhados na mesma grade de pixels do jogo. */
-export function drawHud(ctx: CanvasRenderingContext2D, input: Input) {
+/** `charge` (0 a 1) enche o botão de pulo. Controles de toque, desenhados na mesma grade de pixels do jogo. */
+export function drawHud(ctx: CanvasRenderingContext2D, input: Input, charge: number) {
   if (!input.touch) return;
   const { stick } = input;
   const base = input.stickHome;
@@ -18,8 +18,8 @@ export function drawHud(ctx: CanvasRenderingContext2D, input: Input) {
   const held = input.jumpTouches.size > 0;
   const { x, y } = input.jumpHome;
   ctx.globalAlpha = held ? 0.9 : 0.4;
-  if (held) disc(ctx, x, y, JUMP_RADIUS, '#f6f4ef');
-  else disc(ctx, x, y, JUMP_RADIUS, '#f6f4ef', 1);
+  disc(ctx, x, y, JUMP_RADIUS, '#f6f4ef', 1);
+  if (held) disc(ctx, x, y, Math.round(8 + (JUMP_RADIUS - 8) * charge), charge < 1 ? '#c9cddb' : '#f6f4ef');
   ctx.fillStyle = held ? '#1f1626' : '#f6f4ef';
   for (let i = 0; i < 6; i++) ctx.fillRect(Math.round(x) - i, Math.round(y) - 4 + i, i * 2 + 1, 1);
   ctx.globalAlpha = 1;
