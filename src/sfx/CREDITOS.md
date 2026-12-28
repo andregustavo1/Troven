@@ -19,4 +19,3 @@ e nivela os arquivos; o nome da pasta que ele espera está entre parênteses.
 - 9 wet snow steps, de qubodup (`wetsnow`): https://opengameart.org/content/9-wet-snow-steps
 - 4 dry snow steps, de qubodup (`drysnow`): https://opengameart.org/content/4-dry-snow-steps
 - Ice Breaking/Shattering (`ice`): https://opengameart.org/content/ice-breakingshattering
-- Penguin sounds (`penguin`): https://opengameart.org/content/penguin-sounds, gravação original de Bidone: https://freesound.org/s/66150/

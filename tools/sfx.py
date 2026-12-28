@@ -52,11 +52,11 @@ SFX = {
     'guard': (-25, [[L(B + 'blade_01.ogg', 0, 0, .9, .3), L(R + 'battle/swing.wav', -2)], [L(B + 'blade_03.ogg', 0, 0, .9, .3), L(R + 'battle/swing2.wav', -2)]]),
     'block': (-18, [[L(SHIELD % n, 0), L(B + 'wood_03.ogg', -3), L(WET % 7, -6, 0, 1.2)] for n in (2, 7)]),
     'perfect': (-14, [[L(CLASH % c, 0, 0, 1, .5), L('ding/ding.3.ogg', -3, 0, 1.25, 1.1), L(SHIELD % 1, -4)] for c in (3, 10)]),
-    # Boneco de neve e pinguim
+    # Boneco de neve e pinguim (sem vozes, de bicho ou de gente)
     'toss': (-23, [[L(SWOSH % n, 0, 0, 1), L(WET % 5, -8)] for n in (11, 22)]),
     'splat': (-23, [[L(WET % n, 0, 0, 1.2, .25), L(A + 'plop_01.ogg', -8)] for n in (4, 7)]),
-    'hurt': (-14, [[L(PUNCH % 11, 0), L('penguin/flac/penguin_01.flac', -1, .05, 1.15), L(WET % 9, -5, 0, 1, .4)]]),
-    'revive': (-20, [[L('penguin/flac/penguin_02.flac', 0, .06, 1.35), L(WET % 6, -3, 0, 1.1)]]),
+    'hurt': (-15, [[L(PUNCH % 11, 0), L(SHIELD % 8, -2, 0, .75), L(WET % 9, -4, 0, 1, .4)]]),
+    'revive': (-25, [[L(MEGA % 1, 0, 0, .9), L(WET % 6, -2, .12, 1.1), L('ding/ding.4.ogg', -9, .16, .9, .5)]]),
 }
 
 def load(path, speed, length):
