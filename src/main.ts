@@ -3,7 +3,7 @@ import { Dust } from './dust';
 import { drawHud } from './hud';
 import { Input, type View } from './input';
 import { Penguin, type Plot } from './penguin';
-import { Player, TUNING } from './player';
+import { Player, jumpKind } from './player';
 import { Snowman, type Ball } from './snowman';
 import { Sound, type SoundName, type SoundOptions } from './sound';
 import { SpearView } from './spear';
@@ -96,9 +96,13 @@ function step() {
       dust.burst(player.x, 14, 95);
       sfx('flip');
     }
-    if (event === 'charged') {
-      dust.burst(player.x, 6, 55);
-      sfx('charge');
+    if (event === 'quickJump') {
+      dust.burst(player.x, 4, 40);
+      sfx('jump', player.x, { volume: 0.75, rate: 1.25 });
+    }
+    if (event === 'dashJump') {
+      dust.burst(player.x, 10, 120, -player.facing);
+      sfx('dash');
     }
     if (event === 'land') {
       const hard = player.impact > 300;
@@ -215,8 +219,9 @@ function restart() {
 
 /** Uma bola de neve chegou no pinguim: aparada, devolvida ou no alvo. */
 function onBall(ball: Ball) {
-  const from = ball.x > player.x ? 1 : -1;
-  const defense = combat.defend();
+  // O lado de onde a bola veio, mesmo que ela já esteja passando do corpo.
+  const from = ball.vx < 0 ? 1 : -1;
+  const defense = combat.defend(player.facing, from);
   if (defense === 'perfect') {
     snowman.reflect(ball);
     snowman.daze();
@@ -269,8 +274,11 @@ function draw() {
   dust.draw(plot, groundY);
   ctx.restore();
 
+  const { x: aimX, y: aimY } = input.aim;
   drawHud(ctx, input, {
-    fill: { jump: Math.min(1, player.charge / TUNING.chargeTime), attack: combat.power, parry: 1 },
+    jump: jumpKind(aimX, aimY),
+    jumpSide: aimX < 0 ? -1 : 1,
+    fill: { jump: 1, attack: combat.power, parry: 1 },
     ready: { jump: true, attack: !player.dead && (combat.armed ? combat.stabReady : combat.canPick), parry: !player.dead && combat.armed && combat.parryReady },
     pickup: combat.canPick,
   });

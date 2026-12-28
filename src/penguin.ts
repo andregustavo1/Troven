@@ -50,7 +50,7 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** Aproximação suave que não depende da taxa de quadros. */
 const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 
-/** Acrobacias do pulo carregado. Voltas positivas giram para a frente, negativas para trás. */
+/** Acrobacias do pulo alto. Voltas positivas giram para a frente, negativas para trás. */
 const FLIPS = {
   /** Parado: mortal para trás, com o corpo arqueado. */
   back: { turns: -1, crouch: 0, lean: -3, flipper: 2.5 },
@@ -78,7 +78,7 @@ export class Penguin {
   private squash = 0;
   private squashSpeed = 0;
   private turn = 0;
-  /** 0 de pé, 1 totalmente agachado para o pulo alto. */
+  /** 0 de pé, 1 totalmente encolhido. */
   private crouch = 0;
   /** 0 de pé, 1 caído de costas. */
   private fallen = 0;
@@ -97,6 +97,9 @@ export class Penguin {
 
   react(event: PlayerEvent, player: Player) {
     if (event === 'jump') this.squashSpeed = 5;
+    if (event === 'quickJump') this.squashSpeed = 3;
+    // O impulso alonga o corpo na horizontal.
+    if (event === 'dashJump') this.squashSpeed = -6;
     if (event === 'highJump') {
       this.squashSpeed = 9;
       const running = Math.abs(player.vx) > TUNING.runSpeed * 0.3;
@@ -126,13 +129,11 @@ export class Penguin {
     this.squash = Math.max(-0.32, Math.min(0.28, this.squash + this.squashSpeed * dt));
     this.turn = Math.max(0, this.turn - dt / 0.12);
 
-    // Agacha um pouco na hora e continua descendo até carregar; ao soltar, estica de vez.
     if (this.flip) this.flip.time += dt;
     this.flourish = player.grounded ? Math.max(0, this.flourish - dt) : 0;
-    const windup = player.charge > 0 ? 0.4 + 0.6 * Math.min(1, player.charge / TUNING.chargeTime) : 0;
     const spinning = this.flipProgress() > 0.08 && this.flipProgress() < 0.84;
     const pose = spinning && this.flip ? this.flip.move : null;
-    const crouch = Math.max(windup, pose ? pose.crouch : this.flourish > 0 ? 0.55 : 0);
+    const crouch = pose ? pose.crouch : this.flourish > 0 ? 0.55 : 0;
     this.crouch = lerp(this.crouch, crouch, ease(crouch ? 20 : pose || !this.flip ? 45 : 18, dt));
 
     let lean = 0;
@@ -152,10 +153,10 @@ export class Penguin {
       lean = 1;
       flipper = 2.1;
     }
-    if (player.charge > 0) {
-      // Tronco para a frente e nadadeiras para trás, tomando impulso.
-      lean = 1 + windup * 1.6;
-      flipper = 0.5 + windup * 1.1;
+    if (player.dashing) {
+      // Esticado para a frente, nadadeiras coladas para trás.
+      lean = 6;
+      flipper = 1.5;
     }
     if (player.stun > 0 || player.dead) {
       this.flip = null;
@@ -221,7 +222,11 @@ export class Penguin {
     const oy = Math.round(y + this.fallen * 2);
     // Coordenadas locais: x para a frente do pinguim, y para baixo, 0 no chão.
     const angle = this.spin(player);
-    const place: Plot = (px, py, color) => plot(ox + px, oy + py, color);
+    const cells: number[] = [];
+    const place: Plot = (px, py, color) => {
+      plot(ox + px, oy + py, color);
+      cells.push(ox + px, oy + py);
+    };
     const target = angle ? this.layer.set : place;
     const put: Plot = (lx, ly, color) => target(f > 0 ? lx : -lx - 1, ly, player.stun > 0.27 ? '#ffffff' : color);
     if (angle) this.layer.clear();
@@ -234,8 +239,6 @@ export class Penguin {
     const torso = Math.max(4, this.torso(stretch) - breath);
     const head = Math.max(6, Math.round(HEAD_ROWS * stretch));
     const width = Math.max(8, Math.round(BODY_W * (1 - this.squash * 0.8) * (1 - this.turn * 0.4)));
-    // Carregado, ele treme de leve: é o sinal de que já pode soltar.
-    const tremble = player.charged && Math.sin(this.time * 75) > 0 ? 1 : 0;
     const base = -FEET_H - bob;
     const shear = (up: number) => Math.round((this.lean * up) / BODY_H);
 
@@ -249,7 +252,7 @@ export class Penguin {
         ? HEAD_ROWS - 1 - Math.floor(((up - torso + 0.5) / head) * HEAD_ROWS)
         : BODY_H - 1 - Math.floor(((up + 0.5) / torso) * TORSO_ROWS);
       const wide = inHead ? width : width + Math.round(this.crouch * 2);
-      const left = -Math.floor(wide / 2) + tremble;
+      const left = -Math.floor(wide / 2);
       const tilt = shear(inHead ? BODY_H - HEAD_ROWS / 2 : up);
       for (let c = 0; c < wide; c++) {
         let cell = BODY[row]![Math.floor(((c + 0.5) / wide) * BODY_W)]!;
@@ -260,17 +263,13 @@ export class Penguin {
     }
 
     const shoulder = Math.round(torso * 0.76);
-    this.drawFlipper(put, -2 + shear(shoulder) + tremble, base - shoulder);
+    this.drawFlipper(put, -2 + shear(shoulder), base - shoulder);
 
     if (angle) {
-      const cells: number[] = [];
-      this.layer.rotate(angle, this.pivot(), (px, py, color) => {
-        place(px, py, color);
-        cells.push(ox + px, oy + py);
-      });
-      if (this.flip && (!this.ghosts[0] || this.time - this.ghosts[0].at >= GHOST_EVERY)) {
-        this.ghosts.unshift({ at: this.time, cells });
-      }
+      this.layer.rotate(angle, this.pivot(), place);
+    }
+    if (((this.flip && angle) || player.dashing) && (!this.ghosts[0] || this.time - this.ghosts[0].at >= GHOST_EVERY)) {
+      this.ghosts.unshift({ at: this.time, cells });
     }
   }
 

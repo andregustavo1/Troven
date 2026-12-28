@@ -108,24 +108,24 @@ export class Input {
     return [...this.keys].some((code) => KEYS[code] === name);
   }
 
+  /** Para onde o direcional aponta, de -1 a 1 em cada eixo (y para baixo). */
+  get aim() {
+    const { knobX, knobY } = this.stick;
+    if (Math.hypot(knobX, knobY) >= DEAD_ZONE) return { x: knobX / STICK_RADIUS, y: knobY / STICK_RADIUS };
+    const key = (name: string) => Number([...this.keys].some((code) => KEYS[code] === name));
+    return { x: key('right') - key('left'), y: key('down') - key('up') };
+  }
+
   /** Lê os controles do próximo passo; apertar e soltar são entregues uma única vez. */
   read(): Controls & CombatControls {
-    const key = (name: string) => Number([...this.keys].some((code) => KEYS[code] === name));
+    const { x: aimX, y: aimY } = this.aim;
     const { knobX, knobY } = this.stick;
-    let aimX = key('right') - key('left');
-    let aimY = key('down') - key('up');
-    let axis = aimX;
-    if (Math.hypot(knobX, knobY) >= DEAD_ZONE) {
-      aimX = knobX / STICK_RADIUS;
-      aimY = knobY / STICK_RADIUS;
-      axis = stickAxis(knobX, knobY);
-    }
+    const axis = Math.hypot(knobX, knobY) >= DEAD_ZONE ? stickAxis(knobX, knobY) : aimX;
     const controls = {
       axis,
       aimX,
       aimY,
-      jumpHeld: this.held('jump'),
-      jumpReleased: this.released.has('jump'),
+      jumpPressed: this.pressed.has('jump'),
       attackPressed: this.pressed.has('attack'),
       attackHeld: this.held('attack'),
       attackReleased: this.released.has('attack'),

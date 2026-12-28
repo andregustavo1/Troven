@@ -1,7 +1,7 @@
 /** Efeitos sonoros. Os arquivos em `src/sfx` são montados por `tools/sfx.py`. */
 
 export type SoundName =
-  | 'step' | 'turn' | 'jump' | 'charge' | 'flip' | 'land' | 'landHard'
+  | 'step' | 'turn' | 'jump' | 'dash' | 'flip' | 'land' | 'landHard'
   | 'stab' | 'aim' | 'full' | 'throw' | 'stick' | 'drop' | 'pickup'
   | 'hit' | 'critical' | 'crumble' | 'rebuild'
   | 'guard' | 'block' | 'perfect' | 'toss' | 'splat' | 'hurt' | 'revive';

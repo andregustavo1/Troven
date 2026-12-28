@@ -139,7 +139,7 @@ describe('parry', () => {
     const a = arena();
     a.step({ parryPressed: true });
     a.wait(seconds);
-    return a.combat.defend();
+    return a.combat.defend(1, 1);
   };
 
   it('é perfeito até 0,1 s, normal até 0,2 s e depois não defende', () => {
@@ -151,7 +151,7 @@ describe('parry', () => {
     a.step({ parryPressed: true });
     a.wait(0.25);
     a.step({ parryPressed: true });
-    expect(a.combat.defend()).toBe(null);
+    expect(a.combat.defend(1, 1)).toBe(null);
   });
 
   it('errar custa 0,5 s; acertar libera na hora', () => {
@@ -165,7 +165,7 @@ describe('parry', () => {
     const landed = arena();
     landed.step({ parryPressed: true });
     landed.wait(0.15);
-    expect(landed.combat.defend()).toBe('block');
+    expect(landed.combat.defend(1, 1)).toBe('block');
     expect(landed.combat.parryReady).toBe(true);
   });
 
@@ -173,7 +173,7 @@ describe('parry', () => {
     const a = arena();
     a.attack(0.3);
     a.step({ parryPressed: true });
-    expect(a.combat.defend()).toBe(null);
+    expect(a.combat.defend(1, 1)).toBe(null);
     expect(a.types()).not.toContain('parry');
   });
 
@@ -192,6 +192,17 @@ it('apontar para cima não faz andar', () => {
   expect(stickAxis(14, -14)).toBe(1);
 });
 
+describe('lado do parry', () => {
+  it('só defende de frente para o ataque, e de costas não gasta o parry', () => {
+    const c = new Combat();
+    c.parryAge = 0.05;
+    expect(c.defend(1, -1)).toBeNull();
+    expect(c.defend(-1, 1)).toBeNull();
+    expect(c.parrying).toBe(true);
+    expect(c.defend(-1, -1)).toBe('perfect');
+  });
+});
+
 describe('pose depois do parry', () => {
   it('o contragolpe do perfeito dura mais que o tranco do bloqueio, e um novo parry a interrompe', () => {
     for (const [delay, kind, stillAt] of [[0.04, 'perfect', true], [0.15, 'block', false]] as const) {
@@ -206,7 +217,7 @@ describe('pose depois do parry', () => {
         }
       };
       go(delay, true);
-      expect(c.defend()).toBe(kind);
+      expect(c.defend(1, 1)).toBe(kind);
       go(0.2);
       expect(c.guarding).toBe(stillAt);
       go(DT, true);
@@ -301,7 +312,7 @@ describe('corpos sólidos', () => {
   const body: Box = { x0: 93, x1: 107, y0: -24, y1: 0 };
   const go = (p: Player, axis: number, seconds: number) => {
     for (let i = 0; i < seconds / DT; i++) {
-      p.step(DT, { axis, jumpHeld: false, jumpReleased: false }, 0, 390);
+      p.step(DT, { axis, jumpPressed: false }, 0, 390);
       p.collide(body);
     }
   };

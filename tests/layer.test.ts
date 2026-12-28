@@ -21,9 +21,8 @@ it('meia volta e um quarto de volta preservam todos os pixels', () => {
 it('airTime bate com a duração real do pulo alto', () => {
   const p = new Player();
   const dt = 1 / 120;
-  const idle = { axis: 0, jumpHeld: false, jumpReleased: false };
-  while (!p.charged) p.step(dt, { ...idle, jumpHeld: true }, -100, 100);
-  p.step(dt, { ...idle, jumpReleased: true }, -100, 100);
+  const idle = { axis: 0, jumpPressed: false };
+  p.step(dt, { ...idle, jumpPressed: true, aimY: -1 }, -100, 100);
   let steps = 1;
   for (; !p.grounded; steps++) p.step(dt, idle, -100, 100);
   expect(steps * dt).toBeCloseTo(airTime(TUNING.highJumpHeight), 1);

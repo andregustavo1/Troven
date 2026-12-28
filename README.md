@@ -19,7 +19,7 @@ npm run preview  # serve dist/, com service worker
 | | iPhone | Computador |
 |---|---|---|
 | Andar e mirar | direcional fixo à esquerda | A D W S / setas |
-| Pular: toque curto; pulo alto: segurar até carregar e soltar | botão da seta | espaço |
+| Pular, conforme o direcional: solto, médio; para cima, alto com mortal; para baixo, rápido; para os lados, médio com impulso | botão da seta | espaço |
 | Espetar (8 direções): toque; arremessar (360°, mais força até 1 s): segurar e soltar; pegar a lança caída: toque perto dela | botão da lança | J / F |
 | Parry, com a lança na mão (0,2 s; perfeito nos primeiros 0,1 s) | botão do escudo | K / G |
 
@@ -29,6 +29,7 @@ Adicionar à Tela de Início.
 ## Regras
 
 - O pinguim tem 1 de vida: qualquer golpe não aparado derruba, e a luta recomeça.
+- O parry só vale de frente para o ataque.
 - Golpes no corpo tiram 1; na cabeça são críticos e tiram 2.
 - Crítico e parry perfeito atordoam o inimigo por 0,2 s e zeram o ataque que ele preparava.
 - Personagens são sólidos: pelos lados barram, por cima o pinguim escorrega.
@@ -40,7 +41,7 @@ Adicionar à Tela de Início.
 - `src/spear.ts`, `src/snowman.ts`: desenho da lança e boneco de treino
 - `src/health.ts`: vida e barras (`normal` para inimigos comuns, `boss` para chefes)
 - `src/penguin.ts`: desenho do pinguim (em texto, um caractere por pixel) e animação
-- `src/layer.ts`: rotação do sprite em pixel art, usada nos mortais do pulo carregado
+- `src/layer.ts`: rotação do sprite em pixel art, usada nos mortais do pulo alto
 - `src/sound.ts`, `src/sfx/`: efeitos sonoros (CC0; fontes em `src/sfx/CREDITOS.md`), montados
   por `tools/sfx.py`, onde ficam as camadas e o volume de cada um
 - `src/input.ts`: toque e teclado

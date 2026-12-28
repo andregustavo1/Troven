@@ -2,8 +2,6 @@
 
 export const TUNING = {
   runSpeed: 112.5,
-  /** No ar ele é ligeiramente mais rápido que no chão. */
-  airSpeed: 130.5,
   /** Fração da velocidade enquanto carrega o arremesso. */
   aimSlow: 0.5,
   groundAccel: 850,
@@ -14,12 +12,18 @@ export const TUNING = {
   /** A queda é mais rápida que a subida, para o pulo não parecer flutuante. */
   fallGravity: 1.4,
   maxFall: 380,
-  /** Altura do toque simples e do pulo carregado. */
+  /** Altura do pulo médio (direcional solto ou para os lados). */
   jumpHeight: 32,
+  /** Direcional para cima. */
   highJumpHeight: 56,
-  /** Tempo segurando o botão, em segundos, para carregar o pulo alto. */
-  chargeTime: 0.35,
-  /** Um toque completo pouco antes de pousar vale como pulo simples. */
+  /** Direcional para baixo: baixo e com mais gravidade, para voltar logo ao chão. */
+  quickJumpHeight: 16,
+  quickGravity: 1.6,
+  /** Impulso do pulo para os lados: velocidade, duração e freada até a velocidade normal. */
+  dashSpeed: 240,
+  dashTime: 0.12,
+  dashBrake: 900,
+  /** Apertar pouco antes de pousar também vale. */
   buffer: 0.12,
   halfWidth: 8,
   height: 22,
@@ -31,16 +35,26 @@ export interface Box { x0: number; x1: number; y0: number; y1: number }
 export interface Controls {
   /** -1 esquerda, 0 parado, 1 direita. */
   axis: number;
-  jumpHeld: boolean;
-  /** Verdadeiro só no passo em que o botão foi solto; é o que dispara o pulo. */
-  jumpReleased: boolean;
+  /** Verdadeiro só no passo em que o botão foi apertado. */
+  jumpPressed: boolean;
+  /** Direcional completo, de -1 a 1 (y para baixo): escolhe o tipo de pulo. */
+  aimX?: number;
+  aimY?: number;
   /** No ar, mantém o embalo em vez de obedecer ao direcional. */
   coast?: boolean;
   /** Carregando o arremesso: anda mais devagar. */
   slow?: boolean;
 }
 
-export type PlayerEvent = 'jump' | 'highJump' | 'charged' | 'land' | 'turn';
+export type JumpKind = 'jump' | 'highJump' | 'quickJump' | 'dashJump';
+export type PlayerEvent = JumpKind | 'land' | 'turn';
+
+/** Qual pulo sai com o direcional nesta posição; cada lado cobre um quarto de volta. */
+export function jumpKind(x = 0, y = 0): JumpKind {
+  if (!x && !y) return 'jump';
+  if (Math.abs(x) > Math.abs(y)) return 'dashJump';
+  return y < 0 ? 'highJump' : 'quickJump';
+}
 
 export class Player {
   x = 0;
@@ -51,22 +65,28 @@ export class Player {
   grounded = true;
   /** Velocidade de queda no último pouso. */
   impact = 0;
-  /** Há quanto tempo ele está agachado, preparando o pulo; 0 se não está. */
-  charge = 0;
   /** Tempo restante sem controle depois de levar um golpe. */
   stun = 0;
   /** Só tem 1 de vida: qualquer golpe não aparado derruba. */
   dead = false;
   private buffer = 0;
+  /** Pulo pedido, guardado até ele tocar o chão. */
+  private queued: JumpKind = 'jump';
+  private queuedSide: 1 | -1 = 1;
+  private dash = 0;
+  /** Multiplicador da gravidade no pulo atual. */
+  private pull = 1;
 
-  get charged() {
-    return this.charge >= TUNING.chargeTime;
+  /** No impulso do pulo para os lados. */
+  get dashing() {
+    return this.dash > 0;
   }
 
   /** Recomeça de pé em `x`. */
   revive(x: number) {
-    Object.assign(this, { x, y: 0, vx: 0, vy: 0, facing: 1, grounded: true, stun: 0, dead: false, charge: 0 });
-    this.buffer = 0;
+    Object.assign(this, { x, y: 0, vx: 0, vy: 0, facing: 1, grounded: true, stun: 0, dead: false });
+    this.buffer = this.dash = 0;
+    this.pull = 1;
   }
 
   /**
@@ -83,10 +103,11 @@ export class Player {
       this.y = body.y0;
       this.vy = -120;
       this.vx = side * 95;
+      this.dash = 0;
       return 'top';
     }
     this.x = side > 0 ? body.x1 + half : body.x0 - half;
-    if (this.vx * side < 0) this.vx = 0;
+    if (this.vx * side < 0) this.vx = this.dash = 0;
     return 'side';
   }
 
@@ -95,7 +116,8 @@ export class Player {
     this.vx = vx;
     this.vy = vy;
     this.grounded = false;
-    this.charge = this.buffer = 0;
+    this.buffer = this.dash = 0;
+    this.pull = 1;
     this.stun = stun;
   }
 
@@ -105,41 +127,53 @@ export class Player {
     const events: PlayerEvent[] = [];
     if (this.stun > 0 || this.dead) {
       this.stun -= dt;
-      input = { axis: 0, jumpHeld: false, jumpReleased: false, coast: true };
+      input = { axis: 0, jumpPressed: false, coast: true };
     }
 
-    const target = input.axis * (this.grounded ? t.runSpeed : t.airSpeed) * (input.slow ? t.aimSlow : 1);
+    const target = input.axis * t.runSpeed * (input.slow ? t.aimSlow : 1);
     const speedingUp = target !== 0 && Math.sign(target) === Math.sign(this.vx || target)
       && Math.abs(target) > Math.abs(this.vx);
     const braking = this.grounded ? t.groundBrake : target === 0 ? t.airBrake : t.airAccel;
     const rate = speedingUp ? (this.grounded ? t.groundAccel : t.airAccel) : braking;
     // Mirar no ar não freia um pulo que já vinha embalado.
     const keep = input.slow && target !== 0 && !speedingUp && Math.sign(target) === Math.sign(this.vx);
-    if (this.grounded || !(input.coast || keep)) this.vx = approach(this.vx, target, rate * dt);
+    this.dash = Math.max(0, this.dash - dt);
+    if (this.dash > 0) {
+      // No impulso, a velocidade não muda.
+    } else if (!this.grounded && !input.coast && Math.abs(this.vx) > t.runSpeed) {
+      // Acabou o impulso: freia até a velocidade normal.
+      const side = Math.sign(this.vx);
+      this.vx = approach(this.vx, input.axis * side < 0 ? target : side * t.runSpeed, t.dashBrake * dt);
+    } else if (this.grounded || !(input.coast || keep)) this.vx = approach(this.vx, target, rate * dt);
 
-    if (input.axis !== 0 && Math.sign(input.axis) !== this.facing) {
+    if (!this.dashing && input.axis !== 0 && Math.sign(input.axis) !== this.facing) {
       this.facing = input.axis > 0 ? 1 : -1;
       if (this.grounded) events.push('turn');
     }
 
-    this.buffer = input.jumpReleased ? t.buffer : this.buffer - dt;
+    this.buffer -= dt;
+    if (input.jumpPressed) {
+      this.buffer = t.buffer;
+      this.queued = jumpKind(input.aimX, input.aimY);
+      this.queuedSide = (input.aimX ?? 0) < 0 ? -1 : 1;
+    }
     if (this.grounded && this.buffer > 0) {
-      const high = this.charged;
-      this.vy = -Math.sqrt(2 * t.gravity * (high ? t.highJumpHeight : t.jumpHeight));
+      const kind = this.queued;
+      const height = { jump: t.jumpHeight, dashJump: t.jumpHeight, highJump: t.highJumpHeight, quickJump: t.quickJumpHeight }[kind];
+      this.pull = kind === 'quickJump' ? t.quickGravity : 1;
+      this.vy = -Math.sqrt(2 * t.gravity * this.pull * height);
       this.grounded = false;
-      this.buffer = this.charge = 0;
-      events.push(high ? 'highJump' : 'jump');
-    } else if (this.grounded && input.jumpHeld) {
-      const before = this.charged;
-      this.charge += dt;
-      if (this.charged && !before) events.push('charged');
-    } else {
-      // Perder o toque (uma ligação, por exemplo) desfaz a preparação sem pular.
-      this.charge = 0;
+      this.buffer = 0;
+      if (kind === 'dashJump') {
+        this.facing = this.queuedSide;
+        this.vx = this.facing * t.dashSpeed * (input.slow ? t.aimSlow : 1);
+        this.dash = t.dashTime;
+      }
+      events.push(kind);
     }
 
     if (!this.grounded) {
-      const g = t.gravity * (this.vy >= 0 ? t.fallGravity : 1);
+      const g = t.gravity * this.pull * (this.vy >= 0 ? t.fallGravity : 1);
       const before = this.vy;
       this.vy = Math.min(this.vy + g * dt, t.maxFall);
       this.y += ((before + this.vy) / 2) * dt;
@@ -147,6 +181,8 @@ export class Player {
         this.impact = this.vy;
         this.y = this.vy = 0;
         this.grounded = true;
+        this.dash = 0;
+        this.pull = 1;
         events.push('land');
       }
     }
@@ -156,7 +192,7 @@ export class Player {
     const hi = Math.max(lo, maxX - t.halfWidth);
     if (this.x < lo || this.x > hi) {
       this.x = Math.min(hi, Math.max(lo, this.x));
-      this.vx = 0;
+      this.vx = this.dash = 0;
     }
     return events;
   }

@@ -31,7 +31,7 @@ SFX = {
     'step': (-36, [[L(WET % n, 0, 0, 1.15, .2), L(K + f'footstep0{m}.ogg', -14)] for n, m in ((1, 0), (3, 1), (4, 7), (7, 8))]),
     'turn': (-35, [[L(WET % 6, 0, 0, 1.2, .25)], [L(WET % 2, 0, 0, 1.1, .25)]]),
     'jump': (-32, [[L(K + 'cloth4.ogg', 0, 0, 1.3, .25), L(WET % n, -5, 0, 1.3, .15), L(R + f'battle/swing{s}.wav', -4)] for n, s in ((4, 2), (7, 3))]),
-    'charge': (-32, [[L(K + 'handleSmallLeather2.ogg', 0, 0, 1.1), L(B + 'item_gem_02.ogg', -9, .03, 1.3)]]),
+    'dash': (-28, [[L(MEGA % n, 0, 0, 1.4, .3), L(K + 'cloth4.ogg', -5, 0, 1.4, .2), L(WET % w, -8, 0, 1.2, .15)] for n, w in ((2, 4), (1, 7))]),
     'flip': (-25, [[L(MEGA % n, 0, 0, 1.1), L(SWOSH % s, -4, .17, 1.1), L(K + 'cloth4.ogg', -7, .05, 1.2), L(WET % 4, -7, 0, 1.1, .2)] for n, s in ((1, 17), (2, 16))]),
     'land': (-33, [[L(WET % n, 0, 0, .95, .3), L(K + f'footstep0{m}.ogg', -10, 0, .8)] for n, m in ((4, 5), (7, 6))]),
     'landHard': (-28, [[L(WET % 9, 0, 0, 1, .35), L('metalimp/thud2.wav', -7, 0, .8), L(DRY % 3, -4, .02)]]),

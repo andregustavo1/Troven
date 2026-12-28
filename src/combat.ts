@@ -188,9 +188,10 @@ export class Combat {
     return events;
   }
 
-  /** Um ataque chegou agora: o parry pegou? Acertar libera outro parry na hora. */
-  defend(): Defense {
-    if (!this.parrying) return null;
+  /** Um ataque chegou agora, vindo do lado `from`: o parry pegou? Acertar libera outro parry na hora. */
+  defend(facing: 1 | -1, from: 1 | -1): Defense {
+    // De costas para o ataque, o parry não protege.
+    if (!this.parrying || facing !== from) return null;
     const result = this.parryAge < COMBAT.perfectWindow ? 'perfect' : 'block';
     this.parryAge = Infinity;
     this.defense = result;
