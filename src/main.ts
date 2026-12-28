@@ -294,11 +294,11 @@ function draw() {
   const { x: aimX, y: aimY } = input.aim;
   const jump = jumpKind(aimX, aimY);
   drawHud(ctx, input, {
-    jump: jump === 'dashJump' && !player.dashReady ? 'jump' : jump,
+    jump,
     parryTurn: combat.parrying ? Math.floor((combat.parryAge / COMBAT.parryWindow) * 4) : 0,
     jumpSide: aimX < 0 ? -1 : 1,
     fill: { jump: 1, attack: combat.power, parry: 1 },
-    ready: { jump: !player.dead, attack: !player.dead && (combat.armed ? combat.stabReady : combat.canPick), parry: !player.dead && combat.armed && combat.parryReady },
+    ready: { jump: !player.dead && (jump === 'duck' || player.jumpReady), attack: !player.dead && (combat.armed ? combat.stabReady : combat.canPick), parry: !player.dead && combat.armed && combat.parryReady },
     pickup: combat.canPick,
   });
 }

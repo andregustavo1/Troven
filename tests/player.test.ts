@@ -133,26 +133,31 @@ describe('pulo', () => {
     expect(q.vx).toBe(0);
   });
 
-  it('o impulso só repete depois de 0,75 s; antes disso o pulo sai sem ele', () => {
-    const p = new Player();
-    const jumps: [string, number][] = [];
-    for (let i = 0; i < 4 / DT; i++) {
-      for (const e of p.step(DT, { ...idle, ...side(1), jumpPressed: i % 4 === 0 }, -5000, 5000)) {
-        if (e === 'jump' || e === 'dashJump') jumps.push([e, i * DT]);
+  it('entre o início de dois pulos passam 0,75 s, de qualquer tipo, mesmo apertando sem parar', () => {
+    for (const c of [press, side(1), up]) {
+      const p = new Player();
+      const starts: number[] = [];
+      for (let i = 0; i < 4 / DT; i++) {
+        const events = p.step(DT, { ...idle, ...c, jumpPressed: i % 4 === 0 }, -5000, 5000);
+        if (events.some((e) => e === 'jump' || e === 'dashJump' || e === 'highJump')) starts.push(i * DT);
       }
+      expect(starts.length).toBeGreaterThan(4);
+      starts.slice(1).forEach((t, n) => expect(t - starts[n]!).toBeCloseTo(TUNING.jumpCooldown, 1));
+      starts.slice(1).forEach((t, n) => expect(t - starts[n]!).toBeGreaterThanOrEqual(TUNING.jumpCooldown - DT));
     }
-    // Apertando sem parar, um a cada dois pulos tem impulso.
-    expect(jumps.slice(0, 5).map(([e]) => e)).toEqual(['dashJump', 'jump', 'dashJump', 'jump', 'dashJump']);
-    const dashes = jumps.filter(([e]) => e === 'dashJump').map(([, t]) => t);
-    dashes.slice(1).forEach((t, n) => expect(t - dashes[n]!).toBeGreaterThanOrEqual(TUNING.dashCooldown - DT));
   });
 
-  it('o intervalo do impulso não atrasa os outros pulos', () => {
+  it('abaixar não espera nem gasta o intervalo', () => {
     const p = new Player();
-    run(p, 0.1, side(1));
+    run(p, 0.1, press);
     while (!p.grounded) run(p, DT);
-    expect(p.dashReady).toBe(false);
-    expect(run(p, 1.5, up)).toBeGreaterThan(50);
+    expect(p.jumpReady).toBe(false);
+    run(p, DT, down);
+    expect(p.ducking).toBe(true);
+    const q = new Player();
+    run(q, 0.1, down);
+    run(q, 0.1, press);
+    expect(q.grounded).toBe(false);
   });
 });
 

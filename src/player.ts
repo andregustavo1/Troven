@@ -22,9 +22,9 @@ export const TUNING = {
   dashSpeed: 240,
   dashTime: 0.12,
   dashBrake: 900,
-  /** Entre o início de um impulso e o do próximo; antes disso, o pulo para os lados sai sem ele. */
-  dashCooldown: 0.75,
-  /** Apertar pouco antes de pousar também vale. */
+  /** Entre o início de um pulo e o do próximo, de qualquer tipo. Abaixar não espera nem conta. */
+  jumpCooldown: 0.75,
+  /** Apertar pouco antes de poder pular também vale. */
   buffer: 0.12,
   halfWidth: 8,
   height: 22,
@@ -79,7 +79,7 @@ export class Player {
   private dash = 0;
   private cooldown = 0;
 
-  get dashReady() {
+  get jumpReady() {
     return this.cooldown <= 0;
   }
 
@@ -182,20 +182,20 @@ export class Player {
       this.queued = jumpKind(input.aimX, input.aimY);
       this.queuedSide = (input.aimX ?? 0) < 0 ? -1 : 1;
     }
-    if (this.grounded && this.buffer > 0) {
-      const kind = this.queued === 'dashJump' && !this.dashReady ? 'jump' : this.queued;
+    if (this.grounded && this.buffer > 0 && (this.queued === 'duck' || this.jumpReady)) {
+      const kind = this.queued;
       this.buffer = 0;
       if (kind === 'duck') this.duck = 0;
       else {
         this.duck = -1;
         this.vy = -Math.sqrt(2 * t.gravity * (kind === 'highJump' ? t.highJumpHeight : t.jumpHeight));
         this.grounded = false;
+        this.cooldown = t.jumpCooldown;
       }
       if (kind === 'dashJump') {
         this.facing = this.queuedSide;
         this.vx = this.facing * t.dashSpeed * (input.slow ? t.aimSlow : 1);
         this.dash = t.dashTime;
-        this.cooldown = t.dashCooldown;
       }
       events.push(kind);
     }
