@@ -82,6 +82,8 @@ export class Snowman {
   private swing = 0;
   /** Desligado, ele luta sem sair do lugar. */
   walks = true;
+  /** Desligado, não se remonta depois de cair. */
+  returns = true;
   private range = 120;
   private rangeLeft = 0;
   /** Fase do andar, em pulinhos; zero parado. */
@@ -130,6 +132,19 @@ export class Snowman {
     this.chill = 0;
   }
 
+  /** Chamado pelo urso: sobe do chão em `x`. */
+  summon(x: number) {
+    this.reset();
+    this.x = x;
+    this.down = DOWN_TIME;
+  }
+
+  /** Fora da luta, até ser chamado. */
+  hide() {
+    this.reset();
+    this.down = DOWN_TIME / 2;
+  }
+
   /** Atordoado ao levar um crítico ou o contragolpe de um parry perfeito, sempre junto com o dano: perde o ataque que preparava e recomeça a contagem. */
   daze() {
     this.stun = STUN_TIME;
@@ -147,7 +162,8 @@ export class Snowman {
     this.vx *= Math.exp(-7 * dt);
     this.x = Math.max(margin, Math.min(width - margin, this.x + this.vx * dt));
     if (!this.alive) {
-      this.down += dt;
+      // Sem volta, fica para sempre desmanchado.
+      this.down = this.returns || this.down >= DOWN_TIME ? this.down + dt : Math.min(DOWN_TIME * 0.99, this.down + dt);
       if (this.down < DOWN_TIME) this.vx *= 0.9;
       else if (this.down - dt < DOWN_TIME) {
         // Não se remonta em cima do pinguim.
@@ -242,7 +258,9 @@ export class Snowman {
     const melt = this.alive ? 0 : Math.min(1, this.down / MELT, Math.max(0, DOWN_TIME + MELT - this.down) / MELT);
     // Um pulinho por passo, balançando para um lado e para o outro.
     const hop = this.alive ? Math.sin((this.stride % 1) * Math.PI) : 0;
-    drawSnowman(plot, groundY - Math.round(hop * 2), {
+    // Quem não volta some depois de um instante.
+    const visible = this.alive || this.returns || this.down < 1.2 || this.down >= DOWN_TIME;
+    if (visible) drawSnowman(plot, groundY - Math.round(hop * 2), {
       x: this.x, facing: this.facing, tilt: this.tilt + hop * (Math.floor(this.stride) % 2 ? 1.3 : -1.3), melt, swing: this.swing, flash: this.flash > 0, stun: this.stun, chill: this.chill > 0, ally: false,
       winding: this.alive && this.stun <= 0 && this.wait < WINDUP ? 1 - this.wait / WINDUP : 0,
     });
@@ -364,7 +382,7 @@ interface Pose {
 const RED = '#d8434e';
 
 /** Aproxima uma cor do azul de gelo. */
-function frost(color: string, amount: number): string {
+export function frost(color: string, amount: number): string {
   if (!amount) return color;
   const ice = [70, 150, 240];
   const mixed = ice.map((c, i) => Math.round(parseInt(color.slice(1 + i * 2, 3 + i * 2), 16) * (1 - amount) + c * amount));

@@ -30,6 +30,10 @@ Adicionar à Tela de Início.
 
 - O pinguim tem 1 de vida: qualquer golpe não aparado derruba, e a luta recomeça.
 - Entre o início de um pulo e o do próximo passam pelo menos 0,75 s; abaixar não espera.
+- Vencer o boneco de neve traz o primeiro chefe, o urso polar, com 10 de vida (2 por golpe na cabeça). Quem cai contra ele recomeça nele; reiniciar pela pausa volta ao boneco.
+  De perto ele ergue a pata e golpeia com a garra; de longe se ergue, bate no chão, e espinhos de gelo sobem um a um até onde o alvo estava.
+  Parry perfeito na garra fere e atordoa o urso na hora; nos espinhos, eles voltam até ele. O bloqueio também para os dois.
+  Com 5 de vida ou menos ele chama um boneco de neve, ataca 1,5x mais rápido e a garra vira um golpe duplo.
 - O boneco de neve anda para manter distância e joga uma bola a cada 2,1 s; para arremessar, fica parado.
 - O boneco mira onde o pinguim está ao jogar, inclusive abaixado; abaixar depois do arremesso desvia.
 - O slot (canto superior esquerdo) para o jogo e abre a janela de habilidades; só cabe uma.
@@ -44,7 +48,7 @@ Adicionar à Tela de Início.
 - Os golpes saem na última direção apontada, mesmo com o direcional solto.
 - O parry só vale de frente para o ataque.
 - Golpes no corpo tiram 1; na cabeça são críticos e tiram 2.
-- Crítico e parry perfeito atordoam o inimigo por 0,2 s e zeram o ataque que ele preparava.
+- Crítico e parry perfeito atordoam o boneco de neve por 0,2 s e zeram o ataque que ele preparava; o urso só para com o parry perfeito, por 0,9 s.
 - O clone tem 1 de vida, os mesmos golpes, esperas e parry do jogador, e recebe uma habilidade ao acaso a cada luta.
   Ele tem tempo de reação e erra; também aprende se o adversário costuma dar parry de perto.
 - No duelo, um parry perfeito contra o espeto derruba quem atacou; contra o arremesso, devolve a lança pelo ar (dá para desviar).
@@ -58,6 +62,7 @@ Adicionar à Tela de Início.
 - `src/fighter.ts`, `src/duel.ts`: um lutador completo (corpo, lança, habilidade) e as regras entre dois deles
 - `src/brain.ts`: o cérebro do clone, que só aperta botões; a dificuldade fica em `BRAIN`
 - `src/spear.ts`, `src/snowman.ts`: desenho da lança e boneco de treino
+- `src/bear.ts`: urso polar (regras, espinhos e desenho); ajustes em `BEAR` e `SPIKES`
 - `src/health.ts`: vida e barras (`normal` para inimigos comuns, `boss` para chefes)
 - `src/penguin.ts`: desenho do pinguim (em texto, um caractere por pixel) e animação
 - `src/layer.ts`: rotação do sprite em pixel art, usada nos mortais do pulo alto
