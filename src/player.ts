@@ -22,7 +22,9 @@ export const TUNING = {
   dashSpeed: 240,
   dashTime: 0.12,
   dashBrake: 900,
-  /** Apertar pouco antes de pousar também vale. */
+  /** Espera entre um pulo e outro, contada do pouso. Abaixar não espera. */
+  jumpCooldown: 0.5,
+  /** Apertar pouco antes de poder pular também vale. */
   buffer: 0.12,
   halfWidth: 8,
   height: 22,
@@ -75,6 +77,12 @@ export class Player {
   private queued: JumpKind = 'jump';
   private queuedSide: 1 | -1 = 1;
   private dash = 0;
+  private cooldown = 0;
+
+  get jumpReady() {
+    return this.grounded && this.cooldown <= 0;
+  }
+
   /** Segundos abaixado; negativo quando está de pé. */
   private duck = -1;
 
@@ -95,7 +103,7 @@ export class Player {
   /** Recomeça de pé em `x`. */
   revive(x: number) {
     Object.assign(this, { x, y: 0, vx: 0, vy: 0, facing: 1, grounded: true, stun: 0, dead: false });
-    this.buffer = this.dash = 0;
+    this.buffer = this.dash = this.cooldown = 0;
     this.duck = -1;
   }
 
@@ -168,12 +176,13 @@ export class Player {
     }
 
     this.buffer -= dt;
+    if (this.grounded) this.cooldown -= dt;
     if (input.jumpPressed) {
       this.buffer = t.buffer;
       this.queued = jumpKind(input.aimX, input.aimY);
       this.queuedSide = (input.aimX ?? 0) < 0 ? -1 : 1;
     }
-    if (this.grounded && this.buffer > 0) {
+    if (this.grounded && this.buffer > 0 && (this.queued === 'duck' || this.cooldown <= 0)) {
       const kind = this.queued;
       this.buffer = 0;
       if (kind === 'duck') this.duck = 0;
@@ -181,6 +190,7 @@ export class Player {
         this.duck = -1;
         this.vy = -Math.sqrt(2 * t.gravity * (kind === 'highJump' ? t.highJumpHeight : t.jumpHeight));
         this.grounded = false;
+        this.cooldown = t.jumpCooldown;
       }
       if (kind === 'dashJump') {
         this.facing = this.queuedSide;

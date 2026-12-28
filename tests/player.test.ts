@@ -133,13 +133,28 @@ describe('pulo', () => {
     expect(q.vx).toBe(0);
   });
 
-  it('não pula duas vezes no ar, mas apertar pouco antes de pousar vale', () => {
+  it('espera 0,5 s depois de pousar; apertar um pouco antes também vale', () => {
     const p = new Player();
     run(p, 0.1, press);
     expect(p.step(DT, { ...idle, ...up }, -1000, 1000)).toEqual([]);
-    while (p.vy < 0 || p.y < -10) run(p, DT);
+    while (!p.grounded) run(p, DT);
+    run(p, 0.3);
+    expect(p.jumpReady).toBe(false);
+    expect(run(p, 0.15, press)).toBeCloseTo(0);
+    run(p, 0.15, press);
+    expect(p.grounded).toBe(false);
+  });
+
+  it('abaixar não espera nem gasta o intervalo', () => {
+    const p = new Player();
     run(p, 0.1, press);
-    expect(p.vy).toBeLessThan(0);
+    while (!p.grounded) run(p, DT);
+    run(p, DT, down);
+    expect(p.ducking).toBe(true);
+    const q = new Player();
+    run(q, 0.1, down);
+    run(q, 0.1, press);
+    expect(q.grounded).toBe(false);
   });
 });
 
