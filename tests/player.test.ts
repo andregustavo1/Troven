@@ -45,12 +45,49 @@ describe('pulo', () => {
   it('o direcional escolhe o pulo', () => {
     const cases: [number, number, JumpKind][] = [
       [0, 0, 'jump'], [0, -1, 'highJump'], [0, 1, 'duck'], [1, 0, 'dashJump'], [-1, 0, 'dashJump'],
-      [1, -0.4, 'dashJump'], [1, 0.4, 'dashJump'], [0.4, -1, 'highJump'], [1, -1, 'highJump'], [-1, 1, 'duck'],
+      [1, -0.4, 'dashJump'], [1, 0.4, 'dashJump'], [0.4, -1, 'highJump'], [1, -1, 'highJump'], [-1, 1, 'slide'], [1, 1, 'slide'], [1, 0.5, 'slide'], [0.5, 1, 'slide'], [0.4, 1, 'duck'],
     ];
     for (const [x, y, kind] of cases) {
       expect(jumpKind(x, y)).toBe(kind);
       expect(new Player().step(DT, { ...idle, ...press, aimX: x, aimY: y }, -1000, 1000)).toContain(kind);
     }
+  });
+
+  it('na diagonal para baixo, desliza abaixado e para o lado apontado', () => {
+    for (const dir of [1, -1] as const) {
+      const p = new Player();
+      p.facing = -dir as 1 | -1;
+      run(p, 0.2, { ...press, aimX: dir, aimY: 1 });
+      expect([p.sliding, p.ducking, p.grounded, p.facing]).toEqual([true, true, true, dir]);
+      expect(p.hurtbox.y0).toBe(-TUNING.duckHurtHeight);
+      // Virar o direcional no meio não muda o rumo.
+      run(p, 0.1, { axis: -dir });
+      expect(p.facing).toBe(dir);
+      run(p, 0.3);
+      expect([p.sliding, p.ducking]).toEqual([false, false]);
+      expect(p.x * dir).toBeGreaterThan(60);
+      expect(p.x * dir).toBeLessThan(85);
+    }
+  });
+
+  it('o deslize divide a espera com os pulos, esbarra nos corpos e segue abaixado se segurar', () => {
+    const slide = { ...press, aimX: 1, aimY: 1 };
+    const p = new Player();
+    run(p, 0.45, slide);
+    const { x } = p;
+    run(p, 0.2, slide);
+    expect([p.sliding, p.x - x < 25]).toEqual([false, true]);
+    run(p, 0.2);
+    run(p, 0.1, slide);
+    expect(p.sliding).toBe(true);
+    p.collide({ x0: p.x + 6, x1: p.x + 30, y0: -20, y1: 0 });
+    expect([p.sliding, p.vx]).toEqual([false, 0]);
+
+    const held = new Player();
+    run(held, 0.6, { ...slide, jumpHeld: true });
+    expect([held.sliding, held.ducking, held.vx]).toEqual([false, true, 0]);
+    held.knock(50, -50, 0.2);
+    expect(held.ducking).toBe(false);
   });
 
   it('cada pulo tem sua altura', () => {

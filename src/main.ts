@@ -347,6 +347,8 @@ function updateActor(actor: Actor, dt: number) {
   }
   pose(penguin, player, combat);
   penguin.update(dt, player);
+  // A barriga espirra neve para trás.
+  if (player.sliding && Math.random() < 0.3) dust.burst(player.x - player.facing * 6, 1, 70, -player.facing);
   if (penguin.stepped) sfx('step', player.x, { rate: combat.aiming ? 0.92 : 1 });
   spear.update(dt, player, combat);
 }
@@ -376,6 +378,11 @@ function onBody({ fighter: { player }, penguin }: Actor, event: PlayerEvent) {
   if (event === 'duck') {
     dust.burst(player.x, 4, 40);
     sfx('duck', player.x);
+  }
+  if (event === 'slide') {
+    dust.burst(player.x, 10, 110, -player.facing);
+    sfx('dash', player.x, { rate: 0.8 });
+    sfx('turn', player.x);
   }
   if (event === 'dashJump') {
     dust.burst(player.x, 10, 120, -player.facing);

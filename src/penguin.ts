@@ -56,6 +56,22 @@ const BODY = [
   '..KKKKKGGGGGGK..',
   '....KKKKKKKK....',
 ];
+/** Deslizando de barriga na neve, de cabeça erguida e nadadeira para trás. */
+const SLIDE = [
+  '..............KKKKK....',
+  '.............KNKKKKK...',
+  '.............KKKWWWKK..',
+  '....KKKKKK..SKKWWEWWOO.',
+  '..KKKKKKKKKKSRKWWEWWOOO',
+  '.KNNNNNNNKKKRRKWWWWDD..',
+  'KKKNNNNNNNNKRRRKWWWK...',
+  'OKKKKKKKNNKKKRRRSKK....',
+  'OOKKKKKKWWWWWWSSWG.....',
+  'DOKGGWWWWWWWWWWWWG.....',
+  '.DD.GGGGGGGGGGGGG......',
+];
+/** A nuca, onde a capa se prende, a partir do meio do desenho. */
+const SLIDE_NAPE = { x: 1, y: -7 };
 const BODY_W = 16;
 const BODY_H = BODY.length;
 const FEET_H = 2;
@@ -228,8 +244,8 @@ export class Penguin {
     // A capa fica presa na nuca, que dá a volta junto com o corpo.
     const angle = this.spin(player);
     const pivot = this.pivot();
-    const nx = -f * 5;
-    const ny = -FEET_H - this.torso(1) + 1 - pivot;
+    const nx = f * (player.sliding ? SLIDE_NAPE.x : -5);
+    const ny = (player.sliding ? SLIDE_NAPE.y : -FEET_H - this.torso(1) + 1) - pivot;
     const ax = player.x + nx * Math.cos(angle) - ny * Math.sin(angle);
     const ay = player.y + pivot + nx * Math.sin(angle) + ny * Math.cos(angle);
     if (!this.scarf.length) {
@@ -292,10 +308,17 @@ export class Penguin {
     const shear = (up: number) => Math.round((this.lean * up) / BODY_H);
 
     this.drawScarf(plot, ox - player.x, oy - player.y);
-    this.drawFeet(put, player, moving);
-
     const blink = this.time > this.blinkAt || player.dead;
-    for (let up = 0; up < torso + head; up++) {
+    const sliding = player.sliding && !angle;
+    if (sliding) {
+      SLIDE.forEach((row, dy) => [...row].forEach((cell, dx) => {
+        if (cell === '.') return;
+        put(dx - 11, dy - SLIDE.length, this.palette[(blink && cell === 'E' && dy === 3 ? 'W' : cell) as keyof Palette]);
+      }));
+      if (this.arm !== null) this.drawFlipper((px, py, color) => py < 0 && put(px, py, color), 0, -5);
+    } else this.drawFeet(put, player, moving);
+
+    for (let up = 0; !sliding && up < torso + head; up++) {
       const inHead = up >= torso;
       const row = inHead
         ? HEAD_ROWS - 1 - Math.floor(((up - torso + 0.5) / head) * HEAD_ROWS)
@@ -312,12 +335,12 @@ export class Penguin {
     }
 
     const shoulder = Math.round(torso * 0.76);
-    this.drawFlipper(put, -2 + shear(shoulder), base - shoulder);
+    if (!sliding) this.drawFlipper(put, -2 + shear(shoulder), base - shoulder);
 
     if (angle) {
       this.layer.rotate(angle, this.pivot(), place);
     }
-    if (((this.flip && angle) || player.dashing) && (!this.ghosts[0] || this.time - this.ghosts[0].at >= GHOST_EVERY)) {
+    if (((this.flip && angle) || player.dashing || sliding) && (!this.ghosts[0] || this.time - this.ghosts[0].at >= GHOST_EVERY)) {
       this.ghosts.unshift({ at: this.time, cells });
     }
   }
@@ -325,6 +348,8 @@ export class Penguin {
   /** Onde a lança em repouso é segurada, `ahead` pixels à frente do corpo, e o giro atual. */
   grip(player: Player, ahead: number) {
     const angle = this.spin(player);
+    // No deslize, deitada nas costas, sem cobrir o rosto.
+    if (player.sliding && !angle) return { x: player.x - 12 * player.facing, y: player.y - 6, angle };
     const pivot = this.pivot();
     const x = ahead * player.facing;
     const y = -FEET_H - this.torso(1) * 0.8 - pivot;
