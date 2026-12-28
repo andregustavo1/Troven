@@ -22,7 +22,7 @@ export const BEAR = {
   /** Descanso entre um ataque e outro. */
   rest: 0.8,
   /** Atordoado pelo próprio golpe, devolvido num parry perfeito. */
-  stun: 0.9,
+  stun: 0.2,
 };
 
 export const SPIKES = {

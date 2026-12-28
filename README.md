@@ -48,7 +48,7 @@ Adicionar à Tela de Início.
 - Os golpes saem na última direção apontada, mesmo com o direcional solto.
 - O parry só vale de frente para o ataque.
 - Golpes no corpo tiram 1; na cabeça são críticos e tiram 2.
-- Crítico e parry perfeito atordoam o boneco de neve por 0,2 s e zeram o ataque que ele preparava; o urso só para com o parry perfeito, por 0,9 s.
+- Crítico e parry perfeito atordoam o inimigo por 0,2 s e zeram o ataque que ele preparava; o urso só para com o parry perfeito.
 - O clone tem 1 de vida, os mesmos golpes, esperas e parry do jogador, e recebe uma habilidade ao acaso a cada luta.
   Ele tem tempo de reação e erra; também aprende se o adversário costuma dar parry de perto.
 - No duelo, um parry perfeito contra o espeto derruba quem atacou; contra o arremesso, devolve a lança pelo ar (dá para desviar).
