@@ -14,7 +14,7 @@ const JUMP_ICONS: Record<JumpKind, string[]> = {
   ],
 };
 
-export const ICONS: Record<Exclude<ButtonName, 'jump'>, string[]> = {
+const ICONS: Record<Exclude<ButtonName, 'jump'>, string[]> = {
   attack: [
     '.......####', '........###', '.......####', '......##.##', '.....##...#', '....##.....', '...##......', '..##.......',
     '.##........', '##.........',

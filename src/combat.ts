@@ -85,6 +85,8 @@ export class Combat {
   /** Último parry certeiro e há quantos segundos; dá a pose que vem depois dele. */
   defense: Defense = null;
   defenseAge = Infinity;
+  /** Última direção apontada: vale para os golpes mesmo com o direcional solto. */
+  private pointed = { aimX: 0, aimY: 0 };
   private hold = -1;
   private stabQueued = 0;
   private stabLanded = false;
@@ -142,6 +144,7 @@ export class Combat {
     this.stabAge += dt;
     this.stabQueued -= dt;
     this.defenseAge += dt;
+    if (input.aimX || input.aimY) this.pointed = { aimX: input.aimX, aimY: input.aimY };
     const stunned = player.stun > 0 || player.dead;
 
     if (stunned) {
@@ -181,14 +184,13 @@ export class Combat {
     }
 
     if (this.armed) {
-      // Carregando, soltar o direcional mantém a última direção apontada.
-      if (input.aimX || input.aimY || this.hold < 0) this.aim = aimAngle(input, player.facing);
+      this.aim = aimAngle(this.pointed, player.facing);
       if (this.aiming && Math.abs(Math.cos(this.aim)) > 0.2) player.facing = Math.cos(this.aim) > 0 ? 1 : -1;
       if (this.stabQueued > 0 && this.stabReady && !this.parrying) {
         this.stabQueued = 0;
         this.stabAge = 0;
         this.stabLanded = false;
-        this.stabAngle = stabDirection(input, player.facing, player.grounded);
+        this.stabAngle = stabDirection(this.pointed, player.facing, player.grounded);
         if (Math.abs(Math.cos(this.stabAngle)) > 0.2) player.facing = Math.cos(this.stabAngle) > 0 ? 1 : -1;
         events.push({ type: 'stab' });
       }
@@ -248,6 +250,7 @@ export class Combat {
   reset() {
     this.spear.state = 'held';
     this.loyalty = 0;
+    this.pointed = { aimX: 0, aimY: 0 };
     this.hold = -1;
     this.stabAge = this.parryAge = this.defenseAge = Infinity;
     this.stabQueued = 0;
@@ -385,14 +388,16 @@ export function handOf(player: Player) {
   return { x: player.x, y: player.y - (player.ducking ? 7 : 11) };
 }
 
-/** Mira livre, em 360 graus; com o direcional solto, para onde ele olha. */
-export function aimAngle(input: CombatControls, facing: number): number {
+type Aim = Pick<CombatControls, 'aimX' | 'aimY'>;
+
+/** Mira livre, em 360 graus; sem direção nenhuma, para onde ele olha. */
+export function aimAngle(input: Aim, facing: number): number {
   if (!input.aimX && !input.aimY) return facing > 0 ? 0 : Math.PI;
   return Math.atan2(input.aimY, input.aimX);
 }
 
 /** Direção do espeto, em 16 direções. No chão não há por que espetar para baixo: vai para a frente. */
-export function stabDirection(input: CombatControls, facing: number, grounded: boolean): number {
+export function stabDirection(input: Aim, facing: number, grounded: boolean): number {
   const slice = Math.PI / 8;
   const snapped = Math.round(aimAngle(input, facing) / slice) * slice;
   if (!grounded || Math.sin(snapped) < 0.1) return snapped;

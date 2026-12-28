@@ -1,4 +1,4 @@
-import { ICONS, disc, icon } from './hud';
+import { disc, icon } from './hud';
 import type { View } from './input';
 import { SKILLS, SKILL_NAMES, type SkillName } from './skills';
 
@@ -210,15 +210,14 @@ export class Menu {
     ctx.fillRect(x + 8, y + 40, width - 16, 1);
     ctx.globalAlpha = 1;
 
-    // À esquerda, o que ativa: o parry perfeito, dourado e com brilho.
-    icon(ctx, ICONS.parry, x + 18, y + 61, GOLD);
-    for (const [dx, dy] of [[30, 50], [7, 72]] as const) sparkle(ctx, x + dx, y + dy);
-
     const rows = skill.stats.length;
+    // Símbolo e número centrados na carta, alinhados entre si.
+    const longest = Math.max(...skill.stats.map((stat) => stat.value.length));
+    const left = Math.round(middle - (11 + longest * 4 - 1) / 2);
     skill.stats.forEach((stat, i) => {
       const line = y + 61 + Math.round((i - (rows - 1) / 2) * 12);
-      icon(ctx, SYMBOLS[stat.icon], x + 44, line, SYMBOL_COLORS[stat.icon]);
-      number(ctx, stat.value, x + 52, line - 2, LIGHT);
+      icon(ctx, SYMBOLS[stat.icon], left + 3, line, SYMBOL_COLORS[stat.icon]);
+      number(ctx, stat.value, left + 11, line - 2, LIGHT);
     });
   }
 }
@@ -266,13 +265,6 @@ function drawSkill(ctx: CanvasRenderingContext2D, name: SkillName, x: number, y:
       ctx.fillRect(left + dx, top + dy, 1, 1);
     }
   });
-}
-
-function sparkle(ctx: CanvasRenderingContext2D, x: number, y: number) {
-  ctx.fillStyle = LIGHT;
-  ctx.fillRect(x - 1, y - 1, 3, 3);
-  ctx.fillRect(x - 3, y, 7, 1);
-  ctx.fillRect(x, y - 3, 1, 7);
 }
 
 function number(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string) {

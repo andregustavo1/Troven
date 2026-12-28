@@ -58,6 +58,29 @@ describe('ataque', () => {
     expect(a.combat.spear.vy).toBeLessThan(0);
   });
 
+  it('espeto e arremesso saem na última direção apontada, com o direcional já solto', () => {
+    for (const [aimX, aimY] of [[0, -1], [-1, 0], [1, -1], [-1, -1]] as const) {
+      const a = arena();
+      a.step({ aimX, aimY });
+      a.wait(1);
+      a.attack(0.08);
+      a.step();
+      expect(a.combat.stabAngle).toBeCloseTo(Math.atan2(aimY, aimX));
+      a.wait(1);
+      a.attack(0.5);
+      expect(a.combat.spear.angle).toBeCloseTo(Math.atan2(aimY, aimX), 1);
+    }
+  });
+
+  it('recomeçar a luta esquece a direção apontada', () => {
+    const a = arena();
+    a.step({ aimY: -1 });
+    a.combat.reset();
+    a.attack(0.08);
+    a.step();
+    expect(a.combat.stabAngle).toBeCloseTo(0);
+  });
+
   it('espera 0,5 s entre espetos', () => {
     const a = arena();
     a.attack(0.02);
