@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { COMBAT, Combat, stabDirection, type Box, type CombatControls, type CombatEvent } from '../src/combat';
+import { COMBAT, Combat, stabDirection, type CombatControls, type CombatEvent } from '../src/combat';
 import { stickAxis } from '../src/input';
-import { Player } from '../src/player';
+import { Player, TUNING, type Box } from '../src/player';
+import { Snowman } from '../src/snowman';
 
 const DT = 1 / 120;
 const none: CombatControls = {
@@ -45,15 +46,27 @@ describe('ataque', () => {
     });
   });
 
-  it('soltar o direcional logo antes do botão mantém a mira', () => {
+  it('soltar o direcional enquanto carrega mantém a última mira', () => {
     const up = { aimY: -1, attackHeld: true };
     const a = arena();
     a.step({ ...up, attackPressed: true });
     a.wait(0.4, up);
-    a.wait(0.08, { attackHeld: true });
+    a.wait(2, { attackHeld: true });
     a.step({ attackReleased: true });
     expect(a.combat.spear.vx).toBeCloseTo(0);
     expect(a.combat.spear.vy).toBeLessThan(0);
+  });
+
+  it('espera 0,5 s entre espetos', () => {
+    const a = arena();
+    a.attack(0.02);
+    a.wait(0.2);
+    a.attack(0.02);
+    a.wait(0.5);
+    expect(a.types()).toEqual(['stab']);
+    a.attack(0.02);
+    a.wait(0.1);
+    expect(a.types()).toEqual(['stab', 'stab']);
   });
 
   it('o espeto acerta uma única vez por golpe', () => {
@@ -177,4 +190,92 @@ describe('parry', () => {
 it('apontar para cima não faz andar', () => {
   expect(stickAxis(5, -19)).toBe(0);
   expect(stickAxis(14, -14)).toBe(1);
+});
+
+describe('inimigo', () => {
+  const setup = () => {
+    const snowman = new Snowman();
+    snowman.home = snowman.x = 300;
+    const player = new Player();
+    player.x = 60;
+    const wait = (seconds: number) => {
+      for (let i = 0; i < seconds / DT; i++) snowman.step(DT, player, 390);
+    };
+    return { snowman, player, wait };
+  };
+
+  it('perde 1 no corpo e 2 na cabeça', () => {
+    const { snowman } = setup();
+    expect(snowman.hit(1, 70, -8)).toEqual({ critical: false, destroyed: false });
+    expect(snowman.health.current).toBe(2);
+    expect(snowman.hit(1, 70, -20)).toEqual({ critical: true, destroyed: true });
+    expect(snowman.alive).toBe(false);
+  });
+
+  it('se remonta inteiro no lugar depois de 3 s', () => {
+    const { snowman, wait } = setup();
+    snowman.hit(1, 200, -20);
+    snowman.hit(1, 200, -20);
+    wait(2.9);
+    expect(snowman.alive).toBe(false);
+    wait(0.6);
+    expect(snowman.alive).toBe(true);
+    expect(snowman.health.current).toBe(3);
+    expect(snowman.x).toBe(300);
+  });
+
+  it('não se remonta em cima do pinguim', () => {
+    const { snowman, player, wait } = setup();
+    snowman.hit(1, 70, -20);
+    snowman.hit(1, 70, -20);
+    player.x = 305;
+    wait(6);
+    expect(snowman.alive).toBe(false);
+    player.x = 100;
+    wait(0.5);
+    expect(snowman.alive).toBe(true);
+  });
+
+  it('empurrado contra a parede, ainda deixa espaço para o pinguim', () => {
+    const { snowman, wait } = setup();
+    snowman.health = new (snowman.health.constructor as typeof import('../src/health').Health)(99);
+    for (let i = 0; i < 30; i++) {
+      snowman.hit(1, 195, -8);
+      wait(0.1);
+    }
+    expect(390 - snowman.box.x1).toBeGreaterThanOrEqual(TUNING.halfWidth * 2);
+  });
+});
+
+describe('corpos sólidos', () => {
+  const body: Box = { x0: 93, x1: 107, y0: -24, y1: 0 };
+  const go = (p: Player, axis: number, seconds: number) => {
+    for (let i = 0; i < seconds / DT; i++) {
+      p.step(DT, { axis, jumpHeld: false, jumpReleased: false }, 0, 390);
+      p.collide(body);
+    }
+  };
+
+  it('andar contra o inimigo não o atravessa, dos dois lados', () => {
+    const left = new Player();
+    left.x = 40;
+    go(left, 1, 2);
+    expect(left.x).toBe(body.x0 - TUNING.halfWidth);
+    const right = new Player();
+    right.x = 200;
+    go(right, -1, 2);
+    expect(right.x).toBe(body.x1 + TUNING.halfWidth);
+  });
+
+  it('cair em cima escorrega para o chão, ao lado', () => {
+    for (const x of [94, 100, 106]) {
+      const p = new Player();
+      p.x = x;
+      p.y = -70;
+      p.grounded = false;
+      go(p, 0, 2);
+      expect(p.grounded).toBe(true);
+      expect(p.x + TUNING.halfWidth <= body.x0 || p.x - TUNING.halfWidth >= body.x1).toBe(true);
+    }
+  });
 });

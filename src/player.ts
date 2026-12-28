@@ -20,7 +20,11 @@ export const TUNING = {
   /** Um toque completo pouco antes de pousar vale como pulo simples. */
   buffer: 0.12,
   halfWidth: 8,
+  height: 22,
 };
+
+/** Corpo sólido de um personagem. */
+export interface Box { x0: number; x1: number; y0: number; y1: number }
 
 export interface Controls {
   /** -1 esquerda, 0 parado, 1 direita. */
@@ -47,10 +51,39 @@ export class Player {
   charge = 0;
   /** Tempo restante sem controle depois de levar um golpe. */
   stun = 0;
+  /** Só tem 1 de vida: qualquer golpe não aparado derruba. */
+  dead = false;
   private buffer = 0;
 
   get charged() {
     return this.charge >= TUNING.chargeTime;
+  }
+
+  /** Recomeça de pé em `x`. */
+  revive(x: number) {
+    Object.assign(this, { x, y: 0, vx: 0, vy: 0, facing: 1, grounded: true, stun: 0, dead: false, charge: 0 });
+    this.buffer = 0;
+  }
+
+  /**
+   * Não deixa atravessar um inimigo: pelos lados ele barra; por cima, o pinguim escorrega
+   * para o lado mais próximo.
+   */
+  collide(body: Box): 'side' | 'top' | null {
+    const half = TUNING.halfWidth;
+    if (this.x + half <= body.x0 || this.x - half >= body.x1) return null;
+    if (this.y <= body.y0 || this.y - TUNING.height >= body.y1) return null;
+    const middle = (body.x0 + body.x1) / 2;
+    const side = this.x === middle ? -this.facing : Math.sign(this.x - middle);
+    if (this.vy > 0 && this.y - body.y0 < 8) {
+      this.y = body.y0;
+      this.vy = -120;
+      this.vx = side * 95;
+      return 'top';
+    }
+    this.x = side > 0 ? body.x1 + half : body.x0 - half;
+    if (this.vx * side < 0) this.vx = 0;
+    return 'side';
   }
 
   /** Levou um golpe: é jogado para trás e perde o controle por um instante. */
@@ -66,7 +99,7 @@ export class Player {
   step(dt: number, input: Controls, minX: number, maxX: number): PlayerEvent[] {
     const t = TUNING;
     const events: PlayerEvent[] = [];
-    if (this.stun > 0) {
+    if (this.stun > 0 || this.dead) {
       this.stun -= dt;
       input = { axis: 0, jumpHeld: false, jumpReleased: false, coast: true };
     }

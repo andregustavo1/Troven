@@ -78,6 +78,8 @@ export class Penguin {
   private turn = 0;
   /** 0 de pé, 1 totalmente agachado para o pulo alto. */
   private crouch = 0;
+  /** 0 de pé, 1 caído de costas. */
+  private fallen = 0;
   private flip: Flip | null = null;
   /** Tempo restante da pose de pouso do mortal. */
   private flourish = 0;
@@ -114,6 +116,7 @@ export class Penguin {
 
     // Mola amortecida: estica no pulo, achata no pouso e volta sozinha.
     this.squashSpeed += (-this.squash * 420 - this.squashSpeed * 26) * dt;
+    this.fallen = player.dead ? Math.min(1, this.fallen + dt / 0.28) : 0;
     this.squash = Math.max(-0.32, Math.min(0.28, this.squash + this.squashSpeed * dt));
     this.turn = Math.max(0, this.turn - dt / 0.12);
 
@@ -148,7 +151,7 @@ export class Penguin {
       lean = 1 + windup * 1.6;
       flipper = 0.5 + windup * 1.1;
     }
-    if (player.stun > 0) {
+    if (player.stun > 0 || player.dead) {
       this.flip = null;
       lean = -4;
       flipper = 2.2;
@@ -166,7 +169,7 @@ export class Penguin {
   private updateScarf(dt: number, player: Player) {
     const f = player.facing;
     // A capa fica presa na nuca, que dá a volta junto com o corpo.
-    const angle = this.spin();
+    const angle = this.spin(player);
     const pivot = this.pivot();
     const nx = -f * 5;
     const ny = -FEET_H - this.torso(1) + 1 - pivot;
@@ -207,14 +210,14 @@ export class Penguin {
   draw(plot: Plot, x: number, y: number, player: Player) {
     const f = player.facing;
     const ox = Math.round(x);
-    const oy = Math.round(y);
+    // Deitado, o corpo encosta no chão.
+    const oy = Math.round(y + this.fallen * 2);
     // Coordenadas locais: x para a frente do pinguim, y para baixo, 0 no chão.
-    const angle = this.spin();
+    const angle = this.spin(player);
     const place: Plot = (px, py, color) => plot(ox + px, oy + py, color);
     const target = angle ? this.layer.set : place;
     const put: Plot = (lx, ly, color) => target(f > 0 ? lx : -lx - 1, ly, player.stun > 0.27 ? '#ffffff' : color);
     if (angle) this.layer.clear();
-    this.drawGhosts(plot);
 
     const moving = player.grounded && Math.abs(player.vx) > TUNING.runSpeed * 0.03;
     const breath = player.grounded && !moving && Math.sin(this.time * 2.4) > 0.3 ? 1 : 0;
@@ -232,7 +235,7 @@ export class Penguin {
     this.drawScarf(plot, ox - player.x, oy - player.y);
     this.drawFeet(put, player, moving);
 
-    const blink = this.time > this.blinkAt;
+    const blink = this.time > this.blinkAt || player.dead;
     for (let up = 0; up < torso + head; up++) {
       const inHead = up >= torso;
       const row = inHead
@@ -258,7 +261,7 @@ export class Penguin {
         place(px, py, color);
         cells.push(ox + px, oy + py);
       });
-      if (!this.ghosts[0] || this.time - this.ghosts[0].at >= GHOST_EVERY) {
+      if (this.flip && (!this.ghosts[0] || this.time - this.ghosts[0].at >= GHOST_EVERY)) {
         this.ghosts.unshift({ at: this.time, cells });
       }
     }
@@ -266,7 +269,7 @@ export class Penguin {
 
   /** Onde a lança em repouso é segurada, `ahead` pixels à frente do corpo, e o giro atual. */
   grip(player: Player, ahead: number) {
-    const angle = this.spin();
+    const angle = this.spin(player);
     const pivot = this.pivot();
     const x = ahead * player.facing;
     const y = -FEET_H - this.torso(1) * 0.8 - pivot;
@@ -277,8 +280,8 @@ export class Penguin {
     };
   }
 
-  /** Rastro claro do giro, que some aos poucos. */
-  private drawGhosts(plot: Plot) {
+  /** Rastro claro do giro, que some aos poucos. Vai atrás de tudo, para não recortar ninguém. */
+  drawGhosts(plot: Plot) {
     const age = (at: number) => Math.floor((this.time - at) / GHOST_EVERY);
     this.ghosts = this.ghosts.filter((g) => age(g.at) < GHOST_COLORS.length);
     for (const g of [...this.ghosts].reverse()) {
@@ -292,7 +295,8 @@ export class Penguin {
   }
 
   /** Ângulo atual do mortal na tela; 0 quando está de pé. Termina antes do pouso. */
-  private spin() {
+  private spin(player: Player) {
+    if (this.fallen) return -player.facing * (Math.PI / 2) * this.fallen;
     if (!this.flip) return 0;
     const t = Math.min(1, Math.max(0, (this.flipProgress() - 0.05) / 0.85));
     const eased = lerp(t, t * t * (3 - 2 * t), 0.6);

@@ -26,11 +26,18 @@ npm run preview  # serve dist/, com service worker
 O service worker exige HTTPS. Com `dist/` servido por HTTPS, use Compartilhar →
 Adicionar à Tela de Início.
 
+## Regras
+
+- O pinguim tem 1 de vida: qualquer golpe não aparado derruba, e a luta recomeça.
+- Golpes no corpo tiram 1; na cabeça são críticos e tiram 2.
+- Personagens são sólidos: pelos lados barram, por cima o pinguim escorrega.
+
 ## Estrutura
 
 - `src/player.ts`: física do jogador; os ajustes de sensação ficam em `TUNING`
 - `src/combat.ts`: regras do combate (espeto, arremesso, parry); ajustes em `COMBAT`
 - `src/spear.ts`, `src/snowman.ts`: desenho da lança e boneco de treino
+- `src/health.ts`: vida e barras (`normal` para inimigos comuns, `boss` para chefes)
 - `src/penguin.ts`: desenho do pinguim (em texto, um caractere por pixel) e animação
 - `src/layer.ts`: rotação do sprite em pixel art, usada nos mortais do pulo carregado
 - `src/input.ts`: toque e teclado

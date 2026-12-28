@@ -31,6 +31,8 @@ const snowman = new Snowman();
 /** Congela a ação por um instante nos golpes fortes, para dar peso. */
 let freeze = 0;
 let shake = 0;
+/** Tempo até recomeçar depois de ser derrubado. */
+let respawn = 0;
 
 /** Cada pixel do jogo ocupa um número inteiro de pixels físicos, então nada fica borrado. */
 function resize() {
@@ -53,7 +55,8 @@ function resize() {
   // Girar o aparelho mantém o pinguim na mesma posição relativa.
   player.x = old ? (player.x / old) * view.width : view.width * 0.3;
   if (old) combat.resize(view.width / old, view.width);
-  snowman.x = view.width * 0.78;
+  snowman.home = view.width * 0.78;
+  snowman.x = old ? (snowman.x / old) * view.width : snowman.home;
   snowman.balls = [];
 }
 addEventListener('resize', resize);
@@ -82,15 +85,20 @@ function step() {
     if (event === 'land') dust.burst(player.x, player.impact > 300 ? 16 : 8, player.impact > 300 ? 100 : 70);
     if (event === 'turn' && Math.abs(player.vx) > 60) dust.burst(player.x, 4, 60, -player.facing);
   }
-  for (const event of combat.step(STEP, controls, player, view.width, [snowman.box])) onCombat(event);
+  if (snowman.alive && !player.dead && player.collide(snowman.box) === 'top') dust.spark(player.x, player.y, 6, 60);
+  for (const event of combat.step(STEP, controls, player, view.width, snowman.alive ? [snowman.box] : [])) onCombat(event);
+  if (player.dead) {
+    respawn -= STEP;
+    if (respawn <= 0) restart();
+  }
 
   const { hitPlayer, hitSelf, broken } = snowman.step(STEP, player, view.width);
   if (hitPlayer) onBall(hitPlayer);
   if (hitSelf) {
-    snowman.hit(Math.sign(hitSelf.vx), 130);
     snowman.daze();
     dust.spark(hitSelf.x, hitSelf.y, 16, 130);
     freeze = 0.05;
+    strike(Math.sign(hitSelf.vx), 130, hitSelf.x, hitSelf.y);
   }
   for (const ball of broken) dust.spark(ball.x, -2, 5, 50, -Math.PI / 2, 1);
 
@@ -114,11 +122,37 @@ function onCombat(event: CombatEvent) {
   if (event.type === 'pickup') dust.spark(hand.x, hand.y, 6, 50);
   if (event.type === 'hit') {
     const power = event.kind === 'stab' ? 70 : 105 + event.power * 90;
-    snowman.hit(Math.cos(event.angle) >= 0 ? 1 : -1, power);
     dust.spark(event.x, event.y, 8 + event.power * 14, 90 + event.power * 75, event.angle + Math.PI, 1);
     freeze = 0.035 + event.power * 0.045;
     if (event.power > 0.4) shake = 0.1;
+    strike(Math.cos(event.angle) >= 0 ? 1 : -1, power, event.x, event.y);
   }
+}
+
+/** Aplica o dano no boneco, com destaque para golpes na cabeça e para o último. */
+function strike(direction: number, power: number, x: number, y: number) {
+  const { critical, destroyed } = snowman.hit(direction, power, y);
+  if (critical) {
+    dust.ring(x, y);
+    dust.spark(x, y, 14, 170, 0, Math.PI, '#ffd25a');
+    freeze = Math.max(freeze, 0.1);
+    shake = 0.14;
+  }
+  if (destroyed) {
+    dust.spark(snowman.x, -12, 34, 150, -Math.PI / 2, 1.6, '#f6f4ef');
+    dust.burst(snowman.x, 16, 90);
+    freeze = Math.max(freeze, 0.12);
+    shake = 0.18;
+  }
+}
+
+/** Depois de cair, tudo volta ao começo da luta. */
+function restart() {
+  player.revive(view.width * 0.3);
+  combat.reset();
+  snowman.reset();
+  dust.burst(player.x, 14, 80);
+  dust.spark(player.x, -11, 14, 90);
 }
 
 /** Uma bola de neve chegou no pinguim: aparada, devolvida ou no alvo. */
@@ -139,9 +173,13 @@ function onBall(ball: Ball) {
     player.vx = -from * 70;
     freeze = 0.04;
   } else {
-    player.knock(-from * 120, -120, 0.35);
-    shake = 0.12;
-    freeze = 0.05;
+    player.facing = from;
+    player.knock(-from * 110, -150, 0.35);
+    player.dead = true;
+    combat.disarm(player);
+    respawn = 1.5;
+    shake = 0.2;
+    freeze = 0.14;
   }
 }
 
@@ -170,6 +208,7 @@ function draw() {
 
   ctx.save();
   if (shake > 0) ctx.translate(Math.round(Math.random() * 2 - 1), Math.round(Math.random() * 2 - 1));
+  penguin.drawGhosts(plot);
   snowman.draw(plot, groundY);
   // Mirando, a lança passa por trás para não cobrir o rosto.
   if (combat.aiming) spearView.draw(plot, groundY, player, penguin, combat);
@@ -181,7 +220,7 @@ function draw() {
 
   drawHud(ctx, input, {
     fill: { jump: Math.min(1, player.charge / TUNING.chargeTime), attack: combat.power, parry: 1 },
-    ready: { jump: true, attack: combat.armed || combat.canPick, parry: combat.armed && combat.parryReady },
+    ready: { jump: true, attack: !player.dead && (combat.armed ? combat.stabReady : combat.canPick), parry: !player.dead && combat.armed && combat.parryReady },
     pickup: combat.canPick,
   });
 }

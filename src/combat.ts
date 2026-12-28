@@ -1,4 +1,4 @@
-import type { Player } from './player';
+import type { Box, Player } from './player';
 
 /** Regras do combate, sem desenho. Mesmas unidades do jogador; ângulos em radianos, 0 = direita. */
 export const COMBAT = {
@@ -8,13 +8,13 @@ export const COMBAT = {
   stabHitFrom: 0.03,
   stabHitTo: 0.13,
   stabReach: 15,
+  /** Intervalo mínimo entre o início de um espeto e o do próximo. */
+  stabCooldown: 0.5,
   /** Segurar menos que `throwHold` é um toque; dali até `throwFull` a velocidade sobe sem degraus. */
   throwHold: 0.2,
   throwFull: 1,
   throwMinSpeed: 240,
   throwMaxSpeed: 560,
-  /** Tempo que a mira resiste depois de soltar o direcional. */
-  aimGrace: 0.15,
   /** Janela do parry e, dentro dela, o começo que conta como perfeito. */
   parryWindow: 0.2,
   perfectWindow: 0.1,
@@ -32,8 +32,6 @@ export interface CombatControls {
   attackReleased: boolean;
   parryPressed: boolean;
 }
-
-export interface Box { x0: number; x1: number; y0: number; y1: number }
 
 export type CombatEvent =
   | { type: 'stab' | 'pickup' | 'parry' | 'stick' | 'full' }
@@ -75,8 +73,6 @@ export class Combat {
   canPick = false;
   private guard = 0;
   private hold = -1;
-  /** Segundos desde que o direcional foi solto. */
-  private idleAim = Infinity;
   private stabQueued = 0;
   private stabLanded = false;
 
@@ -86,6 +82,10 @@ export class Combat {
 
   get stabbing() {
     return this.armed && this.stabAge < COMBAT.stabTime;
+  }
+
+  get stabReady() {
+    return this.stabAge >= COMBAT.stabCooldown;
   }
 
   /** Segurou o bastante para não ser um toque: está mirando o arremesso. */
@@ -124,7 +124,7 @@ export class Combat {
     this.stabAge += dt;
     this.stabQueued -= dt;
     this.guard -= dt;
-    const stunned = player.stun > 0;
+    const stunned = player.stun > 0 || player.dead;
 
     if (stunned) {
       this.hold = -1;
@@ -162,11 +162,10 @@ export class Combat {
     }
 
     if (this.armed) {
-      // Soltar os dois polegares quase juntos não pode estragar a mira.
-      this.idleAim = input.aimX || input.aimY ? 0 : this.idleAim + dt;
-      if (!this.aiming || this.idleAim === 0 || this.idleAim > COMBAT.aimGrace) this.aim = aimAngle(input, player.facing);
+      // Carregando, soltar o direcional mantém a última direção apontada.
+      if (input.aimX || input.aimY || this.hold < 0) this.aim = aimAngle(input, player.facing);
       if (this.aiming && Math.abs(Math.cos(this.aim)) > 0.2) player.facing = Math.cos(this.aim) > 0 ? 1 : -1;
-      if (this.stabQueued > 0 && !this.stabbing && !this.parrying) {
+      if (this.stabQueued > 0 && this.stabReady && !this.parrying) {
         this.stabQueued = 0;
         this.stabAge = 0;
         this.stabLanded = false;
@@ -207,6 +206,25 @@ export class Combat {
       }
     }
     return points;
+  }
+
+  /** Derrubado: a lança escapa da mão. */
+  disarm(player: Player) {
+    this.hold = -1;
+    if (!this.armed) return;
+    const hand = handOf(player);
+    this.spear = {
+      state: 'falling', x: hand.x, y: hand.y, vx: player.facing * 45, vy: -150, angle: -1, spin: 10 * player.facing, age: 0, power: 0,
+    };
+  }
+
+  /** Volta ao começo da luta, com a lança na mão. */
+  reset() {
+    this.spear.state = 'held';
+    this.hold = -1;
+    this.stabAge = this.parryAge = Infinity;
+    this.stabQueued = this.guard = 0;
+    this.canPick = false;
   }
 
   /** Mantém a lança alcançável quando a tela muda de tamanho. */

@@ -1,6 +1,6 @@
-import type { Box } from './combat';
+import { Health } from './health';
 import type { Plot } from './penguin';
-import type { Player } from './player';
+import { TUNING, type Box, type Player } from './player';
 
 const PALETTE: Record<string, string> = {
   W: '#f6f4ef', G: '#c9cddb', E: '#1b1a2c', K: '#2a2338', R: '#4c6fa8', O: '#f39a2d',
@@ -36,12 +36,24 @@ const BODY = [
 const HEIGHT = BODY.length;
 const BALL_GRAVITY = 200;
 const WINDUP = 0.55;
+const HAT_ROWS = 4;
+/** Golpes acima desta altura pegam na cabeça. */
+const HEAD_Y = -13;
+/** Tempo desmanchado antes de se montar de novo, e quanto dura cada transição. */
+const DOWN_TIME = 3;
+const MELT = 0.3;
 
 export interface Ball { x: number; y: number; vx: number; vy: number; reflected: boolean; dead: boolean }
 
-/** Alvo de treino: aguenta qualquer golpe e joga bolas de neve para praticar o parry. */
+/** Inimigo de treino: 3 de vida, se remonta depois de desmanchar e joga bolas de neve para praticar o parry. */
 export class Snowman {
   x = 0;
+  /** Para onde volta ao se remontar. */
+  home = 0;
+  health = new Health(3);
+  private vx = 0;
+  /** Segundos desde que se desmanchou; negativo enquanto está de pé. */
+  private down = -1;
   balls: Ball[] = [];
   private wait = 2.5;
   private stun = 0;
@@ -55,9 +67,30 @@ export class Snowman {
     return { x0: this.x - 7, x1: this.x + 7, y0: -HEIGHT, y1: 0 };
   }
 
-  hit(direction: number, power: number) {
+  get alive() {
+    return this.down < 0;
+  }
+
+  /** Tira 2 de vida na cabeça e 1 no corpo; `power` é a força do empurrão. */
+  hit(direction: number, power: number, y: number): { critical: boolean; destroyed: boolean } {
+    const critical = y < HEAD_Y;
+    this.health.damage(critical ? 2 : 1);
     this.flash = 0.09;
     this.tiltSpeed += direction * power;
+    this.vx = direction * power * 0.9;
+    const destroyed = this.health.current === 0;
+    if (destroyed) this.down = 0;
+    return { critical, destroyed };
+  }
+
+  /** Volta inteiro para o lugar de origem. */
+  reset() {
+    this.health.refill();
+    this.x = this.home;
+    this.down = -1;
+    this.balls = [];
+    this.vx = this.tilt = this.tiltSpeed = this.stun = this.swing = 0;
+    this.wait = 2.5;
   }
 
   /** Atordoado por uma bola devolvida: para de atacar por um tempo. */
@@ -68,12 +101,31 @@ export class Snowman {
 
   step(dt: number, player: Player, width: number): { hitPlayer: Ball | null; hitSelf: Ball | null; broken: Ball[] } {
     this.flash -= dt;
+    this.health.update(dt);
+    // Sempre sobra espaço para o pinguim entre ele e a parede.
+    const margin = 7 + TUNING.halfWidth * 2 + 2;
+    this.vx *= Math.exp(-7 * dt);
+    this.x = Math.max(margin, Math.min(width - margin, this.x + this.vx * dt));
+    if (!this.alive) {
+      this.down += dt;
+      if (this.down < DOWN_TIME) this.vx *= 0.9;
+      else if (this.down - dt < DOWN_TIME) {
+        // Não se remonta em cima do pinguim.
+        this.x = this.home;
+        if (Math.abs(player.x - this.home) < 20) this.down -= dt;
+        else this.health.refill();
+      } else if (this.down > DOWN_TIME + MELT) {
+        this.down = -1;
+        this.wait = 1.8;
+        this.stun = 0;
+      }
+    }
     this.swing = Math.max(0, this.swing - dt);
     this.tiltSpeed += (-this.tilt * 260 - this.tiltSpeed * 9) * dt;
     this.tilt = Math.max(-7, Math.min(7, this.tilt + this.tiltSpeed * dt));
 
     if (this.stun > 0) this.stun -= dt;
-    else {
+    else if (this.alive && !player.dead) {
       this.facing = player.x > this.x ? 1 : -1;
       this.wait -= dt;
       if (this.wait <= 0) {
@@ -91,8 +143,8 @@ export class Snowman {
       b.x += b.vx * dt;
       b.y += b.vy * dt;
       const { x0, x1, y0, y1 } = this.box;
-      if (b.reflected && b.x > x0 && b.x < x1 && b.y > y0 && b.y < y1) hitSelf = b;
-      else if (!b.reflected && Math.abs(b.x - player.x) < 9 && b.y > player.y - 24 && b.y < player.y + 1) hitPlayer = b;
+      if (b.reflected && this.alive && b.x > x0 && b.x < x1 && b.y > y0 && b.y < y1) hitSelf = b;
+      else if (!b.reflected && !player.dead && Math.abs(b.x - player.x) < 9 && b.y > player.y - 24 && b.y < player.y + 1) hitPlayer = b;
       else if (b.y > -2 || b.x < -10 || b.x > width + 10 || b.y < -600) broken.push(b);
       else continue;
       if (b !== hitPlayer) b.dead = true;
@@ -104,7 +156,7 @@ export class Snowman {
   /** Parry perfeito: a bola volta em linha reta para o boneco. */
   reflect(ball: Ball) {
     const dx = this.x - ball.x;
-    const dy = -14 - ball.y;
+    const dy = -9 - ball.y;
     const d = Math.hypot(dx, dy) || 1;
     ball.vx = (dx / d) * 420;
     ball.vy = (dy / d) * 420;
@@ -123,21 +175,31 @@ export class Snowman {
   draw(plot: Plot, groundY: number) {
     const f = this.facing;
     const ox = Math.round(this.x);
-    const winding = this.stun <= 0 && this.wait < WINDUP ? 1 - this.wait / WINDUP : 0;
+    // Desmanchado: o corpo vira um montinho, com o chapéu por cima.
+    const melt = this.alive ? 0 : Math.min(1, this.down / MELT, Math.max(0, DOWN_TIME + MELT - this.down) / MELT);
+    const trunk = Math.round((HEIGHT - HAT_ROWS) * (1 - melt * 0.78));
+    const winding = this.alive && this.stun <= 0 && this.wait < WINDUP ? 1 - this.wait / WINDUP : 0;
     const bend = this.tilt - winding * 1.5 * f;
     const shear = (up: number) => Math.round((bend * up) / HEIGHT);
     const put: Plot = (x, y, color) => plot(ox + x, groundY + y, this.flash > 0 ? '#e0525a' : color);
 
-    for (let up = 0; up < HEIGHT; up++) {
-      const row = HEIGHT - 1 - up;
+    for (let up = 0; up < trunk + HAT_ROWS; up++) {
+      const row = up < trunk
+        ? HEIGHT - 1 - Math.floor(((up + 0.5) / trunk) * (HEIGHT - HAT_ROWS))
+        : HAT_ROWS - 1 - (up - trunk);
       for (let c = 0; c < 16; c++) {
         let cell = BODY[row]![c]!;
         if (cell === '.') continue;
+        if (melt > 0.3 && up < trunk) cell = up ? 'W' : 'G';
         // Atordoado, os olhos viram dois riscos.
         if (this.stun > 0 && cell === 'E' && row === 6) cell = 'W';
         put((f > 0 ? c - 8 : 7 - c) + shear(up), -1 - up, PALETTE[cell]!);
       }
     }
+
+    for (const b of this.balls) drawBall(plot, Math.round(b.x), groundY + Math.round(b.y));
+    if (melt) return;
+    this.health.draw(plot, this.x, groundY - HEIGHT - 12);
 
     // Braço de galho: recua ao preparar e vem para a frente ao jogar.
     const angle = this.swing > 0 ? 0.3 : -0.35 - winding * 2;
@@ -149,7 +211,6 @@ export class Snowman {
       put(hx, hy, '#5b3a2e');
     }
     if (winding > 0.15) drawBall((x, y, c) => put(x, y, c), hx, hy - 2);
-    for (const b of this.balls) drawBall(plot, Math.round(b.x), groundY + Math.round(b.y));
   }
 }
 
