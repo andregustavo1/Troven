@@ -38,6 +38,7 @@ export class SpearView {
     let target = -Math.PI / 2 - 0.42 * f;
     if (!player.grounded) target = -Math.PI / 2 + 0.9 * f;
     else if (Math.abs(player.vx) > 20) target = -Math.PI / 2 + 1.35 * f;
+    if (player.ducking) target = -Math.PI / 2 + 1.35 * f;
     const delta = Math.atan2(Math.sin(target - this.rest), Math.cos(target - this.rest));
     this.rest += delta * (1 - Math.exp(-18 * dt));
     // Terminado o parry, a lança volta ao descanso a partir de onde parou.
@@ -112,7 +113,7 @@ export class SpearView {
 
   /** Os pontos correm para a frente e a linha cresce com a força; as pontas somem aos poucos. */
   private drawDots(plot: Plot, groundY: number, player: Player, combat: Combat) {
-    const length = 36 + combat.power * 130;
+    const length = 30 + combat.power * 115;
     for (const p of combat.preview(player, this.flow % DOT_GAP, DOT_GAP, length)) {
       const fade = Math.min(1, p.along / 14, (length - p.along) / 30);
       if (fade > 0.05) plot(Math.round(p.x), groundY + Math.round(p.y), mix(SKY, WHITE, fade));

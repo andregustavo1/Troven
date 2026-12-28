@@ -34,7 +34,9 @@ const BODY = [
   '.GGGGGGGGGGGGGG.',
 ];
 const HEIGHT = BODY.length;
-const BALL_GRAVITY = 200;
+const BALL_GRAVITY = 110;
+/** Altura mirada: acerta quem está de pé e passa por cima de quem se abaixa. */
+const BALL_AIM = 20;
 const WINDUP = 0.55;
 const HAT_ROWS = 4;
 /** Golpes acima desta altura pegam na cabeça. */
@@ -157,7 +159,7 @@ export class Snowman {
       b.y += b.vy * dt;
       const { x0, x1, y0, y1 } = this.box;
       if (b.reflected && this.alive && b.x > x0 && b.x < x1 && b.y > y0 && b.y < y1) hitSelf = b;
-      else if (!b.reflected && !player.dead && Math.abs(b.x - player.x) < 9 && b.y > player.y - 24 && b.y < player.y + 1) hitPlayer = b;
+      else if (!b.reflected && !player.dead && Math.abs(b.x - player.x) < 9 && b.y > player.y - player.height - 2 && b.y < player.y + 1) hitPlayer = b;
       else if (b.y > -2 || b.x < -10 || b.x > width + 10 || b.y < -600) broken.push(b);
       else continue;
       if (b !== hitPlayer) b.dead = true;
@@ -180,8 +182,8 @@ export class Snowman {
     const x = this.x + this.facing * 8;
     const y = -20;
     const dx = player.x - x;
-    const time = Math.max(0.35, Math.abs(dx) / 200);
-    const dy = player.y - 11 - y;
+    const dy = player.y - BALL_AIM - y;
+    const time = Math.max(0.1, Math.hypot(dx, dy) / 200);
     return { x, y, vx: dx / time, vy: dy / time - (BALL_GRAVITY * time) / 2, reflected: false, dead: false };
   }
 

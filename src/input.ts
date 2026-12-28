@@ -126,6 +126,7 @@ export class Input {
       aimX,
       aimY,
       jumpPressed: this.pressed.has('jump'),
+      jumpHeld: this.held('jump'),
       attackPressed: this.pressed.has('attack'),
       attackHeld: this.held('attack'),
       attackReleased: this.released.has('attack'),

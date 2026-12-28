@@ -113,9 +113,9 @@ function step() {
       dust.burst(player.x, 14, 95);
       sfx('flip');
     }
-    if (event === 'quickJump') {
+    if (event === 'duck') {
       dust.burst(player.x, 4, 40);
-      sfx('jump', player.x, { volume: 0.75, rate: 1.25 });
+      sfx('duck');
     }
     if (event === 'dashJump') {
       dust.burst(player.x, 10, 120, -player.facing);

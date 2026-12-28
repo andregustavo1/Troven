@@ -80,6 +80,8 @@ export class Penguin {
   private turn = 0;
   /** 0 de pé, 1 totalmente encolhido. */
   private crouch = 0;
+  /** 0 de pé, 1 abaixado. */
+  private duck = 0;
   /** 0 de pé, 1 caído de costas. */
   private fallen = 0;
   private flip: Flip | null = null;
@@ -97,7 +99,6 @@ export class Penguin {
 
   react(event: PlayerEvent, player: Player) {
     if (event === 'jump') this.squashSpeed = 5;
-    if (event === 'quickJump') this.squashSpeed = 3;
     // O impulso alonga o corpo na horizontal.
     if (event === 'dashJump') this.squashSpeed = -6;
     if (event === 'highJump') {
@@ -136,6 +137,8 @@ export class Penguin {
     const crouch = pose ? pose.crouch : this.flourish > 0 ? 0.55 : 0;
     this.crouch = lerp(this.crouch, crouch, ease(crouch ? 20 : pose || !this.flip ? 45 : 18, dt));
 
+    this.duck = lerp(this.duck, player.ducking ? 1 : 0, ease(38, dt));
+
     let lean = 0;
     let flipper = 0.2 + Math.sin(this.time * 2.4) * 0.08;
     if (!player.grounded) {
@@ -152,6 +155,10 @@ export class Penguin {
     } else if (this.flourish > 0) {
       lean = 1;
       flipper = 2.1;
+    }
+    if (player.ducking) {
+      lean = 1.5;
+      flipper = 0.7;
     }
     if (player.dashing) {
       // Esticado para a frente, nadadeiras coladas para trás.
@@ -236,7 +243,7 @@ export class Penguin {
     const bob = moving && Math.abs(Math.sin(this.stride)) > 0.7 ? 1 : 0;
     // Agachar encolhe só o tronco; a cabeça desce inteira.
     const stretch = 1 + this.squash;
-    const torso = Math.max(4, this.torso(stretch) - breath);
+    const torso = Math.max(3, this.torso(stretch) - breath);
     const head = Math.max(6, Math.round(HEAD_ROWS * stretch));
     const width = Math.max(8, Math.round(BODY_W * (1 - this.squash * 0.8) * (1 - this.turn * 0.4)));
     const base = -FEET_H - bob;
@@ -251,7 +258,7 @@ export class Penguin {
       const row = inHead
         ? HEAD_ROWS - 1 - Math.floor(((up - torso + 0.5) / head) * HEAD_ROWS)
         : BODY_H - 1 - Math.floor(((up + 0.5) / torso) * TORSO_ROWS);
-      const wide = inHead ? width : width + Math.round(this.crouch * 2);
+      const wide = inHead ? width : width + Math.round(Math.max(this.crouch * 2, this.duck * 4));
       const left = -Math.floor(wide / 2);
       const tilt = shear(inHead ? BODY_H - HEAD_ROWS / 2 : up);
       for (let c = 0; c < wide; c++) {
@@ -318,7 +325,7 @@ export class Penguin {
 
   /** Altura do tronco, em pixels, com o agachamento atual. */
   private torso(stretch: number) {
-    return Math.round(TORSO_ROWS * stretch - this.crouch * 6);
+    return Math.max(3, Math.round(TORSO_ROWS * stretch - this.crouch * 6 - this.duck * 8));
   }
 
   private drawFeet(put: Plot, player: Player, moving: boolean) {

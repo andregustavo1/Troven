@@ -16,9 +16,8 @@ export const TUNING = {
   jumpHeight: 32,
   /** Direcional para cima. */
   highJumpHeight: 56,
-  /** Direcional para baixo: baixo e com mais gravidade, para voltar logo ao chão. */
-  quickJumpHeight: 16,
-  quickGravity: 1.6,
+  /** Direcional para baixo: abaixa enquanto o botão estiver apertado, no mínimo por este tempo. */
+  duckTime: 0.3,
   /** Impulso do pulo para os lados: velocidade, duração e freada até a velocidade normal. */
   dashSpeed: 240,
   dashTime: 0.12,
@@ -27,6 +26,7 @@ export const TUNING = {
   buffer: 0.12,
   halfWidth: 8,
   height: 22,
+  duckHeight: 13,
 };
 
 /** Corpo sólido de um personagem. */
@@ -37,6 +37,7 @@ export interface Controls {
   axis: number;
   /** Verdadeiro só no passo em que o botão foi apertado. */
   jumpPressed: boolean;
+  jumpHeld?: boolean;
   /** Direcional completo, de -1 a 1 (y para baixo): escolhe o tipo de pulo. */
   aimX?: number;
   aimY?: number;
@@ -46,14 +47,14 @@ export interface Controls {
   slow?: boolean;
 }
 
-export type JumpKind = 'jump' | 'highJump' | 'quickJump' | 'dashJump';
+export type JumpKind = 'jump' | 'highJump' | 'duck' | 'dashJump';
 export type PlayerEvent = JumpKind | 'land' | 'turn';
 
-/** Qual pulo sai com o direcional nesta posição; cada lado cobre um quarto de volta. */
+/** O que o botão de pulo faz com o direcional nesta posição; cada lado cobre um quarto de volta. */
 export function jumpKind(x = 0, y = 0): JumpKind {
   if (!x && !y) return 'jump';
   if (Math.abs(x) > Math.abs(y)) return 'dashJump';
-  return y < 0 ? 'highJump' : 'quickJump';
+  return y < 0 ? 'highJump' : 'duck';
 }
 
 export class Player {
@@ -74,8 +75,17 @@ export class Player {
   private queued: JumpKind = 'jump';
   private queuedSide: 1 | -1 = 1;
   private dash = 0;
-  /** Multiplicador da gravidade no pulo atual. */
-  private pull = 1;
+  /** Segundos abaixado; negativo quando está de pé. */
+  private duck = -1;
+
+  get ducking() {
+    return this.duck >= 0;
+  }
+
+  /** Altura do corpo que pode ser atingida. */
+  get height() {
+    return this.ducking ? TUNING.duckHeight : TUNING.height;
+  }
 
   /** No impulso do pulo para os lados. */
   get dashing() {
@@ -86,7 +96,7 @@ export class Player {
   revive(x: number) {
     Object.assign(this, { x, y: 0, vx: 0, vy: 0, facing: 1, grounded: true, stun: 0, dead: false });
     this.buffer = this.dash = 0;
-    this.pull = 1;
+    this.duck = -1;
   }
 
   /**
@@ -96,7 +106,7 @@ export class Player {
   collide(body: Box): 'side' | 'top' | null {
     const half = TUNING.halfWidth;
     if (this.x + half <= body.x0 || this.x - half >= body.x1) return null;
-    if (this.y <= body.y0 || this.y - TUNING.height >= body.y1) return null;
+    if (this.y <= body.y0 || this.y - this.height >= body.y1) return null;
     const middle = (body.x0 + body.x1) / 2;
     const side = this.x === middle ? -this.facing : Math.sign(this.x - middle);
     if (this.vy > 0 && this.y - body.y0 < 8) {
@@ -117,7 +127,7 @@ export class Player {
     this.vy = vy;
     this.grounded = false;
     this.buffer = this.dash = 0;
-    this.pull = 1;
+    this.duck = -1;
     this.stun = stun;
   }
 
@@ -130,7 +140,13 @@ export class Player {
       input = { axis: 0, jumpPressed: false, coast: true };
     }
 
-    const target = input.axis * t.runSpeed * (input.slow ? t.aimSlow : 1);
+    if (this.ducking) {
+      this.duck += dt;
+      if (!input.jumpHeld && this.duck >= t.duckTime) this.duck = -1;
+    }
+
+    // Abaixado ele não anda, mas pode se virar.
+    const target = (this.ducking ? 0 : input.axis) * t.runSpeed * (input.slow ? t.aimSlow : 1);
     const speedingUp = target !== 0 && Math.sign(target) === Math.sign(this.vx || target)
       && Math.abs(target) > Math.abs(this.vx);
     const braking = this.grounded ? t.groundBrake : target === 0 ? t.airBrake : t.airAccel;
@@ -159,11 +175,13 @@ export class Player {
     }
     if (this.grounded && this.buffer > 0) {
       const kind = this.queued;
-      const height = { jump: t.jumpHeight, dashJump: t.jumpHeight, highJump: t.highJumpHeight, quickJump: t.quickJumpHeight }[kind];
-      this.pull = kind === 'quickJump' ? t.quickGravity : 1;
-      this.vy = -Math.sqrt(2 * t.gravity * this.pull * height);
-      this.grounded = false;
       this.buffer = 0;
+      if (kind === 'duck') this.duck = 0;
+      else {
+        this.duck = -1;
+        this.vy = -Math.sqrt(2 * t.gravity * (kind === 'highJump' ? t.highJumpHeight : t.jumpHeight));
+        this.grounded = false;
+      }
       if (kind === 'dashJump') {
         this.facing = this.queuedSide;
         this.vx = this.facing * t.dashSpeed * (input.slow ? t.aimSlow : 1);
@@ -173,7 +191,7 @@ export class Player {
     }
 
     if (!this.grounded) {
-      const g = t.gravity * this.pull * (this.vy >= 0 ? t.fallGravity : 1);
+      const g = t.gravity * (this.vy >= 0 ? t.fallGravity : 1);
       const before = this.vy;
       this.vy = Math.min(this.vy + g * dt, t.maxFall);
       this.y += ((before + this.vy) / 2) * dt;
@@ -182,7 +200,6 @@ export class Player {
         this.y = this.vy = 0;
         this.grounded = true;
         this.dash = 0;
-        this.pull = 1;
         events.push('land');
       }
     }

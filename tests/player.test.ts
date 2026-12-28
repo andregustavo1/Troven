@@ -44,8 +44,8 @@ describe('pulo', () => {
 
   it('o direcional escolhe o pulo', () => {
     const cases: [number, number, JumpKind][] = [
-      [0, 0, 'jump'], [0, -1, 'highJump'], [0, 1, 'quickJump'], [1, 0, 'dashJump'], [-1, 0, 'dashJump'],
-      [1, -0.4, 'dashJump'], [1, 0.4, 'dashJump'], [0.4, -1, 'highJump'], [1, -1, 'highJump'], [-1, 1, 'quickJump'],
+      [0, 0, 'jump'], [0, -1, 'highJump'], [0, 1, 'duck'], [1, 0, 'dashJump'], [-1, 0, 'dashJump'],
+      [1, -0.4, 'dashJump'], [1, 0.4, 'dashJump'], [0.4, -1, 'highJump'], [1, -1, 'highJump'], [-1, 1, 'duck'],
     ];
     for (const [x, y, kind] of cases) {
       expect(jumpKind(x, y)).toBe(kind);
@@ -55,7 +55,7 @@ describe('pulo', () => {
 
   it('cada pulo tem sua altura', () => {
     for (const [c, height] of [
-      [press, TUNING.jumpHeight], [side(1), TUNING.jumpHeight], [up, TUNING.highJumpHeight], [down, TUNING.quickJumpHeight],
+      [press, TUNING.jumpHeight], [side(1), TUNING.jumpHeight], [up, TUNING.highJumpHeight],
     ] as const) {
       const p = new Player();
       expect(Math.abs(run(p, 1.5, c) - height)).toBeLessThan(0.6);
@@ -63,12 +63,28 @@ describe('pulo', () => {
     }
   });
 
-  it('o rápido volta ao chão bem antes, e o pulo seguinte é normal', () => {
+  it('para baixo abaixa enquanto segura, sem sair do chão nem andar', () => {
     const p = new Player();
-    run(p, 0.32, down);
-    expect(p.grounded).toBe(true);
-    expect(airTime(TUNING.jumpHeight)).toBeGreaterThan(0.45);
-    expect(Math.abs(run(p, 1.5, press) - TUNING.jumpHeight)).toBeLessThan(0.6);
+    run(p, 0.5, { axis: 1 });
+    p.step(DT, { ...idle, ...down, axis: 1, jumpHeld: true }, -1000, 1000);
+    expect(p.height).toBe(TUNING.duckHeight);
+    expect(run(p, 1, { axis: 1, jumpHeld: true })).toBeCloseTo(0);
+    expect(p.ducking).toBe(true);
+    expect(p.vx).toBe(0);
+    run(p, 2 * DT);
+    expect(p.ducking).toBe(false);
+    expect(p.height).toBe(TUNING.height);
+  });
+
+  it('um toque curto abaixa por um instante, e outro pulo o interrompe', () => {
+    const p = new Player();
+    run(p, TUNING.duckTime - 0.05, down);
+    expect(p.ducking).toBe(true);
+    run(p, 0.1);
+    expect(p.ducking).toBe(false);
+    run(p, 0.1, down);
+    expect(run(p, 1.5, up)).toBeGreaterThan(50);
+    expect(p.ducking).toBe(false);
   });
 
   it('o dos lados dá um impulso curto e volta à velocidade normal ainda no ar', () => {

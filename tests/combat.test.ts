@@ -42,7 +42,7 @@ describe('ataque', () => {
     });
     const { throwMinSpeed: min, throwMaxSpeed: max } = COMBAT;
     [0, 0.25, 0.5, 0.75, 1, 1].forEach((power, i) => {
-      expect(Math.abs(speeds[i]! - (min + (max - min) * power))).toBeLessThan(8);
+      expect(Math.abs(speeds[i]! - (min + (max - min) * power ** COMBAT.throwCurve))).toBeLessThan(8);
     });
   });
 
@@ -105,6 +105,22 @@ describe('ataque', () => {
     expect(deg(0.1, 1, false)).toBe(90);
     expect(deg(0.1, 1, true)).toBe(0);
     expect(deg(0, 0, true)).toBe(0);
+  });
+});
+
+describe('alcance do arremesso', () => {
+  const range = (seconds: number, aimY: number) => {
+    const a = arena();
+    a.player.x = 20;
+    a.attack(seconds, { aimX: 1, aimY });
+    a.wait(3, {});
+    return a.combat.spear.x - 20;
+  };
+
+  it('pouca carga vai perto; só a carga cheia atravessa boa parte da tela', () => {
+    expect(range(0.3, -1)).toBeLessThan(75);
+    expect(range(0.6, -1)).toBeLessThan(150);
+    expect(range(1.05, -0.36)).toBeGreaterThan(260);
   });
 });
 
@@ -265,6 +281,21 @@ describe('inimigo', () => {
     expect(nextToss(-8)).toBeLessThan(0.15);
     // 0,2 s atordoado mais uma contagem inteira.
     expect(nextToss(-20)).toBeCloseTo(2.8, 1);
+  });
+
+  it('a bola acerta quem está de pé e passa por cima de quem se abaixa, de qualquer distância', () => {
+    for (let x = 9; x <= 285; x += 6) {
+      for (const duck of [false, true]) {
+        const { snowman, player } = setup();
+        player.x = x;
+        let hit = false;
+        for (let i = 0; i < 4.6 / DT; i++) {
+          player.step(DT, { axis: 0, jumpPressed: duck && i === 0, jumpHeld: duck, aimX: 0, aimY: 1 }, 0, 390);
+          if (snowman.step(DT, player, 390).hitPlayer) hit = true;
+        }
+        expect([x, duck, hit]).toEqual([x, duck, !duck]);
+      }
+    }
   });
 
   it('uma bola aparada não acerta de novo', () => {

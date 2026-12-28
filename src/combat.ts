@@ -10,11 +10,13 @@ export const COMBAT = {
   stabReach: 15,
   /** Intervalo mínimo entre o início de um espeto e o do próximo. */
   stabCooldown: 0.5,
-  /** Segurar menos que `throwHold` é um toque; dali até `throwFull` a velocidade sobe sem degraus. */
+  /** Segurar menos que `throwHold` é um toque; dali até `throwFull` a força sobe sem degraus. */
   throwHold: 0.2,
   throwFull: 1,
-  throwMinSpeed: 240,
-  throwMaxSpeed: 560,
+  throwMinSpeed: 130,
+  throwMaxSpeed: 430,
+  /** Acima de 1, a maior parte da velocidade só vem perto do fim da carga. */
+  throwCurve: 1.5,
   /** Janela do parry e, dentro dela, o começo que conta como perfeito. */
   parryWindow: 0.2,
   perfectWindow: 0.1,
@@ -322,7 +324,7 @@ export class Combat {
 
 /** Altura da mão, de onde saem os golpes. */
 export function handOf(player: Player) {
-  return { x: player.x, y: player.y - 11 };
+  return { x: player.x, y: player.y - (player.ducking ? 7 : 11) };
 }
 
 /** Mira livre, em 360 graus; com o direcional solto, para onde ele olha. */
@@ -342,7 +344,7 @@ export function stabDirection(input: CombatControls, facing: number, grounded: b
 
 function launch(player: Player, angle: number, power: number): Spear {
   const hand = handOf(player);
-  const speed = COMBAT.throwMinSpeed + (COMBAT.throwMaxSpeed - COMBAT.throwMinSpeed) * power;
+  const speed = COMBAT.throwMinSpeed + (COMBAT.throwMaxSpeed - COMBAT.throwMinSpeed) * power ** COMBAT.throwCurve;
   return {
     state: 'flying',
     x: hand.x + Math.cos(angle) * 6,
@@ -356,10 +358,10 @@ function launch(player: Player, angle: number, power: number): Spear {
   };
 }
 
-/** Voa reto no começo, depois cai; o peso extra no fim evita que suma por cima da tela. */
+/** Quanto mais força, mais tempo voa reto antes de cair; o peso extra no fim limita o alcance. */
 function fly(s: Spear, dt: number) {
   s.age += dt;
-  s.vy += (s.age < 0.12 ? 0 : s.age < 0.5 ? 260 : 700) * dt;
+  s.vy += (s.age < 0.12 * s.power ? 0 : s.age < 0.35 ? 380 : 900) * dt;
   s.x += s.vx * dt;
   s.y += s.vy * dt;
   s.angle = Math.atan2(s.vy, s.vx);
