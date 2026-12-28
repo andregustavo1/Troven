@@ -2,7 +2,6 @@ import { TimeBubble } from './bubble';
 import { Bear, type BearHit } from './bear';
 import { Brain } from './brain';
 import { COMBAT, handOf, type Combat, type Defense, type CombatEvent } from './combat';
-import { MAX_STAFFS, slotsAt } from './run';
 import { Health } from './health';
 import { Spectrum, type EchoHit } from './spectrum';
 import { FROST, Ice } from './ice';
@@ -1734,7 +1733,7 @@ function clearFight() {
   drop = null;
   veil = null;
   summon = 0;
-  menu.setSlots(1);
+  menu.begin();
   hushAims();
   twins.clear();
   for (const { fighter } of [me, clone]) fighter.clearSkill();
@@ -1742,13 +1741,10 @@ function clearFight() {
   bubble.reset();
 }
 
-/** Volta à primeira fase. Quem cai ou recomeça perde o segundo espaço de cajado; quem venceu tudo segue para a volta `next`. */
+/** Volta à primeira fase. Quem cai ou recomeça perde todos os cajados; quem venceu tudo segue para a volta `next`. */
 function restart(next = 0) {
   level = next;
-  // A prática abre os dois, para treinar a troca.
-  const more = mode === 'clone' ? 1 : mode === 'practice' ? MAX_STAFFS : slotsAt(level);
-  if (level && more > slotsAt(level - 1)) sfx('full', view.width * 0.1);
-  menu.setSlots(more, level > 0);
+  if (!level) menu.begin();
   for (const foe of [snowman, bear, ...Object.values(WOLVES), mammoth, phoenix, skraev]) foe.level = level;
   hideFoes();
   respawn = advance = 0;

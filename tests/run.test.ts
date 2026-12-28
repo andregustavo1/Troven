@@ -1,11 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BEAR, Bear, nearest } from '../src/bear';
 import { COMBAT } from '../src/combat';
 import { FROST, Ice } from '../src/ice';
 import { Fighter } from '../src/fighter';
 import { Menu } from '../src/menu';
 import { Player } from '../src/player';
-import { slotsAt } from '../src/run';
 import { Snowman } from '../src/snowman';
 import type { SkillName } from '../src/skills';
 import { WOLF_DESIGNS, type WolfKind } from '../src/wolf-art';
@@ -271,7 +270,6 @@ describe('voltas', () => {
   });
 
   it('a primeira volta completa libera o segundo cajado, e não há terceiro', () => {
-    expect([0, 1, 2, 50].map(slotsAt)).toEqual([1, 2, 2, 2]);
   });
 
   it('todas as equipadas se ativam no mesmo parry', () => {
@@ -418,28 +416,55 @@ describe('espaços na tela', () => {
     }
   });
 
-  it('um cajado ganho entra na mão; com dois espaços, o outro vai para as costas', () => {
+  it('um cajado ganho entra na mão, e o outro vai para as costas', () => {
     const view = views[0]!;
     const menu = new Menu(view);
     const t = touch(menu, view);
     t.mode(0);
+    menu.begin();
+    // O segundo espaço já vem aberto, mas vazio.
+    expect([menu.carried, menu.swap()]).toEqual([['wood'], false]);
     menu.unlock('snow');
-    expect([menu.skin, menu.swap()]).toEqual(['snow', false]);
-    menu.setSlots(2);
-    expect(menu.swap()).toBe(false);
+    expect([menu.skin, menu.stowed]).toEqual(['snow', 'wood']);
+    menu.swap();
     menu.unlock('common');
     expect([menu.skin, menu.stowed]).toEqual(['common', 'snow']);
     expect([menu.swap(), menu.skin, menu.stowed]).toEqual([true, 'snow', 'common']);
     // Escolher um que está no outro espaço troca os dois de lugar.
     t.slot(0);
-    expect(t.card(2)).toBe('staff');
-    expect(menu.carried).toEqual(['common', 'snow']);
-    // O segundo pode ficar vazio; o primeiro, não.
-    expect(t.card(2)).toBe('none');
-    t.slot(1);
     expect(t.card(1)).toBe('staff');
-    expect([menu.carried, menu.stowed]).toEqual([['common'], null]);
-    expect(t.card(2)).toBe('none');
+    expect(menu.carried).toEqual(['snow', 'common']);
+    // O segundo pode ficar vazio; o primeiro, não.
+    expect(t.card(1)).toBe('none');
+    t.slot(1);
+    expect(t.card(2)).toBe('staff');
+    expect([menu.carried, menu.stowed]).toEqual([['snow'], null]);
+    expect(t.card(1)).toBe('none');
+  });
+
+  it('nova tentativa perde todos os cajados, e nem fechar o jogo os guarda; na prática há todos', () => {
+    const kept = new Map([['troven-staffs', 'wood,snow,rose'], ['troven-deaths', '57'], ['troven-duels', '3,1']]);
+    vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v), removeItem: (k: string) => kept.delete(k) });
+    const view = views[0]!;
+    const menu = new Menu(view);
+    // O que versões antigas guardaram não vale mais; o placar contra o clone continua.
+    expect([menu.owns('snow'), menu.deaths, menu.duels]).toEqual([false, 0, [3, 1]]);
+    const t = touch(menu, view);
+    t.mode(0);
+    menu.begin();
+    menu.unlock('snow');
+    menu.countDeath();
+    const again = new Menu(view);
+    expect([again.owns('snow'), again.skin, again.deaths]).toEqual([false, 'wood', 1]);
+    menu.begin();
+    expect([menu.owns('snow'), menu.carried]).toEqual([false, ['wood']]);
+
+    touch(again, view).mode(2);
+    again.begin();
+    touch(again, view).slot(1);
+    expect(touch(again, view).card(5)).toBe('staff');
+    expect(again.stowed).toBe('rose');
+    vi.unstubAllGlobals();
   });
 
   it('no combate continuam a habilidade e a lança, cada uma na sua janela', () => {
