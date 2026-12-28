@@ -4,6 +4,7 @@ import { Brain } from './brain';
 import { COMBAT, handOf, type Combat, type Defense, type CombatEvent } from './combat';
 import { Spectrum } from './spectrum';
 import { stepDuel, type Buttons } from './duel';
+import { Drop } from './drop';
 import { Dust } from './dust';
 import { Fighter, type Twin } from './fighter';
 import { drawHud } from './hud';
@@ -55,6 +56,10 @@ const input = new Input(canvas, view, (x, y) => {
     me.fighter.skill = menu.active;
     sfx('pickup');
   }
+  if (action === 'skin') {
+    wield();
+    sfx('pickup');
+  }
   if (action === 'home') {
     onPause();
     clearFight();
@@ -85,6 +90,11 @@ const brain = new Brain();
 /** O espectro do jogador e como ele aparece. */
 const spectrum = new Spectrum();
 let shade = { penguin: new Penguin(SPECTRUM_PALETTE), spear: new SpearView(undefined, false) };
+/** Mostra a lança equipada na mão do jogador, e na do espectro, que o repete. */
+function wield() {
+  me.spear.skin = shade.spear.skin = menu.skin;
+}
+wield();
 /** Contra quem é a luta. */
 let mode: Mode = 'snowman';
 /** Tempo restante mostrando a habilidade que o clone recebeu. */
@@ -98,6 +108,8 @@ const bear = new Bear();
 let stage: 'snowman' | 'bear' = 'snowman';
 /** Tempo até a próxima etapa, depois de vencer a atual. */
 let advance = 0;
+/** A arma que o chefe derrotado largou. */
+let drop: Drop | null = null;
 
 /** Os inimigos da etapa atual, de pé ou não. */
 function enemies(): (Snowman | Bear)[] {
@@ -176,6 +188,7 @@ function layout() {
   snowman.x = old ? (snowman.x / old) * width : snowman.home;
   snowman.balls = [];
   if (old) bear.x *= width / old;
+  if (old && drop) drop.x *= width / old;
   bear.waves = [];
 }
 for (const type of ['resize', 'orientationchange', 'pageshow']) addEventListener(type, layout);
@@ -366,6 +379,11 @@ function onBody({ fighter: { player }, penguin }: Actor, event: PlayerEvent) {
 function stepEnemies() {
   const { fighter } = me;
   const controls = { ...input.read(), slow: combat.aiming };
+  if (controls.attackPressed && dropNear()) {
+    collect();
+    // O toque foi para pegar, não para golpear.
+    controls.attackPressed = false;
+  }
   const moves = player.step(STEP, controls, 0, view.width);
   for (const event of moves) onBody(me, event);
   touchEnemies(me);
@@ -381,6 +399,7 @@ function stepEnemies() {
   if (fighter.twin) stepTwin(fighter.twin);
   for (const ally of fighter.throwers) stepAlly(ally);
   if (stage === 'bear') stepBear(STEP * pace);
+  if (drop) stepDrop(drop, STEP * pace);
   if (tossed) sfx('toss', snowman.x);
   if (rebuilding) sfx('rebuild', snowman.x);
   if (hitPlayer) onBall(hitPlayer);
@@ -404,6 +423,41 @@ function stepEnemies() {
       else startBear();
     }
   }
+}
+
+/** As partículas do chefe se juntam na arma, que espera o tempo que for. */
+function stepDrop(drop: Drop, dt: number) {
+  const event = drop.step(dt);
+  if (event === 'gather') sfx('rebuild', drop.x, { rate: 0.8 });
+  if (event !== 'ready') return;
+  dust.star(drop.x, -22, 19, '#d9f5ff');
+  dust.ring(drop.x, -22, 0, '#a5e2ff');
+  dust.ring(drop.x, -22, 0.1);
+  dust.spark(drop.x, -22, 22, 130, 0, Math.PI, '#a5e2ff');
+  sfx('full', drop.x);
+  sfx('recall', drop.x, { rate: 1.2 });
+}
+
+/** O jogador está perto o bastante para pegar a arma. */
+function dropNear() {
+  return drop !== null && !player.dead && drop.near(player.x, player.y);
+}
+
+/** Pega a arma, já na mão, e o jogo segue. */
+function collect() {
+  menu.unlock(drop!.skin);
+  wield();
+  // Se a lança estava longe, a nova toma o lugar dela.
+  combat.equip();
+  dust.star(drop!.x, -22, 15, '#d9f5ff');
+  dust.ring(player.x, player.y - 11, 0, '#a5e2ff');
+  dust.ring(player.x, player.y - 11, 0.1);
+  dust.spark(player.x, player.y - 11, 26, 140, 0, Math.PI, '#a5e2ff');
+  sfx('pickup');
+  sfx('revive', player.x, { rate: 1.2 });
+  freeze = 0.08;
+  drop = null;
+  advance = 1.8;
 }
 
 /** O urso entra; quem o enfrenta continua de onde está. */
@@ -615,7 +669,9 @@ function showStrike(foe: Snowman | Bear, { critical, destroyed }: { critical: bo
     dust.ring(foe.x, -16, 0.12, '#ffd25a');
     freeze = 0.25;
     shake = 0.4;
-    advance = 4;
+    // Quem ainda não tem a arma dele precisa pegá-la para seguir.
+    if (menu.owns('rose')) advance = 4;
+    else drop = new Drop(Math.max(24, Math.min(view.width - 24, bear.x)), 'rose', () => bear.ashes());
     // Sem o urso, o boneco que ele chamou também se desmancha.
     if (snowman.alive) {
       crumble(snowman.x);
@@ -646,6 +702,7 @@ function showSkill(actor: Actor, skill: SkillName) {
   }
   if (skill === 'spectrum') {
     if (!spectrum.active) shade = { penguin: new Penguin(SPECTRUM_PALETTE), spear: new SpearView(undefined, false) };
+    wield();
     spectrum.start();
     dust.ring(player.x, player.y - 11, 0.12, SKILLS.spectrum.color);
     dust.spark(player.x, player.y - 11, 20, 130, 0, Math.PI, SKILLS.spectrum.color);
@@ -723,6 +780,7 @@ function crumble(x: number) {
 /** Limpa o que sobrou da luta anterior. */
 function clearFight() {
   freeze = shake = respawn = 0;
+  drop = null;
   hushAims();
   twins.clear();
   spectrum.clear();
@@ -733,6 +791,7 @@ function clearFight() {
 /** Depois de alguém cair, tudo volta ao começo: contra os inimigos, à primeira fase. */
 function restart() {
   respawn = advance = 0;
+  drop = null;
   stage = 'snowman';
   hushAims();
   twins.clear();
@@ -881,6 +940,7 @@ function drawFight() {
     if (stage === 'bear') bear.draw(plot, groundY);
     snowman.draw(plot, groundY);
     if (stage === 'bear') bear.drawSpikes(plot, groundY);
+    drop?.draw(plot, groundY, dropNear());
   }
   for (const { fighter } of actors) for (const ally of fighter.throwers) ally.draw(plot, groundY);
   if (spectrum.active && mode === 'snowman') drawSpectrum();
@@ -943,8 +1003,8 @@ function draw() {
     parryTurn: combat.parrying ? Math.floor((combat.parryAge / COMBAT.parryWindow) * 4) : 0,
     jumpSide: aimX < 0 ? -1 : 1,
     fill: { jump: 1, attack: combat.power, parry: 1 },
-    ready: { jump: !player.dead && (jump === 'duck' || player.jumpReady || player.wallReady), attack: !player.dead && (combat.armed ? combat.stabReady : combat.canPick || combat.blink), parry: !player.dead && combat.armed && combat.parryReady },
-    pickup: combat.canPick,
+    ready: { jump: !player.dead && (jump === 'duck' || player.jumpReady || player.wallReady), attack: !player.dead && (combat.armed ? combat.stabReady || dropNear() : combat.canPick || combat.blink || dropNear()), parry: !player.dead && combat.armed && combat.parryReady },
+    pickup: combat.canPick || dropNear(),
   });
   menu.draw(ctx, drawFoe);
 }

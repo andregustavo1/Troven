@@ -224,6 +224,12 @@ export class Combat {
     return events;
   }
 
+  /** Fica com a lança na mão, onde quer que ela estivesse. */
+  equip() {
+    this.spear.state = 'held';
+    this.canPick = false;
+  }
+
   /** Parry perfeito com a lealdade equipada: mais um arremesso que volta. */
   gainLoyalty() {
     this.loyalty = Math.min(COMBAT.loyaltyMax, this.loyalty + 1);

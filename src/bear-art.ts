@@ -1,3 +1,4 @@
+import { FLAME, hash, lerp, noise } from './flame';
 import type { Plot } from './penguin';
 
 /**
@@ -38,7 +39,6 @@ const FUR = ['#7f88ad', '#aab3d0', '#d5dbeb', '#f3f4f8', '#ffffff'];
 const FAR = ['#59618a', '#747da5', '#949dc1', '#b0b8d6', '#c3cae2'];
 const BELLY = ['#aab3d0', '#c3cae0', '#d5dbeb', '#e4e8f2', '#f3f4f8'];
 const CLAW = ['#4a5578', '#aeb9d6', '#ffffff'] as const;
-const FLAME = ['#1b2f9e', '#2368ec', '#45b8ff', '#b5f1ff', '#ffffff'];
 const OUTLINE = '#262a4a';
 const SOFT = '#5d668f';
 const DARK = '#17162a';
@@ -54,14 +54,6 @@ type Segment = readonly [number, number, number, number];
 const key = (u: number, v: number) => (u + 512) * 1024 + v;
 const uOf = (k: number) => Math.floor(k / 1024) - 512;
 const vOf = (k: number) => k % 1024;
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-
-/** Acaso fixo de cada ponto, guardado numa tabela porque é consultado milhares de vezes por quadro. */
-const CHANCE = Float32Array.from({ length: 256 * 256 }, (_, i) => {
-  const n = Math.sin(((i >> 8) - 128) * 127.1 + ((i & 255) - 128) * 311.7) * 43758.5;
-  return n - Math.floor(n);
-});
-const hash = (x: number, y: number) => CHANCE[(((x + 128) & 255) << 8) | ((y + 128) & 255)]!;
 
 function put(cells: Cells, u: number, v: number, color: string) {
   const row = Math.round(v);
@@ -159,16 +151,6 @@ function crystal(cells: Cells, [x, y]: Point, [X, Y]: Point, w: number) {
       put(cells, x + ax * k - ay * o, y + ay * k + ax * o, o > half * 0.35 ? '#4d9be0' : o > -half * 0.3 ? '#a5e2ff' : '#eafaff');
     }
   }
-}
-
-/** Ruído suave que se repete na vertical, para as labaredas fecharem o ciclo. */
-function noise(x: number, y: number): number {
-  const i = Math.floor(x);
-  const j = Math.floor(y);
-  const at = (a: number, b: number) => hash(a, ((b % 16) + 16) % 16);
-  const ease = (t: number) => t * t * (3 - 2 * t);
-  const u = ease(x - i);
-  return lerp(lerp(at(i, j), at(i + 1, j), u), lerp(at(i, j + 1), at(i + 1, j + 1), u), ease(y - j));
 }
 
 /** Aura de fogo azul em volta das garras. Devolve os brilhos que passam na frente delas. */

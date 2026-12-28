@@ -1,6 +1,8 @@
 import { COMBAT, handOf, type Combat } from './combat';
 import type { Penguin, Plot } from './penguin';
 import type { Player } from './player';
+import { FLAME, drawFlame } from './flame';
+import { SKINS, type SkinName } from './skins';
 
 const DARK = '#15121d';
 const COLORS = {
@@ -44,6 +46,9 @@ export class SpearView {
   /** Últimas posições da lança leal no ar, da mais nova para a mais antiga. */
   private trail: { x: number; y: number; angle: number }[] = [];
   private tick = 0;
+  /** Força do fogo na lâmina: acende ao carregar, até 1, cresce no ar e apaga aos poucos. */
+  private fire = 0;
+  skin: SkinName = 'common';
 
   /** `binding` são as cores da amarração, que dizem de quem é a lança. */
   constructor(private binding: Binding = COLORS.binding, private dots = true) {}
@@ -56,6 +61,8 @@ export class SpearView {
       this.trail.unshift({ x: spear.x, y: spear.y, angle: spear.angle });
       this.trail.length = Math.min(this.trail.length, TRAIL);
     }
+    const heat = combat.aiming ? 0.35 + combat.power * 0.65 : !combat.armed && spear.state === 'flying' ? 1.5 : 0;
+    this.fire += Math.max(-5 * dt, Math.min(9 * dt, heat - this.fire));
     this.flow = combat.aiming ? this.flow + (14 + combat.power * 40) * dt : 0;
     const f = player.facing;
     let target = -Math.PI / 2 - 0.42 * f;
@@ -84,10 +91,19 @@ export class SpearView {
       for (let i = this.trail.length - 1; i > 0; i -= 2) {
         const ghost = this.trail[i]!;
         const color = mix(SKY, LOYAL, 0.75 * (1 - i / TRAIL));
-        drawSpear((x, y) => above(x, y, color), ghost.x, groundY + ghost.y, ghost.angle, undefined, this.binding);
+        drawSpear((x, y) => above(x, y, color), ghost.x, groundY + ghost.y, ghost.angle, undefined, this.binding, this.skin);
       }
     }
-    drawSpear(above, spear.x, groundY + spear.y, spear.angle, spear.loyal || (combat.blink && !spear.reflected) ? this.glow(combat) : combat.canPick ? mix(SKY, WHITE, 0.6 + Math.sin(this.time * 4) * 0.2) : undefined, this.binding);
+    // No ar, o vento sopra o fogo para trás.
+    const back = spear.state === 'flying' ? 0.75 : 0;
+    this.burn(above, spear.x, groundY + spear.y, spear.angle, -Math.cos(spear.angle) * back, -Math.sin(spear.angle) * back - 1 + back * 0.35);
+    drawSpear(above, spear.x, groundY + spear.y, spear.angle, spear.loyal || (combat.blink && !spear.reflected) ? this.glow(combat) : combat.canPick ? mix(SKY, WHITE, 0.6 + Math.sin(this.time * 4) * 0.2) : undefined, this.binding, this.skin);
+  }
+
+  private burn(plot: Plot, x: number, y: number, angle: number, rx = 0, ry = -1) {
+    if (this.fire <= 0 || !SKINS[this.skin]?.fire) return;
+    const long = Math.hypot(rx, ry) || 1;
+    drawFlame(plot, x, y, angle, this.time, this.fire, rx / long, ry / long);
   }
 
   /** Contorno que pulsa entre os dois tons. */
@@ -103,17 +119,20 @@ export class SpearView {
       const shake = power === 1 && Math.sin(this.time * 70) > 0 ? 1 : 0;
       const back = 7 - power * 6;
       if (this.dots) this.drawDots(plot, groundY, player, combat);
-      drawSpear(plot, hand.x + Math.cos(aim) * back, groundY + hand.y - 2 + shake + Math.sin(aim) * back, aim, outline, this.binding);
+      const x = hand.x + Math.cos(aim) * back;
+      const y = groundY + hand.y - 2 + shake + Math.sin(aim) * back;
+      this.burn(plot, x, y, aim);
+      drawSpear(plot, x, y, aim, outline, this.binding, this.skin);
     } else if (combat.stabbing) {
       const a = combat.stabAngle;
       const d = 4 + combat.stabReach;
       drawWind(plot, hand.x, groundY + hand.y, a, combat.stabAge / COMBAT.stabTime);
-      drawSpear(plot, hand.x + Math.cos(a) * d, groundY + hand.y + Math.sin(a) * d, a, outline, this.binding);
+      drawSpear(plot, hand.x + Math.cos(a) * d, groundY + hand.y + Math.sin(a) * d, a, outline, this.binding, this.skin);
     } else if (combat.guarding) {
       this.drawGuard(plot, groundY, player, penguin, combat);
     } else {
       const { x, y, angle } = penguin.grip(player, -2);
-      drawSpear(plot, x, groundY + y, this.rest + angle, outline, this.binding);
+      drawSpear(plot, x, groundY + y, this.rest + angle, outline, this.binding, this.skin);
     }
   }
 
@@ -137,7 +156,7 @@ export class SpearView {
       drawArc(front, x, groundY + y, now, Math.min(swept, 2.4), HALF, 4, strength, f);
       drawArc(front, x, groundY + y, now + Math.PI, Math.min(swept, 1.8), HALF - 1, 2, strength * 0.7, f);
     }
-    drawSpear(plot, x + Math.cos(at) * push, groundY + y + Math.sin(at) * push, at, undefined, this.binding);
+    drawSpear(plot, x + Math.cos(at) * push, groundY + y + Math.sin(at) * push, at, undefined, this.binding, this.skin);
   }
 
   /** Meia-lua do contragolpe: cresce com o corte e se desfaz a partir do começo. */
@@ -165,7 +184,7 @@ export class SpearView {
       const d = HALF + 1 + i;
       const x = Math.round(s.x - Math.cos(s.angle) * d);
       const y = Math.round(groundY + s.y - Math.sin(s.angle) * d);
-      if (y < groundY) plot(x, y, i < length / 2 ? '#dfe2ea' : '#c6cad3');
+      if (y < groundY) plot(x, y, SKINS[this.skin]?.fire ? FLAME[i < length / 3 ? 3 : i < length * 0.65 ? 2 : 1]! : i < length / 2 ? '#dfe2ea' : '#c6cad3');
     }
   }
 }
@@ -242,7 +261,7 @@ function profile(t: number): number {
 }
 
 /** `outline` é a cor de um contorno de um pixel; sem ela, não há contorno. */
-export function drawSpear(plot: Plot, cx: number, cy: number, angle: number, outline?: string, binding: Binding = COLORS.binding) {
+export function drawSpear(plot: Plot, cx: number, cy: number, angle: number, outline?: string, binding: Binding = COLORS.binding, skin: SkinName = 'common') {
   const dx = Math.cos(angle);
   const dy = Math.sin(angle);
   // O eixo passa sempre entre dois pixels: reta, a lança mantém os dois lados e a lâmina.
@@ -251,20 +270,35 @@ export function drawSpear(plot: Plot, cx: number, cy: number, angle: number, out
   const reach = HALF + 3;
   const filled = new Set<number>();
   const key = (x: number, y: number) => (y + 64) * 128 + x + 64;
+  const art = SKINS[skin];
+  const paint = (x: number, y: number, color: string) => {
+    filled.add(key(x, y));
+    plot(ox + x, oy + y, color);
+  };
+  // A luz vem de cima, mesmo com a lança virada para a esquerda.
+  const upright = dx > -1e-6 ? 1 : -1;
   for (let y = -reach; y <= reach; y++) {
     for (let x = -reach; x <= reach; x++) {
       const px = x + 0.5;
       const py = y + 0.5;
-      const t = HALF - (px * dx + py * dy);
-      const side = py * dx - px * dy;
-      const across = Math.abs(side);
-      if (across >= profile(t)) continue;
-      filled.add(key(x, y));
-      // A luz vem de cima.
-      const shade = (dx >= 0 ? side : -side) < 0 ? 0 : 1;
-      const part = t < 8 ? COLORS.steel : t < 10 ? binding : COLORS.shaft;
-      plot(ox + x, oy + y, part[shade]);
+      const along = px * dx + py * dy;
+      const side = (py * dx - px * dy) * upright;
+      if (art) {
+        const color = art.colors[art.rows[Math.floor(side + art.rows.length / 2)]?.[Math.floor(along + HALF)] ?? '.'];
+        if (color) paint(x, y, color);
+        continue;
+      }
+      const t = HALF - along;
+      if (Math.abs(side) >= profile(t)) continue;
+      paint(x, y, (t < 8 ? COLORS.steel : t < 10 ? binding : COLORS.shaft)[side < 0 ? 0 : 1]);
     }
+  }
+  if (art) {
+    const { at, rows, colors } = art.flower;
+    const half = (rows.length - 1) / 2;
+    const fx = Math.round(dx * (at - HALF) - 0.5) - half;
+    const fy = Math.round(dy * (at - HALF) - 0.5) - half;
+    rows.forEach((row, y) => [...row].forEach((c, x) => colors[c] && paint(fx + x, fy + y, colors[c])));
   }
   if (!outline) return;
   for (let y = -reach - 1; y <= reach + 1; y++) {

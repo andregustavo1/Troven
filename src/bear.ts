@@ -421,6 +421,13 @@ export class Bear {
     }, tint, Math.max(0, gone));
   }
 
+  /** Os pontos do corpo agora, com o chão em y = 0. */
+  ashes(): { x: number; y: number; color: string }[] {
+    const points: { x: number; y: number; color: string }[] = [];
+    this.draw((x, y, color) => points.push({ x, y, color }), 0);
+    return points;
+  }
+
   /** Conta o tempo caído, para ele desabar e sumir. */
   rot(dt: number) {
     if (this.alive) return;
