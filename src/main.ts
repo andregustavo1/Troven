@@ -5,7 +5,7 @@ import { Input, type View } from './input';
 import { Menu, drawStatuses, type Status } from './menu';
 import { Penguin, type Plot } from './penguin';
 import { Player, jumpKind } from './player';
-import { CHRONOS } from './skills';
+import { CHRONOS, SKILLS } from './skills';
 import { Ally, Snowman, type Ball } from './snowman';
 import { Sound, type SoundName, type SoundOptions } from './sound';
 import { SpearView } from './spear';
@@ -17,6 +17,7 @@ const GROUND_EDGE = '#3a3044';
 /** Menor lado da tela, em pixels do jogo (aproximado: a escala é sempre inteira). */
 const TARGET_SIZE = 180;
 const STEP = 1 / 120;
+const LOYAL = SKILLS.loyalty.color;
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const ctx = canvas.getContext('2d', { alpha: false })!;
@@ -34,6 +35,7 @@ const input = new Input(canvas, view, (x, y) => {
     // Trocar encerra o que estava ativo: só vale uma por vez.
     chronos = 0;
     ally = null;
+    combat.loyalty = 0;
     sfx('pickup');
   }
   return action !== null;
@@ -236,6 +238,16 @@ function onCombat(event: CombatEvent) {
     dust.spark(hand.x, hand.y, 6, 50);
     sfx('pickup');
   }
+  if (event.type === 'recall') {
+    dust.ring(combat.spear.x, combat.spear.y, 0, LOYAL);
+    dust.spark(combat.spear.x, combat.spear.y, 12, 110, -Math.PI / 2, 1.8, LOYAL);
+    sfx('recall', combat.spear.x);
+  }
+  if (event.type === 'catch') {
+    dust.star(hand.x, hand.y, 9, '#a6fff0');
+    dust.spark(hand.x, hand.y, 12, 100, 0, Math.PI, LOYAL);
+    sfx('pickup');
+  }
   if (event.type === 'hit') {
     const power = event.kind === 'stab' ? 70 : 105 + event.power * 90;
     dust.spark(event.x, event.y, 8 + event.power * 14, 90 + event.power * 75, event.angle + Math.PI, 1);
@@ -271,6 +283,11 @@ function useSkill() {
     sfx('dash', player.x, { rate: 0.5 });
     dust.ring(player.x, player.y - 11);
     dust.ring(player.x, player.y - 11, 0.1);
+  }
+  if (menu.skill === 'loyalty') {
+    combat.gainLoyalty();
+    dust.ring(player.x, player.y - 11, 0.12, LOYAL);
+    dust.spark(player.x, player.y - 11, 14, 120, 0, Math.PI, LOYAL);
   }
   if (menu.skill === 'ally') {
     // Só um por vez: o novo toma o lugar do antigo, que se desmancha.
@@ -372,6 +389,9 @@ function draw() {
   penguin.draw(plot, player.x, groundY + player.y, player);
   if (!combat.aiming) spearView.draw(plot, groundY, player, penguin, combat);
   dust.draw(plot, groundY);
+  if (!player.dead && combat.loyalty > 0) {
+    drawStatuses(ctx, [{ skill: 'loyalty', stacks: combat.loyalty }], player.x, Math.round(groundY + player.y) - 32);
+  }
   if (snowman.alive) {
     const statuses: Status[] = [];
     if (chronos > 0) statuses.push({ skill: 'chronos', left: chronos / CHRONOS.time });

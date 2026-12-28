@@ -2,7 +2,7 @@
 
 export type SoundName =
   | 'step' | 'turn' | 'jump' | 'dash' | 'duck' | 'flip' | 'land' | 'landHard'
-  | 'stab' | 'aim' | 'full' | 'throw' | 'stick' | 'drop' | 'pickup'
+  | 'stab' | 'aim' | 'full' | 'throw' | 'stick' | 'drop' | 'pickup' | 'recall'
   | 'hit' | 'critical' | 'crumble' | 'rebuild'
   | 'guard' | 'block' | 'perfect' | 'toss' | 'splat' | 'hurt' | 'revive';
 

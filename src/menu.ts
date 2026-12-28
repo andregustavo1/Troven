@@ -11,7 +11,6 @@ const SLOT = 23;
 const CARD = { width: 73, height: 82, gap: 6 };
 const PAD = 6;
 const HEADER = 17;
-const WINDOW = { width: CARD.width * 2 + CARD.gap + PAD * 2, height: HEADER + CARD.height + PAD };
 const STATUS_RADIUS = 6;
 
 const SYMBOLS = {
@@ -23,10 +22,11 @@ const SYMBOLS = {
   clock: ['..###..', '.#.#.#.', '#..#..#', '#..##.#', '#.....#', '.#...#.', '..###..'],
   slow: ['#.....#', '##...##', '.##.##.', '#.###.#', '##.#.##', '.##.##.', '..###..', '...#...'],
   heart: ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'],
+  back: ['..#....', '.##....', '######.', '.##...#', '..#...#', '......#', '..####.'],
   flake: ['...#...', '.#.#.#.', '..###..', '#######', '..###..', '.#.#.#.', '...#...'],
 };
 
-const SYMBOL_COLORS = { clock: GOLD, slow: '#a9b6d6', heart: '#e0525a', flake: '#8fd0f5' };
+const SYMBOL_COLORS = { clock: GOLD, slow: '#a9b6d6', heart: '#e0525a', flake: '#8fd0f5', back: '#35d9c0' };
 
 const GLYPHS: Record<string, string[]> = {
   '0': ['###', '#.#', '#.#', '#.#', '###'],
@@ -84,9 +84,9 @@ export class Menu {
       return 'toggle';
     }
     if (!this.open) return null;
-    const { left, top } = this.windowHome;
-    const outside = x < left || y < top || x >= left + WINDOW.width || y >= top + WINDOW.height;
-    if (outside || (x > left + WINDOW.width - 26 && y < top + HEADER)) {
+    const { left, top, width, height } = this.windowHome;
+    const outside = x < left || y < top || x >= left + width || y >= top + height;
+    if (outside || (x > left + width - 26 && y < top + HEADER)) {
       this.toggle();
       return 'toggle';
     }
@@ -111,14 +111,29 @@ export class Menu {
     return { x: this.view.width - Math.round(this.view.safe.right) - 12 - SLOT, y: this.slotHome.y };
   }
 
+  /** Com a tela em pé só cabem duas cartas lado a lado. */
+  private get columns() {
+    const { width, safe } = this.view;
+    const room = width - safe.left - safe.right - PAD * 2 + CARD.gap;
+    return Math.max(1, Math.min(SKILL_NAMES.length, Math.floor(room / (CARD.width + CARD.gap))));
+  }
+
   private get windowHome() {
-    const { width, height } = this.view;
-    return { left: Math.round((width - WINDOW.width) / 2), top: Math.round((height - WINDOW.height) / 2) };
+    const { view, columns } = this;
+    const rows = Math.ceil(SKILL_NAMES.length / columns);
+    const width = columns * (CARD.width + CARD.gap) - CARD.gap + PAD * 2;
+    const height = HEADER + rows * (CARD.height + CARD.gap) - CARD.gap + PAD;
+    return { left: Math.round((view.width - width) / 2), top: Math.round((view.height - height) / 2), width, height };
   }
 
   private cardHome(i: number) {
-    const { left, top } = this.windowHome;
-    return { x: left + PAD + i * (CARD.width + CARD.gap), y: top + HEADER };
+    const { columns } = this;
+    const { left, top, width } = this.windowHome;
+    const row = Math.floor(i / columns);
+    // Uma linha incompleta fica no centro.
+    const inRow = Math.min(columns, SKILL_NAMES.length - row * columns);
+    const start = Math.round((width - inRow * (CARD.width + CARD.gap) + CARD.gap) / 2);
+    return { x: left + start + (i % columns) * (CARD.width + CARD.gap), y: top + HEADER + row * (CARD.height + CARD.gap) };
   }
 
   draw(ctx: CanvasRenderingContext2D) {
@@ -148,9 +163,8 @@ export class Menu {
   }
 
   private drawWindow(ctx: CanvasRenderingContext2D) {
-    const { left, top } = this.windowHome;
-    const { width, height } = WINDOW;
-    const key = [left, top].join();
+    const { left, top, width, height } = this.windowHome;
+    const key = [left, top, width].join();
     if (this.glass?.key !== key) this.glass = { canvas: blurred(ctx, left, top, width, height), key };
 
     ctx.globalAlpha = 0.28;
@@ -211,7 +225,7 @@ export class Menu {
 
 /** Círculo da habilidade ativa: a borda se esvazia com o tempo, ou o acúmulo aparece embaixo à esquerda. */
 function drawStatus(ctx: CanvasRenderingContext2D, status: Status, x: number, y: number) {
-  const color = status.skill === 'chronos' ? GOLD : SYMBOL_COLORS.flake;
+  const { color } = SKILLS[status.skill];
   ctx.globalAlpha = 0.6;
   disc(ctx, x, y, STATUS_RADIUS, DARK);
   ctx.globalAlpha = 1;

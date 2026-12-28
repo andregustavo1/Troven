@@ -493,3 +493,55 @@ describe('habilidades', () => {
     expect(snowman.chill).toBe(0);
   });
 });
+
+describe('lealdade', () => {
+  it('soma até 3, e só esses arremessos voltam sozinhos', () => {
+    const a = arena();
+    for (let i = 0; i < 5; i++) a.combat.gainLoyalty();
+    expect(a.combat.loyalty).toBe(COMBAT.loyaltyMax);
+    for (let left = 2; left >= 0; left--) {
+      a.attack(0.6, { aimX: 1 });
+      expect([a.combat.loyalty, a.combat.armed]).toEqual([left, false]);
+      a.wait(2.5);
+      expect(a.combat.armed).toBe(true);
+    }
+    a.attack(0.6, { aimX: 1 });
+    a.wait(3);
+    expect(a.combat.spear.state).toBe('grounded');
+    expect(a.types().filter((t) => t === 'catch')).toHaveLength(3);
+  });
+
+  it('volta de qualquer direção e força, e depois de acertar, sem ferir de novo', () => {
+    for (let i = 0; i < 16; i++) {
+      for (const hold of [0.25, 1.1]) {
+        const a = arena([{ x0: 180, x1: 194, y0: -24, y1: 0 }]);
+        a.combat.gainLoyalty();
+        a.attack(hold, { aimX: Math.cos((i * Math.PI) / 8), aimY: Math.sin((i * Math.PI) / 8) });
+        a.wait(5);
+        expect([i, hold, a.combat.armed]).toEqual([i, hold, true]);
+        expect(a.types().filter((t) => t === 'hit').length).toBeLessThan(2);
+      }
+    }
+  });
+
+  it('alcança o pinguim correndo e pulando', () => {
+    const a = arena();
+    a.combat.gainLoyalty();
+    a.attack(1.1, { aimX: 1 });
+    for (let i = 0; i < 3 / DT && !a.combat.armed; i++) {
+      a.player.step(DT, { axis: -1, jumpPressed: i % 60 === 0 }, 0, 390);
+      a.step();
+    }
+    expect(a.combat.armed).toBe(true);
+  });
+
+  it('espetar não gasta, e recomeçar a luta zera', () => {
+    const a = arena();
+    a.combat.gainLoyalty();
+    a.attack(0.08);
+    a.wait(0.6);
+    expect(a.combat.loyalty).toBe(1);
+    a.combat.reset();
+    expect(a.combat.loyalty).toBe(0);
+  });
+});

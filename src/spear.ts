@@ -11,6 +11,10 @@ const COLORS = {
 } as const;
 const SKY = '#adb1bc';
 const WHITE = '#ffffff';
+/** Brilho da lealdade. */
+const LOYAL = '#35d9c0';
+const LOYAL_LIGHT = '#a6fff0';
+const TRAIL = 9;
 /** Pontos da mira: distância entre eles e velocidade com que correm pela trajetória. */
 const DOT_GAP = 9;
 const HALF = COMBAT.spearLength / 2;
@@ -30,9 +34,18 @@ export class SpearView {
   private rest = -2;
   private time = 0;
   private flow = 0;
+  /** Últimas posições da lança leal no ar, da mais nova para a mais antiga. */
+  private trail: { x: number; y: number; angle: number }[] = [];
+  private tick = 0;
 
   update(dt: number, player: Player, combat: Combat) {
     this.time += dt;
+    const { spear } = combat;
+    if (combat.armed || !spear.loyal) this.trail = [];
+    else if (++this.tick % 2 === 0) {
+      this.trail.unshift({ x: spear.x, y: spear.y, angle: spear.angle });
+      this.trail.length = Math.min(this.trail.length, TRAIL);
+    }
     this.flow = combat.aiming ? this.flow + (14 + combat.power * 40) * dt : 0;
     const f = player.facing;
     let target = -Math.PI / 2 - 0.42 * f;
@@ -55,28 +68,42 @@ export class SpearView {
       this.drawHeld(above, groundY, player, penguin, combat);
       return;
     }
-    if (spear.state === 'flying') this.drawStreak(plot, groundY, combat);
-    drawSpear(above, spear.x, groundY + spear.y, spear.angle, combat.canPick ? mix(SKY, WHITE, 0.6 + Math.sin(this.time * 4) * 0.2) : undefined);
+    if (spear.state === 'flying' && !spear.loyal) this.drawStreak(plot, groundY, combat);
+    if (spear.state === 'flying' || spear.state === 'returning') {
+      // Fantasmas azul-esverdeados que se apagam para trás.
+      for (let i = this.trail.length - 1; i > 0; i -= 2) {
+        const ghost = this.trail[i]!;
+        const color = mix(SKY, LOYAL, 0.75 * (1 - i / TRAIL));
+        drawSpear((x, y) => above(x, y, color), ghost.x, groundY + ghost.y, ghost.angle);
+      }
+    }
+    drawSpear(above, spear.x, groundY + spear.y, spear.angle, spear.loyal ? this.glow() : combat.canPick ? mix(SKY, WHITE, 0.6 + Math.sin(this.time * 4) * 0.2) : undefined);
+  }
+
+  /** Contorno que pulsa entre os dois tons. */
+  private glow() {
+    return mix(LOYAL, LOYAL_LIGHT, 0.5 + Math.sin(this.time * 7) * 0.5);
   }
 
   private drawHeld(plot: Plot, groundY: number, player: Player, penguin: Penguin, combat: Combat) {
     const hand = handOf(player);
+    const outline = combat.loyalty > 0 ? this.glow() : undefined;
     if (combat.aiming) {
       const { aim, power } = combat;
       const shake = power === 1 && Math.sin(this.time * 70) > 0 ? 1 : 0;
       const back = 7 - power * 6;
       this.drawDots(plot, groundY, player, combat);
-      drawSpear(plot, hand.x + Math.cos(aim) * back, groundY + hand.y - 2 + shake + Math.sin(aim) * back, aim);
+      drawSpear(plot, hand.x + Math.cos(aim) * back, groundY + hand.y - 2 + shake + Math.sin(aim) * back, aim, outline);
     } else if (combat.stabbing) {
       const a = combat.stabAngle;
       const d = 4 + combat.stabReach;
       drawWind(plot, hand.x, groundY + hand.y, a, combat.stabAge / COMBAT.stabTime);
-      drawSpear(plot, hand.x + Math.cos(a) * d, groundY + hand.y + Math.sin(a) * d, a);
+      drawSpear(plot, hand.x + Math.cos(a) * d, groundY + hand.y + Math.sin(a) * d, a, outline);
     } else if (combat.guarding) {
       this.drawGuard(plot, groundY, player, penguin, combat);
     } else {
       const { x, y, angle } = penguin.grip(player, -2);
-      drawSpear(plot, x, groundY + y, this.rest + angle);
+      drawSpear(plot, x, groundY + y, this.rest + angle, outline);
     }
   }
 

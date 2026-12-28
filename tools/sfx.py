@@ -44,6 +44,7 @@ SFX = {
     'stick': (-19, [[L(K + 'chop.ogg', 0), L(C + 'wood_hit_03.ogg', -3), L(WET % n, -6, .01, 1.1, .2)] for n in (4, 7)]),
     'drop': (-23, [[L(C + 'wood_hit_01.ogg', 0), L(C + 'metal_hit_06.ogg', -5, .02), L(B + 'wood_02.ogg', -4, .13, .9)]]),
     'pickup': (-21, [[L(R + 'battle/sword-unsheathe4.wav', 0, 0, 1.1, .35), L(K + 'metalLatch.ogg', -3)], [L(R + 'battle/sword-unsheathe2.wav', 0, 0, 1.1, .35), L(K + 'metalLatch.ogg', -3)]]),
+    'recall': (-24, [[L('timehit/qubodup-slomo1.wav', 0, 0, 1.6), L(SWOSH % 22, -2, .05, .9), L('ding/ding.4.ogg', -12, 0, 1.1, .4)]]),
     # Golpes
     'hit': (-17, [[L(PUNCH % p, 0), L(WET % w, -3, 0, 1, .3), L(C + 'hit_08.ogg', -4)] for p, w in ((10, 4), (23, 7), (15, 1))]),
     'critical': (-14, [[L(PUNCH % 31, 0), L(SHIELD % 8, -1, 0, .8), L(ICE % '', -5), L('ding/ding.4.ogg', -6, 0, 1.2, .6)]]),

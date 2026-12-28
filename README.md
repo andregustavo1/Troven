@@ -35,6 +35,7 @@ Adicionar à Tela de Início.
 - As habilidades só se ativam no parry perfeito.
 - Cronus: inimigos e projéteis ficam 2x mais lentos por 3 s.
 - Boneco aliado: tem 1 de vida e fica até ser destruído; outro parry perfeito desmancha o antigo e invoca um novo. Cada bola empurra e congela o inimigo em 5% (até 5 vezes), sem tirar vida; o congelamento some quando o inimigo cai. O inimigo ataca quem estiver mais perto.
+- Lealdade: cada parry perfeito soma 1 (até 3) e cada arremesso gasta 1; a lança desse arremesso volta sozinha para a mão. Voltando, ela não causa dano.
 - O status ativo aparece acima da entidade que o sofre.
 - O parry só vale de frente para o ataque.
 - Golpes no corpo tiram 1; na cabeça são críticos e tiram 2.

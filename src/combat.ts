@@ -23,6 +23,10 @@ export const COMBAT = {
   /** Espera depois de um parry que errou, contada do fim da janela. Acertar zera. */
   parryCooldown: 0.5,
   pickupRange: 20,
+  /** Lealdade: arremessos que voltam sozinhos, quantos se acumulam e a espera antes de voltar. */
+  loyaltyMax: 3,
+  recallDelay: 0.2,
+  recallSpeed: 520,
 };
 
 export interface CombatControls {
@@ -36,11 +40,11 @@ export interface CombatControls {
 }
 
 export type CombatEvent =
-  | { type: 'stab' | 'pickup' | 'parry' | 'stick' | 'drop' | 'full' }
+  | { type: 'stab' | 'pickup' | 'parry' | 'stick' | 'drop' | 'full' | 'recall' | 'catch' }
   | { type: 'throw'; power: number }
   | { type: 'hit'; kind: 'stab' | 'throw'; power: number; x: number; y: number; angle: number };
 
-export type SpearState = 'held' | 'flying' | 'falling' | 'grounded';
+export type SpearState = 'held' | 'flying' | 'falling' | 'grounded' | 'returning';
 
 /** Lança fora da mão; (x, y) é o meio dela. */
 export interface Spear {
@@ -54,6 +58,8 @@ export interface Spear {
   age: number;
   /** Força do arremesso, de 0 a 1. */
   power: number;
+  /** Vai voltar sozinha para a mão. */
+  loyal?: boolean;
 }
 
 export type Defense = 'perfect' | 'block' | null;
@@ -65,6 +71,9 @@ const BURIED = 3;
 
 export class Combat {
   spear: Spear = { state: 'held', x: 0, y: 0, vx: 0, vy: 0, angle: 0, spin: 0, age: 0, power: 0 };
+  /** Acúmulos de lealdade: quantos dos próximos arremessos voltam. */
+  loyalty = 0;
+  private recall = 0;
   /** Direção da mira livre (arremesso). */
   aim = 0;
   stabAngle = 0;
@@ -185,9 +194,14 @@ export class Combat {
       }
       this.checkStab(player, targets, events);
     } else {
-      this.moveSpear(dt, width, targets, events);
+      this.moveSpear(dt, width, targets, events, player);
     }
     return events;
+  }
+
+  /** Parry perfeito com a lealdade equipada: mais um arremesso que volta. */
+  gainLoyalty() {
+    this.loyalty = Math.min(COMBAT.loyaltyMax, this.loyalty + 1);
   }
 
   /** Um ataque chegou agora, vindo do lado `from`: o parry pegou? Acertar libera outro parry na hora. */
@@ -233,6 +247,7 @@ export class Combat {
   /** Volta ao começo da luta, com a lança na mão. */
   reset() {
     this.spear.state = 'held';
+    this.loyalty = 0;
     this.hold = -1;
     this.stabAge = this.parryAge = this.defenseAge = Infinity;
     this.stabQueued = 0;
@@ -246,6 +261,11 @@ export class Combat {
 
   private throwSpear(player: Player, power: number, events: CombatEvent[]) {
     this.spear = launch(player, this.aim, power);
+    this.recall = 0;
+    if (this.loyalty > 0) {
+      this.loyalty--;
+      this.spear.loyal = true;
+    }
     events.push({ type: 'throw', power });
   }
 
@@ -263,8 +283,12 @@ export class Combat {
     }
   }
 
-  private moveSpear(dt: number, width: number, targets: Box[], events: CombatEvent[]) {
+  private moveSpear(dt: number, width: number, targets: Box[], events: CombatEvent[], player: Player) {
     const s = this.spear;
+    if (s.state === 'returning') {
+      this.fetch(dt, player, events);
+      return;
+    }
     if (s.state === 'flying') {
       fly(s, dt);
       const tip = tipOf(s);
@@ -299,7 +323,41 @@ export class Combat {
         }
       }
     }
-    if (s.state !== 'flying') s.x = clamp(s.x, HALF, width - HALF);
+    if (s.state === 'flying') return;
+    s.x = clamp(s.x, HALF, width - HALF);
+    if (!s.loyal || player.dead) return;
+    this.recall += dt;
+    if (this.recall < COMBAT.recallDelay) return;
+    s.state = 'returning';
+    s.age = 0;
+    this.canPick = false;
+    events.push({ type: 'recall' });
+  }
+
+  /** Volta girando para a mão, saindo em curva por cima e acelerando. */
+  private fetch(dt: number, player: Player, events: CombatEvent[]) {
+    const s = this.spear;
+    if (player.dead) {
+      Object.assign(s, { state: 'falling', loyal: false, spin: 8, vx: s.vx * 0.2, vy: -60 });
+      return;
+    }
+    s.age += dt;
+    const hand = handOf(player);
+    const dx = hand.x - s.x;
+    const dy = hand.y - s.y;
+    const side = dx < 0 ? 1 : -1;
+    const angle = Math.atan2(dy, dx) + side * 0.8 * Math.max(0, 1 - s.age / 0.35);
+    const speed = COMBAT.recallSpeed * Math.min(1, 0.3 + s.age * 2);
+    if (Math.hypot(dx, dy) < Math.max(8, speed * dt)) {
+      s.state = 'held';
+      events.push({ type: 'catch' });
+      return;
+    }
+    s.vx = Math.cos(angle) * speed;
+    s.vy = Math.sin(angle) * speed;
+    s.x += s.vx * dt;
+    s.y = Math.min(GROUND_REST, s.y + s.vy * dt);
+    s.angle -= side * 20 * dt;
   }
 
   /** Bateu em algo: quica para trás e cai rodando. */

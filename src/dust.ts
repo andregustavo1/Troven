@@ -9,7 +9,7 @@ const STAR_LIFE = 0.13;
 export class Dust {
   private puffs: Puff[] = [];
   private stars: { x: number; y: number; size: number; color: string; age: number }[] = [];
-  private rings: { x: number; y: number; age: number }[] = [];
+  private rings: { x: number; y: number; age: number; color: string }[] = [];
 
   /** direction 0 espalha para os dois lados. */
   burst(x: number, count: number, speed: number, direction = 0) {
@@ -39,8 +39,8 @@ export class Dust {
     }
   }
 
-  ring(x: number, y: number, delay = 0) {
-    this.rings.push({ x, y, age: -delay });
+  ring(x: number, y: number, delay = 0, color = '#ffffff') {
+    this.rings.push({ x, y, age: -delay, color });
   }
 
   /** Clarão em estrela no ponto do impacto. */
@@ -77,7 +77,7 @@ export class Dust {
       for (let i = 0; i < steps; i++) {
         const a = (i / steps) * Math.PI * 2;
         const y = Math.round(r.y + Math.sin(a) * radius);
-        if (y < 0) plot(Math.round(r.x + Math.cos(a) * radius), groundY + y, '#ffffff');
+        if (y < 0) plot(Math.round(r.x + Math.cos(a) * radius), groundY + y, r.color);
       }
     }
     for (const s of this.stars) {
