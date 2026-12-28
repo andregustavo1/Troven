@@ -58,7 +58,7 @@ const input = new Input(canvas, view, (x, y) => {
     onPause();
     freeze = shake = 0;
     veil = null;
-    restart();
+    retry();
   }
   if (action === 'mute') {
     sound.setMuted(menu.muted);
@@ -327,8 +327,8 @@ function step() {
   if (respawn > 0) {
     respawn -= STEP;
     if (respawn <= 0) {
-      if (mode === 'snowman') lower(() => restart());
-      else restart();
+      if (mode === 'clone') restart();
+      else lower(retry);
     }
   }
   if (veil) stepVeil(veil);
@@ -504,7 +504,7 @@ function onBody({ fighter: { player }, penguin }: Actor, event: PlayerEvent) {
 }
 
 /** O que o boneco de neve faz preso no gelo: nada. */
-const STILL: ReturnType<Snowman['step']> = { hitPlayer: null, hitSelf: null, hitAlly: null, broken: [], tossed: false, rebuilding: false, misted: false, chilled: false };
+const STILL: ReturnType<Snowman['step']> = { hitPlayer: null, hitSelf: null, hitAlly: null, broken: [], tossed: false, misted: false, chilled: false };
 
 function stepEnemies() {
   const { fighter } = me;
@@ -542,7 +542,7 @@ function stepEnemies() {
   // Do time, o boneco mira também em quem estiver mais perto dele.
   const friends = [fighter.ally, fighter.twin?.fighter.alive ? fighter.twin.fighter : null].filter((f) => f !== null);
   const friend = friends.sort((a, b) => Math.abs(a.x - snowman.x) - Math.abs(b.x - snowman.x))[0] ?? null;
-  const { hitPlayer, hitSelf, hitAlly, broken, tossed, rebuilding, misted, chilled } = ice.holds(snowman) ? STILL : snowman.step(STEP * pace, player, view.width, friend, fighter.team);
+  const { hitPlayer, hitSelf, hitAlly, broken, tossed, misted, chilled } = ice.holds(snowman) ? STILL : snowman.step(STEP * pace, player, view.width, friend, fighter.team);
   if (misted) {
     sfx('splat', snowman.x, { rate: 0.6 });
     sfx('recall', snowman.x, { rate: 0.6, volume: 0.6 });
@@ -565,11 +565,6 @@ function stepEnemies() {
   stepEntry();
   if (drop) stepDrop(drop, STEP * pace);
   if (tossed) sfx('toss', snowman.x);
-  if (rebuilding) {
-    // Na prática, cada vez que ele se remonta é outra luta.
-    sfx('rebuild', snowman.x);
-    renew();
-  }
   if (spectrum.active) for (const ball of snowman.balls) guardBall(ball);
   if (hitPlayer) onBall(hitPlayer);
   if (hitSelf) {
@@ -868,7 +863,7 @@ function stepWolf(dt: number) {
   for (const hit of hits) onBite(hit);
 }
 
-/** O jogador caiu diante dos inimigos: recomeça daqui a pouco. A prática não entra na conta de mortes. */
+/** O jogador caiu diante dos inimigos: recomeça daqui a pouco. O treino não entra na conta de mortes. */
 function die() {
   // Recém-renascido, nada o derruba.
   if (!player.dead) return;
@@ -1631,8 +1626,6 @@ function showStrike(foe: Foe, { critical, destroyed, blocked }: { critical: bool
     shake = 0.4;
   }
   snowman.balls = [];
-  // Na prática o boneco se remonta sozinho.
-  if (mode === 'practice') return;
   // Quem ainda não tem o cajado dele precisa pegá-lo para seguir.
   const prize = PRIZES[stage];
   if (!prize || menu.owns(prize)) advance = { snowman: 1.4, wolf: 2.8, hunter: 2.8, spirit: 2.8, bear: 4, mammoth: 4, phoenix: 4, skraev: 4 }[stage];
@@ -1749,10 +1742,17 @@ function clearFight() {
   bubble.reset();
 }
 
-/** Volta à primeira fase. Quem cai ou recomeça perde todos os cajados; quem venceu tudo segue para a volta `next`. */
-function restart(next = 0) {
+/** Quem caiu ou recomeçou: na aventura, volta ao começo de tudo; no treino, ao chefe em que estava, na mesma volta. */
+function retry() {
+  if (mode === 'practice') restart(level, stage);
+  else restart();
+}
+
+/** Começa a volta `next` no lugar `place`. Na aventura, a primeira volta tira todos os cajados. */
+function restart(next = 0, place: Stage = 'snowman') {
   level = next;
-  if (!level) menu.begin();
+  // No treino os cajados da vez continuam.
+  if (!level && mode !== 'practice') menu.begin();
   for (const foe of [snowman, bear, ...Object.values(WOLVES), mammoth, phoenix, skraev]) foe.level = level;
   hideFoes();
   respawn = advance = 0;
@@ -1761,7 +1761,7 @@ function restart(next = 0) {
   shown = 9;
   cued = Infinity;
   drop = null;
-  stage = 'snowman';
+  stage = place;
   hushAims();
   renew();
   me.fighter.skill = menu.skill;
@@ -1779,14 +1779,7 @@ function restart(next = 0) {
     brain.reset();
     badge = 2;
   } else {
-    // Só na prática ele volta depois de cair; na aventura, dá lugar à próxima fase.
-    snowman.returns = mode === 'practice';
-    snowman.home = view.width * 0.78;
-    if (mode === 'practice') snowman.reset();
-    else {
-      snowman.hide();
-      summon = SUMMON.again;
-    }
+    summon = SUMMON.again;
   }
   sfx('revive');
   for (const { fighter: { player } } of mode === 'clone' ? [me, clone] : [me]) {

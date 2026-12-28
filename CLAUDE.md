@@ -15,12 +15,13 @@ Projeto pessoal e privado. Responda em português do Brasil.
 ## Dificuldade
 
 - O jogo é para ser difícil e mecânico: não facilitar golpes, tempos ou recomeços por conta própria.
-- Quem morre contra os inimigos volta à fase 1 da primeira volta e perde todos os cajados. Todos os inimigos são chefes, o boneco de neve também:
+- Na aventura, quem morre volta à fase 1 da primeira volta e perde todos os cajados. Todos os inimigos são chefes, o boneco de neve também:
   só o parry perfeito atordoa (0,2 s) e zera o ataque; o crítico tira 2 e não interrompe nada.
 
 ## Modos
 
 - O combate contra o clone tem 3 de vida para cada pinguim, e o clone conhece as seis habilidades atuais.
+- O treino é a aventura com todos os cajados: quem morre renasce no mesmo chefe e na mesma volta, vencer libera o próximo, e a cada volta os inimigos ganham +1 de vida e velocidade, como na aventura.
 - Novidades entram só no modo aventura (boneco de neve e chefes). O clone não recebe outras habilidades
   nem se mexe no cérebro dele (`src/brain.ts`), a não ser que o pedido diga isso.
 
@@ -30,7 +31,7 @@ Projeto pessoal e privado. Responda em português do Brasil.
 - Tudo zera a cada cenário. Aliado e Spectrum entram uma vez por luta; o Cronus (30%) começa no primeiro dano e dura a luta.
 - Todos os chefes começam com 5 de vida (`BOSS_LIFE`); a fênix tem 5 em cada uma das duas formas.
 - A pena da fênix faz o pinguim renascer uma vez por luta.
-- Os cajados são ganhos dentro de cada tentativa e nunca guardados: morrer, recomeçar ou sair perde todos. Só a prática e o combate têm todos.
+- Os cajados são ganhos dentro de cada tentativa e nunca guardados: morrer, recomeçar ou sair perde todos. Só o treino e o combate têm todos.
 - No máximo dois cajados, com os dois espaços abertos desde o começo; o segundo começa vazio. Cada um tem a sua lança: com uma arremessada, a troca põe a outra na mão (nunca sozinha), e a solta mantém a habilidade do cajado dela. Trocar durante a luta não encerra o efeito; tirar do espaço, sim.
 - O irmão gêmeo está fora da aventura por enquanto; o código fica.
 

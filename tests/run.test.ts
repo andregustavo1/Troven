@@ -484,7 +484,7 @@ describe('espaços na tela', () => {
     expect(t.card(1)).toBe('none');
   });
 
-  it('nova tentativa perde todos os cajados, e nem fechar o jogo os guarda; na prática há todos', () => {
+  it('nova tentativa perde todos os cajados, e nem fechar o jogo os guarda; no treino há todos', () => {
     const kept = new Map([['troven-staffs', 'wood,snow,rose'], ['troven-deaths', '57'], ['troven-duels', '3,1']]);
     vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v), removeItem: (k: string) => kept.delete(k) });
     const view = views[0]!;

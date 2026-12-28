@@ -464,26 +464,11 @@ describe('inimigo', () => {
     expect(hits).toBe(1);
   });
 
-  it('se remonta inteiro no lugar depois de 3 s', () => {
+  it('derrotado, não volta', () => {
     const { snowman, wait } = setup();
-    for (let i = 0; i < 3; i++) snowman.hit(1, 200, -20);
-    wait(2.9);
+    while (snowman.alive) snowman.hit(1, 50, -20);
+    wait(8);
     expect(snowman.alive).toBe(false);
-    wait(0.6);
-    expect(snowman.alive).toBe(true);
-    expect(snowman.health.current).toBe(5);
-    expect(snowman.x).toBe(300);
-  });
-
-  it('não se remonta em cima do pinguim', () => {
-    const { snowman, player, wait } = setup();
-    for (let i = 0; i < 3; i++) snowman.hit(1, 70, -20);
-    player.x = 305;
-    wait(6);
-    expect(snowman.alive).toBe(false);
-    player.x = 100;
-    wait(0.5);
-    expect(snowman.alive).toBe(true);
   });
 
   it('empurrado contra a parede, ainda deixa espaço para o pinguim', () => {

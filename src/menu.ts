@@ -97,7 +97,7 @@ function load(key: string): string | null {
 /** Os cajados deixaram de ser guardados e a contagem de mortes recomeçou: o que ficou das versões antigas sai. */
 const RETIRED = ['troven-staffs', 'troven-skins', 'troven-deaths'];
 
-/** Os cajados escolhidos para o combate e a prática, onde nenhum precisa ser ganho. */
+/** Os cajados escolhidos para o combate e o treino, onde nenhum precisa ser ganho. */
 function favorites(): (SkinName | null)[] {
   const names = load(STORAGE.skin)?.split(',') ?? [];
   return Array.from({ length: MAX_STAFFS }, (_, i) => SKIN_NAMES.find((name) => name === names[i]) ?? (i ? null : 'wood'));

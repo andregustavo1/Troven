@@ -49,7 +49,8 @@ const HAT_ROWS = 4;
 /** Golpes acima desta altura pegam na cabeça. */
 const HEAD_Y = -13;
 /** Tempo desmanchado antes de se montar de novo, e quanto dura cada transição. */
-const DOWN_TIME = 3;
+/** Quanto depois de cair ele some de vez. */
+const GONE = 1.2;
 const MELT = 0.3;
 const STUN_TIME = 0.2;
 /** Intervalo entre os ataques. */
@@ -76,10 +77,10 @@ export interface Rival { player: Player }
 
 export interface Ball { x: number; y: number; vx: number; vy: number; reflected: boolean; dead: boolean }
 
-/** Primeiro chefe; na prática, se remonta depois de desmanchar e joga bolas de neve para praticar o parry. */
+/** Primeiro chefe: joga bolas de neve, uma em cada braço, e solta a névoa. */
 export class Snowman {
   x = 0;
-  /** Para onde volta ao se remontar. */
+  /** Onde ele se monta ao entrar. */
   home = 0;
   /** Volta atual: mais vida e mais velocidade. */
   level = 0;
@@ -108,8 +109,6 @@ export class Snowman {
   pair = true;
   /** Desligado, ele luta sem sair do lugar. */
   walks = true;
-  /** Desligado, não se remonta depois de cair. */
-  returns = true;
   private range = 120;
   private rangeLeft = 0;
   /** Fase do andar, em pulinhos; zero parado. */
@@ -198,7 +197,7 @@ export class Snowman {
   /** Fora da luta. */
   hide() {
     this.reset();
-    this.down = DOWN_TIME / 2;
+    this.down = GONE;
   }
 
   /** Atordoado pelo contragolpe de um parry perfeito, sempre junto com o dano: perde o ataque que preparava e recomeça a contagem. */
@@ -209,10 +208,9 @@ export class Snowman {
   }
 
   /** `rivals` são os que fazem ele soltar a névoa ao chegar perto. */
-  step(dt: number, player: Player, width: number, ally: { x: number; box: Box } | null = null, rivals: readonly Rival[] = []): { hitPlayer: Ball | null; hitAlly: Ball | null; hitSelf: Ball | null; broken: Ball[]; tossed: boolean; rebuilding: boolean; misted: boolean; chilled: boolean } {
+  step(dt: number, player: Player, width: number, ally: { x: number; box: Box } | null = null, rivals: readonly Rival[] = []): { hitPlayer: Ball | null; hitAlly: Ball | null; hitSelf: Ball | null; broken: Ball[]; tossed: boolean; misted: boolean; chilled: boolean } {
     let tossed = false;
     let misted = false;
-    let rebuilding = false;
     this.flash -= dt;
     this.health.update(dt);
     if (this.birth >= 0) {
@@ -226,29 +224,15 @@ export class Snowman {
         this.birth = -1;
         this.wait = 1.4;
       }
-      return { hitPlayer: null, hitAlly: null, hitSelf: null, broken: [], tossed: false, rebuilding: false, misted: false, chilled: false };
+      return { hitPlayer: null, hitAlly: null, hitSelf: null, broken: [], tossed: false, misted: false, chilled: false };
     }
     // Sempre sobra espaço para o pinguim entre ele e a parede.
     const margin = 7 + TUNING.halfWidth * 2 + 2;
     this.vx *= Math.exp(-7 * dt);
     this.x = Math.max(margin, Math.min(width - margin, this.x + this.vx * dt));
     if (!this.alive) {
-      // Sem volta, fica para sempre desmanchado.
-      this.down = this.returns || this.down >= DOWN_TIME ? this.down + dt : Math.min(DOWN_TIME * 0.99, this.down + dt);
-      if (this.down < DOWN_TIME) this.vx *= 0.9;
-      else if (this.down - dt < DOWN_TIME) {
-        // Não se remonta em cima do pinguim.
-        this.x = this.home;
-        if (Math.abs(player.x - this.home) < 20) this.down -= dt;
-        else {
-          this.health.refill();
-          rebuilding = true;
-        }
-      } else if (this.down > DOWN_TIME + MELT) {
-        this.down = -1;
-        this.wait = 1.8;
-        this.stun = 0;
-      }
+      this.down += dt;
+      this.vx *= 0.9;
     }
     // O congelamento atrasa tudo o que é dele: os ataques e as bolas, inclusive as que já estão no ar.
     const own = dt * (this.chill > 0 ? 1 - CHILL.slow : 1) * hasteAt(this.level);
@@ -322,7 +306,7 @@ export class Snowman {
       if (b !== hitPlayer) b.dead = true;
     }
     this.balls = this.balls.filter((b) => !b.dead);
-    return { hitPlayer, hitSelf, hitAlly, broken, tossed, rebuilding, misted, chilled };
+    return { hitPlayer, hitSelf, hitAlly, broken, tossed, misted, chilled };
   }
 
   private get mistReach() {
@@ -418,12 +402,10 @@ export class Snowman {
       this.drawEntry(plot, groundY);
       return;
     }
-    const melt = this.alive ? 0 : Math.min(1, this.down / MELT, Math.max(0, DOWN_TIME + MELT - this.down) / MELT);
+    const melt = this.alive ? 0 : Math.min(1, this.down / MELT);
     // Um pulinho por passo, balançando para um lado e para o outro.
     const hop = this.alive ? Math.sin((this.stride % 1) * Math.PI) : 0;
-    // Quem não volta some depois de um instante.
-    const visible = this.alive || this.returns || this.down < 1.2 || this.down >= DOWN_TIME;
-    if (visible) drawSnowman(plot, groundY - Math.round(hop * 2), {
+    if (this.alive || this.down < GONE) drawSnowman(plot, groundY - Math.round(hop * 2), {
       x: this.x, facing: this.facing, tilt: this.tilt + hop * (Math.floor(this.stride) % 2 ? 1.3 : -1.3), melt, swing: this.swing, flash: this.flash > 0, stun: this.stun, chill: this.chill > 0, ally: false,
       winding: this.alive && this.stun <= 0 && this.wait < WINDUP ? 1 - this.wait / WINDUP : 0,
       swingBack: this.swingBack, ready: this.second > 0,
