@@ -130,7 +130,6 @@ function step() {
   if (rebuilding) sfx('rebuild', snowman.x);
   if (hitPlayer) onBall(hitPlayer);
   if (hitSelf) {
-    snowman.daze();
     dust.spark(hitSelf.x, hitSelf.y, 16, 130);
     freeze = 0.05;
     strike(Math.sign(hitSelf.vx), 130, hitSelf.x, hitSelf.y);
@@ -220,6 +219,7 @@ function onBall(ball: Ball) {
   const defense = combat.defend();
   if (defense === 'perfect') {
     snowman.reflect(ball);
+    snowman.daze();
     sfx('perfect');
     dust.star(ball.x, ball.y, 17, '#ffe9a8');
     dust.ring(ball.x, ball.y);

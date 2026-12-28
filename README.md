@@ -30,6 +30,7 @@ Adicionar à Tela de Início.
 
 - O pinguim tem 1 de vida: qualquer golpe não aparado derruba, e a luta recomeça.
 - Golpes no corpo tiram 1; na cabeça são críticos e tiram 2.
+- Crítico e parry perfeito atordoam o inimigo por 0,2 s e zeram o ataque que ele preparava.
 - Personagens são sólidos: pelos lados barram, por cima o pinguim escorrega.
 
 ## Estrutura

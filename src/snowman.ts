@@ -42,6 +42,9 @@ const HEAD_Y = -13;
 /** Tempo desmanchado antes de se montar de novo, e quanto dura cada transição. */
 const DOWN_TIME = 3;
 const MELT = 0.3;
+const STUN_TIME = 0.2;
+/** Intervalo entre os ataques. */
+const ATTACK_EVERY = 2.6;
 
 export interface Ball { x: number; y: number; vx: number; vy: number; reflected: boolean; dead: boolean }
 
@@ -75,6 +78,7 @@ export class Snowman {
   hit(direction: number, power: number, y: number): { critical: boolean; destroyed: boolean } {
     const critical = y < HEAD_Y;
     this.health.damage(critical ? 2 : 1);
+    if (critical) this.daze();
     this.flash = 0.09;
     this.tiltSpeed += direction * power;
     this.vx = direction * power * 0.9;
@@ -93,10 +97,11 @@ export class Snowman {
     this.wait = 2.5;
   }
 
-  /** Atordoado por uma bola devolvida: para de atacar por um tempo. */
+  /** Atordoado por um crítico ou parry perfeito: perde o ataque que preparava e recomeça a contagem. */
   daze() {
-    this.stun = 1.6;
-    this.wait = 1.4;
+    this.stun = STUN_TIME;
+    this.wait = ATTACK_EVERY;
+    this.swing = 0;
   }
 
   step(dt: number, player: Player, width: number): { hitPlayer: Ball | null; hitSelf: Ball | null; broken: Ball[]; tossed: boolean; rebuilding: boolean } {
@@ -134,7 +139,7 @@ export class Snowman {
       this.facing = player.x > this.x ? 1 : -1;
       this.wait -= dt;
       if (this.wait <= 0) {
-        this.wait = 2.6;
+        this.wait = ATTACK_EVERY;
         this.swing = 0.15;
         this.balls.push(this.toss(player));
         tossed = true;
@@ -208,6 +213,15 @@ export class Snowman {
     for (const b of this.balls) drawBall(plot, Math.round(b.x), groundY + Math.round(b.y));
     if (melt) return;
     this.health.draw(plot, this.x, groundY - HEIGHT - 12);
+    if (this.stun > 0) {
+      // Estrelinhas girando em volta da cabeça.
+      for (let i = 0; i < 3; i++) {
+        const a = this.stun * 22 + (i * Math.PI * 2) / 3;
+        const x = ox + shear(20) + Math.round(Math.cos(a) * 10);
+        const y = groundY - 20 + Math.round(Math.sin(a) * 3);
+        for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) plot(x + dx, y + dy, dx || dy ? '#ffd25a' : '#ffffff');
+      }
+    }
 
     // Braço de galho: recua ao preparar e vem para a frente ao jogar.
     const angle = this.swing > 0 ? 0.3 : -0.35 - winding * 2;

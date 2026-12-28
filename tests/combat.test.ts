@@ -236,6 +236,19 @@ describe('inimigo', () => {
     expect(snowman.alive).toBe(false);
   });
 
+  it('crítico atordoa e zera o ataque; golpe no corpo, não', () => {
+    const nextToss = (y: number) => {
+      const { snowman, player } = setup();
+      for (let t = 0; t < 2.4; t += DT) snowman.step(DT, player, 390);
+      snowman.hit(1, 70, y);
+      for (let i = 1; i < 5 / DT; i++) if (snowman.step(DT, player, 390).tossed) return i * DT;
+      return Infinity;
+    };
+    expect(nextToss(-8)).toBeLessThan(0.15);
+    // 0,2 s atordoado mais uma contagem inteira.
+    expect(nextToss(-20)).toBeCloseTo(2.8, 1);
+  });
+
   it('uma bola aparada não acerta de novo', () => {
     const { snowman, player } = setup();
     let hits = 0;
