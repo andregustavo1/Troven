@@ -103,7 +103,7 @@ export class Snowman {
     this.wait = 2.5;
   }
 
-  /** Atordoado por um crítico ou parry perfeito: perde o ataque que preparava e recomeça a contagem. */
+  /** Atordoado ao levar um crítico ou o contragolpe de um parry perfeito, sempre junto com o dano: perde o ataque que preparava e recomeça a contagem. */
   daze() {
     this.stun = STUN_TIME;
     this.wait = ATTACK_EVERY;
@@ -162,7 +162,10 @@ export class Snowman {
       b.x += b.vx * dt;
       b.y += b.vy * dt;
       const { x0, x1, y0, y1 } = this.box;
-      if (b.reflected && this.alive && b.x > x0 && b.x < x1 && b.y > y0 && b.y < y1) hitSelf = b;
+      if (b.reflected && this.alive && b.x > x0 && b.x < x1 && b.y > y0 && b.y < y1) {
+        hitSelf = b;
+        this.daze();
+      }
       else if (!b.reflected && !player.dead && Math.abs(b.x - player.x) < 9 && b.y > player.y - player.height - 2 && b.y < player.y + 1) hitPlayer = b;
       else if (b.y > -2 || b.x < -10 || b.x > width + 10 || b.y < -600) broken.push(b);
       else continue;

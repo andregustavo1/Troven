@@ -323,6 +323,23 @@ describe('inimigo', () => {
     for (let x = 60; x <= 240; x += 12) expect([x, throwAt(x, -1, true)]).toEqual([x, false]);
   });
 
+  it('o parry perfeito só atordoa quando a bola devolvida acerta', () => {
+    const { snowman, player } = setup();
+    const stunned = () => (snowman as unknown as { stun: number }).stun > 0;
+    let reflected = false;
+    let landed = false;
+    for (let i = 0; i < 5 / DT && !landed; i++) {
+      const { hitPlayer, hitSelf } = snowman.step(DT, player, 390);
+      if (hitPlayer) {
+        snowman.reflect(hitPlayer);
+        reflected = true;
+      }
+      landed = hitSelf !== null;
+      expect(stunned()).toBe(landed);
+    }
+    expect([reflected, landed]).toEqual([true, true]);
+  });
+
   it('uma bola aparada não acerta de novo', () => {
     const { snowman, player } = setup();
     let hits = 0;

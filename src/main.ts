@@ -265,7 +265,6 @@ function onBall(ball: Ball) {
   const defense = combat.defend(player.facing, from);
   if (defense === 'perfect') {
     snowman.reflect(ball);
-    snowman.daze();
     sfx('perfect');
     dust.star(ball.x, ball.y, 17, '#ffe9a8');
     dust.ring(ball.x, ball.y);
