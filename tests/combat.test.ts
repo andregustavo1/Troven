@@ -3,7 +3,7 @@ import { COMBAT, Combat, stabDirection, type CombatControls, type CombatEvent } 
 import { stickAxis } from '../src/input';
 import { Player, TUNING, type Box } from '../src/player';
 import { CHRONOS } from '../src/skills';
-import { Ally, CHILL, DODGE, Snowman } from '../src/snowman';
+import { Ally, CHILL, MIST, Snowman } from '../src/snowman';
 
 const DT = 1 / 120;
 const none: CombatControls = {
@@ -314,7 +314,7 @@ describe('inimigo', () => {
     }
   });
 
-  it('ao pular de quem chegou perto deixa uma névoa, que pega uma vez quem está nela e não quem pula ou recua', () => {
+  it('quando alguém chega perto solta uma névoa, que pega uma vez quem está nela e não quem pula ou recua', () => {
     for (const [x, y, caught] of [[270, 0, 1], [270, -24, 0], [240, 0, 0]] as const) {
       const { snowman, player } = setup();
       const rival = { player, combat: new Combat() };
@@ -331,34 +331,25 @@ describe('inimigo', () => {
     }
   });
 
-  it('desvia num pulinho de quem chega perto e da lança que vem, com espera entre um e outro', () => {
+  it('não desvia: nem de quem chega perto, nem da lança que vem', () => {
     const { snowman, player } = setup();
+    snowman.walks = false;
     const rival = { player, combat: new Combat() };
+    const before = { x: snowman.x, box: snowman.box };
     const run = (seconds: number) => {
-      let dodges = 0;
-      for (let i = 0; i < seconds / DT; i++) if (snowman.step(DT, player, 390, null, [rival]).dodged) dodges++;
-      return dodges;
+      let misted = 0;
+      for (let i = 0; i < seconds / DT; i++) {
+        if (snowman.step(DT, player, 390, null, [rival]).misted) misted++;
+        expect({ x: snowman.x, box: snowman.box }).toEqual(before);
+        expect(snowman.solid).toBe(true);
+      }
+      return misted;
     };
-    expect(run(0.5)).toBe(0);
+    Object.assign(rival.combat.spear, { state: 'flying', x: snowman.x - 60, y: -12, vx: 400, vy: 0, age: 1 });
+    expect(run(0.3)).toBe(0);
     player.x = snowman.x - 30;
-    const before = snowman.x;
-    expect(run(DODGE.time + 0.05)).toBe(1);
-    expect(Math.abs(snowman.x - before)).toBeGreaterThan(40);
-    player.x = snowman.x - 30;
-    expect(run(DODGE.cooldown - DODGE.time - 0.2)).toBe(0);
-
-    snowman.reset();
-    player.x = 60;
-    Object.assign(rival.combat.spear, { state: 'flying', x: 200, y: -12, vx: 400, vy: 0, age: 1 });
-    let dodged = false;
-    for (let i = 0; i < 0.25 / DT; i++) {
-      rival.combat.spear.x += 400 * DT;
-      const out = snowman.step(DT, player, 390, null, [rival]);
-      dodged ||= out.dodged;
-      // Da lança ele só desvia.
-      expect(out.misted).toBe(false);
-    }
-    expect(dodged).toBe(true);
+    // A névoa tem espera entre uma e outra.
+    expect(run(MIST.cooldown - 0.3)).toBe(1);
   });
 
   it('perde 1 no corpo e 2 na cabeça', () => {

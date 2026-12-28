@@ -66,7 +66,7 @@ Adicionar à Tela de Início.
   Parry perfeito na garra fere e atordoa o urso na hora; nos espinhos, eles voltam até ele. O bloqueio também para os dois.
   Com metade da vida ou menos ele ataca 1,5x mais rápido e a garra vira um golpe duplo.
 - O boneco de neve anda para manter distância e ataca a cada 2,1 s com duas bolas, uma em cada braço: em sequência (0,34 s entre elas) ou juntas, com a segunda mais alta e lenta. Para arremessar, fica parado.
-- Ele desvia num pulinho rápido de quem chega perto e da lança que vem voando, no máximo uma vez a cada 3 s. Quando o motivo é a aproximação, deixa no lugar uma névoa gélida, baixa e larga (38 pixels para cada lado), por 1,3 s. Quem encosta nela fica 25% mais lento por 3 s, do movimento aos golpes e à lança no ar, como o inimigo atingido pelo boneco aliado; só a janela do parry e a espera da habilidade seguem no tempo normal. Dá para recuar ou pular por cima; o parry não a para. Preparando o arremesso ou atordoado, não desvia; encurralado, pula por cima do jogador.
+- Ele não desvia. Quando alguém chega perto, solta em volta de si, no máximo uma vez a cada 3 s, uma névoa gélida, baixa e larga (38 pixels para cada lado), por 1,3 s. Quem encosta nela fica 25% mais lento por 3 s, do movimento aos golpes e à lança no ar, como o inimigo atingido pelo boneco aliado; só a janela do parry e a espera da habilidade seguem no tempo normal. Dá para recuar ou pular por cima; o parry não a para. Preparando o arremesso ou atordoado, não solta névoa.
 - O boneco mira onde o pinguim está ao jogar, inclusive abaixado; abaixar depois do arremesso desvia.
 - O espaço do cajado (canto superior esquerdo) para o jogo e abre a janela de cajados, cada um com a sua habilidade; o que falta ganhar é uma silhueta. Com dois espaços, a janela preenche o que foi tocado: escolher um que está no outro troca os dois de lugar, e tocar no escolhido esvazia o segundo.
 - No combate contra o clone nada disso vale: um espaço de habilidade e um de lança (só o visual), e a habilidade se ativa no parry perfeito. As seis abaixo existem lá; na aventura falta o irmão gêmeo.
@@ -117,7 +117,7 @@ Adicionar à Tela de Início.
 - `src/emblems.ts`: os desenhos animados dos modos na tela inicial
 - `src/brain.ts`: o cérebro do clone, que só aperta botões; a dificuldade fica em `BRAIN`
 - `src/spear.ts`: desenho da lança
-- `src/snowman.ts`: o boneco de neve (o desvio em `DODGE`, a névoa em `MIST`) e o aliado
+- `src/snowman.ts`: o boneco de neve (a névoa em `MIST`) e o aliado
 - `src/bear.ts`: urso polar (regras, espinhos e poses); ajustes em `BEAR` e `SPIKES`
 - `src/bear-art.ts`: desenho do urso, montado sobre um esqueleto, com a aura de fogo azul da segunda fase
 - `src/mammoth.ts`, `src/mammoth-art.ts`: mamute (regras, em `MAMMOTH`, `QUAKE` e `ROCK`, e desenho)

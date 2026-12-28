@@ -490,7 +490,7 @@ function onBody({ fighter: { player }, penguin }: Actor, event: PlayerEvent) {
 }
 
 /** O que o boneco de neve faz preso no gelo: nada. */
-const STILL: ReturnType<Snowman['step']> = { hitPlayer: null, hitSelf: null, hitAlly: null, broken: [], tossed: false, rebuilding: false, dodged: false, misted: false, chilled: false };
+const STILL: ReturnType<Snowman['step']> = { hitPlayer: null, hitSelf: null, hitAlly: null, broken: [], tossed: false, rebuilding: false, misted: false, chilled: false };
 
 function stepEnemies() {
   const { fighter } = me;
@@ -528,7 +528,7 @@ function stepEnemies() {
   // Do time, o boneco mira também em quem estiver mais perto dele.
   const friends = [fighter.ally, fighter.twin?.fighter.alive ? fighter.twin.fighter : null].filter((f) => f !== null);
   const friend = friends.sort((a, b) => Math.abs(a.x - snowman.x) - Math.abs(b.x - snowman.x))[0] ?? null;
-  const { hitPlayer, hitSelf, hitAlly, broken, tossed, rebuilding, dodged, misted, chilled } = ice.holds(snowman) ? STILL : snowman.step(STEP * pace, player, view.width, friend, fighter.team);
+  const { hitPlayer, hitSelf, hitAlly, broken, tossed, rebuilding, misted, chilled } = ice.holds(snowman) ? STILL : snowman.step(STEP * pace, player, view.width, friend, fighter.team);
   if (misted) {
     sfx('splat', snowman.x, { rate: 0.6 });
     sfx('recall', snowman.x, { rate: 0.6, volume: 0.6 });
@@ -538,10 +538,6 @@ function stepEnemies() {
     fighter.chill = CHILL.time;
     sfx('stick', player.x, { rate: 1.5, volume: 0.6 });
     dust.spark(player.x, player.y - 11, 12, 80, 0, Math.PI, '#8fd0f5');
-  }
-  if (dodged) {
-    sfx('dash', snowman.x, { rate: 1.1 });
-    dust.burst(snowman.x, 12, 110);
   }
   if (hitAlly && friend instanceof Fighter) onTwinBall(friend, hitAlly);
   else if (hitAlly) breakAlly();
