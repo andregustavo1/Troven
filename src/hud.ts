@@ -14,7 +14,7 @@ const JUMP_ICONS: Record<JumpKind, string[]> = {
   ],
 };
 
-const ICONS: Record<Exclude<ButtonName, 'jump'>, string[]> = {
+export const ICONS: Record<Exclude<ButtonName, 'jump'>, string[]> = {
   attack: [
     '.......####', '........###', '.......####', '......##.##', '.....##...#', '....##.....', '...##......', '..##.......',
     '.##........', '##.........',
@@ -82,7 +82,7 @@ function quarterTurn(rows: string[]): string[] {
   return rows.map((_, y) => rows.map((_, x) => rows[rows.length - 1 - x]![y]).join(''));
 }
 
-function icon(ctx: CanvasRenderingContext2D, rows: string[], x: number, y: number, color: string, flip = false, turns = 0) {
+export function icon(ctx: CanvasRenderingContext2D, rows: string[], x: number, y: number, color: string, flip = false, turns = 0) {
   ctx.fillStyle = color;
   for (let i = 0; i < turns; i++) rows = quarterTurn(rows);
   const left = Math.round(x) - Math.floor(rows[0]!.length / 2);
@@ -93,7 +93,7 @@ function icon(ctx: CanvasRenderingContext2D, rows: string[], x: number, y: numbe
 }
 
 /** Círculo cheio ou, com `line`, só o contorno; por linhas, para não haver suavização. */
-function disc(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, line = 0) {
+export function disc(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, line = 0) {
   const cx = Math.round(x);
   const cy = Math.round(y);
   ctx.fillStyle = color;

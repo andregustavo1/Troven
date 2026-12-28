@@ -31,6 +31,7 @@ Adicionar à Tela de Início.
 - O pinguim tem 1 de vida: qualquer golpe não aparado derruba, e a luta recomeça.
 - Entre o início de um pulo e o do próximo passam pelo menos 0,75 s; abaixar não espera.
 - O boneco mira onde o pinguim está ao jogar, inclusive abaixado; abaixar depois do arremesso desvia.
+- O slot (canto superior esquerdo) e a pausa (direito; `Esc` ou `P`) param o jogo e abrem a janela de habilidades. Só cabe uma; por enquanto é só o visual, elas ainda não têm efeito.
 - O parry só vale de frente para o ataque.
 - Golpes no corpo tiram 1; na cabeça são críticos e tiram 2.
 - Crítico e parry perfeito atordoam o inimigo por 0,2 s e zeram o ataque que ele preparava.

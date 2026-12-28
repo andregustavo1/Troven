@@ -2,6 +2,7 @@ import { COMBAT, Combat, handOf, type CombatEvent } from './combat';
 import { Dust } from './dust';
 import { drawHud } from './hud';
 import { Input, type View } from './input';
+import { Menu, type Status } from './menu';
 import { Penguin, type Plot } from './penguin';
 import { Player, jumpKind } from './player';
 import { Snowman, type Ball } from './snowman';
@@ -18,10 +19,18 @@ const STEP = 1 / 120;
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const ctx = canvas.getContext('2d', { alpha: false })!;
-const view: View = { width: 0, height: 0, scale: 1, safe: { left: 0, right: 0, bottom: 0 } };
+const view: View = { width: 0, height: 0, scale: 1, safe: { left: 0, right: 0, top: 0, bottom: 0 } };
 let groundY = 0;
 
-const input = new Input(canvas, view);
+const menu = new Menu(view);
+/** Habilidades ativas, mostradas ao lado do espaço. */
+const statuses: Status[] = [];
+const input = new Input(canvas, view, (x, y) => {
+  const action = menu.tap(x, y);
+  if (action === 'toggle') onPause();
+  if (action === 'skill') sfx('pickup');
+  return action !== null;
+});
 const player = new Player();
 const penguin = new Penguin();
 const dust = new Dust();
@@ -51,8 +60,8 @@ function layout() {
   const w = innerWidth * dpr;
   const h = innerHeight * dpr;
   if (!w || !h) return;
-  const { paddingLeft, paddingRight, paddingBottom } = getComputedStyle(document.body);
-  const now = [w, h, dpr, paddingLeft, paddingRight, paddingBottom].join();
+  const { paddingLeft, paddingRight, paddingTop, paddingBottom } = getComputedStyle(document.body);
+  const now = [w, h, dpr, paddingLeft, paddingRight, paddingTop, paddingBottom].join();
   if (now === measured) return;
   measured = now;
   // Girar pode deixar a página rolada, o que deslocaria tudo.
@@ -65,6 +74,7 @@ function layout() {
   view.scale = zoom / dpr;
   view.safe.left = parseFloat(paddingLeft) / view.scale;
   view.safe.right = parseFloat(paddingRight) / view.scale;
+  view.safe.top = parseFloat(paddingTop) / view.scale;
   view.safe.bottom = parseFloat(paddingBottom) / view.scale;
   canvas.style.width = `${width * view.scale}px`;
   canvas.style.height = `${height * view.scale}px`;
@@ -92,6 +102,20 @@ const plot: Plot = (x, y, color) => {
 function sfx(name: SoundName, x = player.x, options: SoundOptions = {}) {
   return sound.play(name, { pan: (x / view.width - 0.5) * 1.1, ...options });
 }
+
+/** Abrir ou fechar a janela solta os controles, para nada ficar preso. */
+function onPause() {
+  input.reset();
+  sfx('pickup', view.width / 2, { volume: 0.6 });
+  if (!menu.open) return;
+  stopAim?.();
+  stopAim = null;
+}
+addEventListener('keydown', (e) => {
+  if (e.repeat || (e.code !== 'Escape' && e.code !== 'KeyP')) return;
+  menu.toggle();
+  onPause();
+});
 
 let last = performance.now();
 let pending = 0;
@@ -281,7 +305,7 @@ function draw() {
   ctx.fillRect(0, groundY + 2, view.width, 1);
 
   ctx.save();
-  if (shake > 0) ctx.translate(Math.round(Math.random() * 2 - 1), Math.round(Math.random() * 2 - 1));
+  if (shake > 0 && !menu.open) ctx.translate(Math.round(Math.random() * 2 - 1), Math.round(Math.random() * 2 - 1));
   penguin.drawGhosts(plot);
   snowman.draw(plot, groundY);
   // Mirando, a lança passa por trás para não cobrir o rosto.
@@ -293,7 +317,7 @@ function draw() {
 
   const { x: aimX, y: aimY } = input.aim;
   const jump = jumpKind(aimX, aimY);
-  drawHud(ctx, input, {
+  if (!menu.open) drawHud(ctx, input, {
     jump,
     parryTurn: combat.parrying ? Math.floor((combat.parryAge / COMBAT.parryWindow) * 4) : 0,
     jumpSide: aimX < 0 ? -1 : 1,
@@ -301,11 +325,12 @@ function draw() {
     ready: { jump: !player.dead && (jump === 'duck' || player.jumpReady), attack: !player.dead && (combat.armed ? combat.stabReady : combat.canPick), parry: !player.dead && combat.armed && combat.parryReady },
     pickup: combat.canPick,
   });
+  menu.draw(ctx, statuses);
 }
 
 function frame(now: number) {
   // Depois de uma pausa longa, retoma de onde parou em vez de simular tudo.
-  pending += Math.min(0.1, (now - last) / 1000);
+  if (!menu.open) pending += Math.min(0.1, (now - last) / 1000);
   last = now;
   layout();
   while (pending >= STEP) {

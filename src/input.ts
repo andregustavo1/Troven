@@ -12,7 +12,7 @@ export interface View {
   height: number;
   /** Pixels CSS por pixel do jogo. */
   scale: number;
-  safe: { left: number; right: number; bottom: number };
+  safe: { left: number; right: number; top: number; bottom: number };
 }
 
 export type ButtonName = 'jump' | 'attack' | 'parry';
@@ -34,13 +34,14 @@ export class Input {
   private pressed = new Set<ButtonName>();
   private released = new Set<ButtonName>();
 
-  constructor(target: HTMLElement, private view: View) {
+  /** `tap` recebe cada toque antes dos controles e devolve se ficou com ele. */
+  constructor(target: HTMLElement, private view: View, tap: (x: number, y: number) => boolean) {
     target.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      if (e.pointerType === 'mouse') return;
-      this.touch = true;
       const x = e.clientX / view.scale;
       const y = e.clientY / view.scale;
+      if (e.pointerType !== 'mouse') this.touch = true;
+      if (tap(x, y) || e.pointerType === 'mouse') return;
       if (x < view.width / 2) {
         if (this.stickId !== -1) return;
         this.stickId = e.pointerId;
@@ -164,7 +165,7 @@ export class Input {
     this.stick = { active: false, knobX: 0, knobY: 0 };
   }
 
-  private reset() {
+  reset() {
     this.releaseStick();
     this.touches.clear();
     this.keys.clear();
