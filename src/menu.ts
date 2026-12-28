@@ -155,9 +155,9 @@ export class Menu {
     return this.skills.flatMap((_, i) => this.at(i) ?? []);
   }
 
-  /** Muda quantos espaços há; um novo pisca por um instante. */
-  setSlots(count: number) {
-    if (count > this.slots) this.fresh = performance.now() + 3000;
+  /** Muda quantos espaços há; o que foi `won` pisca por um instante. */
+  setSlots(count: number, won = false) {
+    if (won && count > this.slots) this.fresh = performance.now() + 3000;
     this.slots = count;
     this.target = Math.min(this.target, count - 1);
   }

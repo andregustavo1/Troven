@@ -13,7 +13,7 @@ import { Input, type View } from './input';
 import { Menu, drawBadge, drawStatuses, type Mode, type Status } from './menu';
 import { CLONE_PALETTE, CLONE_TWIN_PALETTE, Penguin, SPECTRUM_PALETTE, TWIN_PALETTE, type Plot } from './penguin';
 import { jumpKind, type Player, type PlayerEvent } from './player';
-import { BLUE_TWIN, CHRONOS, CLONE_SKILLS, SKILLS, SPECTRUM, TWIN_TIME, type SkillName } from './skills';
+import { OFFERED_SKILLS, BLUE_TWIN, CHRONOS, CLONE_SKILLS, SKILLS, SPECTRUM, TWIN_TIME, type SkillName } from './skills';
 import { Ally, CHILL, Snowman, drawSnowman, type Ball } from './snowman';
 import { Sound, type SoundName, type SoundOptions } from './sound';
 import { CLONE_BINDING, SpearView, TWIN_BINDING, mix } from './spear';
@@ -861,9 +861,10 @@ function clearFight() {
 /** Volta à primeira fase. Quem cai ou recomeça perde os espaços ganhos; quem venceu tudo segue para a volta `next`. */
 function restart(next = 0) {
   level = next;
-  const more = mode === 'clone' ? 1 : slotsAt(level);
+  // A prática abre todos, para treinar combinações.
+  const more = mode === 'clone' ? 1 : mode === 'practice' ? OFFERED_SKILLS.length : slotsAt(level);
   if (level && more > menu.equipped.length) sfx('full', view.width * 0.1);
-  menu.setSlots(more);
+  menu.setSlots(more, level > 0);
   for (const foe of [snowman, bear, ...wolves]) foe.level = level;
   for (const wolf of wolves) wolf.hide();
   respawn = advance = 0;

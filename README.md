@@ -35,7 +35,7 @@ Adicionar à Tela de Início.
 - Escorado na parede no ar, o botão de pulo dá um segundo pulo, que joga para longe dela. Vale um por vez até voltar ao chão e não espera os 0,75 s, mas reinicia a contagem. O clone também usa.
 - A aventura tem três fases: boneco de neve, dois lobos e o urso polar. Quem cai em qualquer uma volta à primeira.
 - Vencer as três sem cair começa outra volta: cada inimigo ganha 1 de vida e fica 1,1x mais rápido (ataques e movimento, acumulando), e o jogador ganha mais um espaço de habilidade, até caber uma de cada. Quem cai volta à primeira volta, com um espaço só; as escolhas dos outros ficam guardadas para quando ele os liberar de novo.
-- A prática tem só o boneco de neve da primeira volta, que se remonta sempre que cai. Vale um espaço de habilidade, com todas à escolha, e cair ali não conta como morte.
+- A prática tem só o boneco de neve da primeira volta, que se remonta sempre que cai. Todos os espaços de habilidade ficam abertos, e cair ali não conta como morte.
 - Todas as habilidades equipadas se ativam no mesmo parry perfeito.
 - Lobos cinza: 4 de vida cada, um de olho azul, que entra pela esquerda, e um de olho vermelho, pela direita. Rondam, se encolhem por 0,42 s e mordem num bote curto. Um não espera o outro: podem morder os dois ao mesmo tempo. Parry perfeito na mordida fere e atordoa na hora; pular por cima desvia.
 - O chefe, o urso polar, tem 10 de vida (2 por golpe na cabeça).
