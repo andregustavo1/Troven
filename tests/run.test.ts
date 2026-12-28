@@ -21,7 +21,7 @@ function pack(level = 0, x = 180, width = WIDTH) {
   let now = 0;
   wolves.forEach((w, i) => {
     w.level = level;
-    w.enter(i ? 1 : -1, width, 0.7 + i * 0.7);
+    w.enter(i ? 1 : -1, width, 0.7);
   });
   const step = (seconds: number, each?: () => void) => {
     for (let i = 0; i < seconds / DT; i++) {
@@ -46,11 +46,12 @@ describe('lobos', () => {
     expect(new Set(g.bites.map((b) => b.from))).toEqual(new Set([1, -1]));
   });
 
-  it('nunca começam o ataque juntos, para dar tempo de aparar os dois', () => {
+  it('não esperam um pelo outro: atacam dos dois lados ao mesmo tempo', () => {
     const g = pack();
     g.step(30);
     expect(g.dashes.length).toBeGreaterThan(15);
-    for (let i = 1; i < g.dashes.length; i++) expect(g.dashes[i]!.at - g.dashes[i - 1]!.at).toBeGreaterThan(WOLF.turn - 2 * DT);
+    const together = g.dashes.filter((d) => g.dashes.some((o) => o.wolf !== d.wolf && Math.abs(o.at - d.at) < 0.15));
+    expect(together.length).toBeGreaterThan(g.dashes.length / 2);
   });
 
   it('ficam na tela em qualquer largura, e a mordida não pega quem pulou', () => {

@@ -21,8 +21,6 @@ export const WOLF = {
   recover: 0.5,
   /** Descanso entre um ataque e outro. */
   rest: 1.1,
-  /** Depois que um começa a atacar, o outro espera pelo menos isto. */
-  turn: 0.4,
   stun: 0.2,
 };
 
@@ -35,7 +33,7 @@ const FALL_TIME = 1.3;
 export interface Bite<T> { victim: T; from: 1 | -1; x: number; y: number }
 type State = 'enter' | 'prowl' | 'windup' | 'dash' | 'recover' | 'stun' | 'dead';
 
-/** Lobo cinza: ronda o alvo e morde num bote. Vêm dois, um de cada lado. */
+/** Lobo cinza: ronda o alvo e morde num bote. Vêm dois, um de cada lado, e nenhum espera o outro para atacar. */
 export class Wolf {
   x = 0;
   level = 0;
@@ -45,8 +43,6 @@ export class Wolf {
   private state: State = 'dead';
   private time = FALL_TIME;
   private wait = 0;
-  /** Segundos desde que começou o último ataque. */
-  private since = Infinity;
   private range = WOLF.far;
   private vx = 0;
   private flash = 0;
@@ -77,7 +73,6 @@ export class Wolf {
     this.facing = -side as 1 | -1;
     this.health = new Health(lifeAt(WOLF.health, this.level));
     this.chill = this.vx = this.flash = this.stride = 0;
-    this.since = Infinity;
     this.wait = wait;
     this.inside = false;
     this.become('enter');
@@ -138,7 +133,6 @@ export class Wolf {
     this.moving = false;
     this.vx *= Math.exp(-7 * dt);
     if (!this.alive) return { hits, events };
-    this.since += own;
 
     const alive = prey.filter((p) => p.alive !== false);
     const target = alive.length ? alive.reduce((a, b) => (Math.abs(b.x - this.x) < Math.abs(a.x - this.x) ? b : a)) : null;
@@ -178,9 +172,8 @@ export class Wolf {
     this.wait -= own;
     this.facing = target.x > this.x ? 1 : -1;
     const gap = Math.abs(target.x - this.x);
-    if (this.wait <= 0 && gap < WOLF.far + 6 && !(mate.alive && mate.since < WOLF.turn)) {
+    if (this.wait <= 0 && gap < WOLF.far + 6) {
       this.wait = WOLF.rest;
-      this.since = 0;
       this.range = WOLF.near + Math.random() * (WOLF.far - WOLF.near);
       this.become('windup');
       events.push('windup');

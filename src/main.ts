@@ -479,7 +479,7 @@ function startWolves() {
   stage = 'wolves';
   snowman.hide();
   wolves[0].enter(-1, view.width, 0.7);
-  wolves[1].enter(1, view.width, 1.4);
+  wolves[1].enter(1, view.width, 0.7);
 }
 
 /** Quem os inimigos podem atacar. */

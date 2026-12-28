@@ -35,7 +35,7 @@ Adicionar à Tela de Início.
 - A aventura tem três fases: boneco de neve, dois lobos e o urso polar. Quem cai em qualquer uma volta à primeira.
 - Vencer as três sem cair começa outra volta: cada inimigo ganha 1 de vida e fica 1,1x mais rápido (ataques e movimento, acumulando), e o jogador ganha mais um espaço de habilidade, até caber uma de cada. Quem cai volta à primeira volta, com um espaço só; as escolhas dos outros ficam guardadas para quando ele os liberar de novo.
 - Todas as habilidades equipadas se ativam no mesmo parry perfeito.
-- Lobos cinza: 4 de vida cada, um de olho azul, que entra pela esquerda, e um de olho vermelho, pela direita. Rondam, se encolhem por 0,42 s e mordem num bote curto. Nunca começam o ataque com menos de 0,4 s entre um e outro. Parry perfeito na mordida fere e atordoa na hora; pular por cima desvia.
+- Lobos cinza: 4 de vida cada, um de olho azul, que entra pela esquerda, e um de olho vermelho, pela direita. Rondam, se encolhem por 0,42 s e mordem num bote curto. Um não espera o outro: podem morder os dois ao mesmo tempo. Parry perfeito na mordida fere e atordoa na hora; pular por cima desvia.
 - O chefe, o urso polar, tem 10 de vida (2 por golpe na cabeça).
   De perto ele ergue a pata e golpeia com a garra; de longe se ergue, bate no chão, e espinhos de gelo sobem um a um até onde o alvo estava.
   Parry perfeito na garra fere e atordoa o urso na hora; nos espinhos, eles voltam até ele. O bloqueio também para os dois.
