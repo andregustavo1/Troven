@@ -29,6 +29,7 @@ Adicionar à Tela de Início.
 ## Regras
 
 - O pinguim tem 1 de vida: qualquer golpe não aparado derruba, e a luta recomeça.
+- A caveira no centro, em cima, conta as mortes do jogador na aventura. O total fica guardado ao fechar o jogo.
 - Entre o início de um pulo e o do próximo passam pelo menos 0,75 s; abaixar não espera.
 - O pulo alto atravessa o corpo dos inimigos, para buscar uma lança que caiu atrás deles; os golpes deles continuam acertando. Os outros pulos esbarram.
 - Escorado na parede no ar, o botão de pulo dá um segundo pulo, que joga para longe dela. Vale um por vez até voltar ao chão e não espera os 0,75 s, mas reinicia a contagem. O clone também usa.

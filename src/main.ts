@@ -506,6 +506,12 @@ function stepWolves(dt: number) {
   });
 }
 
+/** O jogador caiu na aventura: conta a morte e recomeça daqui a pouco. */
+function die() {
+  respawn = 1.5;
+  menu.countDeath();
+}
+
 /** A mordida chegou em alguém. */
 function onBite(wolf: Wolf, { victim, from, x, y }: Bite<Fighter | Ally>) {
   if (victim instanceof Ally) {
@@ -519,7 +525,7 @@ function onBite(wolf: Wolf, { victim, from, x, y }: Bite<Fighter | Ally>) {
   } else if (defense === 'block') victim.player.vx = -from * 90;
   else {
     victim.fall(from);
-    if (actor === me) respawn = 1.5;
+    if (actor === me) die();
   }
   showClash(actor, defense, from, x, y);
   if (defense === 'perfect') showStrike(wolf, wolf.punish(from), wolf.x, -9);
@@ -649,7 +655,7 @@ function onBearHit({ kind, victim, from, x, y, wave }: BearHit<Fighter | Ally>) 
   } else if (defense === 'block') victim.player.vx = -from * (kind === 'claw' ? 120 : 70);
   else {
     victim.fall(from);
-    if (actor === me) respawn = 1.5;
+    if (actor === me) die();
   }
   showClash(actor, defense, from, x, y);
   // O golpe físico volta na hora: dano e atordoamento juntos.
@@ -907,7 +913,7 @@ function onBall(ball: Ball) {
     if (defense === 'block') player.vx = -from * 70;
     else {
       me.fighter.fall(from);
-      respawn = 1.5;
+      die();
     }
   }
   showClash(me, defense, from, ball.x, ball.y);

@@ -41,6 +41,43 @@ const ICONS: Record<Exclude<ButtonName, 'jump'>, string[]> = {
   ],
 };
 
+const SKULL = [
+  '..WWWWWWW..', '.WWWWWWWWW.', '.WWWWWWWWG.', '.W..WWW..G.', '.W..WWW..G.', '.WWWW.WWWG.', '..GWWWWWG..', '...W.W.W...', '...G.G.G...',
+].map((row) => row.slice(1, -1));
+/** Algarismos gordinhos, com traço de dois pontos. */
+const DIGITS = [
+  ['.####.', '##..##', '##..##', '##..##', '##..##', '##..##', '.####.'],
+  ['.##.', '###.', '.##.', '.##.', '.##.', '.##.', '####'],
+  ['.####.', '##..##', '....##', '...##.', '..##..', '.##...', '######'],
+  ['.####.', '##..##', '....##', '..###.', '....##', '##..##', '.####.'],
+  ['...##.', '..###.', '.####.', '##.##.', '######', '...##.', '...##.'],
+  ['######', '##....', '#####.', '....##', '....##', '##..##', '.####.'],
+  ['.####.', '##....', '#####.', '##..##', '##..##', '##..##', '.####.'],
+  ['######', '....##', '...##.', '...##.', '..##..', '..##..', '..##..'],
+  ['.####.', '##..##', '##..##', '.####.', '##..##', '##..##', '.####.'],
+  ['.####.', '##..##', '##..##', '.#####', '....##', '....##', '.####.'],
+];
+
+const digits = (count: number) => [...String(count)].map((d) => DIGITS[Number(d)]!);
+
+/** Largura da contagem de mortes. */
+export const deathsWidth = (count: number) => SKULL[0]!.length + 4 + digits(count).reduce((sum, d) => sum + d[0]!.length + 1, -1);
+
+/** Caveira e número de mortes, a partir de `x`, com o meio em `y`. */
+export function drawDeaths(ctx: CanvasRenderingContext2D, count: number, x: number, y: number) {
+  const stamp = (rows: string[], left: number, top: number) => rows.forEach((row, dy) => [...row].forEach((c, dx) => {
+    if (c === '.') return;
+    ctx.fillStyle = c === 'G' ? '#c9cddb' : '#f6f4ef';
+    ctx.fillRect(left + dx, top + dy, 1, 1);
+  }));
+  stamp(SKULL, x, y - 4);
+  let left = x + SKULL[0]!.length + 4;
+  for (const digit of digits(count)) {
+    stamp(digit, left, y - 3);
+    left += digit[0]!.length + 1;
+  }
+}
+
 export interface HudState {
   jump: JumpKind;
   /** Quartos de volta do ícone do parry, que gira junto com a lança. */

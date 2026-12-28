@@ -1,4 +1,4 @@
-import { disc, icon } from './hud';
+import { deathsWidth, disc, drawDeaths, icon } from './hud';
 import type { View } from './input';
 import { drawFlame } from './flame';
 import { SKINS, SKIN_NAMES, type SkinName } from './skins';
@@ -83,7 +83,7 @@ const GLYPHS: Record<string, string[]> = {
 /** Uma habilidade ativa: `left` (1 a 0) para as de tempo, `stacks` para as de acúmulo. */
 export interface Status { skill: SkillName; left?: number; stacks?: number; colors?: Record<string, string> }
 
-const STORAGE = { skill: 'troven-skill', skin: 'troven-skin', skins: 'troven-skins', muted: 'troven-muted' };
+const STORAGE = { skill: 'troven-skill', skin: 'troven-skin', skins: 'troven-skins', muted: 'troven-muted', deaths: 'troven-deaths' };
 
 function load(key: string): string | null {
   try {
@@ -127,6 +127,8 @@ export class Menu {
   /** Na luta contra o clone, onde só valem as habilidades de `DUEL_SKILLS`. */
   private duel = false;
   muted = load(STORAGE.muted) === '1';
+  /** Quantas vezes o jogador já caiu na aventura, somando todas as partidas. */
+  deaths = Number(load(STORAGE.deaths)) || 0;
   /** Fundo desfocado da janela; com o jogo parado, basta calcular uma vez. */
   private glass: { canvas: HTMLCanvasElement; key: string } | null = null;
 
@@ -344,11 +346,28 @@ export class Menu {
   }
 
   /** `foe` desenha o adversário de um modo com os pés em (x, y). */
+  countDeath() {
+    this.deaths++;
+    save(STORAGE.deaths, String(this.deaths));
+  }
+
+  /** A contagem fica no centro, em cima; com muitos espaços abertos, vai para o vão antes da pausa ou, sem lugar, para baixo dela. */
+  private get deathsHome() {
+    const width = deathsWidth(this.deaths);
+    const y = this.slotHome.y + (SLOT - 1) / 2;
+    let edge = 0;
+    for (let i = 0; i <= this.slots; i++) if (this.cornerHome(i).y === this.slotHome.y) edge = this.cornerHome(i).x + SLOT + 5;
+    const x = Math.max(edge, Math.round((this.view.width - width) / 2));
+    if (x + width <= this.pauseHome.x - 4) return { x, y };
+    return { x: this.pauseHome.x + SLOT - width, y: y + SLOT };
+  }
+
   draw(ctx: CanvasRenderingContext2D, foe: (mode: Mode, x: number, y: number) => void) {
     // Com uma janela aberta, os cartões sairiam por trás dela.
     if (this.home && !this.panel) MODES.forEach((mode, i) => this.drawMode(ctx, mode, this.modeHome(i), foe));
     if (this.panel) this.drawWindow(ctx);
     this.drawCorners(ctx);
+    if (!this.home && !this.duel && !this.panel) drawDeaths(ctx, this.deaths, this.deathsHome.x, this.deathsHome.y);
   }
 
   private drawCorners(ctx: CanvasRenderingContext2D) {
