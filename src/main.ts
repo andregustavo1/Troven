@@ -1429,6 +1429,7 @@ function draw() {
   if (!menu.home) drawFight();
   ctx.restore();
 
+  input.off = player.dead;
   const { x: aimX, y: aimY } = input.aim;
   const jump = jumpKind(aimX, aimY);
   input.casts = mode !== 'clone';

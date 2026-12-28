@@ -110,12 +110,16 @@ export interface HudState {
   pickup: boolean;
 }
 
+/** Força de tudo o que está apagado enquanto o jogador está caído. */
+const OFF = 0.12;
+
 /** Controles de toque, desenhados na mesma grade de pixels do jogo. */
 export function drawHud(ctx: CanvasRenderingContext2D, input: Input, state: HudState) {
   if (!input.touch) return;
-  const { stick } = input;
+  const { off } = input;
+  const stick = off ? { active: false, knobX: 0, knobY: 0 } : input.stick;
   const base = input.stickHome;
-  ctx.globalAlpha = stick.active ? 0.75 : 0.4;
+  ctx.globalAlpha = off ? OFF : stick.active ? 0.75 : 0.4;
   disc(ctx, base.x, base.y, STICK_RADIUS, '#8d8aa3', 1);
   disc(ctx, base.x + stick.knobX, base.y + stick.knobY, 8, '#f6f4ef');
 
@@ -124,7 +128,7 @@ export function drawHud(ctx: CanvasRenderingContext2D, input: Input, state: HudS
     const held = input.held(name);
     const fill = state.fill[name];
     const bright = name === 'attack' && state.pickup;
-    ctx.globalAlpha = held || bright ? 0.9 : state.ready[name] ? 0.45 : 0.18;
+    ctx.globalAlpha = off ? OFF : held || bright ? 0.9 : state.ready[name] ? 0.45 : 0.18;
     disc(ctx, x, y, BUTTON_RADIUS, '#f6f4ef', 1);
     if (held) disc(ctx, x, y, Math.round(9 + (BUTTON_RADIUS - 9) * fill), fill < 1 ? '#c9cddb' : '#f6f4ef');
     icon(ctx, name === 'jump' ? JUMP_ICONS[state.jump] : ICONS[name], x, y, held ? '#1f1626' : '#f6f4ef', name === 'jump' && state.jumpSide < 0, name === 'parry' ? state.parryTurn : 0);
@@ -133,7 +137,7 @@ export function drawHud(ctx: CanvasRenderingContext2D, input: Input, state: HudS
   if (input.swaps) {
     const { x, y } = input.buttonHome('swap');
     const held = input.held('swap');
-    ctx.globalAlpha = held ? 0.9 : state.swap ? 0.5 : 0.18;
+    ctx.globalAlpha = off ? OFF : held ? 0.9 : state.swap ? 0.5 : 0.18;
     disc(ctx, x, y, SWAP_RADIUS, '#f6f4ef', held ? 0 : 1);
     icon(ctx, SWAP_ICON, x, y, held ? '#1f1626' : '#f6f4ef');
   }
@@ -143,8 +147,8 @@ export function drawHud(ctx: CanvasRenderingContext2D, input: Input, state: HudS
 /** O botão da habilidade: colorido quando pronta; esperando, a borda se completa em volta dos segundos que faltam. */
 function drawSkillButton(ctx: CanvasRenderingContext2D, input: Input, { name, wait, ready }: HudState['skill']) {
   const { x, y } = input.buttonHome('skill');
-  if (!name) {
-    ctx.globalAlpha = 0.18;
+  if (!name || input.off) {
+    ctx.globalAlpha = input.off ? OFF : 0.18;
     disc(ctx, x, y, BUTTON_RADIUS, '#f6f4ef', 1);
     return;
   }

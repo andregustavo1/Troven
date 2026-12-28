@@ -35,6 +35,7 @@ export class Input {
   casts = false;
   /** Há um cajado nas costas: o botão de troca aparece. */
   swaps = false;
+  private asleep = false;
   private stickId = -1;
   private touches = new Map<number, ButtonName>();
   private keys = new Set<string>();
@@ -56,7 +57,7 @@ export class Input {
         this.stickId = e.pointerId;
         this.stick.active = true;
         this.drag(x, y);
-      } else {
+      } else if (!this.asleep) {
         this.press(this.nearest(x, y), () => this.touches.set(e.pointerId, this.nearest(x, y)));
       }
     });
@@ -78,7 +79,9 @@ export class Input {
       if (!action) return;
       e.preventDefault();
       if (e.repeat) return;
-      if (isButton(action)) this.press(action, () => this.keys.add(e.code));
+      if (isButton(action)) {
+        if (!this.asleep) this.press(action, () => this.keys.add(e.code));
+      }
       else this.keys.add(e.code);
     });
     addEventListener('keyup', (e) => {
@@ -94,6 +97,24 @@ export class Input {
     for (const type of ['touchstart', 'touchmove', 'gesturestart', 'contextmenu', 'dblclick']) {
       document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
     }
+  }
+
+  /**
+   * Derrubado, os botões se apagam e nenhum toque vale, nem os que já estavam na tela. Só o dedo no
+   * direcional continua acompanhado, para valer assim que a luta recomeça.
+   */
+  get off() {
+    return this.asleep;
+  }
+
+  set off(asleep: boolean) {
+    if (asleep && !this.asleep) {
+      this.touches.clear();
+      this.pressed.clear();
+      this.released.clear();
+      for (const code of this.keys) if (isButton(KEYS[code]!)) this.keys.delete(code);
+    }
+    this.asleep = asleep;
   }
 
   /** Centro do direcional. */
@@ -133,6 +154,7 @@ export class Input {
 
   /** Para onde o direcional aponta, de -1 a 1 em cada eixo (y para baixo). */
   get aim() {
+    if (this.asleep) return { x: 0, y: 0 };
     const { knobX, knobY } = this.stick;
     if (Math.hypot(knobX, knobY) >= DEAD_ZONE) return { x: knobX / STICK_RADIUS, y: knobY / STICK_RADIUS };
     const key = (name: string) => Number([...this.keys].some((code) => KEYS[code] === name));
@@ -143,7 +165,7 @@ export class Input {
   read(): Controls & CombatControls & { skillPressed: boolean; swapPressed: boolean } {
     const { x: aimX, y: aimY } = this.aim;
     const { knobX, knobY } = this.stick;
-    const axis = Math.hypot(knobX, knobY) >= DEAD_ZONE ? stickAxis(knobX, knobY) : aimX;
+    const axis = !this.asleep && Math.hypot(knobX, knobY) >= DEAD_ZONE ? stickAxis(knobX, knobY) : aimX;
     const controls = {
       axis,
       aimX,
