@@ -3,7 +3,7 @@
 export const TUNING = {
   runSpeed: 112.5,
   /** Fração da velocidade enquanto carrega o arremesso. */
-  aimSlow: 0.75,
+  aimSlow: 0.25,
   groundAccel: 850,
   groundBrake: 1100,
   airAccel: 560,
