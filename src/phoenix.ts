@@ -3,7 +3,7 @@ import { ENTRY, between } from './entrance';
 import { hash, lerp } from './flame';
 import { Health } from './health';
 import type { Plot } from './penguin';
-import { FIRE, FROZEN, PIVOT, drawEgg, drawPhoenix, drawPillar, phoenixCells, phoenixHead, type Form, type PhoenixPose } from './phoenix-art';
+import { FIRE, ROYAL, PIVOT, drawEgg, drawPhoenix, drawPillar, phoenixCells, phoenixHead, type Form, type PhoenixPose } from './phoenix-art';
 import { TUNING, type Box, type Target } from './player';
 import { BOSS_LIFE, hasteAt, lifeAt } from './run';
 import { CHILL, drawStars, frost } from './snowman';
@@ -17,7 +17,7 @@ export const PHOENIX = {
   glide: 100,
   /** Distância do alvo de onde ela gosta de investir. */
   aside: 74,
-  rest: { ice: 0.95, fire: 0.6 },
+  rest: { royal: 0.95, fire: 0.6 },
   stun: 0.2,
   /** Investida: ergue-se mirando, trava onde vai passar e desce. */
   aim: 0.36,
@@ -74,10 +74,10 @@ const POSES = {
   stun: { tilt: -0.45, near: 1.2, far: -1.3, lag: 0.4 },
 } satisfies Record<string, PhoenixPose>;
 
-/** Um caco do corpo de gelo, no caminho até virar o ovo. */
+/** Um caco do corpo em cinzas, no caminho até virar o ovo. */
 interface Shard { u: number; v: number; color: string; rest: number; spin: number; late: number }
 
-/** Fênix: sobrevoa e investe de cima para baixo; ao morrer no gelo, renasce em chamas. */
+/** Fênix: sobrevoa e investe de cima para baixo; ao morrer, renasce em chamas, com outra forma. */
 export class Phoenix {
   x = 0;
   /** Volta atual: mais vida e mais velocidade. */
@@ -85,7 +85,7 @@ export class Phoenix {
   health = new Health(PHOENIX.health);
   chill = 0;
   facing: 1 | -1 = -1;
-  form: Form = 'ice';
+  form: Form = 'royal';
   /** Altura do peito. */
   up = PHOENIX.hover;
   /** Onde a investida vai chegar, depois de travada. */
@@ -120,7 +120,7 @@ export class Phoenix {
     return this.state === 'enter' ? this.time : this.state === 'rebirth' ? ENTRY.phoenix.end + this.time : null;
   }
 
-  /** Segundos desde que caiu no gelo, ou nulo. */
+  /** Segundos desde que caiu pela primeira vez, ou nulo. */
   get rebirth() {
     return this.state === 'rebirth' ? this.time : null;
   }
@@ -149,7 +149,7 @@ export class Phoenix {
   hide() {
     this.state = 'dead';
     this.time = 99;
-    this.form = 'ice';
+    this.form = 'royal';
     this.spot = null;
     this.balls = [];
     this.shards = [];
@@ -161,7 +161,7 @@ export class Phoenix {
     this.side = this.facing < 0 ? 1 : -1;
     this.x = this.facing < 0 ? width - margin(width) - 8 : margin(width) + 8;
     this.health = new Health(lifeAt(PHOENIX.health, this.level));
-    this.form = 'ice';
+    this.form = 'royal';
     this.up = PHOENIX.hover;
     this.chill = this.vx = this.flash = 0;
     this.balls = [];
@@ -173,7 +173,7 @@ export class Phoenix {
     this.become('enter');
   }
 
-  /** Na cabeça tira 2 de vida; no resto, 1. Sem vida no gelo, ela renasce; em chamas, cai de vez. */
+  /** Na cabeça tira 2 de vida; no resto, 1. Na primeira forma, sem vida ela renasce; em chamas, cai de vez. */
   hit(direction: number, power: number, y: number, x = this.x): { critical: boolean; destroyed: boolean } {
     const [u, v] = phoenixHead(this.pose.tilt);
     const critical = y < 0 && Math.abs(x - this.x - this.facing * u) < 12 && Math.abs(-y - this.up - v) < 10;
@@ -183,7 +183,7 @@ export class Phoenix {
     if (this.health.current > 0) return { critical, destroyed: false };
     this.chill = 0;
     this.balls = [];
-    this.become(this.form === 'ice' ? 'rebirth' : 'dead');
+    this.become(this.form === 'royal' ? 'rebirth' : 'dead');
     return { critical, destroyed: this.form === 'fire' };
   }
 
@@ -494,13 +494,13 @@ export class Phoenix {
     say('reborn');
   }
 
-  /** O corpo de gelo vira cacos, cada um com o lugar onde cai. */
+  /** O corpo carbonizado vira cacos, cada um com o lugar onde cai. */
   private break() {
     this.shards = [];
-    for (const [k, color] of phoenixCells({ ...this.pose, form: 'ice', time: this.clock, up: this.up })) {
+    for (const [k, color] of phoenixCells({ ...this.pose, form: 'royal', time: this.clock, up: this.up })) {
       const [u, v] = [Math.floor(k / 1024) - 512, (k % 1024) - PIVOT + this.up];
       if (v < 0 || (u & 1) || (Math.round(v) & 1) || hash(u, v) < 0.45) continue;
-      this.shards.push({ u: u * this.facing, v, color, rest: (hash(v, u) - 0.5) * 84, spin: 4 + hash(u + 3, v) * 4, late: hash(u, v + 7) });
+      this.shards.push({ u: u * this.facing, v, color: hash(u + 5, v) < 0.2 ? FIRE[3] : mix(color, '#24121e', 0.6), rest: (hash(v, u) - 0.5) * 84, spin: 4 + hash(u + 3, v) * 4, late: hash(u, v + 7) });
     }
   }
 
@@ -549,7 +549,7 @@ export class Phoenix {
       this.drawRebirth(plot, groundY);
       return;
     }
-    const tint = this.flash > 0 ? () => (this.form === 'ice' ? '#e0525a' : '#ffffff') : this.chill > 0 ? (color: string) => frost(color, 0.45) : gone > 0 ? burn(gone) : null;
+    const tint = this.flash > 0 ? () => '#ffffff' : this.chill > 0 ? (color: string) => frost(color, 0.45) : gone > 0 ? burn(gone) : null;
     this.show(plot, groundY, this.form, tint);
     if (this.state === 'stun') {
       const [u, v] = phoenixHead(this.pose.tilt);
@@ -565,12 +565,12 @@ export class Phoenix {
     const { crash, shatter, ember, egg, beats, burst, cry } = REBIRTH;
     const { time, clock } = this;
     if (time < shatter) {
-      // O brilho se apaga de baixo para cima e as rachaduras se abrem.
+      // As cores se apagam em carvão e as rachaduras se abrem em brasa.
       const t = between(time, crash * 0.6, shatter);
-      this.show(plot, groundY, 'ice', (color, u, v) => {
+      this.show(plot, groundY, 'royal', (color, u, v) => {
         const crack = Math.abs(hash(Math.floor((u + v * 0.6) / 9), Math.floor((v - u * 0.4) / 8)) - 0.5) < 0.5 && (Math.round(u + v * 0.6 + hash(0, v) * 2) % 9 === 0 || Math.round(v - u * 0.4 + hash(u, 0) * 2) % 8 === 0);
-        if (crack && hash(u >> 2, v >> 2) < t) return '#ffffff';
-        return hash(u >> 1, v >> 1) < t * 0.7 ? mix(color, '#2c4a8c', 0.5) : color;
+        if (crack && hash(u >> 2, v >> 2) < t) return t > 0.75 ? FIRE[4] : FIRE[3];
+        return hash(u >> 1, v >> 1) < t * 1.1 ? mix(color, '#24121e', 0.72) : color;
       });
       return;
     }
@@ -616,7 +616,7 @@ export class Phoenix {
       [x, y] = [Math.cos(a) * far, lerp(y, EGG, k) + Math.sin(a) * far * 0.35];
     }
     const heat = between(time, shatter + 0.35 + late * 0.3, ember + 0.35 + late * 0.4);
-    const tone = heat <= 0 ? color : heat < 0.35 ? mix(color, '#24305c', heat * 2) : FIRE[Math.min(4, 1 + Math.floor((heat - 0.35) * 4 + (Math.sin(time * 22 + late * 20) > 0.4 ? 1 : 0)))]!;
+    const tone = heat <= 0 ? color : heat < 0.35 ? mix(color, '#24121e', heat * 2) : FIRE[Math.min(4, 1 + Math.floor((heat - 0.35) * 4 + (Math.sin(time * 22 + late * 20) > 0.4 ? 1 : 0)))]!;
     const [px, py] = [Math.round(this.x + x), groundY - 1 - Math.round(y)];
     const size = rise > 0.6 ? 1 : 2;
     for (let i = 0; i < size; i++) for (let j = 0; j < size; j++) plot(px + i, py - j, tone);
@@ -624,7 +624,7 @@ export class Phoenix {
 
   /** O vulto que cruza o céu, a marca da investida e as bolas de fogo. */
   drawThreats(plot: Plot, groundY: number, width: number) {
-    const tones = this.form === 'ice' ? FROZEN : FIRE;
+    const tones = this.form === 'royal' ? ROYAL : FIRE;
     if (this.state === 'enter' && this.time < ENTRY.phoenix.pass) this.drawOmen(plot, groundY, width);
     if (this.spot !== null && (this.state === 'aim' || this.state === 'dive' || this.state === 'sweep')) {
       const windup = this.quick ? PHOENIX.again : PHOENIX.aim;
@@ -636,7 +636,7 @@ export class Phoenix {
 
   /** Duas pontas que se fecham no chão até a hora do golpe. */
   private drawMark(plot: Plot, x: number, groundY: number, half: number, near: number, tones: readonly string[]) {
-    for (const side of [1, -1]) for (let i = 0; i < 5; i++) for (let k = 0; k < 5 - i; k++) plot(Math.round(x + side * (half - i)), groundY - 1 - k, k === 4 - i || near > 0.8 ? tones[4]! : tones[this.form === 'ice' ? 1 : 2]!);
+    for (const side of [1, -1]) for (let i = 0; i < 5; i++) for (let k = 0; k < 5 - i; k++) plot(Math.round(x + side * (half - i)), groundY - 1 - k, k === 4 - i || near > 0.8 ? tones[4]! : tones[2]!);
     for (let u = -half; u <= half; u += 3) plot(Math.round(x + u), groundY, tones[2]!);
   }
 
@@ -648,13 +648,13 @@ export class Phoenix {
     const wing = Math.sin(this.time * 9);
     for (let i = -17; i <= 17; i++) {
       const lift = Math.round(Math.abs(i) * 0.8 * wing - (Math.abs(i) > 9 ? (Math.abs(i) - 9) * 1.2 * wing : 0) + Math.min(9, Math.abs(i)) * 0.3);
-      for (let k = 0; k < (Math.abs(i) < 5 ? 5 : Math.abs(i) < 12 ? 3 : 2); k++) plot(Math.round(x) + i, Math.round(y) - lift + k, k ? '#2a7ae0' : '#d8f2ff');
+      for (let k = 0; k < (Math.abs(i) < 5 ? 5 : Math.abs(i) < 12 ? 3 : 2); k++) plot(Math.round(x) + i, Math.round(y) - lift + k, k ? '#d8382e' : '#ffd35a');
     }
     const back = this.facing < 0 ? -1 : 1;
-    for (let i = 0; i < 16; i++) plot(Math.round(x + back * i), Math.round(y + 3 + Math.sin(i * 0.5 + this.time * 8) * 1.4 + i * 0.25), i < 8 ? '#a0e4ff' : '#4ab4ff');
+    for (let i = 0; i < 16; i++) plot(Math.round(x + back * i), Math.round(y + 3 + Math.sin(i * 0.5 + this.time * 8) * 1.4 + i * 0.25), i < 8 ? '#ffd35a' : '#f4633a');
     for (let i = 0; i < 12; i++) {
       const fall = (this.time * 0.9 + i / 12) % 1;
-      plot(Math.round(x + back * (10 + fall * 34) + hash(i, 4) * 10), Math.round(y + 4 + fall * 40), i % 2 ? '#ffffff' : '#a0e4ff');
+      plot(Math.round(x + back * (10 + fall * 34) + hash(i, 4) * 10), Math.round(y + 4 + fall * 40), i % 2 ? '#fff2ae' : '#ff9c5a');
     }
   }
 

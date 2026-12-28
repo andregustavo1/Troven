@@ -64,7 +64,7 @@ describe('fênix', () => {
     expect(run(() => !phoenix.solid)).toBeCloseTo(PHOENIX.landed, 1);
   });
 
-  it('sem vida no gelo, renasce com a vida cheia e sem poder ser ferida no meio', () => {
+  it('na primeira morte, renasce com a vida cheia e sem poder ser ferida no meio', () => {
     const { phoenix, hits, reborn, seen } = fight();
     hits.length = 0;
     const time = reborn();
@@ -75,7 +75,7 @@ describe('fênix', () => {
     for (const type of ['crash', 'shatter', 'ember', 'blaze', 'reborn'] as const) expect(seen(type)).toBe(true);
   });
 
-  it('o golpe que mata o gelo não conta como o último; o que mata o fogo, sim', () => {
+  it('o golpe que mata a primeira forma não conta como o último; o que mata a segunda, sim', () => {
     const { phoenix, reborn } = fight();
     const ends: boolean[] = [];
     while (phoenix.rebirth === null) ends.push(phoenix.hit(1, 0, 0).destroyed);

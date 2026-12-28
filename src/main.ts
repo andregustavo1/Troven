@@ -25,7 +25,7 @@ import { AIR, CLONE_BINDING, SpearView, TWIN_BINDING, drawSpear, mix } from './s
 import { Mammoth, type MammothHit } from './mammoth';
 import { hash } from './flame';
 import { Phoenix, REBIRTH, type PhoenixHit } from './phoenix';
-import { FIRE, FROZEN, drawFireWings, drawPillar } from './phoenix-art';
+import { FIRE, ROYAL, drawFireWings, drawPillar } from './phoenix-art';
 import { Skraev, type SkraevHit } from './skraev';
 import { TENSE, type Tense } from './skraev-art';
 import { WOLF_MELT, Wolf, type Bite } from './wolf';
@@ -725,9 +725,9 @@ const CUES: Record<Stage, readonly Cue[]> = {
       sfx('full', x, { rate: 0.7 });
       sfx('revive', x, { rate: 0.55 });
       dust.star(x, -66, 27, '#ffffff');
-      dust.ring(x, -66, 0, FROZEN[2]);
-      dust.ring(x, -66, 0.12, FROZEN[3]);
-      dust.spark(x, -66, 34, 190, 0, Math.PI, '#d8f2ff');
+      dust.ring(x, -66, 0, ROYAL[2]);
+      dust.ring(x, -66, 0.12, ROYAL[3]);
+      dust.spark(x, -66, 34, 190, 0, Math.PI, ROYAL[4]);
       shake = 0.2;
     }],
   ],
@@ -1122,7 +1122,7 @@ function stepPhoenix(dt: number) {
   if (!phoenix.alive) return;
   const { hits, events } = phoenix.step(dt, prey(), view.width);
   const hot = phoenix.form === 'fire';
-  const [, deep, tone, light] = hot ? FIRE : FROZEN;
+  const [, deep, tone, light] = hot ? FIRE : ROYAL;
   for (const { type, x, y, power = 0 } of events) {
     if (type === 'flap') sfx('duck', x, { rate: 0.55, volume: 0.45 });
     if (type === 'cry') {
@@ -1151,7 +1151,7 @@ function stepPhoenix(dt: number) {
     }
     if (type === 'land') {
       sfx('landHard', x, { rate: 0.6 });
-      sfx(hot ? 'crumble' : 'stick', x, { rate: 0.8, volume: 0.8 });
+      sfx('crumble', x, { rate: hot ? 0.8 : 1, volume: 0.8 });
       dust.burst(x, 30, 170);
       for (const c of [deep, tone, light]) dust.spark(x, -3, 12, 190, -Math.PI / 2, 1.3, c);
       shake = 0.25;
@@ -1182,9 +1182,9 @@ function stepPhoenix(dt: number) {
     }
     if (type === 'shatter') {
       sfx('crumble', x, { rate: 0.8 });
-      sfx('stick', x, { rate: 0.7 });
-      dust.star(x, y, 25, '#eafcff');
-      for (const c of ['#ffffff', '#a0e4ff', '#4ab4ff']) dust.spark(x, y, 22, 210, -Math.PI / 2, 2.2, c);
+      sfx('recall', x, { rate: 0.6 });
+      dust.star(x, y, 25, FIRE[4]);
+      for (const c of [FIRE[3], FIRE[1], '#4a3440']) dust.spark(x, y, 22, 210, -Math.PI / 2, 2.2, c);
       freeze = 0.14;
       shake = 0.3;
     }
@@ -1215,7 +1215,7 @@ function stepPhoenix(dt: number) {
     // A barra da segunda vida se abre como a de um chefe que acabou de chegar.
     if (type === 'reborn') shown = 0;
   }
-  // Pingos de fogo ou de gelo que ela deixa pelo caminho.
+  // Pingos de fogo que ela deixa pelo caminho.
   const { rebirth } = phoenix;
   if ((phoenix.entry === null || (rebirth !== null && rebirth > REBIRTH.burst)) && Math.random() < (phoenix.clawing ? 0.5 : 0.09)) dust.spark(phoenix.x + (Math.random() - 0.5) * 40, -phoenix.up, 1, 20, Math.PI / 2, 1, Math.random() < 0.5 ? tone : light);
   for (const hit of hits) onPhoenixHit(hit);

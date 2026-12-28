@@ -3,14 +3,14 @@ import { hash, lerp, noise } from './flame';
 import type { Plot } from './penguin';
 
 /**
- * Desenho da fênix, nas duas formas: a de gelo, de quatro asas e coroa de sol, e a imperial, em chamas.
+ * Desenho da fênix, nas duas formas: a imperial, vermelha e dourada, e a renascida, de quatro asas e coroa de sol, em chamas.
  * As medidas são da ave parada de frente para `u`; `Rig` as encolhe, inclina e bate as asas antes de pintar.
  */
 type P = readonly [u: number, v: number];
 type Knot = readonly [u: number, v: number, r: number];
 type Tones = readonly string[];
 
-export type Form = 'ice' | 'fire';
+export type Form = 'royal' | 'fire';
 export interface PhoenixPose {
   /** Giro do corpo em volta do peito: negativo aponta a cabeça para baixo. */
   tilt: number;
@@ -22,7 +22,7 @@ export interface PhoenixPose {
 }
 
 export const FIRE = ['#7a1420', '#d8341c', '#ff7a1c', '#ffc53a', '#fff3b0'] as const;
-export const FROZEN = ['#1a4aa8', '#2a7ae0', '#4ab4ff', '#a0e4ff', '#ffffff'] as const;
+export const ROYAL = ['#6a1230', '#d8382e', '#f4633a', '#ffd35a', '#fff2ae'] as const;
 
 /** Tamanho em relação às medidas do desenho. */
 const SIZE = 0.76;
@@ -50,7 +50,7 @@ function curve(knots: readonly Knot[], steps = 5): Knot[] {
   return [...out, knots[knots.length - 1]!];
 }
 
-/** Pena em (x, y), que se curva por `bend`; `blade` é em lasca, como gelo. */
+/** Pena em (x, y), que se curva por `bend`; `blade` é em lâmina. */
 function feather(cells: Cells, [x, y]: P, angle: number, long: number, wide: number, tones: Tones, tip: string | null, bend = 0, blade = false) {
   let [px, py] = [x, y];
   for (let k = 0; k <= long; k += 0.5) {
@@ -151,9 +151,9 @@ const PLUMES: readonly (readonly Knot[])[] = [
 /** Fênix imperial: crista, peito dourado e cauda de pavão. */
 function imperial(rig: Rig) {
   const { out, pose, time } = rig;
-  const back = ['#8a1a1e', '#d8341c', '#ff7a1c', '#ffa52e', '#ffd35a'];
-  const far = ['#6a1230', '#a01f34', '#d8482a', '#f0742a', '#ffa03a'];
-  rig.wing({ s: [6, 62], e: [18, 74], w: [27, 89], prim: [0.35, 1.75], long: 27, root: 2.3, short: 13, count: 9, wide: 2.7 }, far, far, far, '#ffd35a', pose.far, -pose.lag);
+  const back = ['#6a1230', '#a01f34', '#d8382e', '#f4633a', '#ff9c5a'];
+  const far = ['#4a0e2c', '#7a1734', '#a82a38', '#c94436', '#e8663e'];
+  rig.wing({ s: [6, 62], e: [18, 74], w: [27, 89], prim: [0.35, 1.75], long: 27, root: 2.3, short: 13, count: 9, wide: 2.7 }, far, far, far, GOLD[1]!, pose.far, -pose.lag);
   PLUMES.forEach((knots, i) => {
     const one: Cells = new Map();
     const stem = rig.curve(sway(knots, time, i, 0.9));
@@ -186,8 +186,8 @@ function imperial(rig: Rig) {
   rig.part(head, [[20, 88, 5.8, 24, 87, 4.4]], back);
   rig.layer(head);
   beak(rig, ['#8a4a16', '#f2ae2e', '#ffd35a', '#fff2ae', '#ffffff']);
-  eye(rig, '#2a0c22', '#fff3b0');
-  rig.wing({ s: [-3, 64], e: [-14, 77], w: [-19, 93], prim: [1.45, 2.85], long: 30, root: 3.5, short: 15, count: 10, wide: 3 }, back, ['#c9481e', '#f07a1c', '#ffb02e', '#ffd35a', '#fff3b0'], GOLD, '#fff3b0', pose.near, pose.lag);
+  eye(rig, '#2a0c22', '#38c8c0');
+  rig.wing({ s: [-3, 64], e: [-14, 77], w: [-19, 93], prim: [1.45, 2.85], long: 30, root: 3.5, short: 15, count: 10, wide: 3 }, back, ['#8a1f34', '#c9382e', '#f4633a', '#ff8a4a', '#ffb87a'], GOLD, GOLD[2]!, pose.near, pose.lag);
 }
 
 const RIBBONS: readonly (readonly Knot[])[] = [
@@ -196,12 +196,12 @@ const RIBBONS: readonly (readonly Knot[])[] = [
   [[-1, 48, 2.8], [4, 32, 2.2], [0, 16, 1.8], [-10, 6, 1.2], [-20, 3, 0.6]],
 ];
 
-/** Fênix de gelo: quatro asas de cristal, coroa de sol e fitas por cauda. */
-function crystal(rig: Rig) {
+/** Fênix renascida: quatro asas de lâminas em brasa, coroa de sol e fitas por cauda. */
+function solar(rig: Rig) {
   const { out, pose, time } = rig;
-  const near = ['#3a6ab0', '#6aa4dc', '#a4d6f6', '#d8f2ff', '#ffffff'];
-  const far = ['#2c4a8c', '#4a78b8', '#6fa4d8', '#98c8ee', '#c0e4fa'];
-  const gem = FROZEN;
+  const near = ['#c9481e', '#f07a1c', '#ffb02e', '#ffdc6a', '#fffbe0'];
+  const far = ['#8a1a1e', '#c9381c', '#ee6a1c', '#ff962a', '#ffc04a'];
+  const gem = ['#d8341c', '#ff7a1c', '#ffd35a', '#fff3b0', '#ffffff'] as const;
   const [hu, hv] = [21, 88];
   const halo: Cells = new Map();
   for (let a = 0; a < Math.PI * 2; a += 0.04) for (const r of [12.6, 14]) put(halo, ...rig.at(hu + Math.cos(a) * r, hv + Math.sin(a) * r), r === 14 ? gem[3] : gem[1]);
@@ -229,8 +229,8 @@ function crystal(rig: Rig) {
   for (const [a, l] of [[2.9, 14], [2.45, 17], [2, 13]] as const) rig.feather(head, [19, 89], a, l, 1.7, near, gem[2], -0.2, true);
   rig.part(head, [[20, 87, 5.6, 25, 86, 4]], near);
   rig.layer(head);
-  beak(rig, ['#8a6a30', '#c99a3a', '#f0c85a', '#ffe48a', '#fff6cc']);
-  eye(rig, '#14204a', '#4ab4ff');
+  beak(rig, GOLD);
+  eye(rig, '#4a1020', '#ff7a1c');
   rig.wing({ s: [-3, 58], e: [-17, 58], w: [-30, 52], prim: [3.7, 4.7], long: 22, root: 4.9, short: 10, count: 7, wide: 2.4, blade: true }, near, near, near, gem[2], pose.near * 0.55, pose.lag);
   rig.wing({ s: [-1, 68], e: [-15, 83], w: [-33, 93], prim: [2.6, 3.9], long: 30, root: 4.3, short: 13, count: 10, wide: 2.6, blade: true }, near, near, near, gem[2], pose.near, pose.lag);
 }
@@ -307,11 +307,11 @@ let last: { look: PhoenixLook; cells: Cells } | null = null;
 
 export function phoenixCells(look: PhoenixLook): Cells {
   if (last && last.look.form === look.form && look.time >= last.look.time && look.time - last.look.time < 1 / 31) return last.cells;
-  const ice = look.form === 'ice';
-  const rig = new Rig(look, look.time, PIVOT - look.up, ice ? '#14204a' : '#2a0c22', ice ? '#3f78b8' : '#6a1230');
-  (ice ? crystal : imperial)(rig);
+  const fire = look.form === 'fire';
+  const rig = new Rig(look, look.time, PIVOT - look.up, fire ? '#4a1020' : '#2a0c22', fire ? '#b8401e' : '#6a1230');
+  (fire ? solar : imperial)(rig);
   let cells = rig.out;
-  if (!ice) {
+  if (fire) {
     cells = aura(rig.out, look.time, FIRE, 13);
     for (const [k, c] of rig.out) cells.set(k, c);
   }
