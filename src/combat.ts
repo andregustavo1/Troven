@@ -331,10 +331,10 @@ export function aimAngle(input: CombatControls, facing: number): number {
   return Math.atan2(input.aimY, input.aimX);
 }
 
-/** Direção do espeto, em 8 direções. No chão não há por que espetar para baixo: vai para a frente. */
+/** Direção do espeto, em 16 direções. No chão não há por que espetar para baixo: vai para a frente. */
 export function stabDirection(input: CombatControls, facing: number, grounded: boolean): number {
-  const eighth = Math.PI / 4;
-  const snapped = Math.round(aimAngle(input, facing) / eighth) * eighth;
+  const slice = Math.PI / 8;
+  const snapped = Math.round(aimAngle(input, facing) / slice) * slice;
   if (!grounded || Math.sin(snapped) < 0.1) return snapped;
   const x = Math.cos(snapped);
   return (Math.abs(x) > 0.1 ? x : facing) > 0 ? 0 : Math.PI;

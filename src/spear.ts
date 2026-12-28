@@ -69,17 +69,7 @@ export class SpearView {
     } else if (combat.stabbing) {
       const a = combat.stabAngle;
       const d = 4 + combat.stabReach;
-      if (combat.stabAge < COMBAT.stabHitTo) {
-        // Risco do golpe, ao longo da haste.
-        for (let i = 8; i < HALF + d + 5; i++) {
-          for (const side of [-2, 2]) {
-            if ((i + side) % 3 === 0) continue;
-            const x = hand.x + Math.cos(a) * i - Math.sin(a) * side;
-            const y = hand.y + Math.sin(a) * i + Math.cos(a) * side;
-            plot(Math.round(x), groundY + Math.round(y), '#dfe2ea');
-          }
-        }
-      }
+      drawWind(plot, hand.x, groundY + hand.y, a, combat.stabAge / COMBAT.stabTime);
       drawSpear(plot, hand.x + Math.cos(a) * d, groundY + hand.y + Math.sin(a) * d, a);
     } else if (combat.guarding) {
       this.drawGuard(plot, groundY, player, penguin, combat);
@@ -165,6 +155,41 @@ function drawArc(plot: Plot, cx: number, cy: number, end: number, sweep: number,
       const fresh = 1 - behind / sweep;
       if (fresh <= 0 || radius - d > thick * Math.min(1, fresh * 1.6)) continue;
       plot(Math.round(cx) + x, Math.round(cy) + y, mix(SKY, WHITE, strength * (fresh > 0.6 ? 1 : fresh > 0.3 ? 0.7 : 0.4)));
+    }
+  }
+}
+
+/**
+ * Vento cortado pelo espeto. Cada risco é [afastamento da haste na ponta, abertura para trás,
+ * início, fim, grossura, atraso]; as distâncias são ao longo da lança, a partir da mão.
+ */
+const TIP = HALF + 4 + COMBAT.stabReach;
+const WIND = [
+  // Os dois que abrem a partir da ponta, como a esteira de um barco.
+  [1, 0.2, 5, TIP + 3, 2, 0],
+  [-1, 0.2, 5, TIP + 3, 2, 0],
+  // Rajadas soltas, mais afastadas.
+  [6, 0.1, 10, TIP - 5, 1, 0.1],
+  [-7, 0.1, 4, TIP - 10, 1, 0.16],
+] as const;
+
+/** `t` vai de 0 a 1 no espeto: os riscos disparam até a ponta e se desfazem de trás para a frente. */
+function drawWind(plot: Plot, x: number, y: number, angle: number, t: number) {
+  const dx = Math.cos(angle);
+  const dy = Math.sin(angle);
+  for (const [side, open, from, to, thick, delay] of WIND) {
+    const own = (t - delay) / (1 - delay);
+    if (own <= 0 || own >= 1) continue;
+    const head = from + (to - from) * easeOut(own / 0.3);
+    const tail = from + (to - from) * Math.max(0, (own - 0.2) / 0.8) ** 1.4;
+    for (let u = tail; u < head; u += 0.5) {
+      // Finos e apagados atrás, cheios perto da ponta.
+      const near = (u - tail) / Math.max(1, to - from);
+      const color = mix(SKY, WHITE, Math.min(1, 0.25 + near * 1.3) * (1 - own * 0.35));
+      for (let k = 0; k < (near > 0.4 ? thick : 1); k++) {
+        const v = side + Math.sign(side) * ((to - u) * open + k);
+        plot(Math.round(x + dx * u - dy * v), Math.round(y + dy * u + dx * v), color);
+      }
     }
   }
 }
