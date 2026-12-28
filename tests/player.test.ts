@@ -133,29 +133,26 @@ describe('pulo', () => {
     expect(q.vx).toBe(0);
   });
 
-  it('entre o início de dois pulos passam pelo menos 0,5 s, mesmo apertando sem parar', () => {
+  it('o impulso só repete depois de 0,75 s; antes disso o pulo sai sem ele', () => {
     const p = new Player();
-    const starts: number[] = [];
+    const jumps: [string, number][] = [];
     for (let i = 0; i < 4 / DT; i++) {
-      const events = p.step(DT, { ...idle, ...side(1), jumpPressed: i % 4 === 0 }, -5000, 5000);
-      if (events.includes('dashJump')) starts.push(i * DT);
-      // Interrompido no alto (por um inimigo, por exemplo), ele pousa antes do tempo.
-      if (starts.length === 3 && !p.grounded) p.y = Math.max(p.y, -4);
+      for (const e of p.step(DT, { ...idle, ...side(1), jumpPressed: i % 4 === 0 }, -5000, 5000)) {
+        if (e === 'jump' || e === 'dashJump') jumps.push([e, i * DT]);
+      }
     }
-    const gaps = starts.slice(1).map((t, i) => t - starts[i]!);
-    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(TUNING.jumpCooldown - DT);
+    // Apertando sem parar, um a cada dois pulos tem impulso.
+    expect(jumps.slice(0, 5).map(([e]) => e)).toEqual(['dashJump', 'jump', 'dashJump', 'jump', 'dashJump']);
+    const dashes = jumps.filter(([e]) => e === 'dashJump').map(([, t]) => t);
+    dashes.slice(1).forEach((t, n) => expect(t - dashes[n]!).toBeGreaterThanOrEqual(TUNING.dashCooldown - DT));
   });
 
-  it('abaixar não espera nem gasta o intervalo', () => {
+  it('o intervalo do impulso não atrasa os outros pulos', () => {
     const p = new Player();
-    run(p, 0.1, press);
+    run(p, 0.1, side(1));
     while (!p.grounded) run(p, DT);
-    run(p, DT, down);
-    expect(p.ducking).toBe(true);
-    const q = new Player();
-    run(q, 0.1, down);
-    run(q, 0.1, press);
-    expect(q.grounded).toBe(false);
+    expect(p.dashReady).toBe(false);
+    expect(run(p, 1.5, up)).toBeGreaterThan(50);
   });
 });
 
