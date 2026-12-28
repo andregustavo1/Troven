@@ -4,7 +4,7 @@ import { Health } from './health';
 import type { Plot } from './penguin';
 import { TUNING, type Box, type Player } from './player';
 import type { Combat } from './combat';
-import { hasteAt, lifeAt } from './run';
+import { BOSS_LIFE, hasteAt, lifeAt } from './run';
 
 const PALETTE: Record<string, string> = {
   W: '#f6f4ef', G: '#c9cddb', E: '#1b1a2c', K: '#2a2338', R: '#4c6fa8', O: '#f39a2d',
@@ -53,7 +53,6 @@ const HEAD_Y = -13;
 const DOWN_TIME = 3;
 const MELT = 0.3;
 const STUN_TIME = 0.2;
-const LIFE = 3;
 /** Intervalo entre os ataques. */
 const ATTACK_EVERY = 2.1;
 /** Duas bolas por ataque: em sequência, com este intervalo, ou juntas, com a segunda mais alta e lenta. */
@@ -77,14 +76,14 @@ export interface Rival { player: Player; combat: Combat }
 
 export interface Ball { x: number; y: number; vx: number; vy: number; reflected: boolean; dead: boolean }
 
-/** Inimigo de treino: 3 de vida, se remonta depois de desmanchar e joga bolas de neve para praticar o parry. */
+/** Primeiro chefe; na prática, se remonta depois de desmanchar e joga bolas de neve para praticar o parry. */
 export class Snowman {
   x = 0;
   /** Para onde volta ao se remontar. */
   home = 0;
   /** Volta atual: mais vida e mais velocidade. */
   level = 0;
-  health = new Health(LIFE);
+  health = new Health(BOSS_LIFE);
   /** Segundos de congelamento que restam; passa também quando ele se desmancha. */
   chill = 0;
   private vx = 0;
@@ -183,9 +182,15 @@ export class Snowman {
     return this.hit(direction, 45, 0);
   }
 
+  /** Preso no gelo, só a vida perdida continua a se mostrar. */
+  hold(dt: number) {
+    this.flash = 0;
+    this.health.update(dt);
+  }
+
   /** Volta inteiro para o lugar de origem. */
   reset() {
-    this.health = new Health(lifeAt(LIFE, this.level));
+    this.health = new Health(lifeAt(BOSS_LIFE, this.level));
     this.x = this.home;
     this.down = -1;
     this.balls = [];

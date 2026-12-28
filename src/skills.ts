@@ -1,4 +1,4 @@
-export type SkillName = 'chronos' | 'ally' | 'loyalty' | 'twin' | 'ninja' | 'spectrum';
+export type SkillName = 'chronos' | 'ally' | 'loyalty' | 'twin' | 'ninja' | 'spectrum' | 'frost';
 
 export interface Skill {
   /** Borda do status. */
@@ -20,10 +20,10 @@ export const TWIN_TIME = 3;
 /** Espectro: duração e atraso com que repete o jogador. */
 export const SPECTRUM = { time: 5, delay: 0.1 };
 
-/** Segundos entre um uso e outro do botão de habilidade; o parry perfeito zera a espera. */
-export const SKILL_COOLDOWN = 5;
+/** Cronus do cajado: quanto o chefe fica mais lento até a luta acabar, e por quanto tempo a tela mostra que começou. */
+export const CRONUS = { slow: 0.3, show: 1.6 };
 
-/** O jogador as usa pelo botão, conforme o cajado; o clone, no parry perfeito. */
+/** Na aventura são passivas do cajado que está na mão; no combate contra o clone, saem no parry perfeito. */
 export const SKILLS: Record<SkillName, Skill> = {
   /** Tudo que não é o pinguim fica duas vezes mais lento por `CHRONOS.time` segundos. */
   chronos: {
@@ -164,6 +164,30 @@ export const SKILLS: Record<SkillName, Skill> = {
     ],
     small: ['..PPP..', '.PPPPP.', '.PWEPWE', '.PPPOOO', '.MMMMM.', '.PVVVP.', '.P.P.P.'],
     stats: [{ icon: 'clock', value: String(SPECTRUM.time) }, { icon: 'hit', value: '1' }],
+  },
+  /** Só do cajado da rosa gélida: o arremesso com a carga completa prende o chefe no gelo. */
+  frost: {
+    color: '#8fd6f2',
+    colors: { W: '#ffffff', L: '#d2f4ff', B: '#8fd6f2', D: '#4a9fd4' },
+    icon: [
+      '......W......',
+      '....L.W.L....',
+      '.....LWL.....',
+      '.W....W....W.',
+      '..WL..W..LW..',
+      '...WL.B.LW...',
+      '....WBBBW....',
+      '.WWWWBWBWWWW.',
+      '....WBBBW....',
+      '...WL.B.LW...',
+      '..WL..W..LW..',
+      '.W....W....W.',
+      '.....LWL.....',
+      '....L.W.L....',
+      '......W......',
+    ],
+    small: ['...W...', '.W.W.W.', '..WBW..', 'WWBWBWW', '..WBW..', '.W.W.W.', '...W...'],
+    stats: [{ icon: 'clock', value: '5' }],
   },
 };
 

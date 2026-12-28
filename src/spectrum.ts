@@ -1,5 +1,5 @@
 import { Combat, type CombatEvent, type Defense } from './combat';
-import { Player, touches, type PlayerEvent, type Target } from './player';
+import { Player, touches, type Box, type PlayerEvent, type Target } from './player';
 import { SPECTRUM } from './skills';
 
 /** Um instante do jogador, guardado para o Spectrum repetir. */
@@ -17,10 +17,15 @@ const REACH = 14;
 
 /**
  * Espectro roxo do jogador: repete, com um pequeno atraso, tudo o que ele fez, inclusive golpes e parry.
- * É intangível: não leva golpes nem atrai inimigos.
+ * Não atrai inimigos. O do cajado dura a luta toda, mas se quebra ao levar um golpe.
  */
 export class Spectrum {
   left = 0;
+  /** Segundos em cena. */
+  age = 0;
+  /** Sem prazo: fica até se quebrar. */
+  endless = false;
+  readonly shade = true;
   readonly player = new Player();
   readonly combat = new Combat();
   private frames: Frame[] = [];
@@ -34,9 +39,23 @@ export class Spectrum {
     return this.left > 0;
   }
 
+  get alive() {
+    return this.active;
+  }
+
+  get x() {
+    return this.player.x;
+  }
+
+  get box(): Box {
+    return this.player.hurtbox;
+  }
+
   /** Começa, ou recomeça a contagem. */
-  start() {
+  start(endless = false) {
     this.left = SPECTRUM.time;
+    this.endless = endless;
+    this.age = 0;
   }
 
   clear() {
@@ -58,7 +77,8 @@ export class Spectrum {
 
   /** Repete um passo contra estes alvos. Falso em `alive` quando ele acaba de sumir. */
   step(dt: number, targets: Target[]): { alive: boolean; body: PlayerEvent[]; hit: EchoHit | null } {
-    this.left -= dt;
+    this.age += dt;
+    if (!this.endless) this.left -= dt;
     const frame = this.frames[0];
     if (!frame || this.left <= 0) {
       this.left = 0;

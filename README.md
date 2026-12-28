@@ -22,7 +22,6 @@ npm run preview  # serve dist/, com service worker
 | Pular, conforme o direcional: solto, médio; para cima, alto com mortal; para baixo, abaixa (segure para continuar abaixado); na diagonal para baixo, deslize rasteiro; para os lados, médio com impulso | botão da seta | espaço |
 | Espetar (16 direções): toque; arremessar (360°, mais força até 1 s): segurar e soltar; pegar a lança caída: toque perto dela | botão da lança | J / F |
 | Parry, com a lança na mão (0,2 s; perfeito nos primeiros 0,1 s) | botão da lança girando | K / G |
-| Habilidade do cajado, fora do combate contra o clone | botão ao lado do ataque | L / E |
 | Trocar o cajado da mão pelo das costas | botão pequeno das setas | I / Q |
 
 O service worker exige HTTPS. Com `dist/` servido por HTTPS, use Compartilhar →
@@ -40,15 +39,16 @@ Adicionar à Tela de Início.
 - Cada fase tem o seu lugar: aldeia de iglus, mata morta, bosque de ossos, santuário ao luar, gruta de gelo, cemitério de mamutes e ruínas do tempo. Vencido o chefe (e pego o cajado, se ele largar um), setas mostram a saída: o pinguim sai andando pela direita e surge pela esquerda da tela seguinte.
 - Pouco depois o chefe entra em cena, sempre na direita. Durante a entrada ninguém o fere nem é ferido, e ela dura o mesmo em qualquer volta.
 - Vencer as sete sem cair começa outra volta: cada inimigo ganha 1 de vida e fica 1,1x mais rápido (ataques e movimento, acumulando). A primeira volta completa abre o segundo espaço de cajado, que é o máximo. Quem cai volta à primeira volta, com um espaço só; a escolha do segundo fica guardada.
-- As habilidades são dos cajados. O jogo começa com o espeto de madeira, sem habilidade; cada inimigo larga o seu ao cair pela primeira vez, e ele é do jogador para sempre:
-  - boneco de neve: cajado de galho e cenoura, que invoca o boneco aliado;
-  - lobo das sombras: a lança, com o teleporte;
-  - lobo caçador: a mandíbula, com a lealdade (cada uso soma 1, até 3);
-  - lobo espírito: a lua, com o Spectrum (sem espera: some, já dá para chamar de novo);
-  - urso: a lança da rosa gélida, ainda sem habilidade;
+- As habilidades são dos cajados e agem sozinhas, com o cajado na mão; não há botão nem espera. O jogo começa com o espeto de madeira, sem habilidade; cada inimigo larga o seu ao cair pela primeira vez, e ele é do jogador para sempre:
+  - boneco de neve: cajado de galho e cenoura, com o boneco aliado, que entra no começo da luta, uma vez só;
+  - lobo das sombras: a lança, com o teleporte sem limite: com ela longe, o botão de ataque leva até ela;
+  - lobo caçador: a mandíbula, com a lealdade: a lança volta sempre, 1 s depois de parar no chão;
+  - lobo espírito: a lua, com o Spectrum, que entra no começo da luta e repete o jogador até levar um golpe; quebrado, só volta na próxima luta. O parry do jogador e o dele o protegem;
+  - urso: a lança da rosa gélida: o arremesso com a carga completa prende o chefe no gelo por 5 s ou até o próximo golpe. O golpe que quebra o gelo não congela de novo;
   - mamute: ainda não larga nada;
-  - Skraev: a lança dos chifres, com o Cronus (a espera de 5 s só corre depois que o tempo volta ao normal).
-- O botão de habilidade usa a do cajado que está na mão, com 5 s de espera. O parry perfeito não a ativa: zera a espera. Cada habilidade tem a sua contagem, que corre também com o cajado nas costas.
+  - Skraev: a lança dos chifres, com o Cronus: o primeiro dano deixa o chefe 30% mais lento até a luta acabar.
+- A cada mudança de cenário tudo o que estava ativo acaba: na luta nova, cada passiva só volta com o cajado dela na mão.
+- Todos os chefes têm 5 de vida na primeira volta.
 - Com dois cajados, um fica na mão e o outro nas costas. Só dá para trocar com o da mão em punho, sem golpe nem parry no meio. A troca não encerra o efeito ativo; tirar o cajado do espaço, sim.
 - A prática tem só o boneco de neve da primeira volta, que se remonta sempre que cai. Os dois espaços de cajado ficam abertos, para os que o jogador já ganhou, e cair ali não conta como morte.
 - O lobo das sombras tem 5 de vida (2 por golpe na cabeça). Ronda e escolhe entre dois ataques:
@@ -130,6 +130,7 @@ Adicionar à Tela de Início.
 - `src/input.ts`: toque e teclado
 - `src/scenery.ts`: os cenários em camadas, com tudo o que se mexe neles, e a cortina entre as telas; as ferramentas de pintura ficam em `src/paint.ts`
 - `src/entrance.ts`: tempos (`ENTRY`) e efeitos das entradas dos chefes; os sons e tremores de cada uma ficam em `CUES`, em `src/main.ts`
+- `src/ice.ts`: o gelo da rosa gélida em volta do chefe (tempos em `FROST`), os cristais e os pedaços
 - `src/bubble.ts`: ambiente do tempo lento
 - `src/skills.ts`, `src/menu.ts`: habilidades especiais, pausa, janela e status
 - `src/hud.ts`, `src/dust.ts`: controles na tela e poeira

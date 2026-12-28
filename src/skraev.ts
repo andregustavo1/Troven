@@ -1,14 +1,14 @@
-import type { Prey } from './bear';
+import { nearest, type Prey } from './bear';
 import { ENTRY, between, drawDial, drawEyes } from './entrance';
 import { Health } from './health';
 import type { Plot } from './penguin';
 import { TUNING, type Box, type Target } from './player';
-import { hasteAt, lifeAt } from './run';
+import { BOSS_LIFE, hasteAt, lifeAt } from './run';
 import { SKRAEV_POSES as POSES, TENSE, drawRend, drawSkraev, skraevHead, SKRAEV_CLOCK, type SkraevPose, type Tense } from './skraev-art';
 import { CHILL, drawStars, frost } from './snowman';
 
 export const SKRAEV = {
-  health: 14,
+  health: BOSS_LIFE,
   walk: 46,
   /** Distância que ele procura manter entre um ataque e outro. */
   near: 62,
@@ -177,6 +177,12 @@ export class Skraev {
     return this.hit(direction, 45, 0);
   }
 
+  /** Preso no gelo, só a vida perdida continua a se mostrar. */
+  hold(dt: number) {
+    this.flash = 0;
+    this.health.update(dt);
+  }
+
   /** O próprio golpe voltou contra ele: dano e atordoamento no mesmo instante. */
   punish(direction: number) {
     const result = this.hit(direction, 160, 0);
@@ -192,7 +198,7 @@ export class Skraev {
     const own = dt * (this.chill > 0 ? 1 - CHILL.slow : 1) * hasteAt(this.level);
     this.chill = Math.max(0, this.chill - dt);
     const alive = prey.filter((p) => p.alive !== false);
-    const target = alive.length ? alive.reduce((a, b) => (Math.abs(b.x - this.x) < Math.abs(a.x - this.x) ? b : a)) : null;
+    const target = nearest(alive, this.x);
     this.watch(target, dt);
     this.stepRends(own, alive, hits, events);
 

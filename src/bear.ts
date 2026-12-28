@@ -3,11 +3,11 @@ import { HEAD, REST, SHOULDER, drawBear, type BearPose } from './bear-art';
 import { Health } from './health';
 import type { Plot } from './penguin';
 import { TUNING, type Box, type Target } from './player';
-import { hasteAt, lifeAt } from './run';
+import { BOSS_LIFE, hasteAt, lifeAt } from './run';
 import { CHILL, frost } from './snowman';
 
 export const BEAR = {
-  health: 10,
+  health: BOSS_LIFE,
   /** Com esta parte da vida ou menos, ataca mais rápido e golpeia com as duas garras. */
   rageAt: 0.5,
   rageSpeed: 1.5,
@@ -66,7 +66,13 @@ export interface Wave {
   struck: Set<unknown>;
 }
 
-export interface Prey { x: number; alive?: boolean; box: Box }
+/** Quem pode ser atingido. `shade` é atingível, mas ninguém mira nele. */
+export interface Prey { x: number; alive?: boolean; shade?: boolean; box: Box }
+
+/** Quem o chefe em `x` ataca: o mais perto. */
+export function nearest<T extends Prey>(prey: readonly T[], x: number): T | null {
+  return prey.reduce<T | null>((a, b) => (b.shade || (a && Math.abs(a.x - x) <= Math.abs(b.x - x)) ? a : b), null);
+}
 
 export interface BearHit<T> { kind: 'claw' | 'spike'; victim: T; from: 1 | -1; x: number; y: number; wave: Wave | null }
 export type BearEvent = { type: 'step' | 'swipe' | 'slam' | 'roar' } | { type: 'spike' | 'returned'; x: number };
@@ -178,6 +184,12 @@ export class Bear {
     return this.hit(direction, 45, 0);
   }
 
+  /** Preso no gelo, só a vida perdida continua a se mostrar. */
+  hold(dt: number) {
+    this.flash = 0;
+    this.health.update(dt);
+  }
+
   /** O próprio golpe voltou contra ele: dano e atordoamento no mesmo instante. */
   punish(direction: number) {
     const result = this.hit(direction, 160, 0);
@@ -215,7 +227,7 @@ export class Bear {
     this.animate(own);
 
     const alive = prey.filter((p) => p.alive !== false);
-    const target = alive.length ? alive.reduce((a, b) => (Math.abs(b.x - this.x) < Math.abs(a.x - this.x) ? b : a)) : null;
+    const target = nearest(alive, this.x);
 
     if (this.state === 'enter') {
       if (this.time >= ENTRY.bear.burst) this.become('roar', events);

@@ -26,9 +26,11 @@ Projeto pessoal e privado. Responda em português do Brasil.
 
 ## Cajados
 
-- Fora do combate contra o clone, a habilidade é do cajado: botão próprio, 5 s de espera, e o parry perfeito só zera a espera. Já foram passivas uma vez e não agradou.
+- Fora do combate contra o clone, a habilidade é do cajado e é passiva: só vale com ele na mão, sem botão nem espera. O pedido já foi e voltou entre passiva e botão; a passiva é a decisão atual.
+- Tudo zera a cada cenário. Aliado e Spectrum entram uma vez por luta; o Cronus (30%) começa no primeiro dano e dura a luta.
+- Todos os chefes começam com 5 de vida (`BOSS_LIFE`).
 - No máximo dois cajados (o segundo depois da primeira volta completa). Trocar durante a luta não encerra o efeito; tirar do espaço, sim.
-- O irmão gêmeo está fora da aventura por enquanto; o código fica. O Spectrum não tem espera; a do Cronus só corre depois que ele acaba.
+- O irmão gêmeo está fora da aventura por enquanto; o código fica.
 
 ## Cenários
 

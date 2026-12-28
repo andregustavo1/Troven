@@ -29,7 +29,7 @@ function arena(gap: number, luck = 0.1, bare = false, width = WIDTH) {
   until('roar');
   step(Math.round(0.91 / DT));
   if (bare) {
-    boss.health.current = 6;
+    boss.health.current = 2;
     until('shed');
     step(Math.round(1 / DT));
   }
@@ -40,14 +40,14 @@ function arena(gap: number, luck = 0.1, bare = false, width = WIDTH) {
 }
 
 describe('mamute', () => {
-  it('entra sem atacar, com 12 de vida; a cabeça e as presas não sofrem dano', () => {
+  it('entra sem atacar, com 5 de vida; a cabeça e as presas não sofrem dano', () => {
     const { boss, entrance } = arena(200);
     expect(entrance).toBe(0);
-    expect(boss.health.current).toBe(12);
+    expect(boss.health.current).toBe(5);
     expect(boss.hit(1, 70, -50, boss.x - 26)).toMatchObject({ blocked: true, critical: false });
-    expect(boss.health.current).toBe(12);
+    expect(boss.health.current).toBe(5);
     boss.hit(1, 70, -14, boss.x - 26);
-    expect(boss.health.current).toBe(11);
+    expect(boss.health.current).toBe(4);
   });
 
   it('erguido para pisar, a garganta fica exposta e vale 2, sem interromper o ataque', () => {
@@ -58,7 +58,7 @@ describe('mamute', () => {
     const { throat, box } = a.boss;
     // O golpe chega pela frente do corpo, e o ponto fraco precisa alcançar essa borda.
     expect(a.boss.hit(1, 70, throat.y, box.x0 + 1)).toMatchObject({ critical: true, blocked: false });
-    expect(a.boss.health.current).toBe(10);
+    expect(a.boss.health.current).toBe(3);
     expect(a.until('stomp')).toBe(true);
   });
 
@@ -89,9 +89,9 @@ describe('mamute', () => {
     expect(c.hits.map((h) => h.kind)).toEqual(['tusk']);
   });
 
-  it('com 6 de vida a máscara cai, uma vez só, e as presas alcançam mais', () => {
+  it('com 2 de vida a máscara cai, uma vez só, e as presas alcançam mais', () => {
     const calm = arena(70, 0.1);
-    calm.boss.health.current = 7;
+    calm.boss.health.current = 3;
     calm.step(240);
     expect(calm.boss.bare).toBe(false);
     const a = arena(200, 0.1, true);
@@ -154,7 +154,7 @@ describe('mamute', () => {
     expect(a.hits).toHaveLength(0);
     a.boss.level = 2;
     a.boss.enter(60, WIDTH);
-    expect(a.boss.health.current).toBe(14);
+    expect(a.boss.health.current).toBe(7);
     expect(MAMMOTH.walk).toBeLessThan(42);
   });
 

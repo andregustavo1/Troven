@@ -1,8 +1,8 @@
 import { Brain } from './brain';
-import { COMBAT, Combat, type CombatEvent, type Defense } from './combat';
+import { Combat, type Defense } from './combat';
 import { Health } from './health';
 import { Player } from './player';
-import { CHRONOS, SKILL_COOLDOWN, TWIN_TIME, type SkillName } from './skills';
+import { CHRONOS, TWIN_TIME, type SkillName } from './skills';
 import { Ally } from './snowman';
 import { Spectrum } from './spectrum';
 
@@ -32,15 +32,15 @@ export class Twin {
 export class Fighter {
   readonly player = new Player();
   readonly combat = new Combat();
-  /** Quanto falta para cada habilidade poder ser usada de novo. Corre também com o cajado nas costas. */
-  private waits = new Map<SkillName, number>();
+  /** As passivas de uma vez por luta que já entraram nesta. */
+  private spent = new Set<SkillName>();
   /** Habilidades equipadas: todas se ativam juntas. Contra os inimigos, só há a do cajado que está na mão. */
   skills: readonly SkillName[] = [];
   /** Golpes que aguenta: 1, a não ser no combate contra o clone. */
   health = new Health(1);
   /** Repete o que ele faz, enquanto ativo. */
   readonly spectrum = new Spectrum();
-  /** Segundos que restam do tempo lento que ele ativou. */
+  /** Segundos que restam do tempo lento que ele ativou; sem fim, no do cajado. */
   chronos = 0;
   /** Segundos que restam do congelamento da névoa: tudo o que é dele fica mais lento. */
   chill = 0;
@@ -119,43 +119,39 @@ export class Fighter {
     return this.skill;
   }
 
-  /** Segundos que faltam para a habilidade da vez. O Spectrum não tem espera: só o tempo que ele ainda dura. */
-  get wait() {
-    if (this.skill === 'spectrum') return this.spectrum.left;
-    return (this.skill && this.waits.get(this.skill)) || 0;
-  }
-
-  cool(dt: number) {
-    // A do Cronus só corre depois que o tempo volta ao normal.
-    for (const [name, left] of this.waits) if (name !== 'chronos' || this.chronos <= 0) this.waits.set(name, Math.max(0, left - dt));
-  }
-
-  /** O parry perfeito zera a espera de todas. */
-  refresh() {
-    this.waits.clear();
-  }
-
-  /** O botão faria algo agora? O teleporte precisa da lança fora da mão, e a lealdade, de lugar para mais um acúmulo. */
-  get castReady() {
+  /**
+   * As passivas do cajado na mão, na aventura. O teleporte e a lealdade valem sempre; o aliado e o espectro
+   * entram com a luta começada, uma vez por luta. Devolve a que acabou de entrar.
+   */
+  passive(foeX: number, width: number, started: boolean): SkillName | null {
     const { skill } = this;
-    if (skill === 'loyalty' && this.combat.loyalty >= COMBAT.loyaltyMax) return false;
-    return skill !== null && this.alive && this.player.stun <= 0 && this.wait <= 0 && (skill !== 'ninja' || this.combat.canLeap);
+    this.combat.blink = skill === 'ninja';
+    this.combat.setFaithful(skill === 'loyalty');
+    if (!started || !this.alive || (skill !== 'ally' && skill !== 'spectrum') || this.spent.has(skill)) return null;
+    this.spent.add(skill);
+    if (skill === 'ally') return this.useSkill(foeX, width);
+    this.spectrum.start(true);
+    return skill;
+  }
+
+  /** Feriu um chefe: com o Cronus na mão, o primeiro dano o deixa lento até a luta acabar. */
+  wound(): boolean {
+    if (this.skill !== 'chronos' || this.chronos > 0) return false;
+    this.chronos = Infinity;
+    return true;
+  }
+
+  /** Luta nova: tudo o que estava ativo acaba, e as de uma vez por luta voltam a valer. */
+  renew() {
+    this.clearSkill();
+    this.spent.clear();
+    this.chill = 0;
   }
 
   /** Dá para trocar de cajado: com o atual na mão, sem golpe nem parry no meio. */
   get canSwap() {
     const { armed, aiming, stabbing, parrying } = this.combat;
     return this.alive && this.player.stun <= 0 && armed && !aiming && !stabbing && !parrying;
-  }
-
-  /** Aperta o botão de habilidade; devolve o que ela fez com o corpo, ou nulo se não saiu. */
-  cast(foeX: number, width: number): { skill: SkillName; event: CombatEvent | null } | null {
-    const { skill } = this;
-    if (!skill || !this.castReady) return null;
-    this.waits.set(skill, SKILL_COOLDOWN);
-    if (skill === 'ninja') return { skill, event: this.combat.leap(this.player, width) };
-    this.useSkill(foeX, width);
-    return { skill, event: null };
   }
 
   /** Um ataque chegou, vindo do lado `from`: vale o melhor entre o parry dele e o do espectro. */
@@ -196,8 +192,6 @@ export class Fighter {
     this.player.revive(x, facing);
     this.combat.reset();
     this.health.refill();
-    this.clearSkill();
-    this.refresh();
-    this.chill = 0;
+    this.renew();
   }
 }

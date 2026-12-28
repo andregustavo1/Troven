@@ -18,11 +18,11 @@ export interface View {
 /** Raio do botão de trocar de cajado, menor que os outros. */
 export const SWAP_RADIUS = 10;
 
-export type ButtonName = 'jump' | 'attack' | 'parry' | 'skill' | 'swap';
-const BUTTONS: ButtonName[] = ['jump', 'attack', 'parry', 'skill', 'swap'];
+export type ButtonName = 'jump' | 'attack' | 'parry' | 'swap';
+const BUTTONS: ButtonName[] = ['jump', 'attack', 'parry', 'swap'];
 
 const KEYS: Record<string, ButtonName | 'left' | 'right' | 'up' | 'down'> = {
-  Space: 'jump', KeyJ: 'attack', KeyF: 'attack', KeyK: 'parry', KeyG: 'parry', KeyL: 'skill', KeyE: 'skill', KeyI: 'swap', KeyQ: 'swap',
+  Space: 'jump', KeyJ: 'attack', KeyF: 'attack', KeyK: 'parry', KeyG: 'parry', KeyI: 'swap', KeyQ: 'swap',
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
 };
@@ -31,8 +31,6 @@ const KEYS: Record<string, ButtonName | 'left' | 'right' | 'up' | 'down'> = {
 export class Input {
   touch = matchMedia('(pointer: coarse)').matches;
   stick = { active: false, knobX: 0, knobY: 0 };
-  /** Há um botão de habilidade; contra o clone, não. */
-  casts = false;
   /** Há um cajado nas costas: o botão de troca aparece. */
   swaps = false;
   private asleep = false;
@@ -127,24 +125,12 @@ export class Input {
     const { width, height, safe } = this.view;
     const x = width - safe.right - BUTTON_RADIUS - 14;
     const y = height - safe.bottom - BUTTON_RADIUS - 11;
-    const size = BUTTON_RADIUS * 2;
+    const gap = BUTTON_RADIUS * 2 + 7;
     if (name === 'jump') return { x, y };
-    if (!this.casts) {
-      const gap = size + 7;
-      if (name === 'attack') return { x: x - gap, y };
-      // Com a tela em pé não cabem três lado a lado: o parry sobe.
-      return width / 2 < gap * 3 + safe.right + 14 ? { x: x - gap / 2, y: y - gap } : { x: x - gap * 2, y };
-    }
-    // Com a tela em pé não cabem quatro lado a lado: habilidade e parry sobem.
-    if (width / 2 < size * 4 + 9 + safe.right + 14) {
-      const gap = size + 7;
-      if (name === 'attack') return { x: x - gap, y };
-      if (name === 'swap') return { x: x - gap / 2, y: y - gap * 2 + 3 };
-      return { x: name === 'skill' ? x - gap : x, y: y - gap };
-    }
-    const gap = size + 3;
-    if (name === 'swap') return { x: x - gap * 3 - BUTTON_RADIUS - SWAP_RADIUS - 4, y };
-    return { x: x - gap * (name === 'attack' ? 1 : name === 'skill' ? 2 : 3), y };
+    if (name === 'attack') return { x: x - gap, y };
+    // Com a tela em pé não cabem três lado a lado: o parry sobe.
+    const parry = width / 2 < gap * 3 + safe.right + 14 ? { x: x - gap / 2, y: y - gap } : { x: x - gap * 2, y };
+    return name === 'parry' ? parry : { x: parry.x - BUTTON_RADIUS - SWAP_RADIUS - 6, y: parry.y };
   }
 
   held(name: ButtonName) {
@@ -162,7 +148,7 @@ export class Input {
   }
 
   /** Lê os controles do próximo passo; apertar e soltar são entregues uma única vez. */
-  read(): Controls & CombatControls & { skillPressed: boolean; swapPressed: boolean } {
+  read(): Controls & CombatControls & { swapPressed: boolean } {
     const { x: aimX, y: aimY } = this.aim;
     const { knobX, knobY } = this.stick;
     const axis = !this.asleep && Math.hypot(knobX, knobY) >= DEAD_ZONE ? stickAxis(knobX, knobY) : aimX;
@@ -176,7 +162,6 @@ export class Input {
       attackHeld: this.held('attack'),
       attackReleased: this.released.has('attack'),
       parryPressed: this.pressed.has('parry'),
-      skillPressed: this.pressed.has('skill'),
       swapPressed: this.pressed.has('swap'),
     };
     this.pressed.clear();
@@ -194,7 +179,7 @@ export class Input {
       const home = this.buttonHome(name);
       return Math.hypot(home.x - x, home.y - y);
     };
-    return BUTTONS.filter((name) => (name !== 'swap' || this.swaps) && (name !== 'skill' || this.casts)).reduce((a, b) => (distance(b) < distance(a) ? b : a));
+    return BUTTONS.filter((name) => name !== 'swap' || this.swaps).reduce((a, b) => (distance(b) < distance(a) ? b : a));
   }
 
   private drag(x: number, y: number) {

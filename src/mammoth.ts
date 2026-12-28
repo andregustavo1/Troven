@@ -1,14 +1,14 @@
-import type { Prey } from './bear';
+import { nearest, type Prey } from './bear';
 import { ENTRY, between, veiled } from './entrance';
 import { Health } from './health';
 import { POSES, drawMammoth, drawMask, maskOf, throatOf, tuskOf, type MammothPose } from './mammoth-art';
 import type { Plot } from './penguin';
 import { TUNING, type Box } from './player';
-import { hasteAt, lifeAt } from './run';
+import { BOSS_LIFE, hasteAt, lifeAt } from './run';
 import { CHILL, frost } from './snowman';
 
 export const MAMMOTH = {
-  health: 12,
+  health: BOSS_LIFE,
   /** Com esta parte da vida ou menos, a máscara cai e as presas crescem. */
   shedAt: 0.5,
   tusks: 1.35,
@@ -196,6 +196,12 @@ export class Mammoth {
     return this.hit(direction, 45, 0);
   }
 
+  /** Preso no gelo, só a vida perdida continua a se mostrar. */
+  hold(dt: number) {
+    this.flash = 0;
+    this.health.update(dt);
+  }
+
   /** O próprio golpe voltou contra ele: dano e atordoamento no mesmo instante. */
   punish(direction: number) {
     const result = this.hit(direction, 160, 0);
@@ -238,7 +244,7 @@ export class Mammoth {
     this.time += this.state === 'stun' || this.state === 'enter' ? dt : own;
     this.animate(own);
 
-    const target = alive.length ? alive.reduce((a, b) => (Math.abs(b.x - this.x) < Math.abs(a.x - this.x) ? b : a)) : null;
+    const target = nearest(alive, this.x);
     if (this.state === 'enter') {
       const left = this.spot - this.x;
       const { walk, stomp, end } = ENTRY.mammoth;

@@ -1,3 +1,6 @@
+/** Vida de todos os chefes na primeira volta. */
+export const BOSS_LIFE = 5;
+
 /** Cada vez que o jogador vence todas as fases sem cair, os inimigos voltam mais fortes e ele ganha mais um espaço. */
 export const RUN = {
   /** Vida a mais por volta. */

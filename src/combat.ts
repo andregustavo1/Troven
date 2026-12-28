@@ -26,6 +26,8 @@ export const COMBAT = {
   /** Lealdade: arremessos que voltam sozinhos, quantos se acumulam e a espera no chão antes de voltar. */
   loyaltyMax: 3,
   recallDelay: 0.2,
+  /** Espera da lealdade passiva do cajado, também contada no chão. */
+  faithfulDelay: 1,
   recallSpeed: 520,
   reflectSpeed: 420,
 };
@@ -81,6 +83,8 @@ export class Combat {
   spear: Spear = { state: 'held', x: 0, y: 0, vx: 0, vy: 0, angle: 0, spin: 0, age: 0, power: 0 };
   /** Acúmulos de lealdade: quantos dos próximos arremessos voltam. */
   loyalty = 0;
+  /** Lealdade passiva do cajado: todo arremesso volta. */
+  private faithful = false;
   /** Pode se teleportar até a lança, uma vez. */
   blink = false;
   /** Quantos golpes de cada tipo já deu: identificam cada um. */
@@ -242,6 +246,13 @@ export class Combat {
     this.canPick = false;
   }
 
+  /** Liga ou desliga a lealdade passiva, que vale também para a lança que já está longe. */
+  setFaithful(on: boolean) {
+    if (on === this.faithful) return;
+    this.faithful = on;
+    if (!this.armed && this.spear.state !== 'returning') this.spear.loyal = on;
+  }
+
   /** Parry perfeito com a lealdade equipada: mais um arremesso que volta. */
   gainLoyalty() {
     this.loyalty = Math.min(COMBAT.loyaltyMax, this.loyalty + 1);
@@ -301,7 +312,7 @@ export class Combat {
   reset() {
     this.spear.state = 'held';
     this.loyalty = 0;
-    this.blink = false;
+    this.blink = this.faithful = false;
     this.pointed = { aimX: 0, aimY: 0 };
     this.hold = -1;
     this.stabAge = this.parryAge = this.defenseAge = Infinity;
@@ -318,7 +329,8 @@ export class Combat {
     this.spear = launch(player, this.aim, power);
     this.recall = 0;
     this.throws++;
-    if (this.loyalty > 0) {
+    if (this.faithful) this.spear.loyal = true;
+    else if (this.loyalty > 0) {
       this.loyalty--;
       this.spear.loyal = true;
     }
@@ -405,7 +417,7 @@ export class Combat {
     // A leal só volta depois de parar no chão.
     if (!s.loyal || player.dead || s.state !== 'grounded') return;
     this.recall += dt;
-    if (this.recall < COMBAT.recallDelay) return;
+    if (this.recall < (this.faithful ? COMBAT.faithfulDelay : COMBAT.recallDelay)) return;
     s.state = 'returning';
     s.age = 0;
     this.canPick = false;

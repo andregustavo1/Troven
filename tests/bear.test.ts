@@ -39,14 +39,14 @@ function arena(gap: number) {
 }
 
 describe('urso polar', () => {
-  it('entra sem atacar e tem 10 de vida; a cabeça vale 2', () => {
+  it('entra sem atacar e tem 5 de vida; a cabeça vale 2', () => {
     const a = arena(200);
     expect(a.entrance).toBe(0);
-    expect(a.bear.health.current).toBe(10);
+    expect(a.bear.health.current).toBe(5);
     // Em pé, a cabeça fica fora do alcance de um golpe reto do chão.
     expect(a.bear.hit(-1, 70, -14, a.bear.x - 14).critical).toBe(false);
     expect(a.bear.hit(-1, 70, -54, a.bear.x - 14).critical).toBe(true);
-    expect(a.bear.health.current).toBe(7);
+    expect(a.bear.health.current).toBe(2);
   });
 
   it('de perto usa a garra; recuar a tempo desvia', () => {
@@ -99,21 +99,21 @@ describe('urso polar', () => {
     a.until('slam');
     while (!a.hits.length) a.step();
     a.bear.reflect(a.hits[0]!.wave!, a.player.x);
-    expect(a.bear.health.current).toBe(10);
+    expect(a.bear.health.current).toBe(5);
     expect(a.until('returned')).toBeDefined();
     a.bear.punish(1);
-    expect(a.bear.health.current).toBe(9);
+    expect(a.bear.health.current).toBe(4);
     expect(a.hits).toHaveLength(1);
   });
 
-  it('com 5 de vida ataca 1,5x mais rápido e com as duas garras', () => {
+  it('com metade da vida ataca 1,5x mais rápido e com as duas garras', () => {
     const calm = arena(42);
     calm.until('swipe');
     calm.step(100);
     expect(calm.events.filter((e) => e.type === 'swipe')).toHaveLength(1);
 
     const a = arena(42);
-    for (let i = 0; i < 5; i++) a.bear.hit(1, 0, 0);
+    for (let i = 0; i < 3; i++) a.bear.hit(1, 0, 0);
     // O corpo do urso empurra o alvo, como no jogo.
     a.step(1200, () => a.player.collide(a.bear.box));
     const swipes = a.events.filter((e) => e.type === 'swipe').map((e) => e.at);

@@ -1,15 +1,15 @@
-import type { Prey } from './bear';
+import { nearest, type Prey } from './bear';
 import { ENTRY, between, drawEyes, drawShade, drawSmoke, veiled } from './entrance';
 import { Health } from './health';
 import type { Plot } from './penguin';
 import { TUNING, touches, type Box, type Target } from './player';
-import { hasteAt, lifeAt } from './run';
+import { BOSS_LIFE, hasteAt, lifeAt } from './run';
 import { CHILL, drawStars, frost } from './snowman';
 import { mix } from './spear';
 import { WOLF_DESIGNS, WOLF_POSES, drawShard, drawWolf, wolfHead, wolfNeck, type WolfKind, type WolfPose, type WolfSprite } from './wolf-art';
 
 export const WOLF = {
-  health: 5,
+  health: BOSS_LIFE,
   run: 130,
   trot: 66,
   /** Distância que mantém do alvo enquanto espera a hora. */
@@ -214,6 +214,12 @@ export class Wolf {
     return this.hit(direction, 45, 0);
   }
 
+  /** Preso no gelo, só a vida perdida continua a se mostrar. */
+  hold(dt: number) {
+    this.flash = 0;
+    this.health.update(dt);
+  }
+
   /** O golpe voltou contra ele: dano e atordoamento no mesmo instante. */
   punish(direction: number) {
     const result = this.hit(direction, 260, 0);
@@ -252,7 +258,7 @@ export class Wolf {
     if (!this.alive) return { hits, events };
 
     const alive = prey.filter((p) => p.alive !== false);
-    const target = alive.length ? alive.reduce((a, b) => (Math.abs(b.x - this.x) < Math.abs(a.x - this.x) ? b : a)) : null;
+    const target = nearest(alive, this.x);
     const edge = margin(width);
     const { state } = this;
     this.stepShards(own, alive, width, hits, say);
