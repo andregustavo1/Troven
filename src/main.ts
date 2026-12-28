@@ -15,7 +15,7 @@ import { Menu, drawBadge, drawStatuses, type Mode, type Status } from './menu';
 import { CLONE_PALETTE, CLONE_TWIN_PALETTE, Penguin, SPECTRUM_PALETTE, TWIN_PALETTE, type Plot } from './penguin';
 import { jumpKind, type Player, type PlayerEvent } from './player';
 import { OFFERED_SKILLS, BLUE_TWIN, CHRONOS, SKILLS, SPECTRUM, TWIN_TIME, type SkillName } from './skills';
-import { Ally, CHILL, Snowman, type Ball } from './snowman';
+import { Ally, CHILL, CHILL_TINT, Snowman, frost, type Ball } from './snowman';
 import { Sound, type SoundName, type SoundOptions } from './sound';
 import { STAFF_SKILL, type SkinName } from './skins';
 import { CLONE_BINDING, SpearView, TWIN_BINDING, drawSpear, mix } from './spear';
@@ -421,10 +421,15 @@ function stepEnemies() {
   }
   if (controls.swapPressed) swapStaff();
   if (controls.skillPressed) castSkill();
-  const moves = player.step(STEP, controls, 0, view.width);
+  // Na névoa, corpo, golpes e lança andam menos a cada passo.
+  const own = STEP * (fighter.chill > 0 ? 1 - CHILL.slow : 1);
+  fighter.chill = Math.max(0, fighter.chill - STEP);
+  const moves = player.step(own, controls, 0, view.width);
   for (const event of moves) onBody(me, event);
   touchEnemies(me);
-  const blows = strikeEnemies(me, controls);
+  const blows = strikeEnemies(me, controls, own);
+  // O parry corre no tempo normal: mais lento, a janela dele ficaria maior.
+  combat.parryAge += STEP - own;
   if (fighter.skills.includes('spectrum')) spectrum.record(player, combat, moves, blows, STEP);
   if (spectrum.active) stepSpectrum();
   // No tempo lento, inimigos e projéteis andam menos a cada passo; o pinguim, não.
@@ -433,7 +438,17 @@ function stepEnemies() {
   // Do time, o boneco mira também em quem estiver mais perto dele.
   const friends = [fighter.ally, fighter.twin?.fighter.alive ? fighter.twin.fighter : null].filter((f) => f !== null);
   const friend = friends.sort((a, b) => Math.abs(a.x - snowman.x) - Math.abs(b.x - snowman.x))[0] ?? null;
-  const { hitPlayer, hitSelf, hitAlly, broken, tossed, rebuilding, dodged } = snowman.step(STEP * pace, player, view.width, friend, fighter.team);
+  const { hitPlayer, hitSelf, hitAlly, broken, tossed, rebuilding, dodged, misted, chilled } = snowman.step(STEP * pace, player, view.width, friend, fighter.team);
+  if (misted) {
+    sfx('splat', snowman.x, { rate: 0.6 });
+    sfx('recall', snowman.x, { rate: 0.6, volume: 0.6 });
+    dust.spark(snowman.x, -4, 14, 110, -Math.PI / 2, 2.6, '#d3effc');
+  }
+  if (chilled) {
+    fighter.chill = CHILL.time;
+    sfx('stick', player.x, { rate: 1.5, volume: 0.6 });
+    dust.spark(player.x, player.y - 11, 12, 80, 0, Math.PI, '#8fd0f5');
+  }
   if (dodged) {
     sfx('dash', snowman.x, { rate: 1.1 });
     dust.burst(snowman.x, 12, 110);
@@ -461,7 +476,7 @@ function stepEnemies() {
     sfx('splat', ball.x);
   }
 
-  updateActor(me, STEP);
+  updateActor(me, own);
   if (advance > 0 && !player.dead) {
     advance -= STEP;
     if (advance <= 0) {
@@ -692,10 +707,10 @@ function touchEnemies(actor: Actor) {
 }
 
 /** A lança de alguém do time contra os inimigos de pé. */
-function strikeEnemies(actor: Actor, controls: Buttons): CombatEvent[] {
+function strikeEnemies(actor: Actor, controls: Buttons, dt = STEP): CombatEvent[] {
   const targets = enemies().filter((e) => e.alive);
   const { player, combat } = actor.fighter;
-  const events = combat.step(STEP, controls, player, view.width, targets.map((e) => e.box));
+  const events = combat.step(dt, controls, player, view.width, targets.map((e) => e.box));
   for (const event of events) {
     onCombat(actor, event);
     if (event.type !== 'hit') continue;
@@ -1200,8 +1215,8 @@ function drawFight() {
   }
   for (const { fighter } of actors) for (const ally of fighter.throwers) ally.draw(plot, groundY);
   for (const actor of mode === 'clone' ? [clone, me] : [me]) drawSpectrum(actor);
-  for (const { fighter: { player, combat, health }, penguin, spear } of actors) {
-    const body: Plot = health.struck ? (x, y) => plot(x, y, '#e0525a') : plot;
+  for (const { fighter: { player, combat, health, chill }, penguin, spear } of actors) {
+    const body: Plot = health.struck ? (x, y) => plot(x, y, '#e0525a') : chill > 0 ? (x, y, color) => plot(x, y, frost(color, CHILL_TINT)) : plot;
     // Mirando, a lança passa por trás para não cobrir o rosto.
     if (combat.aiming) spear.draw(plot, groundY, player, penguin, combat);
     if (penguin === me.penguin && menu.stowed) {
@@ -1212,6 +1227,7 @@ function drawFight() {
     penguin.draw(body, player.x, groundY + player.y, player);
     if (!combat.aiming) spear.draw(plot, groundY, player, penguin, combat);
   }
+  if (mode !== 'clone') snowman.drawMist(plot, groundY);
   dust.draw(plot, groundY);
 
   // Cada status aparece em cima de quem o sofre.
@@ -1221,6 +1237,7 @@ function drawFight() {
     const foe = owner === me.fighter ? clone.fighter : me.fighter;
     const statuses: Status[] = [];
     if (owner !== fighter && owner?.twin) statuses.push({ skill: 'twin', left: owner.twin.left / TWIN_TIME, colors: owner === clone.fighter ? BLUE_TWIN : undefined });
+    if (fighter.chill > 0) statuses.push({ skill: 'ally', left: fighter.chill / CHILL.time });
     if (fighter.combat.loyalty > 0) statuses.push({ skill: 'loyalty', stacks: fighter.combat.loyalty });
     if (fighter.combat.blink) statuses.push({ skill: 'ninja' });
     if (fighter.spectrum.active) statuses.push({ skill: 'spectrum', left: fighter.spectrum.left / SPECTRUM.time });

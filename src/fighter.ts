@@ -42,6 +42,8 @@ export class Fighter {
   readonly spectrum = new Spectrum();
   /** Segundos que restam do tempo lento que ele ativou. */
   chronos = 0;
+  /** Segundos que restam do congelamento da névoa: tudo o que é dele fica mais lento. */
+  chill = 0;
   ally: Ally | null = null;
   /** Aliados desmanchados que ainda têm bolas no ar. */
   fallen: Ally[] = [];
@@ -193,5 +195,6 @@ export class Fighter {
     this.health.refill();
     this.clearSkill();
     this.refresh();
+    this.chill = 0;
   }
 }

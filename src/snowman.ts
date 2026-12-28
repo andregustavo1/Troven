@@ -1,3 +1,4 @@
+import { noise } from './flame';
 import { Health } from './health';
 import type { Plot } from './penguin';
 import { TUNING, type Box, type Player } from './player';
@@ -58,14 +59,17 @@ const ATTACK_EVERY = 2.1;
 const PAIR = { again: 0.34, slower: 1.3, extra: 0.14 };
 /** Pulinho rápido para longe de um golpe. Preparando o arremesso ou atordoado, ele não desvia. */
 export const DODGE = { cooldown: 3, time: 0.3, speed: 230, height: 24, near: 42, notice: 0.17, reaction: 0.09 };
+/** Névoa gélida que ele solta ao pular de quem chegou perto: raio, altura, quanto leva para se abrir e quanto dura. */
+export const MIST = { radius: 38, height: 17, grow: 0.16, time: 1.3 };
+const MIST_COLORS = ['#7fb8e8', '#a9d8f5', '#d3effc', '#ffffff'];
 /** Velocidade andando e a distância que procura manter do alvo; ele muda de ideia de tempos em tempos. */
 const WALK = { speed: 34, near: 75, far: 150 };
-/** Congelamento: quanto atrasa o inimigo e por quantos segundos. */
+/** Congelamento, das bolas do aliado e da névoa: quanto atrasa quem o sofre e por quantos segundos. */
 export const CHILL = { slow: 0.25, time: 3 };
 /** Intervalo entre as bolas do aliado. */
 const ALLY_EVERY = 3;
 /** Quanto o congelamento puxa a cor para o azul. */
-const CHILL_TINT = 0.45;
+export const CHILL_TINT = 0.45;
 
 /** Quem ameaça o boneco. */
 export interface Rival { player: Player; combat: Combat }
@@ -100,6 +104,8 @@ export class Snowman {
   private dodge = 0;
   private dodgeSide: 1 | -1 = 1;
   private dodgeWait = 0;
+  /** A névoa no ar: onde, há quanto tempo, e se já pegou o jogador. */
+  private mist: { x: number; age: number; spent: boolean } | null = null;
   /** Desligado, joga uma bola só por ataque. */
   pair = true;
   /** Desligado, ele luta sem sair do lugar. */
@@ -170,6 +176,7 @@ export class Snowman {
     this.stride = this.rangeLeft = 0;
     this.second = this.swingBack = this.dodge = this.dodgeWait = 0;
     this.chill = 0;
+    this.mist = null;
   }
 
   /** Fora da luta. */
@@ -185,23 +192,24 @@ export class Snowman {
     this.swing = this.swingBack = this.second = this.dodge = 0;
   }
 
-  /** Um golpe de alguém vai alcançá-lo: para que lado desviar? */
-  private threat(rivals: readonly Rival[]): 1 | -1 | null {
-    for (const { player, combat: { armed, spear } } of rivals) {
+  /** Alguém chegou perto, ou uma lança vai alcançá-lo: para que lado pular? */
+  private threat(rivals: readonly Rival[]): { away: 1 | -1; close: boolean } | null {
+    for (const { player, combat: { spear } } of rivals) {
       const dx = this.x - player.x;
       const away = dx >= 0 ? 1 : -1;
       if (player.dead) continue;
-      if (armed && Math.abs(dx) < DODGE.near && player.facing === away) return away;
+      if (Math.abs(dx) < DODGE.near) return { away, close: true };
       const left = (this.x - spear.x) / (spear.vx || 1);
       const coming = spear.state === 'flying' && !spear.reflected && spear.age > DODGE.reaction && left > 0 && left < DODGE.notice;
-      if (coming && spear.y + spear.vy * left > -HEIGHT - 12) return away;
+      if (coming && spear.y + spear.vy * left > -HEIGHT - 12) return { away, close: false };
     }
     return null;
   }
 
   /** `rivals` são os que ele vigia para desviar. */
-  step(dt: number, player: Player, width: number, ally: { x: number; box: Box } | null = null, rivals: readonly Rival[] = []): { hitPlayer: Ball | null; hitAlly: Ball | null; hitSelf: Ball | null; broken: Ball[]; tossed: boolean; rebuilding: boolean; dodged: boolean } {
+  step(dt: number, player: Player, width: number, ally: { x: number; box: Box } | null = null, rivals: readonly Rival[] = []): { hitPlayer: Ball | null; hitAlly: Ball | null; hitSelf: Ball | null; broken: Ball[]; tossed: boolean; rebuilding: boolean; dodged: boolean; misted: boolean; chilled: boolean } {
     let tossed = false;
+    let misted = false;
     let dodged = false;
     let rebuilding = false;
     this.flash -= dt;
@@ -247,8 +255,13 @@ export class Snowman {
         this.x = Math.max(margin, Math.min(width - margin, this.x + this.dodgeSide * DODGE.speed * own));
         this.dodge -= own;
       } else if (this.dodgeWait <= 0 && this.wait > WINDUP && this.second <= 0) {
-        const away = this.threat(rivals);
-        if (away) {
+        const threat = this.threat(rivals);
+        if (threat) {
+          const { away, close } = threat;
+          if (close) {
+            this.mist = { x: this.x, age: 0, spent: false };
+            misted = true;
+          }
           // Encurralado, pula por cima de quem ataca.
           this.dodgeSide = room(away) > 40 ? away : -away as 1 | -1;
           this.dodge = DODGE.time;
@@ -285,6 +298,7 @@ export class Snowman {
       }
     }
 
+    const chilled = this.spread(own, player);
     let hitPlayer: Ball | null = null;
     let hitSelf: Ball | null = null;
     let hitAlly: Ball | null = null;
@@ -309,7 +323,45 @@ export class Snowman {
       if (b !== hitPlayer) b.dead = true;
     }
     this.balls = this.balls.filter((b) => !b.dead);
-    return { hitPlayer, hitSelf, hitAlly, broken, tossed, rebuilding, dodged };
+    return { hitPlayer, hitSelf, hitAlly, broken, tossed, rebuilding, dodged, misted, chilled };
+  }
+
+  private get mistReach() {
+    const { age } = this.mist!;
+    return MIST.radius * Math.sin(Math.min(1, age / MIST.grow) * (Math.PI / 2));
+  }
+
+  /** A névoa se abre pelo chão e some; verdadeiro quando pega o jogador. É baixa: dá para pular por cima. */
+  private spread(dt: number, player: Player): boolean {
+    const { mist } = this;
+    if (!mist) return false;
+    mist.age += dt;
+    if (mist.age >= MIST.time) this.mist = null;
+    // No fim, já rala, não pega mais.
+    if (mist.spent || player.dead || mist.age > MIST.time - 0.25) return false;
+    const { x0, x1, y1 } = player.hurtbox;
+    if (x1 < mist.x - this.mistReach || x0 > mist.x + this.mistReach || y1 < -MIST.height) return false;
+    mist.spent = true;
+    return true;
+  }
+
+  /** Vai na frente dos personagens, com falhas por onde eles aparecem. */
+  drawMist(plot: Plot, groundY: number) {
+    const { mist } = this;
+    if (!mist) return;
+    const { x, age } = mist;
+    const reach = this.mistReach;
+    const left = Math.min(1, (MIST.time - age) / 0.5);
+    for (let u = -Math.ceil(reach); u <= reach; u++) {
+      for (let v = 0; v < MIST.height + 5; v++) {
+        // Rolos que se afastam do meio e sobem devagar.
+        const puff = noise((Math.abs(u) - age * 26) / 6, (v - age * 7) / 4.5);
+        const body = (1 - (u / (reach + 1)) ** 4) * (1 - v / (MIST.height + 5)) * left;
+        const thick = body * 1.15 + puff * 0.8 - 0.72;
+        if (thick <= 0 || (thick < 0.3 && (u + v) % 2)) continue;
+        plot(Math.round(x) + u, groundY - 1 - v, MIST_COLORS[thick > 0.62 ? 3 : thick > 0.42 ? 2 : thick > 0.2 ? 1 : 0]!);
+      }
+    }
   }
 
   /** Anda aos pulinhos para perto ou longe do alvo; para preparar o arremesso, fica no lugar. */

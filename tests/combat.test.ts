@@ -314,7 +314,24 @@ describe('inimigo', () => {
     }
   });
 
-  it('desvia num pulinho de quem chega armado e da lança que vem, com espera entre um e outro', () => {
+  it('ao pular de quem chegou perto deixa uma névoa, que pega uma vez quem está nela e não quem pula ou recua', () => {
+    for (const [x, y, caught] of [[270, 0, 1], [270, -24, 0], [240, 0, 0]] as const) {
+      const { snowman, player } = setup();
+      const rival = { player, combat: new Combat() };
+      player.x = 270;
+      let [misted, chilled] = [0, 0];
+      for (let i = 0; i < 1.6 / DT; i++) {
+        const out = snowman.step(DT, player, 390, null, [rival]);
+        if (out.misted) misted++;
+        if (out.chilled) chilled++;
+        player.x = x;
+        player.y = y;
+      }
+      expect([x, y, misted, chilled]).toEqual([x, y, 1, caught]);
+    }
+  });
+
+  it('desvia num pulinho de quem chega perto e da lança que vem, com espera entre um e outro', () => {
     const { snowman, player } = setup();
     const rival = { player, combat: new Combat() };
     const run = (seconds: number) => {
@@ -336,7 +353,10 @@ describe('inimigo', () => {
     let dodged = false;
     for (let i = 0; i < 0.25 / DT; i++) {
       rival.combat.spear.x += 400 * DT;
-      dodged ||= snowman.step(DT, player, 390, null, [rival]).dodged;
+      const out = snowman.step(DT, player, 390, null, [rival]);
+      dodged ||= out.dodged;
+      // Da lança ele só desvia.
+      expect(out.misted).toBe(false);
     }
     expect(dodged).toBe(true);
   });
