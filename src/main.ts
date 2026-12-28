@@ -970,11 +970,7 @@ function onBite({ victim, from, x, y, shard, echo }: Bite<Victim>) {
   }
   const actor = actorOf(victim);
   const defense = actor === me ? defendMe(from) : victim.combat.defend(victim.player.facing, from);
-  if (defense === 'block') victim.player.vx = -from * 90;
-  else {
-    victim.fall(from);
-    if (actor === me) die();
-  }
+  if (victim.suffer(defense, from, 90) && actor === me) die();
   showClash(actor, defense, from, x, y);
   if (defense !== 'perfect') return;
   if (shard) wolf.returnShard(shard);
@@ -1074,11 +1070,8 @@ function onMammothHit({ kind, victim, from, x, y, quake, rock }: MammothHit<Vict
       rock.dead = false;
       mammoth.returnRock(rock);
     }
-  } else if (defense === 'block') victim.player.vx = -from * (kind === 'tusk' ? 150 : 80);
-  else {
-    victim.fall(from);
-    if (actor === me) die();
   }
+  if (victim.suffer(defense, from, kind === 'tusk' ? 150 : 80) && actor === me) die();
   showClash(actor, defense, from, x, y);
   if (defense === 'perfect' && kind === 'tusk') showStrike(mammoth, mammoth.punish(-from), mammoth.x - from * -24, -16);
 }
@@ -1252,11 +1245,8 @@ function onPhoenixHit({ kind, victim, from: side, x, y, ball }: PhoenixHit<Victi
   }
   if (defense === 'perfect') {
     if (ball) phoenix.returnBall(ball);
-  } else if (defense === 'block') victim.player.vx = -from * (kind === 'dive' ? 150 : 80);
-  else {
-    victim.fall(from);
-    if (actor === me) die();
   }
+  if (victim.suffer(defense, from, kind === 'dive' ? 150 : 80) && actor === me) die();
   showClash(actor, defense, from, x, y);
   if (defense === 'perfect' && !ball) showStrike(phoenix, phoenix.punish(Math.sign(phoenix.x - victim.x) || -from), phoenix.x, -phoenix.up);
 }
@@ -1277,11 +1267,7 @@ function onSkraevHit({ kind, victim, from: side, x, y, rend }: SkraevHit<Victim>
   const from = kind !== 'claw' && Math.abs(source - victim.x) < 10 ? victim.player.facing : side;
   const defense = actor === me ? defendMe(from) : victim.combat.defend(victim.player.facing, from);
   if (defense && rend) rend.spent = true;
-  if (defense === 'block') victim.player.vx = -from * (rend ? 70 : 140);
-  else {
-    victim.fall(from);
-    if (actor === me) die();
-  }
+  if (victim.suffer(defense, from, rend ? 70 : 140) && actor === me) die();
   showClash(actor, defense, from, x, y);
   // A garra que atravessa o tempo é a dele mesmo: devolvida, fere e atordoa de longe.
   if (defense === 'perfect') {
@@ -1539,11 +1525,8 @@ function onBearHit({ kind, victim, from, x, y, wave }: BearHit<Victim>) {
   if (kind === 'spike') dust.spark(x, y, 9, 100, -Math.PI / 2, 1.4, '#bfe4fa');
   if (defense === 'perfect') {
     if (wave) bear.reflect(wave, victim.x);
-  } else if (defense === 'block') victim.player.vx = -from * (kind === 'claw' ? 120 : 70);
-  else {
-    victim.fall(from);
-    if (actor === me) die();
   }
+  if (victim.suffer(defense, from, kind === 'claw' ? 120 : 70) && actor === me) die();
   showClash(actor, defense, from, x, y);
   // O golpe físico volta na hora: dano e atordoamento juntos.
   if (defense === 'perfect' && !wave) showStrike(bear, bear.punish(-from), bear.x + from * 20, -16);

@@ -323,6 +323,14 @@ describe('passivas dos cajados', () => {
     expect([f.chronos, f.wound()]).toEqual([0, false]);
   });
 
+  it('golpe de chefe: o perfeito não custa nada, o bloqueio empurra e sem defesa ele cai', () => {
+    const f = ready('rebirth');
+    f.player.vx = 0;
+    expect([f.suffer('perfect', 1, 90), f.alive, f.player.vx]).toEqual([false, true, 0]);
+    expect([f.suffer('block', 1, 90), f.alive, f.player.vx]).toEqual([false, true, -90]);
+    expect([f.suffer(null, 1, 90), f.alive]).toEqual([true, false]);
+  });
+
   it('o teleporte não tem limite', () => {
     const f = ready('ninja');
     for (const x of [300, 60, 200]) {

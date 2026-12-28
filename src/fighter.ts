@@ -184,6 +184,14 @@ export class Fighter {
     return this.skill === 'rebirth' && !this.spent.has('rebirth');
   }
 
+  /** O golpe de um chefe chegou: o parry perfeito não custa nada, o bloqueio empurra e, sem defesa, ele cai. Diz se caiu. */
+  suffer(defense: Defense, from: 1 | -1, push: number): boolean {
+    if (defense === 'block') this.player.vx = -from * push;
+    if (defense) return false;
+    this.fall(from);
+    return true;
+  }
+
   /** Derrubado por um golpe vindo do lado `from`. */
   fall(from: 1 | -1) {
     if (this.grace > 0) return;
