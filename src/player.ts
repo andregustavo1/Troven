@@ -28,7 +28,7 @@ export interface Controls {
   jumpHeld: boolean;
   /** Verdadeiro só no passo em que o botão foi solto; é o que dispara o pulo. */
   jumpReleased: boolean;
-  /** Mirando: no ar, mantém o embalo em vez de obedecer ao direcional. */
+  /** No ar, mantém o embalo em vez de obedecer ao direcional. */
   coast?: boolean;
 }
 

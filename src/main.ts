@@ -74,9 +74,7 @@ function step() {
   }
   shake = Math.max(0, shake - STEP);
   const controls = input.read();
-  const { aiming } = combat;
-  const move = { ...controls, axis: aiming && player.grounded ? 0 : controls.axis, coast: aiming };
-  for (const event of player.step(STEP, move, 0, view.width)) {
+  for (const event of player.step(STEP, controls, 0, view.width)) {
     penguin.react(event, player);
     if (event === 'jump') dust.burst(player.x, 5, 45);
     if (event === 'highJump') dust.burst(player.x, 14, 95);
