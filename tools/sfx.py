@@ -58,6 +58,9 @@ SFX = {
     'toss': (-23, [[L(SWOSH % n, 0, 0, 1), L(WET % 5, -8)] for n in (11, 22)]),
     'splat': (-23, [[L(WET % n, 0, 0, 1.2, .25), L(A + 'plop_01.ogg', -8)] for n in (4, 7)]),
     'hurt': (-15, [[L(PUNCH % 11, 0), L(SHIELD % 8, -2, 0, .75), L(WET % 9, -4, 0, 1, .4)]]),
+    # Tempo lento: um sopro muito esticado que dura os 3 s, com o tique de um relógio arrastado
+    'slowmo': (-29, [[L('timehit/qubodup-slomo1.wav', 0, 0, .3, 3.2), L('timehit/qubodup-slomo1.wav', 0, 1.2, .38, 1.9), L(MEGA % 1, -5, 0, .22, 2.4), L(MEGA % 2, -7, 1.1, .3, 2),
+                      *[L(K + 'metalClick.ogg', -8 - i, .35 + i * .7, .45, .5) for i in range(4)]]]),
     'revive': (-25, [[L(MEGA % 1, 0, 0, .9), L(WET % 6, -2, .12, 1.1), L('ding/ding.4.ogg', -9, .16, .9, .5)]]),
 }
 
@@ -84,6 +87,16 @@ def loudness(x):
     y = highpass(np.pad(x, (0, n)), 450)
     return np.sqrt(np.convolve(y ** 2, np.ones(n) / n, 'valid').max())
 
+def level(x, target):
+    """Som de fundo: mesmo volume do começo ao fim (média em dB), com entrada e saída suaves."""
+    x = highpass(x[:3 * SR], 160)
+    n = SR // 2
+    env = np.sqrt(np.convolve(np.pad(x, n, 'reflect') ** 2, np.hanning(n) / np.hanning(n).sum(), 'same')[n:-n])
+    x = x / np.maximum(env, env.max() * .02) * 10 ** (target / 20)
+    x[:SR // 5] *= np.linspace(0, 1, SR // 5)
+    x[-SR // 2:] *= np.linspace(1, 0, SR // 2)
+    return x
+
 def main(source):
     out = Path(__file__).resolve().parent.parent / 'src' / 'sfx'
     for old in out.glob('*.wav'): old.unlink()
@@ -97,6 +110,7 @@ def main(source):
             mix = np.zeros(max(map(len, parts)))
             for p in parts: mix[:len(p)] += p
             mix *= 10 ** (target / 20) / loudness(mix)
+            if name == 'slowmo': mix = level(mix, target)
             # Picos muito altos são arredondados em vez de estourar.
             mix = np.where(np.abs(mix) > .6, np.sign(mix) * (.6 + .38 * np.tanh((np.abs(mix) - .6) / .38)), mix)
             end = np.nonzero(np.abs(mix) > 10 ** (-60 / 20))[0][-1] + 1

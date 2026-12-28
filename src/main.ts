@@ -1,3 +1,4 @@
+import { TimeBubble } from './bubble';
 import { COMBAT, Combat, handOf, type CombatEvent } from './combat';
 import { Dust } from './dust';
 import { drawHud } from './hud';
@@ -27,6 +28,9 @@ let groundY = 0;
 const menu = new Menu(view);
 /** Segundos que restam do tempo lento. */
 let chronos = 0;
+const bubble = new TimeBubble();
+/** Interrompe o som de fundo do tempo lento, se estiver tocando. */
+let stopSlowmo: (() => void) | null = null;
 let ally: Ally | null = null;
 const input = new Input(canvas, view, (x, y) => {
   const action = menu.tap(x, y);
@@ -213,7 +217,8 @@ function step() {
   penguin.update(STEP, player);
   if (penguin.stepped) sfx('step', player.x, { rate: combat.aiming ? 0.92 : 1 });
   spearView.update(STEP, player, combat);
-  dust.update(STEP);
+  dust.update(STEP * pace);
+  bubble.update(STEP, chronos > 0, player.x, player.y - 11);
 }
 
 function onCombat(event: CombatEvent) {
@@ -280,7 +285,9 @@ function strike(direction: number, power: number, x: number, y: number) {
 function useSkill() {
   if (menu.skill === 'chronos') {
     chronos = CHRONOS.time;
-    sfx('dash', player.x, { rate: 0.5 });
+    // Ativar de novo recomeça a contagem e o som.
+    stopSlowmo?.();
+    stopSlowmo = null;
     dust.ring(player.x, player.y - 11);
     dust.ring(player.x, player.y - 11, 0.1);
   }
@@ -327,6 +334,7 @@ function restart() {
   combat.reset();
   snowman.reset();
   chronos = 0;
+  bubble.reset();
   ally = null;
   sfx('revive');
   dust.burst(player.x, 14, 80);
@@ -371,6 +379,30 @@ function onBall(ball: Ball) {
   }
 }
 
+/** Liga e desliga a câmera lenta do som; pausar interrompe o fundo, e voltar retoma do mesmo ponto. */
+function updateSlowmo() {
+  sound.setSlow(chronos > 0);
+  const on = chronos > 0 && !menu.open;
+  if (on && !stopSlowmo) stopSlowmo = sfx('slowmo', view.width / 2, { from: CHRONOS.time - chronos, raw: true });
+  else if (!on && stopSlowmo) {
+    stopSlowmo();
+    stopSlowmo = null;
+  }
+}
+
+/** No tempo lento, as bolas deixam no ar as posições por onde passaram. */
+function drawEchoes() {
+  if (chronos <= 0) return;
+  ctx.fillStyle = '#ffffff';
+  for (const b of [...snowman.balls, ...(ally?.balls ?? [])]) {
+    for (let k = 4; k > 0; k--) {
+      ctx.globalAlpha = 0.4 - k * 0.08;
+      ctx.fillRect(Math.round(b.x - b.vx * k * 0.035) - 1, groundY + Math.round(b.y - b.vy * k * 0.035) - 1, 3, 3);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
 function draw() {
   ctx.fillStyle = SKY;
   ctx.fillRect(0, 0, view.width, groundY);
@@ -384,6 +416,8 @@ function draw() {
   penguin.drawGhosts(plot);
   snowman.draw(plot, groundY);
   ally?.draw(plot, groundY);
+  bubble.draw(ctx, view, groundY);
+  drawEchoes();
   // Mirando, a lança passa por trás para não cobrir o rosto.
   if (combat.aiming) spearView.draw(plot, groundY, player, penguin, combat);
   penguin.draw(plot, player.x, groundY + player.y, player);
@@ -423,6 +457,7 @@ function frame(now: number) {
     step();
     pending -= STEP;
   }
+  updateSlowmo();
   draw();
   requestAnimationFrame(frame);
 }

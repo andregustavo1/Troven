@@ -4,7 +4,8 @@ export type SoundName =
   | 'step' | 'turn' | 'jump' | 'dash' | 'duck' | 'flip' | 'land' | 'landHard'
   | 'stab' | 'aim' | 'full' | 'throw' | 'stick' | 'drop' | 'pickup' | 'recall'
   | 'hit' | 'critical' | 'crumble' | 'rebuild'
-  | 'guard' | 'block' | 'perfect' | 'toss' | 'splat' | 'hurt' | 'revive';
+  | 'guard' | 'block' | 'perfect' | 'toss' | 'splat' | 'hurt' | 'revive'
+  | 'slowmo';
 
 export interface SoundOptions {
   volume?: number;
@@ -12,16 +13,28 @@ export interface SoundOptions {
   rate?: number;
   /** De -1 (esquerda) a 1 (direita). */
   pan?: number;
+  /** Segundos do som a pular no começo. */
+  from?: number;
+  /** Não é afetado pela câmera lenta. */
+  raw?: boolean;
 }
 
 const FILES = import.meta.glob<string>('./sfx/*.wav', { query: '?url', import: 'default', eager: true });
 
 /** Variação leve de tom, para sons repetidos não parecerem uma máquina. */
 const JITTER = 0.05;
+/** Câmera lenta: os sons ficam mais lentos e graves, e abafados acima desta frequência. */
+const SLOW_RATE = 0.6;
+const SLOW_CUT = 1300;
+const OPEN_CUT = 20000;
 
 export class Sound {
   private ctx: AudioContext | null = null;
   private out: AudioNode | null = null;
+  private muffle: BiquadFilterNode | null = null;
+  private slowed = false;
+  /** Sons tocando agora, com a velocidade normal de cada um. */
+  private playing = new Map<AudioBufferSourceNode, number>();
   private buffers = new Map<string, AudioBuffer[]>();
   private lastPick = new Map<string, number>();
 
@@ -39,6 +52,10 @@ export class Sound {
     limiter.release.value = 0.12;
     limiter.connect(ctx.destination);
     this.out = limiter;
+    const muffle = (this.muffle = ctx.createBiquadFilter());
+    muffle.type = 'lowpass';
+    muffle.frequency.value = OPEN_CUT;
+    muffle.connect(limiter);
     void this.load(ctx);
 
     // O navegador só libera o áudio num toque; no iPhone, uma ligação volta a bloqueá-lo.
@@ -66,28 +83,43 @@ export class Sound {
     }));
   }
 
+  /** Entra ou sai da câmera lenta; o que já está tocando desacelera ou acelera junto. */
+  setSlow(slowed: boolean) {
+    const { ctx, muffle } = this;
+    if (slowed === this.slowed) return;
+    this.slowed = slowed;
+    if (!ctx || !muffle) return;
+    muffle.frequency.setTargetAtTime(slowed ? SLOW_CUT : OPEN_CUT, ctx.currentTime, 0.09);
+    for (const [source, rate] of this.playing) source.playbackRate.setTargetAtTime(slowed ? rate * SLOW_RATE : rate, ctx.currentTime, 0.12);
+  }
+
   /** Toca uma variação e devolve como interrompê-la. */
-  play(name: SoundName, { volume = 1, rate = 1, pan = 0 }: SoundOptions = {}): () => void {
-    const { ctx, out } = this;
+  play(name: SoundName, { volume = 1, rate = 1, pan = 0, from = 0, raw = false }: SoundOptions = {}): () => void {
+    const { ctx, out, muffle } = this;
     const list = this.buffers.get(name);
     // Com o áudio bloqueado, tocar acumularia sons para sair todos de uma vez.
-    if (!ctx || !out || !list || ctx.state !== 'running') return () => {};
+    if (!ctx || !out || !muffle || !list || ctx.state !== 'running') return () => {};
     let pick = Math.floor(Math.random() * list.length);
     if (pick === this.lastPick.get(name)) pick = (pick + 1) % list.length;
     this.lastPick.set(name, pick);
 
     const source = ctx.createBufferSource();
     source.buffer = list[pick]!;
-    source.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * JITTER);
+    const natural = raw ? rate : rate * (1 + (Math.random() * 2 - 1) * JITTER);
+    source.playbackRate.value = this.slowed && !raw ? natural * SLOW_RATE : natural;
+    if (!raw) {
+      this.playing.set(source, natural);
+      source.onended = () => this.playing.delete(source);
+    }
     const gain = ctx.createGain();
     gain.gain.value = volume;
     const panner = ctx.createStereoPanner();
     panner.pan.value = Math.max(-1, Math.min(1, pan));
-    source.connect(gain).connect(panner).connect(out);
-    source.start();
+    source.connect(gain).connect(panner).connect(raw ? out : muffle);
+    source.start(0, from);
     return () => {
-      gain.gain.setTargetAtTime(0, ctx.currentTime, 0.015);
-      source.stop(ctx.currentTime + 0.1);
+      gain.gain.setTargetAtTime(0, ctx.currentTime, raw ? 0.08 : 0.015);
+      source.stop(ctx.currentTime + (raw ? 0.5 : 0.1));
     };
   }
 }
