@@ -31,6 +31,8 @@ export class Fighter {
   /** Segundos que restam do tempo lento que ele ativou. */
   chronos = 0;
   ally: Ally | null = null;
+  /** Aliados desmanchados que ainda têm bolas no ar. */
+  fallen: Ally[] = [];
   twin: Twin | null = null;
 
   get x() {
@@ -43,6 +45,20 @@ export class Fighter {
 
   get box() {
     return this.player.hurtbox;
+  }
+
+  /** O aliado se desmancha, mas o que ele já jogou continua. */
+  breakAlly() {
+    if (!this.ally) return;
+    this.ally.crumble();
+    this.fallen.push(this.ally);
+    this.ally = null;
+  }
+
+  /** O aliado e os que só têm bolas no ar, já sem os que terminaram. */
+  get throwers(): Ally[] {
+    this.fallen = this.fallen.filter((a) => a.balls.length);
+    return this.ally ? [this.ally, ...this.fallen] : [...this.fallen];
   }
 
   /** Ele e o irmão, se estiver na luta. */
@@ -63,7 +79,10 @@ export class Fighter {
     const side = foeX > this.x ? -1 : 1;
     const behind = this.x + side * 28;
     const spot = behind > 12 && behind < width - 12 ? behind : this.x - side * 28;
-    if (this.skill === 'ally') this.ally = new Ally(spot);
+    if (this.skill === 'ally') {
+      this.breakAlly();
+      this.ally = new Ally(spot);
+    }
     if (this.skill === 'twin') this.twin = new Twin(spot, side > 0 ? -1 : 1);
     return this.skill;
   }
@@ -80,6 +99,7 @@ export class Fighter {
   clearSkill() {
     this.chronos = 0;
     this.ally = this.twin = null;
+    this.fallen = [];
     this.combat.loyalty = 0;
   }
 

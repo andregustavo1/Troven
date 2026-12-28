@@ -140,9 +140,9 @@ function layout() {
     fighter.player.x = old ? (from / old) * width : width * start;
     penguin.shift(fighter.player.x - from);
     if (old) fighter.combat.resize(width / old, width);
-    if (fighter.ally) {
-      fighter.ally.x *= width / old;
-      fighter.ally.balls = [];
+    for (const ally of fighter.throwers) {
+      ally.x *= width / old;
+      ally.balls = [];
     }
   }
   snowman.home = width * 0.78;
@@ -338,7 +338,7 @@ function stepSnowman() {
   if (hitAlly && fighter.twin) onTwinBall(fighter.twin.fighter, hitAlly);
   else if (hitAlly) breakAlly();
   if (fighter.twin) stepTwin(fighter.twin);
-  if (fighter.ally) stepAlly(fighter.ally);
+  for (const ally of fighter.throwers) stepAlly(ally);
   if (tossed) sfx('toss', snowman.x);
   if (rebuilding) sfx('rebuild', snowman.x);
   if (hitPlayer) onBall(hitPlayer);
@@ -495,7 +495,7 @@ function breakAlly() {
   const { ally } = me.fighter;
   if (!ally) return;
   crumble(ally.x);
-  me.fighter.ally = null;
+  me.fighter.breakAlly();
 }
 
 /** Um boneco aliado se desmancha. */
@@ -620,7 +620,7 @@ function drawFight() {
   const actors = [...twins.values(), ...(mode === 'clone' ? [clone, me] : [me])];
   for (const { penguin } of actors) penguin.drawGhosts(plot);
   if (mode === 'snowman') snowman.draw(plot, groundY);
-  for (const { fighter } of actors) fighter.ally?.draw(plot, groundY);
+  for (const { fighter } of actors) for (const ally of fighter.throwers) ally.draw(plot, groundY);
   for (const { fighter: { player, combat }, penguin, spear } of actors) {
     // Mirando, a lança passa por trás para não cobrir o rosto.
     if (combat.aiming) spear.draw(plot, groundY, player, penguin, combat);

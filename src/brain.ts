@@ -409,7 +409,7 @@ export class Brain {
       const pace = foe.paceAgainst(me);
       const theirs = foe.combat.spear;
       if (theirs.state === 'flying' && !theirs.reflected && theirs.age > (this.charging > BRAIN.reaction ? BRAIN.alert : BRAIN.reaction) * pace) watch(theirs, pace, true);
-      for (const ball of foe.ally?.balls ?? []) {
+      for (const ball of foe.throwers.flatMap((a) => a.balls)) {
         if (ball.reflected || ball.dead) continue;
         const time = ((ball.x - x) * -Math.sign(ball.vx) - TUNING.halfWidth) / Math.abs(ball.vx);
         if (time < 0 || time > 0.7) continue;

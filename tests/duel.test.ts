@@ -96,6 +96,23 @@ describe('duelo', () => {
     expect(d.b.alive).toBe(false);
   });
 
+  it('a bola já jogada chega ao alvo mesmo que o aliado seja trocado ou destruído', () => {
+    for (const how of ['trocado', 'destruído']) {
+      const d = arena(150);
+      d.a.skill = 'ally';
+      d.a.useSkill(d.b.x, WIDTH);
+      while (!d.a.ally!.balls.length) d.step();
+      d.wait(0.1);
+      if (how === 'trocado') d.a.useSkill(d.b.x, WIDTH);
+      else d.a.breakAlly();
+      expect(d.a.ally?.balls ?? []).toHaveLength(0);
+      // Antes de o novo ter tempo de jogar a sua.
+      d.wait(0.9);
+      expect(d.b.alive).toBe(false);
+      expect(d.a.throwers).toHaveLength(how === 'trocado' ? 1 : 0);
+    }
+  });
+
   it('o irmão entra no parry perfeito, luta sozinho e vai embora em 5 s', () => {
     const d = arena(35);
     d.b.skill = 'twin';

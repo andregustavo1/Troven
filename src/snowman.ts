@@ -257,6 +257,8 @@ export interface Target { x: number; alive: boolean; box: Box }
 /** Boneco aliado: 1 de vida; joga bolas que empurram e congelam o inimigo. */
 export class Ally {
   balls: Ball[] = [];
+  /** Já se desmanchou: só restam as bolas que tinha jogado, que seguem até o alvo. */
+  gone = false;
   private wait = 1;
   private swing = 0;
   private age = 0;
@@ -268,8 +270,15 @@ export class Ally {
     return { x0: this.x - 7, x1: this.x + 7, y0: -HEIGHT, y1: 0 };
   }
 
+  /** Desmancha-se; as bolas que voltavam para ele perdem o alvo. */
+  crumble() {
+    this.gone = true;
+    this.balls = this.balls.filter((b) => !b.reflected);
+  }
+
   /** Parry perfeito contra uma bola: ela volta em linha reta para este boneco. */
   reflect(ball: Ball) {
+    if (this.gone) return;
     sendBack(ball, this.x);
     this.balls.push(ball);
   }
@@ -283,7 +292,7 @@ export class Ally {
     this.facing = enemy.x > this.x ? 1 : -1;
     // Sem inimigo de pé, espera com a próxima bola quase pronta.
     if (enemy.alive || this.wait > WINDUP) this.wait -= dt;
-    if (this.wait <= 0) {
+    if (this.wait <= 0 && !this.gone) {
       this.wait = ALLY_EVERY;
       this.swing = 0.15;
       this.balls.push(lob(this.x, this.facing, enemy.x, (enemy.box.y0 + enemy.box.y1) / 2));
@@ -307,7 +316,7 @@ export class Ally {
   }
 
   draw(plot: Plot, groundY: number) {
-    drawSnowman(plot, groundY, {
+    if (!this.gone) drawSnowman(plot, groundY, {
       x: this.x, facing: this.facing, tilt: 0, melt: Math.max(0, 1 - this.age / MELT), swing: this.swing, flash: false, stun: 0, chill: false, ally: true,
       winding: this.wait < WINDUP ? 1 - Math.max(0, this.wait) / WINDUP : 0,
     });

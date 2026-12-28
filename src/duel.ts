@@ -1,6 +1,7 @@
 import type { CombatControls, CombatEvent, Defense } from './combat';
 import type { Fighter } from './fighter';
 import type { Controls, PlayerEvent } from './player';
+import type { Ally } from './snowman';
 import { CHRONOS, type SkillName } from './skills';
 
 export type Buttons = Controls & CombatControls;
@@ -50,7 +51,7 @@ export function stepDuel(dt: number, pair: readonly [Fighter, Fighter], buttons:
       const foe = foes[event.target];
       if (!foe) {
         events.push({ type: 'crumble', x: rival.ally!.x });
-        rival.ally = null;
+        rival.breakAlly();
         continue;
       }
       const from = event.kind === 'stab' ? (f.x >= foe.x ? 1 : -1) : Math.cos(event.angle) < 0 ? 1 : -1;
@@ -86,11 +87,7 @@ export function stepDuel(dt: number, pair: readonly [Fighter, Fighter], buttons:
     }
   });
 
-  pair.forEach((f, i) => {
-    const foe = pair[1 - i]!;
-    f.chronos = Math.max(0, f.chronos - dt);
-    const { ally } = f;
-    if (!ally) return;
+  const stepAlly = (ally: Ally, f: Fighter, foe: Fighter) => {
     const { hitEnemy, hitSelf, broken, tossed } = ally.step(dt * (foe.chronos > 0 ? CHRONOS.speed : 1), foe.team, width);
     if (tossed) events.push({ type: 'toss', x: ally.x });
     for (const ball of broken) if (ball.y > -2) events.push({ type: 'splat', x: ball.x });
@@ -106,8 +103,14 @@ export function stepDuel(dt: number, pair: readonly [Fighter, Fighter], buttons:
     }
     if (hitSelf && f.ally === ally) {
       events.push({ type: 'crumble', x: ally.x });
-      f.ally = null;
+      f.breakAlly();
     }
+  };
+
+  pair.forEach((f, i) => {
+    const foe = pair[1 - i]!;
+    f.chronos = Math.max(0, f.chronos - dt);
+    for (const ally of f.throwers) stepAlly(ally, f, foe);
   });
   return events;
 }
