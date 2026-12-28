@@ -27,6 +27,8 @@ export const BRAIN = {
   guess: 1.5,
   toss: 0.3,
   lunge: 1.1,
+  /** Tempo para se achar de novo quando o adversário se teletransporta: perde o ataque que preparava. */
+  lost: 0.2,
   /** Parado no começo da luta, para dar tempo de se situar. */
   opening: 0.7,
 };
@@ -62,6 +64,9 @@ export class Brain {
   private sawParry = false;
   private charging = 0;
   private opening = BRAIN.opening;
+  /** Quem enfrentava e onde estava no passo anterior; e quanto ainda leva para se achar. */
+  private seen: { foe: Fighter; x: number } | null = null;
+  private lost = 0;
   /** Há quanto tempo está sem a lança. */
   private bare = 0;
 
@@ -76,6 +81,8 @@ export class Brain {
     this.opening = opening;
     this.threatened = false;
     this.shot = null;
+    this.seen = null;
+    this.lost = 0;
   }
 
   /** Enfrenta o adversário de pé mais próximo, de olho no que os outros jogam. */
@@ -94,6 +101,15 @@ export class Brain {
     this.opening -= dt;
     this.bare = combat.armed ? 0 : this.bare + dt;
     this.study(dt, me, foe);
+    this.lost -= dt;
+    // Sumiu de um lugar e apareceu em outro: recomeça a preparação do ataque, como os outros inimigos.
+    if (this.seen?.foe === foe && Math.abs(foe.x - this.seen.x) > 20) {
+      this.lost = BRAIN.lost;
+      this.attack = 'up';
+      this.strikeIn = -1;
+      this.shot = null;
+    }
+    this.seen = { foe, x: foe.x };
     if (this.opening > 0 || player.dead || player.stun > 0 || !foe.alive) {
       if (this.attack !== 'up') this.attack = 'up';
       return out;
@@ -136,6 +152,10 @@ export class Brain {
           this.attack = 'up';
         }
         if (time < 0.3) return out;
+      } else if (this.canBlink(me) && time < 0.12) {
+        // Sem como aparar, some da frente do golpe.
+        out.attackPressed = true;
+        return out;
       } else if (time < 0.2 && player.grounded && !player.ducking) {
         if (danger.high) duck(Math.max(0.3, danger.time + 0.08));
         else if (player.jumpReady) jump(0, -1);
@@ -143,6 +163,8 @@ export class Brain {
         return out;
       }
     }
+
+    if (this.lost > 0) return out;
 
     // 2. Ataque já começado: solta o toque ou espera o momento do arremesso.
     if (this.attack !== 'up') {
@@ -263,8 +285,8 @@ export class Brain {
       point({ x: side * 0.01, y: 0.02 });
       return out;
     }
-    const eager = me.chronos > 0 || open || (winding && gap < 100);
-    if (gap > 85 && player.grounded && combat.stabReady && chance(combat.loyalty > 0 ? 2.5 : BRAIN.toss)) {
+    const eager = me.chronos > 0 || me.spectrum.active || open || (winding && gap < 100);
+    if (gap > 85 && player.grounded && combat.stabReady && chance(combat.loyalty > 0 || combat.blink ? 2.5 : BRAIN.toss)) {
       this.wanted = 0.3 + this.random() * 0.6;
       this.press('charge', out);
       point({ x: side, y: 0 });
@@ -318,6 +340,11 @@ export class Brain {
     this.sawParry = parried;
   }
 
+  /** Tem a carga do teleporte e uma lança solta para onde ir. */
+  private canBlink({ combat }: Fighter) {
+    return combat.blink && !combat.armed && !combat.spear.reflected;
+  }
+
   private press(kind: 'tap' | 'charge', out: Buttons) {
     this.attack = kind;
     this.held = 0;
@@ -336,6 +363,17 @@ export class Brain {
       return;
     }
     const s = combat.spear;
+    if (this.canBlink(me) && this.bare > BRAIN.reaction) {
+      const past = (s.x - foe.x) * side;
+      const armed = foe.combat.armed && foe.combat.stabReady;
+      // No ar, aparece nas costas dele, já ao alcance; no chão, onde não caia na ponta da lança.
+      const behind = s.state === 'flying' && past > 14 && past < 42 && s.y > -45;
+      const safe = s.state === 'grounded' && (Math.abs(s.x - foe.x) > 42 || !armed);
+      if (behind || safe || (armed && gap < 42 && s.state !== 'flying')) {
+        out.attackPressed = true;
+        return;
+      }
+    }
     const to = s.x - me.x;
     const way = Math.sign(to) || side;
     const armedFoe = foe.combat.armed && foe.combat.stabReady;
@@ -425,8 +463,7 @@ export class Brain {
     if (mine.state === 'flying' && mine.reflected && mine.age > BRAIN.reaction) watch(mine, 1, false);
     for (const foe of foes) {
       const pace = foe.paceAgainst(me);
-      const theirs = foe.combat.spear;
-      if (theirs.state === 'flying' && !theirs.reflected && theirs.age > (this.charging > BRAIN.reaction ? BRAIN.alert : BRAIN.reaction) * pace) watch(theirs, pace, true);
+      for (const theirs of foe.spectrum.active ? [foe.combat.spear, foe.spectrum.combat.spear] : [foe.combat.spear]) if (theirs.state === 'flying' && !theirs.reflected && theirs.age > (this.charging > BRAIN.reaction ? BRAIN.alert : BRAIN.reaction) * pace) watch(theirs, pace, true);
       for (const ball of foe.throwers.flatMap((a) => a.balls)) {
         if (ball.reflected || ball.dead) continue;
         const time = ((ball.x - x) * -Math.sign(ball.vx) - TUNING.halfWidth) / Math.abs(ball.vx);

@@ -60,21 +60,27 @@ const DIGITS = [
 
 const digits = (count: number) => [...String(count)].map((d) => DIGITS[Number(d)]!);
 
-/** Largura da contagem de mortes. */
-export const deathsWidth = (count: number) => SKULL[0]!.length + 4 + digits(count).reduce((sum, d) => sum + d[0]!.length + 1, -1);
+type Mark = 'skull' | 'dash';
+const DASH = ['####', '####'];
+const markRows = (part: Mark | number) => (part === 'skull' ? [SKULL] : part === 'dash' ? [DASH] : digits(part));
 
-/** Caveira e número de mortes, a partir de `x`, com o meio em `y`. */
-export function drawDeaths(ctx: CanvasRenderingContext2D, count: number, x: number, y: number) {
-  const stamp = (rows: string[], left: number, top: number) => rows.forEach((row, dy) => [...row].forEach((c, dx) => {
-    if (c === '.') return;
-    ctx.fillStyle = c === 'G' ? '#c9cddb' : '#f6f4ef';
-    ctx.fillRect(left + dx, top + dy, 1, 1);
-  }));
-  stamp(SKULL, x, y - 4);
-  let left = x + SKULL[0]!.length + 4;
-  for (const digit of digits(count)) {
-    stamp(digit, left, y - 3);
-    left += digit[0]!.length + 1;
+/** Largura de uma contagem: partes separadas por 4 pixels. */
+export const tallyWidth = (parts: (Mark | number)[]) =>
+  parts.reduce<number>((sum, part) => sum + 3 + markRows(part).reduce((w, rows) => w + rows[0]!.length + 1, 0), -4);
+
+/** Caveira, traço e números em fila, a partir de `x`, com o meio em `y`. */
+export function drawTally(ctx: CanvasRenderingContext2D, parts: (Mark | number)[], x: number, y: number) {
+  for (const part of parts) {
+    for (const rows of markRows(part)) {
+      const top = y - Math.floor(rows.length / 2);
+      rows.forEach((row, dy) => [...row].forEach((c, dx) => {
+        if (c === '.') return;
+        ctx.fillStyle = c === 'G' ? '#c9cddb' : '#f6f4ef';
+        ctx.fillRect(x + dx, top + dy, 1, 1);
+      }));
+      x += rows[0]!.length + 1;
+    }
+    x += 3;
   }
 }
 

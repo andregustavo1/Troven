@@ -20,7 +20,8 @@ Projeto pessoal e privado. Responda em português do Brasil.
 
 ## Modos
 
-- Novidades entram só no modo aventura (boneco de neve e chefes). O clone não recebe habilidades novas
+- O combate contra o clone tem 3 de vida para cada pinguim, e o clone conhece as seis habilidades atuais.
+- Novidades entram só no modo aventura (boneco de neve e chefes). O clone não recebe outras habilidades
   nem se mexe no cérebro dele (`src/brain.ts`), a não ser que o pedido diga isso.
 
 ## Estilo

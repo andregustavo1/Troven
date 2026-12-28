@@ -28,7 +28,7 @@ Adicionar à Tela de Início.
 
 ## Regras
 
-- O pinguim tem 1 de vida: qualquer golpe não aparado derruba, e a luta recomeça.
+- Na aventura e na prática o pinguim tem 1 de vida: qualquer golpe não aparado derruba, e a luta recomeça.
 - A caveira no centro, em cima, conta as mortes do jogador na aventura. O total fica guardado ao fechar o jogo.
 - Entre o início de um pulo e o do próximo passam pelo menos 0,75 s; abaixar não espera.
 - O pulo alto atravessa o corpo dos inimigos, para buscar uma lança que caiu atrás deles; os golpes deles continuam acertando. Os outros pulos esbarram.
@@ -51,20 +51,21 @@ Adicionar à Tela de Início.
   Enquanto dura, uma bolha tinge o cenário de azul-violeta e os sons ficam lentos, graves e abafados.
 - Boneco aliado: tem 1 de vida e fica até ser destruído; outro parry perfeito desmancha o antigo e invoca um novo. As bolas que ele já jogou seguem até o alvo, mesmo que ele se desmanche. Cada bola tira 1 de vida, empurra e deixa o inimigo 25% mais lento de uma vez, dos ataques aos projéteis, por 3 s; cada bola recomeça a contagem, e a lentidão some quando o inimigo cai. O inimigo ataca quem estiver mais perto.
 - Lealdade: cada parry perfeito soma 1 (até 3) e cada arremesso gasta 1; a lança desse arremesso cai no chão e volta sozinha para a mão. Voltando, ela não causa dano.
-- Irmão gêmeo (para o jogador, só na aventura; o clone também pode recebê-lo): o irmão entra na luta por 3 s, com a própria lança, 1 de vida e o mesmo cérebro do clone. Outro parry perfeito chama um novo; o parry dele não ativa habilidades.
-- Só no modo aventura (contra o boneco de neve e os chefes), nunca para o clone:
-  - Teleporte Ninja: o parry perfeito dá uma carga, que não acumula. Com a lança fora da mão, no ar ou no chão, o botão de ataque leva o pinguim até ela, já armado. O boneco de neve que preparava o arremesso e o urso que se erguia para bater no chão recomeçam a preparação.
-  - Spectrum: por 5 s, um espectro roxo repete o jogador com 0,1 s de atraso. Os golpes dele também ferem, e o parry dele (com o perfeito) protege o jogador, o que dobra a janela. Só o parry perfeito do próprio jogador recomeça o tempo.
+- Irmão gêmeo: o irmão entra na luta por 3 s, com a própria lança, 1 de vida e o mesmo cérebro do clone. Outro parry perfeito chama um novo; o parry dele não ativa habilidades.
+- Teleporte Ninja: o parry perfeito dá uma carga, que não acumula. Com a lança fora da mão, no ar ou no chão, o botão de ataque leva o pinguim até ela, já armado. O boneco de neve que preparava o arremesso e o urso que se erguia para bater no chão recomeçam a preparação.
+- Spectrum: por 5 s, um espectro roxo repete o jogador com 0,1 s de atraso. Os golpes dele também ferem, e o parry dele (com o perfeito) protege o jogador, o que dobra a janela. Só o parry perfeito do próprio jogador recomeça o tempo.
 - Ao morrer pela primeira vez, o urso larga a lança da rosa gélida: as partículas do corpo se juntam e a formam. Ela espera até ser pega, com o botão de ataque ao chegar perto; já vem equipada, e o jogo segue. Depois de ganha, é do jogador para sempre, e o urso não a larga de novo.
-- O espaço da arma, ao lado do da habilidade, abre a janela de lanças; a que falta ganhar é uma silhueta. Elas mudam só o visual e valem nos dois modos. A da rosa gélida tem uma aura de fogo azul, que cresce ao carregar e arremessar.
+- O espaço da arma, ao lado do da habilidade, abre a janela de lanças; a que falta ganhar é uma silhueta. Elas mudam só o visual e valem em todos os modos. A da rosa gélida tem uma aura de fogo azul, que cresce ao carregar e arremessar.
 - O status ativo aparece acima da entidade que o sofre.
 - Os golpes saem na última direção apontada, mesmo com o direcional solto.
 - O parry só vale de frente para o ataque.
-- Golpes no corpo tiram 1; na cabeça são críticos e tiram 2.
+- Contra os inimigos, golpes no corpo tiram 1; na cabeça são críticos e tiram 2.
 - Crítico e parry perfeito atordoam o inimigo por 0,2 s e zeram o ataque que ele preparava; o urso só para com o parry perfeito.
-- O clone tem 1 de vida, os mesmos golpes, esperas e parry do jogador, e recebe uma habilidade ao acaso a cada luta.
+- No combate, o jogador e o clone têm 3 de vida. Cada golpe não aparado tira 1, joga para trás e atordoa por 0,2 s; o terceiro derruba. Cada um usa uma habilidade só.
+- O placar no centro, em cima, conta vitórias e derrotas contra o clone, e fica guardado ao fechar o jogo.
+- O clone tem os mesmos golpes, esperas e parry do jogador, e recebe uma das seis habilidades ao acaso a cada luta. Quando o jogador se teletransporta, ele perde o ataque que preparava.
   Ele tem tempo de reação e erra; também aprende se o adversário costuma dar parry de perto.
-- No duelo, um parry perfeito contra o espeto derruba quem atacou; contra o arremesso, devolve a lança pelo ar (dá para desviar).
+- No duelo, um parry perfeito contra o espeto fere e atordoa quem atacou; contra o arremesso, devolve a lança pelo ar (dá para desviar).
 - Abaixado, o espeto e o arremesso reto de quem está de pé passam por cima.
 - Personagens são sólidos: pelos lados barram, por cima o pinguim escorrega.
 
@@ -73,6 +74,7 @@ Adicionar à Tela de Início.
 - `src/player.ts`: física do jogador; os ajustes de sensação ficam em `TUNING`
 - `src/combat.ts`: regras do combate (espeto, arremesso, parry); ajustes em `COMBAT`
 - `src/fighter.ts`, `src/duel.ts`: um lutador completo (corpo, lança, habilidade) e as regras entre dois deles
+- `src/emblems.ts`: os desenhos animados dos modos na tela inicial
 - `src/brain.ts`: o cérebro do clone, que só aperta botões; a dificuldade fica em `BRAIN`
 - `src/spear.ts`, `src/snowman.ts`: desenho da lança e boneco de treino
 - `src/bear.ts`: urso polar (regras, espinhos e poses); ajustes em `BEAR` e `SPIKES`

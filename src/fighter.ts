@@ -1,8 +1,13 @@
 import { Brain } from './brain';
-import { Combat } from './combat';
+import { Combat, type Defense } from './combat';
+import { Health } from './health';
 import { Player } from './player';
 import { CHRONOS, TWIN_TIME, type SkillName } from './skills';
 import { Ally } from './snowman';
+import { Spectrum } from './spectrum';
+
+/** Atordoamento de quem leva um golpe e continua de pé. */
+const HURT_STUN = 0.2;
 
 /** O irmão gêmeo: luta sozinho, com as mesmas regras, até o tempo acabar ou ser derrubado. */
 export class Twin {
@@ -29,6 +34,10 @@ export class Fighter {
   readonly combat = new Combat();
   /** Habilidades equipadas: todas se ativam juntas. Contra o clone, só cabe uma. */
   skills: readonly SkillName[] = [];
+  /** Golpes que aguenta: 1, a não ser no combate contra o clone. */
+  health = new Health(1);
+  /** Repete o que ele faz, enquanto ativo. */
+  readonly spectrum = new Spectrum();
   /** Segundos que restam do tempo lento que ele ativou. */
   chronos = 0;
   ally: Ally | null = null;
@@ -85,6 +94,7 @@ export class Fighter {
     if (this.skills.includes('chronos')) this.chronos = CHRONOS.time;
     if (this.skills.includes('loyalty')) this.combat.gainLoyalty();
     if (this.skills.includes('ninja')) this.combat.blink = true;
+    if (this.skills.includes('spectrum')) this.spectrum.start();
     // Atrás dele, longe do inimigo; sem espaço ali, na frente.
     const side = foeX > this.x ? -1 : 1;
     const behind = this.x + side * 28;
@@ -99,6 +109,22 @@ export class Fighter {
       this.twin = new Twin(this.ally && front > 12 && front < width - 12 ? front : spot, side > 0 ? -1 : 1);
     }
     return this.skill;
+  }
+
+  /** Um ataque chegou, vindo do lado `from`: vale o melhor entre o parry dele e o do espectro. */
+  defend(from: 1 | -1): { defense: Defense; echoed: boolean } {
+    const own = this.combat.defend(this.player.facing, from);
+    if (own === 'perfect') return { defense: own, echoed: false };
+    const echo = this.spectrum.defend(from);
+    return !echo || (own && echo === 'block') ? { defense: own, echoed: false } : { defense: echo, echoed: true };
+  }
+
+  /** Um golpe entrou: perde 1 de vida e, se ainda sobrar alguma, é só jogado para trás. */
+  hurt(from: 1 | -1) {
+    if (!this.alive) return;
+    this.health.damage(1);
+    if (this.health.current === 0) this.fall(from);
+    else this.player.knock(-from * 130, -90, HURT_STUN);
   }
 
   /** Derrubado por um golpe vindo do lado `from`. */
@@ -116,11 +142,13 @@ export class Fighter {
     this.fallen = [];
     this.combat.loyalty = 0;
     this.combat.blink = false;
+    this.spectrum.clear();
   }
 
   reset(x: number, facing: 1 | -1) {
     this.player.revive(x, facing);
     this.combat.reset();
+    this.health.refill();
     this.clearSkill();
   }
 }

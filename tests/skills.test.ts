@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COMBAT, Combat, handOf, type CombatControls, type CombatEvent } from '../src/combat';
 import { Player, TUNING, type Box } from '../src/player';
-import { CLONE_SKILLS, DUEL_SKILLS, SPECTRUM } from '../src/skills';
+import { SPECTRUM } from '../src/skills';
 import { Spectrum } from '../src/spectrum';
 
 const DT = 1 / 120;
@@ -42,13 +42,6 @@ function rig(targets: Box[] = []) {
   };
   return { player, combat, spectrum, mine, echo, step, wait, tap, toss, now: () => n };
 }
-
-it('as habilidades novas não chegam ao modo clone', () => {
-  for (const list of [CLONE_SKILLS, DUEL_SKILLS]) {
-    expect(list).not.toContain('ninja');
-    expect(list).not.toContain('spectrum');
-  }
-});
 
 describe('teleporte ninja', () => {
   it('leva até a lança no ar, já armado, uma vez só', () => {

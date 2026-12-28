@@ -19,6 +19,11 @@ export class Health {
     this.current = max;
   }
 
+  /** Acabou de perder vida: quem mostra o corpo pisca. */
+  get struck() {
+    return this.flash > 0.12;
+  }
+
   damage(amount: number) {
     const before = this.current;
     this.current = Math.max(0, before - amount);
@@ -37,7 +42,7 @@ export class Health {
 
   /** (cx, top) é o meio da borda de cima. */
   draw(plot: Plot, cx: number, top: number, style: BarStyle = 'normal') {
-    const jolt = this.flash > 0.12 ? 1 : 0;
+    const jolt = this.struck ? 1 : 0;
     const x0 = Math.round(cx) + jolt;
     const tone = (part: number, depth: number) => {
       const set = part < this.current ? FULL : this.flash > 0 && part < this.current + this.lost ? LOST : EMPTY;

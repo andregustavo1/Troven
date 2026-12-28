@@ -3,7 +3,8 @@ import { Brain } from '../src/brain';
 import { COMBAT } from '../src/combat';
 import { stepDuel, type Buttons, type DuelEvent } from '../src/duel';
 import { Fighter } from '../src/fighter';
-import { CHRONOS, CLONE_SKILLS, TWIN_TIME } from '../src/skills';
+import { Health } from '../src/health';
+import { CHRONOS, OFFERED_SKILLS, TWIN_TIME } from '../src/skills';
 
 const DT = 1 / 120;
 const WIDTH = 363;
@@ -68,6 +69,52 @@ describe('duelo', () => {
       expect([d.a.alive, d.b.alive]).toEqual([attackerAlive, true]);
       expect(d.b.chronos > 0).toBe(!attackerAlive);
     }
+  });
+
+  it('com 3 de vida, só o terceiro golpe derruba', () => {
+    const d = arena(35);
+    d.b.health = new Health(3);
+    for (const left of [2, 1, 0]) {
+      d.b.player.x = d.a.x + 35;
+      d.stab();
+      d.wait(0.6);
+      expect(d.b.health.current).toBe(left);
+      expect(d.b.alive).toBe(left > 0);
+    }
+  });
+
+  it('errar para um parry perfeito custa 1 de vida e a lança devolvida também', () => {
+    const d = arena(35);
+    d.a.health = new Health(3);
+    d.step({}, { parryPressed: true });
+    d.stab();
+    d.wait(0.1);
+    expect([d.a.health.current, d.a.alive, d.b.alive]).toEqual([2, true, true]);
+    expect(d.a.player.stun).toBeGreaterThan(0);
+  });
+
+  it('o espectro fere de novo, e o parry dele protege sem ativar a habilidade', () => {
+    const d = arena(35);
+    d.a.skill = 'spectrum';
+    d.b.health = new Health(3);
+    d.a.useSkill(d.b.x, WIDTH);
+    d.wait(0.2);
+    d.stab();
+    d.wait(0.4);
+    expect(d.b.health.current).toBe(1);
+
+    const g = arena(35);
+    g.b.skill = 'spectrum';
+    g.b.useSkill(g.a.x, WIDTH);
+    g.wait(0.2);
+    g.step({}, { parryPressed: true });
+    // Fora da janela perfeita dele, dentro da do espectro.
+    g.wait(0.1);
+    const left = g.b.spectrum.left;
+    g.stab();
+    g.wait(0.1);
+    expect([g.a.alive, g.b.alive]).toEqual([false, true]);
+    expect(g.b.spectrum.left).toBeLessThan(left);
   });
 
   it('parry perfeito no arremesso devolve a lança; abaixar desvia', () => {
@@ -166,14 +213,16 @@ describe('duelo', () => {
 
 describe('clone', () => {
   /** Vai para cima e espeta ao chegar, com o atraso de reação de uma pessoa. */
-  const fights = (count: number) => {
+  const fights = (count: number, life = 1) => {
     const brain = new Brain(seeded(7));
     let won = 0;
     for (let n = 0; n < count; n++) {
       const [a, b] = [new Fighter(), new Fighter()];
       a.reset(WIDTH * 0.3, 1);
       b.reset(WIDTH * 0.78, -1);
-      b.skill = CLONE_SKILLS[n % CLONE_SKILLS.length]!;
+      a.health = new Health(life);
+      b.health = new Health(life);
+      b.skill = OFFERED_SKILLS[n % OFFERED_SKILLS.length]!;
       brain.reset();
       const seen: number[] = [];
       let hold = 0;
@@ -205,5 +254,42 @@ describe('clone', () => {
     const rate = fights(200);
     expect(rate).toBeGreaterThan(0.8);
     expect(rate).toBeLessThan(1);
+    // Com 3 de vida, a sorte pesa menos.
+    expect(fights(60, 3)).toBeGreaterThan(0.85);
+  });
+
+  it('com o teleporte, vai até a lança sozinho e já armado', () => {
+    let blinks = 0;
+    for (let n = 0; n < 12; n++) {
+      const [a, b] = [new Fighter(), new Fighter()];
+      a.reset(60, 1);
+      b.reset(280, -1);
+      b.combat.blink = true;
+      b.combat.spear = { ...b.combat.spear, state: 'grounded', x: 170, y: -2 };
+      const brain = new Brain(seeded(n + 1));
+      brain.reset(0);
+      for (let i = 0; i < 0.5 / DT; i++) {
+        for (const e of stepDuel(DT, [a, b], [idle, brain.think(DT, b, [a], WIDTH)], WIDTH)) if (e.type === 'combat' && e.event.type === 'blink') blinks++;
+      }
+      expect(b.combat.armed).toBe(true);
+    }
+    expect(blinks).toBe(12);
+  });
+
+  it('perde o ataque que preparava quando o jogador se teletransporta para perto', () => {
+    const waits = [];
+    for (let n = 0; n < 40; n++) {
+      const [a, b] = [new Fighter(), new Fighter()];
+      a.reset(60, 1);
+      b.reset(250, -1);
+      const brain = new Brain(seeded(n + 1));
+      brain.reset(0);
+      for (let i = 0; i < 30; i++) brain.think(DT, b, [a], WIDTH);
+      a.player.x = 215;
+      let time = 0;
+      while (!brain.think(DT, b, [a], WIDTH).attackPressed && time < 3) time += DT;
+      waits.push(time);
+    }
+    expect(Math.min(...waits)).toBeGreaterThan(0.2);
   });
 });
