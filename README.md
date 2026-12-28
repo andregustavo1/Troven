@@ -30,7 +30,7 @@ Adicionar à Tela de Início.
 
 - O pinguim tem 1 de vida: qualquer golpe não aparado derruba, e a luta recomeça.
 - Entre o início de um pulo e o do próximo passam pelo menos 0,75 s; abaixar não espera.
-- Vencer o boneco de neve traz o primeiro chefe, o urso polar, com 10 de vida (2 por golpe na cabeça). Quem cai contra ele recomeça nele; reiniciar pela pausa volta ao boneco.
+- Vencer o boneco de neve traz o primeiro chefe, o urso polar, com 10 de vida (2 por golpe na cabeça). Quem cai contra ele volta ao boneco de neve.
   De perto ele ergue a pata e golpeia com a garra; de longe se ergue, bate no chão, e espinhos de gelo sobem um a um até onde o alvo estava.
   Parry perfeito na garra fere e atordoa o urso na hora; nos espinhos, eles voltam até ele. O bloqueio também para os dois.
   Com 5 de vida ou menos ele chama um boneco de neve, ataca 1,5x mais rápido e a garra vira um golpe duplo.

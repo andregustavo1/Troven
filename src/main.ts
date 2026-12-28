@@ -39,7 +39,7 @@ const input = new Input(canvas, view, (x, y) => {
   if (action === 'restart') {
     onPause();
     freeze = shake = 0;
-    restart(true);
+    restart();
   }
   if (action === 'mute') {
     sound.setMuted(menu.muted);
@@ -61,7 +61,7 @@ const input = new Input(canvas, view, (x, y) => {
     mode = action;
     input.reset();
     clearFight();
-    restart(true);
+    restart();
   }
   return action !== null;
 });
@@ -381,7 +381,7 @@ function stepEnemies() {
   if (advance > 0 && !player.dead) {
     advance -= STEP;
     if (advance <= 0) {
-      if (stage === 'bear') restart(true);
+      if (stage === 'bear') restart();
       else startBear();
     }
   }
@@ -642,10 +642,10 @@ function clearFight() {
   bubble.reset();
 }
 
-/** Depois de alguém cair, a luta recomeça. Contra o urso, volta direto nele, a não ser que seja `full`. */
-function restart(full = false) {
+/** Depois de alguém cair, tudo volta ao começo: contra os inimigos, à primeira fase. */
+function restart() {
   respawn = advance = 0;
-  if (full || !bear.alive) stage = 'snowman';
+  stage = 'snowman';
   hushAims();
   twins.clear();
   me.fighter.reset(view.width * 0.3, 1);
@@ -655,8 +655,7 @@ function restart(full = false) {
     clone.fighter.reset(view.width * 0.78, -1);
     brain.reset();
     badge = 2;
-  } else if (stage === 'bear') startBear();
-  else snowman.reset();
+  } else snowman.reset();
   sfx('revive');
   for (const { fighter: { player } } of mode === 'clone' ? [me, clone] : [me]) {
     dust.burst(player.x, 14, 80);

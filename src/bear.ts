@@ -31,11 +31,11 @@ export const SPIKES = {
   every: 0.045,
   rise: 0.07,
   /** Tempo de pé, em que ainda machuca; afundando, não. */
-  hold: 0.1,
-  sink: 0.24,
+  hold: 0.22,
+  sink: 0.18,
   /** Altura do primeiro e do último. */
   low: 11,
-  high: 20,
+  high: 24,
 };
 
 /** Metade do comprimento do corpo e altura, de quatro. */

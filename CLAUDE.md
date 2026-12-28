@@ -12,6 +12,11 @@ Projeto pessoal e privado. Responda em português do Brasil.
   push, `npm test` e `npm run build` precisam passar.
 - Nunca use force-push na `main`. Se o push for recusado, faça `git pull --rebase`.
 
+## Dificuldade
+
+- O jogo é para ser difícil e mecânico: não facilitar golpes, tempos ou recomeços por conta própria.
+- Quem morre contra os inimigos volta à fase 1. Crítico e parry perfeito atordoam por 0,2 s, sempre.
+
 ## Estilo
 
 - Pixel art de verdade: tudo na mesma grade de pixels, em escala inteira, sem suavização.

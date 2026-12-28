@@ -74,21 +74,22 @@ describe('urso polar', () => {
     expect(a.hits.map((h) => h.kind)).toEqual(['spike']);
   });
 
-  it('dá para pular os espinhos ou sair do lugar, em qualquer distância', () => {
+  /** O alvo escapa dos espinhos fazendo `act` a cada passo depois da batida? */
+  const escapes = (gap: number, act: (step: number) => { axis: number; jumpPressed: boolean }) => {
+    const a = arena(gap);
+    a.until('slam');
+    let n = 0;
+    a.step(150, () => a.player.step(DT, act(n++), 0, WIDTH));
+    return a.hits.length === 0;
+  };
+
+  it('dá para sair do lugar ou pular os espinhos em qualquer distância, mas o pulo exige tempo certo', () => {
     for (let gap = 120; gap <= 200; gap += 10) {
-      for (const jump of [true, false]) {
-        const a = arena(gap);
-        a.until('slam');
-        const still = { axis: 0, jumpPressed: false };
-        let jumped = false;
-        const last = () => (a.events.filter((e) => e.type === 'spike').at(-1) as { x: number } | undefined)?.x ?? Infinity;
-        a.step(130, () => {
-          const leap = jump && !jumped && last() - a.player.x < 38;
-          if (leap) jumped = true;
-          a.player.step(DT, leap ? { axis: 0, jumpPressed: true } : jump ? still : { axis: -1, jumpPressed: false }, 0, WIDTH);
-        });
-        expect([gap, jump, a.hits.length]).toEqual([gap, jump, 0]);
-      }
+      expect([gap, escapes(gap, () => ({ axis: -1, jumpPressed: false }))]).toEqual([gap, true]);
+      let good = 0;
+      for (let at = 0; at < 110; at++) if (escapes(gap, (n) => ({ axis: 0, jumpPressed: n === at }))) good++;
+      expect(good).toBeGreaterThan(2);
+      expect(good * DT).toBeLessThan(0.12);
     }
   });
 
