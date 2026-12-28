@@ -138,11 +138,10 @@ export class Snowman {
     return this.down < 0;
   }
 
-  /** Tira 2 de vida na cabeça e 1 no corpo; `power` é a força do empurrão. */
+  /** Tira 2 de vida na cabeça e 1 no corpo; `power` é a força do empurrão. Nenhum golpe interrompe o ataque dele. */
   hit(direction: number, power: number, y: number): { critical: boolean; destroyed: boolean } {
     const critical = y + this.up < HEAD_Y;
     this.health.damage(critical ? 2 : 1);
-    if (critical) this.daze();
     this.flash = 0.09;
     this.tiltSpeed += direction * power;
     this.vx = direction * power * 0.9;
@@ -185,7 +184,7 @@ export class Snowman {
     this.down = DOWN_TIME / 2;
   }
 
-  /** Atordoado ao levar um crítico ou o contragolpe de um parry perfeito, sempre junto com o dano: perde o ataque que preparava e recomeça a contagem. */
+  /** Atordoado pelo contragolpe de um parry perfeito, sempre junto com o dano: perde o ataque que preparava e recomeça a contagem. */
   daze() {
     this.stun = STUN_TIME;
     this.wait = ATTACK_EVERY;

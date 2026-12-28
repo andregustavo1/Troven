@@ -1,7 +1,7 @@
 import { HEAD, REST, SHOULDER, drawBear, type BearPose } from './bear-art';
 import { Health } from './health';
 import type { Plot } from './penguin';
-import { TUNING, type Box } from './player';
+import { TUNING, type Box, type Target } from './player';
 import { hasteAt, lifeAt } from './run';
 import { CHILL, frost } from './snowman';
 
@@ -112,9 +112,10 @@ export class Bear {
     return this.state === 'claw' && this.time > BEAR.clawWindup * 0.4;
   }
 
-  /** Corpo sólido, que também é onde pode ser atingido. */
-  get box(): Box {
-    return { x0: this.x - HALF, x1: this.x + HALF, y0: -HEIGHT, y1: 0 };
+  /** Corpo sólido, que também é onde pode ser atingido, com a cabeça, que passa dele. */
+  get box(): Target {
+    const { x, y } = this.head;
+    return { x0: this.x - HALF, x1: this.x + HALF, y0: -HEIGHT, y1: 0, parts: [{ x0: x - 11, x1: x + 11, y0: y - 10, y1: y + 10 }] };
   }
 
   /** Centro da cabeça, contando o focinho. */
@@ -139,7 +140,7 @@ export class Bear {
   /** Tira 2 de vida na cabeça e 1 no corpo. Grande demais para um golpe interromper o ataque dele. */
   hit(direction: number, power: number, y: number, x = this.x): { critical: boolean; destroyed: boolean } {
     const { head } = this;
-    const critical = Math.abs(x - head.x) < 11 && Math.abs(y - head.y) < 10;
+    const critical = Math.abs(x - head.x) <= 11 && Math.abs(y - head.y) <= 10;
     this.health.damage(critical ? 2 : 1);
     this.flash = 0.09;
     this.vx = direction * power * 0.2;

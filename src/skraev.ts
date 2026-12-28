@@ -1,7 +1,7 @@
 import type { Prey } from './bear';
 import { Health } from './health';
 import type { Plot } from './penguin';
-import { TUNING, type Box } from './player';
+import { TUNING, type Box, type Target } from './player';
 import { hasteAt, lifeAt } from './run';
 import { SKRAEV_POSES as POSES, TENSE, drawRend, drawSkraev, skraevHead, type SkraevPose, type Tense } from './skraev-art';
 import { CHILL, drawStars, frost } from './snowman';
@@ -115,8 +115,12 @@ export class Skraev {
     return (this.state === 'claw' && this.time > SKRAEV.clawWindup * 0.4) || (this.state === 'dive' && this.spot !== null && this.up > 0);
   }
 
-  get box(): Box {
-    return { x0: this.x - HALF, x1: this.x + HALF, y0: -HEIGHT - this.up, y1: -this.up };
+  get box(): Target {
+    const [u, v] = skraevHead(this.pose);
+    const [x, y] = [this.x + this.facing * u, -v - this.up];
+    // O rosto e, em cima dele, os chifres com o astro.
+    const parts = [{ x0: x - 13, x1: x + 13, y0: y - 11, y1: y + 11 }, { x0: x - 23, x1: x + 23, y0: y - 44, y1: y - 11 }];
+    return { x0: this.x - HALF, x1: this.x + HALF, y0: -HEIGHT - this.up, y1: -this.up, parts };
   }
 
   private get enraged() {

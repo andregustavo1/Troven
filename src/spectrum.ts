@@ -1,5 +1,5 @@
 import { Combat, type CombatEvent, type Defense } from './combat';
-import { Player, type Box, type PlayerEvent } from './player';
+import { Player, touches, type PlayerEvent, type Target } from './player';
 import { SPECTRUM } from './skills';
 
 /** Um instante do jogador, guardado para o Spectrum repetir. */
@@ -57,7 +57,7 @@ export class Spectrum {
   }
 
   /** Repete um passo contra estes alvos. Falso em `alive` quando ele acaba de sumir. */
-  step(dt: number, targets: Box[]): { alive: boolean; body: PlayerEvent[]; hit: EchoHit | null } {
+  step(dt: number, targets: Target[]): { alive: boolean; body: PlayerEvent[]; hit: EchoHit | null } {
     this.left -= dt;
     const frame = this.frames[0];
     if (!frame || this.left <= 0) {
@@ -86,11 +86,11 @@ export class Spectrum {
     return result;
   }
 
-  private strike({ hits }: Frame, targets: Box[]): EchoHit | null {
+  private strike({ hits }: Frame, targets: Target[]): EchoHit | null {
     const { combat, player } = this;
     let hit: EchoHit | null = combat.contact(player, targets);
     for (const { kind, power, x, y, angle } of hits) {
-      const target = targets.findIndex((b) => x > b.x0 - REACH && x < b.x1 + REACH && y > b.y0 - REACH && y < b.y1 + REACH);
+      const target = targets.findIndex((b) => touches(b, x, y, REACH));
       if (!hit && target >= 0) hit = { target, kind, power, x, y, angle };
     }
     if (!hit) return null;

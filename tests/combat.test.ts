@@ -369,17 +369,18 @@ describe('inimigo', () => {
     expect(snowman.alive).toBe(false);
   });
 
-  it('crítico atordoa e zera o ataque; golpe no corpo, não', () => {
-    const nextToss = (y: number) => {
+  it('nem o crítico interrompe o ataque; só o parry perfeito atordoa e zera', () => {
+    const nextToss = (blow: (snowman: Snowman) => void) => {
       const { snowman, player } = setup();
       for (let t = 0; t < 1.9; t += DT) snowman.step(DT, player, 390);
-      snowman.hit(1, 70, y);
+      blow(snowman);
       for (let i = 1; i < 5 / DT; i++) if (snowman.step(DT, player, 390).tossed) return i * DT;
       return Infinity;
     };
-    expect(nextToss(-8)).toBeLessThan(0.15);
+    expect(nextToss((s) => s.hit(1, 70, -8))).toBeLessThan(0.15);
+    expect(nextToss((s) => s.hit(1, 70, -20))).toBeLessThan(0.15);
     // 0,2 s atordoado mais uma contagem inteira.
-    expect(nextToss(-20)).toBeCloseTo(2.3, 1);
+    expect(nextToss((s) => s.daze())).toBeCloseTo(2.3, 1);
   });
 
   /** Joga uma bola a cada distância; `duckAt` é quando ele se abaixa em relação ao arremesso (nulo: fica de pé). */

@@ -118,6 +118,9 @@ export function wolfHead(pose: WolfPose): P {
   return [u + pose.head[0], v + pose.head[1]];
 }
 
+/** Meio do peito e do pescoço. */
+export const wolfNeck = (pose: WolfPose): P => place(pose)(12, 33);
+
 /** Tufo de pelo que sai de um ponto e afina até a ponta. */
 function spike(cells: Cells, [u, v]: P, angle: number, long: number, thick: number, tones: readonly string[]) {
   for (let k = 0; k <= long; k += 0.5) {

@@ -15,8 +15,8 @@ Projeto pessoal e privado. Responda em português do Brasil.
 ## Dificuldade
 
 - O jogo é para ser difícil e mecânico: não facilitar golpes, tempos ou recomeços por conta própria.
-- Quem morre contra os inimigos volta à fase 1 da primeira volta, com um espaço de cajado só. Crítico e parry perfeito atordoam por 0,2 s;
-  nos chefes (todos menos o boneco de neve), só o parry perfeito: o crítico não interrompe o ataque deles.
+- Quem morre contra os inimigos volta à fase 1 da primeira volta, com um espaço de cajado só. Todos os inimigos são chefes, o boneco de neve também:
+  só o parry perfeito atordoa (0,2 s) e zera o ataque; o crítico tira 2 e não interrompe nada.
 
 ## Modos
 

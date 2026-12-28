@@ -91,8 +91,8 @@ Adicionar à Tela de Início.
 - O status ativo aparece acima da entidade que o sofre.
 - Os golpes saem na última direção apontada, mesmo com o direcional solto.
 - O parry só vale de frente para o ataque. Errar custa 0,5 s; acertar, no perfeito, no normal ou pelo Spectrum, libera outro na hora.
-- Contra os inimigos, golpes no corpo tiram 1; na cabeça são críticos e tiram 2.
-- Crítico e parry perfeito atordoam o boneco de neve por 0,2 s e zeram o ataque que ele preparava; os outros só param com o parry perfeito.
+- Contra os inimigos, golpes no corpo tiram 1; na cabeça são críticos e tiram 2. A cabeça dos chefes, que passa do corpo sólido, também conta, e nela não se esbarra.
+- Só o parry perfeito atordoa um inimigo (0,2 s) e zera o ataque que ele preparava, o boneco de neve também; o crítico não interrompe nada.
 - No combate, o jogador e o clone têm 3 de vida. Cada golpe não aparado tira 1, joga para trás e atordoa por 0,2 s; o terceiro derruba. Cada um usa uma habilidade só.
 - O placar no centro, em cima, conta vitórias e derrotas contra o clone, e fica guardado ao fechar o jogo.
 - O clone tem os mesmos golpes, esperas e parry do jogador, e recebe uma das seis habilidades ao acaso a cada luta. Quando o jogador se teletransporta, ele perde o ataque que preparava.

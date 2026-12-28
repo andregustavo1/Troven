@@ -1,11 +1,11 @@
 import type { Prey } from './bear';
 import { Health } from './health';
 import type { Plot } from './penguin';
-import { TUNING, type Box } from './player';
+import { TUNING, touches, type Box, type Target } from './player';
 import { hasteAt, lifeAt } from './run';
 import { CHILL, drawStars, frost } from './snowman';
 import { mix } from './spear';
-import { WOLF_DESIGNS, WOLF_POSES, drawShard, drawWolf, wolfHead, type WolfKind, type WolfPose, type WolfSprite } from './wolf-art';
+import { WOLF_DESIGNS, WOLF_POSES, drawShard, drawWolf, wolfHead, wolfNeck, type WolfKind, type WolfPose, type WolfSprite } from './wolf-art';
 
 export const WOLF = {
   health: 5,
@@ -129,9 +129,24 @@ export class Wolf {
     return this.alive && this.state !== 'dash' && !this.gone;
   }
 
-  get box(): Box {
+  get box(): Target {
     if (this.gone) return NOWHERE;
-    return { x0: this.x - HALF, x1: this.x + HALF, y0: -HEIGHT - this.up, y1: -this.up };
+    return { x0: this.x - HALF, x1: this.x + HALF, y0: -HEIGHT - this.up, y1: -this.up, parts: [this.head, this.neck] };
+  }
+
+  /** Do focinho à nuca e do queixo às orelhas: fica toda à frente do corpo sólido. */
+  private get head(): Box {
+    const [u, v] = wolfHead(this.pose);
+    const [x, y] = [this.x + this.facing * u, -v - this.up];
+    const [left, right] = this.facing > 0 ? [10, 13] : [13, 10];
+    return { x0: x - left, x1: x + right, y0: y - 15, y1: y + 9 };
+  }
+
+  /** Peito e pescoço, entre o corpo e a cabeça. */
+  private get neck(): Box {
+    const [u, v] = wolfNeck(this.pose);
+    const [x, y] = [this.x + this.facing * u, -v - this.up];
+    return { x0: x - 12, x1: x + 12, y0: y - 10, y1: y + 10 };
   }
 
   /** Altura do bote. */
@@ -168,8 +183,7 @@ export class Wolf {
 
   /** Tira 2 de vida na cabeça e 1 no corpo. É chefe: nenhum golpe interrompe o ataque dele. */
   hit(direction: number, power: number, y: number, x = this.x): { critical: boolean; destroyed: boolean } {
-    const [u, v] = wolfHead(this.pose);
-    const critical = Math.abs(x - this.x - this.facing * u) < 14 && Math.abs(y + v + this.up) < 9;
+    const critical = touches(this.head, x, y);
     this.health.damage(critical ? 2 : 1);
     this.flash = 0.09;
     this.vx = direction * power * 0.35;

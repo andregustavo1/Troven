@@ -1,4 +1,4 @@
-import { TUNING, type Box, type Player } from './player';
+import { TUNING, touches, type Player, type Target } from './player';
 
 /** Regras do combate, sem desenho. Mesmas unidades do jogador; ângulos em radianos, 0 = direita. */
 export const COMBAT = {
@@ -152,7 +152,7 @@ export class Combat {
     return COMBAT.stabReach * (t < 0.3 ? t / 0.3 : 1 - ((t - 0.3) / 0.7) ** 2);
   }
 
-  step(dt: number, input: CombatControls, player: Player, width: number, targets: Box[]): CombatEvent[] {
+  step(dt: number, input: CombatControls, player: Player, width: number, targets: Target[]): CombatEvent[] {
     const events: CombatEvent[] = [];
     this.parryAge += dt;
     this.stabAge += dt;
@@ -325,7 +325,7 @@ export class Combat {
     events.push({ type: 'throw', power });
   }
 
-  private checkStab(player: Player, targets: Box[], events: CombatEvent[]) {
+  private checkStab(player: Player, targets: Target[], events: CombatEvent[]) {
     if (this.stabLanded) return;
     const hit = this.stabContact(player, targets);
     if (!hit) return;
@@ -334,29 +334,29 @@ export class Combat {
   }
 
   /** O que a lança toca agora, na mão ou no ar, sem mudar nada. */
-  contact(player: Player, targets: Box[]) {
+  contact(player: Player, targets: Target[]) {
     if (this.armed) return this.stabContact(player, targets);
     const s = this.spear;
     if (s.state !== 'flying' || s.reflected) return null;
     const tip = tipOf(s);
-    const target = targets.findIndex((b) => inside(b, tip.x, tip.y));
+    const target = targets.findIndex((b) => touches(b, tip.x, tip.y));
     return target < 0 ? null : { kind: 'throw' as const, target, power: s.power, x: tip.x, y: tip.y, angle: s.angle };
   }
 
-  private stabContact(player: Player, targets: Box[]) {
+  private stabContact(player: Player, targets: Target[]) {
     if (this.stabAge < COMBAT.stabHitFrom || this.stabAge > COMBAT.stabHitTo) return null;
     const hand = handOf(player);
     const reach = HALF + 4 + this.stabReach;
     for (let d = 4; d <= reach; d += 2) {
       const x = hand.x + Math.cos(this.stabAngle) * d;
       const y = hand.y + Math.sin(this.stabAngle) * d;
-      const target = targets.findIndex((b) => inside(b, x, y));
+      const target = targets.findIndex((b) => touches(b, x, y));
       if (target >= 0) return { kind: 'stab' as const, target, power: 0, x, y, angle: this.stabAngle };
     }
     return null;
   }
 
-  private moveSpear(dt: number, width: number, targets: Box[], events: CombatEvent[], player: Player) {
+  private moveSpear(dt: number, width: number, targets: Target[], events: CombatEvent[], player: Player) {
     const s = this.spear;
     if (s.state === 'returning') {
       this.fetch(dt, player, events);
@@ -365,8 +365,8 @@ export class Combat {
     if (s.state === 'flying') {
       fly(s, dt);
       const tip = tipOf(s);
-      const target = s.reflected ? -1 : targets.findIndex((b) => inside(b, tip.x, tip.y));
-      if (s.reflected && !player.dead && inside(player.hurtbox, tip.x, tip.y)) {
+      const target = s.reflected ? -1 : targets.findIndex((b) => touches(b, tip.x, tip.y));
+      if (s.reflected && !player.dead && touches(player.hurtbox, tip.x, tip.y)) {
         events.push({ type: 'backfire', x: tip.x, y: tip.y, angle: s.angle });
         this.drop();
       } else if (target >= 0) {
@@ -509,5 +509,4 @@ export function tipOf(s: Spear) {
   return { x: s.x + Math.cos(s.angle) * HALF, y: s.y + Math.sin(s.angle) * HALF };
 }
 
-const inside = (b: Box, x: number, y: number) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));

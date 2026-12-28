@@ -53,6 +53,13 @@ export const TUNING = {
 
 /** Corpo sólido de um personagem. */
 export interface Box { x0: number; x1: number; y0: number; y1: number }
+/** Onde um inimigo pode ser atingido: o corpo sólido e as partes que passam dele, como a cabeça, em que não se esbarra. */
+export interface Target extends Box { parts?: Box[] }
+/** O ponto está no alvo, com `slack` de folga? */
+export function touches(target: Target, x: number, y: number, slack = 0): boolean {
+  const within = (b: Box) => x >= b.x0 - slack && x <= b.x1 + slack && y >= b.y0 - slack && y <= b.y1 + slack;
+  return within(target) || !!target.parts?.some(within);
+}
 
 export interface Controls {
   /** -1 esquerda, 0 parado, 1 direita. */
