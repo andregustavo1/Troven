@@ -36,7 +36,7 @@ Adicionar à Tela de Início.
 - As habilidades só se ativam no parry perfeito.
 - Cronus: inimigos e projéteis ficam 2x mais lentos por 4 s.
   Enquanto dura, uma bolha tinge o cenário de azul-violeta e os sons ficam lentos, graves e abafados.
-- Boneco aliado: tem 1 de vida e fica até ser destruído; outro parry perfeito desmancha o antigo e invoca um novo. Cada bola tira 1 de vida, empurra e deixa o inimigo 25% mais lento de uma vez; a lentidão some quando o inimigo cai. O inimigo ataca quem estiver mais perto.
+- Boneco aliado: tem 1 de vida e fica até ser destruído; outro parry perfeito desmancha o antigo e invoca um novo. Cada bola tira 1 de vida, empurra e deixa o inimigo 25% mais lento de uma vez, dos ataques aos projéteis; a lentidão some quando o inimigo cai. O inimigo ataca quem estiver mais perto.
 - Lealdade: cada parry perfeito soma 1 (até 3) e cada arremesso gasta 1; a lança desse arremesso cai no chão e volta sozinha para a mão. Voltando, ela não causa dano.
 - O status ativo aparece acima da entidade que o sofre.
 - Os golpes saem na última direção apontada, mesmo com o direcional solto.

@@ -154,7 +154,7 @@ export class Snowman {
         this.stun = 0;
       }
     }
-    // O congelamento atrasa os movimentos dele, não as bolas que já jogou.
+    // O congelamento atrasa tudo o que é dele: os ataques e as bolas, inclusive as que já estão no ar.
     const own = dt * (this.chill ? 1 - CHILL.slow : 1);
     this.swing = Math.max(0, this.swing - own);
     this.tiltSpeed += (-this.tilt * 260 - this.tiltSpeed * 9) * dt;
@@ -182,9 +182,11 @@ export class Snowman {
     // Quem recebeu a bola no passo anterior pode tê-la destruído (parry ou golpe).
     this.balls = this.balls.filter((b) => !b.dead);
     for (const b of this.balls) {
-      b.vy += (b.reflected ? 0 : BALL_GRAVITY) * dt;
-      b.x += b.vx * dt;
-      b.y += b.vy * dt;
+      // Devolvida, a bola já é do pinguim.
+      const time = b.reflected ? dt : own;
+      b.vy += (b.reflected ? 0 : BALL_GRAVITY) * time;
+      b.x += b.vx * time;
+      b.y += b.vy * time;
       const { x0, x1, y0, y1 } = this.box;
       if (b.reflected && this.alive && b.x > x0 && b.x < x1 && b.y > y0 && b.y < y1) {
         hitSelf = b;

@@ -503,6 +503,25 @@ describe('habilidades', () => {
     }
   });
 
+  it('congelado, as bolas dele voam 25% mais devagar e ainda chegam ao alvo; a devolvida, não', () => {
+    const flight = (chill: boolean, reflect = false) => {
+      const { player, snowman } = duel();
+      let steps = 0;
+      for (let i = 0; i < 8 / DT; i++) {
+        const { tossed, hitPlayer, hitSelf } = snowman.step(DT, player, 390);
+        if (tossed) {
+          snowman.chill = chill;
+          if (reflect) snowman.reflect(snowman.balls[0]!);
+        }
+        if (snowman.balls.length) steps++;
+        if (hitPlayer || hitSelf) return steps;
+      }
+      return NaN;
+    };
+    expect(flight(false) / flight(true)).toBeCloseTo(0.75, 1);
+    expect(flight(true, true)).toBe(flight(false, true));
+  });
+
   it('o congelamento some quando o inimigo cai ou a luta recomeça', () => {
     const { snowman } = duel();
     snowman.freeze(1);
