@@ -597,16 +597,15 @@ function hideFoes() {
   for (const one of Object.values(WOLVES)) one.hide();
 }
 
-/** O chefe do lugar começa a entrar, do lado mais longe do jogador. */
+/** O chefe do lugar começa a entrar, sempre pela esquerda: a aventura anda da direita para a esquerda. */
 function callBoss() {
-  const side = player.x > view.width / 2 ? -1 : 1;
   if (stage === 'snowman') {
-    snowman.home = view.width * (side > 0 ? 0.78 : 0.22);
-    snowman.arrive(side);
-  } else if (stage === 'bear') bear.enter(player.x, view.width);
-  else if (stage === 'mammoth') mammoth.enter(player.x, view.width);
-  else if (stage === 'skraev') skraev.enter(player.x, view.width);
-  else wolf.enter(side, view.width, 0.7);
+    snowman.home = view.width * 0.22;
+    snowman.arrive(-1);
+  } else if (stage === 'bear') bear.enter(view.width, view.width);
+  else if (stage === 'mammoth') mammoth.enter(view.width, view.width);
+  else if (stage === 'skraev') skraev.enter(view.width, view.width);
+  else wolf.enter(-1, view.width, 0.7);
   shown = 0;
   cued = -1;
 }
@@ -1389,7 +1388,8 @@ function restart(next = 0) {
     actor.shade = null;
     actor.fighter.health = new Health(mode === 'clone' ? DUEL_LIFE : 1);
   }
-  me.fighter.reset(view.width * 0.3, 1);
+  // Contra os inimigos, o jogador vem da direita.
+  me.fighter.reset(view.width * (mode === 'clone' ? 0.3 : 0.78), mode === 'clone' ? 1 : -1);
   bubble.reset();
   scenery.gust = scenery.gloom = 0;
   if (mode === 'clone') {
@@ -1400,7 +1400,7 @@ function restart(next = 0) {
   } else {
     // Só na prática ele volta depois de cair; na aventura, dá lugar à próxima fase.
     snowman.returns = mode === 'practice';
-    snowman.home = view.width * 0.78;
+    snowman.home = view.width * 0.22;
     if (mode === 'practice') snowman.reset();
     else {
       snowman.hide();

@@ -33,6 +33,7 @@ Projeto pessoal e privado. Responda em português do Brasil.
 ## Cenários
 
 - Um cenário vivo por chefe (`src/scenery.ts`); os chefes não se emendam: o jogador sai pela esquerda e o próximo entra depois, com animação própria.
+- Sempre da direita para a esquerda: o jogador começa na direita e o chefe surge na esquerda, também na primeira tela.
 - Atrás da luta, tons médios: pinguim, chefes e golpes precisam se destacar. Na frente de todos, só poucos pontos.
 - A aldeia do boneco de neve tem iglus e tochas medievais, sem casas nem postes de luz.
 
