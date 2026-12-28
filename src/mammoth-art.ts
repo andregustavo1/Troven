@@ -270,10 +270,11 @@ function compose(look: MammothLook): Cells {
     }
   }
   layer(tusk, true);
-  // Pelo sobre a raiz da presa.
+  // Pelo sobre a raiz da presa, que engrossa quando ela cresce.
+  const thick = Math.max(0, tusks - 1) * 6;
   const [ru, rv] = H(27, 43);
   const cover: Cells = new Map();
-  strands(cover, [ru - 6, rv + 4], [ru + 5, rv + 4], 6, 9, time);
+  strands(cover, [ru - 6 - thick / 2, rv + 4 + thick], [ru + 5 + thick / 2, rv + 4 + thick], 6 + thick, 9, time);
   for (const [k, color] of cover) out.set(k, color);
 
   if (look.sweep !== null) drawSweep(out, B(...NECK), look.sweep, tusks);
