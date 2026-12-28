@@ -33,6 +33,8 @@ export const TUNING = {
   wallTime: 0.14,
   /** Ainda vale por este tempo depois de desencostar. */
   wallGrace: 0.08,
+  /** Depois de um pulo alto, tempo no chão para terminar de sair de dentro de um inimigo. */
+  throughTime: 0.15,
   /** Apertar pouco antes de poder pular também vale. */
   buffer: 0.12,
   halfWidth: 8,
@@ -95,6 +97,13 @@ export class Player {
   /** Já usou o pulo da parede desde que saiu do chão. */
   private kicked = false;
   private kick = 0;
+  /** Tempo restante atravessando corpos: todo o pulo alto e um instante depois do pouso. */
+  private through = 0;
+
+  /** O pulo alto passa por dentro dos inimigos; os golpes deles continuam acertando. */
+  get passing() {
+    return this.through > 0;
+  }
 
   /** Pode pular de novo, tomando impulso na parede. */
   get wallReady() {
@@ -140,14 +149,14 @@ export class Player {
   /** Recomeça de pé em `x`. */
   revive(x: number, facing: 1 | -1 = 1) {
     Object.assign(this, { x, y: 0, vx: 0, vy: 0, facing, grounded: true, stun: 0, dead: false });
-    this.buffer = this.dash = this.cooldown = this.kick = this.wallLeft = 0;
+    this.buffer = this.dash = this.cooldown = this.kick = this.wallLeft = this.through = 0;
     this.kicked = false;
     this.duck = -1;
   }
 
   /**
    * Não deixa atravessar um inimigo: pelos lados ele barra; por cima, o pinguim escorrega
-   * para o lado mais próximo.
+   * para o lado mais próximo. No pulo alto, atravessa; se pousar dentro, sai deslizando.
    */
   collide(body: Box): 'side' | 'top' | null {
     const half = TUNING.halfWidth;
@@ -155,6 +164,13 @@ export class Player {
     if (this.y <= body.y0 || this.y - this.height >= body.y1) return null;
     const middle = (body.x0 + body.x1) / 2;
     const side = this.x === middle ? -this.facing : Math.sign(this.x - middle);
+    if (this.passing) {
+      if (this.grounded) {
+        const out = side > 0 ? body.x1 + half - this.x : this.x - body.x0 + half;
+        this.x += side * Math.min(3, out);
+      }
+      return null;
+    }
     if (this.vy > 0 && this.y - body.y0 < 8) {
       this.y = body.y0;
       this.vy = -120;
@@ -172,7 +188,7 @@ export class Player {
     this.vx = vx;
     this.vy = vy;
     this.grounded = false;
-    this.buffer = this.dash = this.kick = 0;
+    this.buffer = this.dash = this.kick = this.through = 0;
     this.duck = -1;
     this.stun = stun;
   }
@@ -201,6 +217,7 @@ export class Player {
     const keep = input.slow && target !== 0 && !speedingUp && Math.sign(target) === Math.sign(this.vx);
     this.dash = Math.max(0, this.dash - dt);
     this.kick = Math.max(0, this.kick - dt);
+    if (this.grounded) this.through = Math.max(0, this.through - dt);
     if (this.dash > 0 || this.kick > 0) {
       // No impulso, a velocidade não muda.
     } else if (!this.grounded && !input.coast && Math.abs(this.vx) > t.runSpeed) {
@@ -230,6 +247,7 @@ export class Player {
         this.vy = -Math.sqrt(2 * t.gravity * (kind === 'highJump' ? t.highJumpHeight : t.jumpHeight));
         this.grounded = false;
         this.cooldown = t.jumpCooldown;
+        this.through = kind === 'highJump' ? t.throughTime : 0;
       }
       if (kind === 'dashJump') {
         this.facing = this.queuedSide;

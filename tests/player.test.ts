@@ -250,3 +250,38 @@ describe('pulo na parede', () => {
     expect([bounced, p.x > bear.x1]).toEqual([false, true]);
   });
 });
+
+describe('pulo alto atravessa inimigos', () => {
+  const bear = { x0: 150, x1: 180, y0: -62, y1: 0 };
+  /** Corre para a direita e pula do lado do urso. */
+  const leap = (aimY: number, axis = 1) => {
+    const p = new Player();
+    p.x = bear.x0 - TUNING.halfWidth;
+    p.vx = axis * TUNING.runSpeed;
+    let jolt = 0;
+    for (let i = 0; i < 130; i++) {
+      const before = p.x;
+      p.step(DT, { axis: p.grounded && i ? 0 : axis, jumpPressed: i === 0, aimX: 0, aimY }, 0, 363);
+      p.collide(bear);
+      jolt = Math.max(jolt, Math.abs(p.x - before));
+    }
+    return { p, jolt };
+  };
+
+  it('sai do outro lado, sem saltos bruscos', () => {
+    const { p, jolt } = leap(-1);
+    expect(p.x).toBeGreaterThanOrEqual(bear.x1 + TUNING.halfWidth);
+    expect(jolt).toBeLessThan(5);
+  });
+
+  it('o pulo médio continua barrado', () => {
+    expect(leap(0).p.x).toBeLessThanOrEqual(bear.x0 - TUNING.halfWidth);
+  });
+
+  it('pousando dentro dele, desliza para fora e volta a esbarrar', () => {
+    const { p, jolt } = leap(-1, 0.3);
+    expect(p.x <= bear.x0 - TUNING.halfWidth || p.x >= bear.x1 + TUNING.halfWidth).toBe(true);
+    expect(jolt).toBeLessThan(5);
+    expect(p.passing).toBe(false);
+  });
+});

@@ -36,7 +36,7 @@ export function stepDuel(dt: number, pair: readonly [Fighter, Fighter], buttons:
     const { player, combat } = f;
     const foes = rival.team.filter((foe) => foe.alive);
     for (const event of player.step(time, { ...input, slow: combat.aiming }, 0, width)) events.push({ type: 'body', who: f, event });
-    for (const foe of foes) if (f.alive && player.collide(foe.player.body) === 'top') events.push({ type: 'bounce', who: f });
+    for (const foe of foes) if (f.alive && !foe.player.passing && player.collide(foe.player.body) === 'top') events.push({ type: 'bounce', who: f });
 
     const boxes = foes.map((foe) => foe.box);
     if (rival.ally) boxes.push(rival.ally.box);
