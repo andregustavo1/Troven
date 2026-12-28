@@ -4,7 +4,7 @@ export type SkinName = 'common' | 'rose';
 export interface SkinArt {
   colors: Record<string, string>;
   rows: string[];
-  /** Flor sempre de frente, por cima da haste, no ponto `at` a partir do cabo. */
+  /** Flor sempre de frente, por cima da haste, no ponto `at` a partir do cabo; de lado par, como a haste, para ficar no meio dela. */
   flower: { at: number; rows: string[]; colors: Record<string, string> };
   /** Aura de fogo azul na lâmina, que cresce ao carregar e arremessar. */
   fire: boolean;
@@ -26,9 +26,9 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
       '........dc.......dd.........',
     ],
     flower: {
-      at: 13.5,
-      rows: ['..ooo..', '.o001o.', 'o01331o', 'o03013o', 'o13312o', '.o122o.', '..ooo..'],
-      colors: { o: '#1b3a78', '0': '#ffffff', '1': '#bdeaff', '2': '#6fc0f2', '3': '#2f6fc4' },
+      at: 14,
+      rows: ['.00.', '0331', '1332', '.12.'],
+      colors: { '0': '#ffffff', '1': '#bdeaff', '2': '#6fc0f2', '3': '#2f6fc4' },
     },
     fire: true,
   },

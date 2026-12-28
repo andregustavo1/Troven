@@ -300,9 +300,8 @@ export function drawSpear(plot: Plot, cx: number, cy: number, angle: number, out
   }
   if (art) {
     const { at, rows, colors } = art.flower;
-    const half = (rows.length - 1) / 2;
-    const fx = Math.round(dx * (at - HALF) - 0.5) - half;
-    const fy = Math.round(dy * (at - HALF) - 0.5) - half;
+    const fx = Math.round(dx * (at - HALF) - rows.length / 2);
+    const fy = Math.round(dy * (at - HALF) - rows.length / 2);
     rows.forEach((row, y) => [...row].forEach((c, x) => colors[c] && paint(fx + x, fy + y, colors[c])));
   }
   if (!outline) return;
