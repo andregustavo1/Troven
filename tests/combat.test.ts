@@ -289,41 +289,38 @@ describe('inimigo', () => {
     player.x = x;
     const tossTime = 2.5;
     let hit = false;
-    let low = false;
     let jumped = false;
     for (let i = 0; i < 4.6 / DT; i++) {
       const t = i * DT;
       const start = duckAt !== null && Math.abs(t - Math.max(0, tossTime + duckAt)) < DT / 2;
-      // A rasteira se pula quando a bola está chegando.
+      // Pula quando a bola está chegando.
       const near = snowman.balls.some((b) => Math.abs(b.x - player.x) < 45);
       const leap = jump && near && !jumped;
       if (leap) jumped = true;
       player.step(DT, {
         axis: 0, jumpPressed: start || leap, jumpHeld: duckAt !== null && !jumped, aimX: 0, aimY: leap ? 0 : 1,
       }, 0, 390);
-      const { hitPlayer, tossed } = snowman.step(DT, player, 390);
-      if (tossed) low = snowman.low;
+      const { hitPlayer } = snowman.step(DT, player, 390);
       if (hitPlayer) hit = true;
     }
-    return { hit, low };
+    return hit;
   };
 
-  it('de pé, a bola acerta; abaixar em cima da hora desvia, de qualquer distância', () => {
+  it('de pé, a bola acerta; abaixar logo depois do arremesso desvia', () => {
+    for (let x = 9; x <= 285; x += 6) expect([x, throwAt(x, null)]).toEqual([x, true]);
+    // De perto demais a bola chega antes de dar tempo.
+    for (let x = 9; x <= 255; x += 6) expect([x, throwAt(x, 0.05)]).toEqual([x, false]);
+  });
+
+  it('quem já está abaixado no arremesso é atingido, de qualquer distância', () => {
     for (let x = 9; x <= 285; x += 6) {
-      expect([x, throwAt(x, null)]).toEqual([x, { hit: true, low: false }]);
-      expect([x, throwAt(x, -0.1)]).toEqual([x, { hit: false, low: false }]);
+      expect([x, throwAt(x, -0.1)]).toEqual([x, true]);
+      expect([x, throwAt(x, -2.5)]).toEqual([x, true]);
     }
   });
 
-  it('quem já estava abaixado é percebido e leva uma rasteira, de qualquer distância', () => {
-    for (let x = 9; x <= 285; x += 6) {
-      expect([x, throwAt(x, -0.4)]).toEqual([x, { hit: true, low: true }]);
-      expect([x, throwAt(x, -2.5)]).toEqual([x, { hit: true, low: true }]);
-    }
-  });
-
-  it('dá para pular a rasteira', () => {
-    for (let x = 60; x <= 240; x += 12) expect([x, throwAt(x, -1, true)]).toEqual([x, { hit: false, low: true }]);
+  it('dá para pular a bola mirada em quem está abaixado', () => {
+    for (let x = 60; x <= 240; x += 12) expect([x, throwAt(x, -1, true)]).toEqual([x, false]);
   });
 
   it('uma bola aparada não acerta de novo', () => {

@@ -36,13 +36,11 @@ const BODY = [
 const HEIGHT = BODY.length;
 const BALL_GRAVITY = 110;
 /**
- * Alturas de saída e de alvo da bola. A alta acerta quem está de pé e passa por cima de quem se
- * abaixa; a rasteira acerta os dois e pede um pulo ou parry.
+ * Altura do corpo em que ele mira ao jogar. Em pé, é alta o bastante para a bola passar por cima
+ * de quem se abaixa depois do arremesso.
  */
-const HIGH = { from: 20, aim: 20 };
-const LOW = { from: 8, aim: 8 };
-/** Tempo para o boneco perceber que o pinguim se abaixou ou se levantou. */
-const NOTICE = 0.25;
+const AIM_STANDING = 20;
+const AIM_DUCKING = 7;
 const WINDUP = 0.55;
 const HAT_ROWS = 4;
 /** Golpes acima desta altura pegam na cabeça. */
@@ -73,9 +71,6 @@ export class Snowman {
   private tiltSpeed = 0;
   private swing = 0;
   private facing: 1 | -1 = -1;
-  /** Percebeu o pinguim abaixado e vai jogar rasteiro. */
-  low = false;
-  private unnoticed = 0;
 
   get box(): Box {
     return { x0: this.x - 7, x1: this.x + 7, y0: -HEIGHT, y1: 0 };
@@ -106,8 +101,6 @@ export class Snowman {
     this.balls = [];
     this.vx = this.tilt = this.tiltSpeed = this.stun = this.swing = 0;
     this.wait = 2.5;
-    this.low = false;
-    this.unnoticed = 0;
   }
 
   /** Atordoado por um crítico ou parry perfeito: perde o ataque que preparava e recomeça a contagem. */
@@ -150,11 +143,6 @@ export class Snowman {
     if (this.stun > 0) this.stun -= dt;
     else if (this.alive && !player.dead) {
       this.facing = player.x > this.x ? 1 : -1;
-      this.unnoticed = player.ducking === this.low ? 0 : this.unnoticed + dt;
-      if (this.unnoticed >= NOTICE) {
-        this.low = player.ducking;
-        this.unnoticed = 0;
-      }
       this.wait -= dt;
       if (this.wait <= 0) {
         this.wait = ATTACK_EVERY;
@@ -196,10 +184,9 @@ export class Snowman {
 
   private toss(player: Player): Ball {
     const x = this.x + this.facing * 8;
-    const throwing = this.low ? LOW : HIGH;
-    const y = -throwing.from;
+    const y = -20;
     const dx = player.x - x;
-    const dy = player.y - throwing.aim - y;
+    const dy = player.y - (player.ducking ? AIM_DUCKING : AIM_STANDING) - y;
     const time = Math.max(0.1, Math.hypot(dx, dy) / 200);
     return { x, y, vx: dx / time, vy: dy / time - (BALL_GRAVITY * time) / 2, reflected: false, dead: false };
   }
@@ -243,8 +230,7 @@ export class Snowman {
     }
 
     // Braço de galho: recua ao preparar e vem para a frente ao jogar.
-    // Para a rasteira, o braço desce em vez de subir.
-    const angle = this.swing > 0 ? 0.3 : -0.35 + winding * (this.low ? 1.35 : -2);
+    const angle = this.swing > 0 ? 0.3 : -0.35 - winding * 2;
     let hx = 0;
     let hy = 0;
     for (let i = 0; i <= 9; i++) {
