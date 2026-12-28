@@ -50,9 +50,11 @@ const DOWN_TIME = 3;
 const MELT = 0.3;
 const STUN_TIME = 0.2;
 /** Intervalo entre os ataques. */
-const ATTACK_EVERY = 2.6;
-/** Congelamento: quanto atrasa o inimigo. */
-export const CHILL = { slow: 0.25 };
+const ATTACK_EVERY = 2.1;
+/** Velocidade andando e a distância que procura manter do alvo; ele muda de ideia de tempos em tempos. */
+const WALK = { speed: 34, near: 75, far: 150 };
+/** Congelamento: quanto atrasa o inimigo e por quantos segundos. */
+export const CHILL = { slow: 0.25, time: 3 };
 /** Intervalo entre as bolas do aliado. */
 const ALLY_EVERY = 3;
 /** Quanto o congelamento puxa a cor para o azul. */
@@ -66,18 +68,24 @@ export class Snowman {
   /** Para onde volta ao se remontar. */
   home = 0;
   health = new Health(3);
-  /** Congelado por uma bola do aliado; passa quando ele se desmancha. */
-  chill = false;
+  /** Segundos de congelamento que restam; passa também quando ele se desmancha. */
+  chill = 0;
   private vx = 0;
   /** Segundos desde que se desmanchou; negativo enquanto está de pé. */
   private down = -1;
   balls: Ball[] = [];
-  private wait = 2.5;
+  private wait = 2;
   private stun = 0;
   private flash = 0;
   private tilt = 0;
   private tiltSpeed = 0;
   private swing = 0;
+  /** Desligado, ele luta sem sair do lugar. */
+  walks = true;
+  private range = 120;
+  private rangeLeft = 0;
+  /** Fase do andar, em pulinhos; zero parado. */
+  private stride = 0;
   private facing: 1 | -1 = -1;
 
   get box(): Box {
@@ -99,14 +107,14 @@ export class Snowman {
     const destroyed = this.health.current === 0;
     if (destroyed) {
       this.down = 0;
-      this.chill = false;
+      this.chill = 0;
     }
     return { critical, destroyed };
   }
 
   /** Bola do aliado: tira 1 de vida e deixa mais lento de uma vez. */
   freeze(direction: number) {
-    this.chill = true;
+    this.chill = CHILL.time;
     return this.hit(direction, 45, 0);
   }
 
@@ -117,8 +125,9 @@ export class Snowman {
     this.down = -1;
     this.balls = [];
     this.vx = this.tilt = this.tiltSpeed = this.stun = this.swing = 0;
-    this.wait = 2.5;
-    this.chill = false;
+    this.wait = 2;
+    this.stride = this.rangeLeft = 0;
+    this.chill = 0;
   }
 
   /** Atordoado ao levar um crítico ou o contragolpe de um parry perfeito, sempre junto com o dano: perde o ataque que preparava e recomeça a contagem. */
@@ -128,7 +137,7 @@ export class Snowman {
     this.swing = 0;
   }
 
-  step(dt: number, player: Player, width: number, ally: Ally | null = null): { hitPlayer: Ball | null; hitAlly: Ball | null; hitSelf: Ball | null; broken: Ball[]; tossed: boolean; rebuilding: boolean } {
+  step(dt: number, player: Player, width: number, ally: { x: number; box: Box } | null = null): { hitPlayer: Ball | null; hitAlly: Ball | null; hitSelf: Ball | null; broken: Ball[]; tossed: boolean; rebuilding: boolean } {
     let tossed = false;
     let rebuilding = false;
     this.flash -= dt;
@@ -155,7 +164,8 @@ export class Snowman {
       }
     }
     // O congelamento atrasa tudo o que é dele: os ataques e as bolas, inclusive as que já estão no ar.
-    const own = dt * (this.chill ? 1 - CHILL.slow : 1);
+    const own = dt * (this.chill > 0 ? 1 - CHILL.slow : 1);
+    this.chill = Math.max(0, this.chill - dt);
     this.swing = Math.max(0, this.swing - own);
     this.tiltSpeed += (-this.tilt * 260 - this.tiltSpeed * 9) * dt;
     this.tilt = Math.max(-7, Math.min(7, this.tilt + this.tiltSpeed * dt));
@@ -166,10 +176,11 @@ export class Snowman {
       const target = ally && Math.abs(ally.x - this.x) < Math.abs(player.x - this.x) ? ally : player;
       this.facing = target.x > this.x ? 1 : -1;
       this.wait -= own;
+      if (this.walks) this.walk(own, target.x, margin, width - margin);
       if (this.wait <= 0) {
         this.wait = ATTACK_EVERY;
         this.swing = 0.15;
-        const aim = target === player ? player.y - (player.ducking ? AIM_DUCKING : AIM_STANDING) : -12;
+        const aim = target === player ? player.y - (player.ducking ? AIM_DUCKING : AIM_STANDING) : (ally!.box.y0 + ally!.box.y1) / 2;
         this.balls.push(lob(this.x, this.facing, target.x, aim));
         tossed = true;
       }
@@ -202,15 +213,37 @@ export class Snowman {
     return { hitPlayer, hitSelf, hitAlly, broken, tossed, rebuilding };
   }
 
+  /** Anda aos pulinhos para perto ou longe do alvo; para preparar o arremesso, fica no lugar. */
+  private walk(dt: number, target: number, min: number, max: number) {
+    this.rangeLeft -= dt;
+    if (this.rangeLeft <= 0) {
+      this.rangeLeft = 0.8 + Math.random() * 1.4;
+      this.range = WALK.near + Math.random() * (WALK.far - WALK.near);
+    }
+    const gap = Math.abs(target - this.x);
+    const way = Math.abs(gap - this.range) < 4 ? 0 : gap > this.range ? this.facing : -this.facing;
+    const next = Math.max(min, Math.min(max, this.x + way * WALK.speed * dt));
+    // Termina o pulinho antes de parar.
+    if (this.wait > WINDUP && next !== this.x) {
+      this.x = next;
+      this.stride += dt / 0.32;
+    } else if (this.stride % 1) this.stride = this.stride % 1 + dt / 0.32 >= 1 ? 0 : this.stride + dt / 0.32;
+  }
+
   /** Parry perfeito: a bola volta em linha reta para o boneco. */
   reflect(ball: Ball) {
     sendBack(ball, this.x);
+    // A que acertou um aliado já tinha saído da lista.
+    ball.dead = false;
+    if (!this.balls.includes(ball)) this.balls.push(ball);
   }
 
   draw(plot: Plot, groundY: number) {
     const melt = this.alive ? 0 : Math.min(1, this.down / MELT, Math.max(0, DOWN_TIME + MELT - this.down) / MELT);
-    drawSnowman(plot, groundY, {
-      x: this.x, facing: this.facing, tilt: this.tilt, melt, swing: this.swing, flash: this.flash > 0, stun: this.stun, chill: this.chill, ally: false,
+    // Um pulinho por passo, balançando para um lado e para o outro.
+    const hop = this.alive ? Math.sin((this.stride % 1) * Math.PI) : 0;
+    drawSnowman(plot, groundY - Math.round(hop * 2), {
+      x: this.x, facing: this.facing, tilt: this.tilt + hop * (Math.floor(this.stride) % 2 ? 1.3 : -1.3), melt, swing: this.swing, flash: this.flash > 0, stun: this.stun, chill: this.chill > 0, ally: false,
       winding: this.alive && this.stun <= 0 && this.wait < WINDUP ? 1 - this.wait / WINDUP : 0,
     });
     for (const b of this.balls) drawBall(plot, Math.round(b.x), groundY + Math.round(b.y));
@@ -241,10 +274,12 @@ export class Ally {
     this.balls.push(ball);
   }
 
-  step(dt: number, enemy: Target, width: number): { hitEnemy: Ball[]; hitSelf: Ball | null; broken: Ball[]; tossed: boolean } {
+  step<T extends Target>(dt: number, enemies: readonly T[], width: number): { hitEnemy: { ball: Ball; target: T }[]; hitSelf: Ball | null; broken: Ball[]; tossed: boolean } {
     let tossed = false;
     this.age += dt;
     this.swing = Math.max(0, this.swing - dt);
+    const far = (e: Target) => (e.alive ? 0 : 1e6) + Math.abs(e.x - this.x);
+    const enemy = enemies.reduce((a, b) => (far(b) < far(a) ? b : a));
     this.facing = enemy.x > this.x ? 1 : -1;
     // Sem inimigo de pé, espera com a próxima bola quase pronta.
     if (enemy.alive || this.wait > WINDUP) this.wait -= dt;
@@ -254,15 +289,16 @@ export class Ally {
       this.balls.push(lob(this.x, this.facing, enemy.x, (enemy.box.y0 + enemy.box.y1) / 2));
       tossed = true;
     }
-    const hitEnemy: Ball[] = [];
+    const hitEnemy: { ball: Ball; target: T }[] = [];
     let hitSelf: Ball | null = null;
     const broken: Ball[] = [];
     this.balls = this.balls.filter((b) => {
       b.vy += (b.reflected ? 0 : BALL_GRAVITY) * dt;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
+      const target = b.reflected ? undefined : enemies.find((e) => e.alive && inside(b, e.box));
       if (b.reflected && inside(b, this.box)) hitSelf = b;
-      else if (!b.reflected && enemy.alive && inside(b, enemy.box)) hitEnemy.push(b);
+      else if (target) hitEnemy.push({ ball: b, target });
       else if (b.y > -2 || b.x < -10 || b.x > width + 10) broken.push(b);
       else return true;
       return false;

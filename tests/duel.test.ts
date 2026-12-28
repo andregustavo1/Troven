@@ -3,7 +3,7 @@ import { Brain } from '../src/brain';
 import { COMBAT } from '../src/combat';
 import { stepDuel, type Buttons, type DuelEvent } from '../src/duel';
 import { Fighter } from '../src/fighter';
-import { CHRONOS, SKILL_NAMES } from '../src/skills';
+import { CHRONOS, SKILL_NAMES, TWIN_TIME } from '../src/skills';
 
 const DT = 1 / 120;
 const WIDTH = 363;
@@ -96,6 +96,46 @@ describe('duelo', () => {
     expect(d.b.alive).toBe(false);
   });
 
+  it('o irmão entra no parry perfeito, luta sozinho e vai embora em 5 s', () => {
+    const d = arena(35);
+    d.b.skill = 'twin';
+    d.step({}, { parryPressed: true });
+    d.stab();
+    d.wait(0.1);
+    expect(d.b.twin?.fighter.alive).toBe(true);
+    d.wait(TWIN_TIME - 0.3);
+    expect(d.b.twin).not.toBeNull();
+    d.wait(0.3);
+    expect(d.b.twin).toBeNull();
+    expect(d.events.filter((e) => e.type === 'leave')).toHaveLength(1);
+  });
+
+  it('o irmão derruba o adversário, e pode ser derrubado sem encerrar a luta do dono', () => {
+    let wins = 0;
+    for (let n = 0; n < 20; n++) {
+      const d = arena(120);
+      d.a.skill = 'twin';
+      d.a.useSkill(d.b.x, WIDTH);
+      d.wait(TWIN_TIME);
+      if (!d.b.alive) wins++;
+      expect(d.a.alive).toBe(true);
+    }
+    expect(wins).toBeGreaterThan(15);
+
+    const d = arena(120);
+    d.a.skill = 'twin';
+    d.a.useSkill(d.b.x, WIDTH);
+    const twin = d.a.twin!.fighter;
+    twin.player.x = d.b.x - 30;
+    twin.player.stun = 1;
+    d.step({}, { attackPressed: true, attackHeld: true });
+    d.step({}, { attackReleased: true });
+    d.wait(0.2);
+    expect([twin.alive, d.a.alive]).toEqual([false, true]);
+    d.wait(0.7);
+    expect(d.a.twin).toBeNull();
+  });
+
   it('o tempo lento de um atrasa o outro', () => {
     const d = arena(200);
     d.a.chronos = CHRONOS.time;
@@ -115,7 +155,7 @@ describe('clone', () => {
       const [a, b] = [new Fighter(), new Fighter()];
       a.reset(WIDTH * 0.3, 1);
       b.reset(WIDTH * 0.78, -1);
-      b.skill = SKILL_NAMES[n % 3]!;
+      b.skill = SKILL_NAMES[n % SKILL_NAMES.length]!;
       brain.reset();
       const seen: number[] = [];
       let hold = 0;
@@ -133,7 +173,7 @@ describe('clone', () => {
           own.attackPressed = own.attackHeld = true;
           hold = 6;
         }
-        stepDuel(DT, [a, b], [own, brain.think(DT, b, a, WIDTH)], WIDTH);
+        stepDuel(DT, [a, b], [own, brain.think(DT, b, [a], WIDTH)], WIDTH);
         // Mesmas esperas do jogador, por mais que o cérebro aperte.
         if (b.combat.stabAge < DT / 2 && lastStab < COMBAT.stabCooldown - 0.001) throw new Error('espetou antes da hora');
         lastStab = b.combat.stabAge;

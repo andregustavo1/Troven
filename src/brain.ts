@@ -66,17 +66,20 @@ export class Brain {
   constructor(private random: () => number = Math.random) {}
 
   /** Outra luta; o que aprendeu sobre o adversário fica. */
-  reset() {
+  reset(opening = BRAIN.opening) {
     this.attack = 'up';
     this.held = this.driftLeft = this.advance = this.duckLeft = 0;
     this.strikeIn = this.patience = -1;
     this.charging = 0;
-    this.opening = BRAIN.opening;
+    this.opening = opening;
     this.threatened = false;
     this.shot = null;
   }
 
-  think(dt: number, me: Fighter, foe: Fighter, width: number): Buttons {
+  /** Enfrenta o adversário de pé mais próximo, de olho no que os outros jogam. */
+  think(dt: number, me: Fighter, foes: readonly Fighter[], width: number): Buttons {
+    const far = (f: Fighter) => (f.alive ? 0 : 1e6) + Math.abs(f.x - me.x);
+    const foe = foes.reduce((a, b) => (far(b) < far(a) ? b : a));
     const { player, combat } = me;
     const out: Buttons = {
       axis: 0, aimX: 0, aimY: 0, jumpPressed: false, jumpHeld: false,
@@ -118,7 +121,7 @@ export class Brain {
     const myPace = me.paceAgainst(foe);
 
     // 1. O que vem pelo ar: apara no último instante; sem lança ou sem parry, sai da frente.
-    const danger = this.incoming(me, foe, foePace);
+    const danger = this.incoming(me, foes);
     if (danger && !this.threatened) this.error = (this.random() * 2 - 1) * BRAIN.parryError;
     this.threatened = danger !== null;
     if (danger) {
@@ -384,7 +387,7 @@ export class Brain {
   }
 
   /** O próximo projétil que vai acertar, em quanto tempo e de que lado. */
-  private incoming(me: Fighter, foe: Fighter, foePace: number): { time: number; from: 1 | -1; high: boolean; parry: boolean } | null {
+  private incoming(me: Fighter, foes: readonly Fighter[]): { time: number; from: 1 | -1; high: boolean; parry: boolean } | null {
     const threats: { time: number; from: 1 | -1; high: boolean; parry: boolean }[] = [];
     const { x, y } = me.player;
     const body = { x0: x - TUNING.halfWidth, x1: x + TUNING.halfWidth, y0: y - me.player.height, y1: y };
@@ -400,17 +403,19 @@ export class Brain {
         return;
       }
     };
-    const theirs = foe.combat.spear;
-    if (theirs.state === 'flying' && !theirs.reflected && theirs.age > (this.charging > BRAIN.reaction ? BRAIN.alert : BRAIN.reaction) * foePace) watch(theirs, foePace, true);
     const mine = me.combat.spear;
     if (mine.state === 'flying' && mine.reflected && mine.age > BRAIN.reaction) watch(mine, 1, false);
-    for (const ball of foe.ally?.balls ?? []) {
-      if (ball.reflected || ball.dead) continue;
-      const pace = me.chronos > 0 ? foePace : 1;
-      const time = ((ball.x - x) * -Math.sign(ball.vx) - TUNING.halfWidth) / Math.abs(ball.vx);
-      if (time < 0 || time > 0.7) continue;
-      const height = ball.y + ball.vy * time + 150 * time * time;
-      if (height > y - me.player.height && height < y) threats.push({ time: time / pace, from: ball.vx < 0 ? 1 : -1, high: height < y - TUNING.duckHeight, parry: true });
+    for (const foe of foes) {
+      const pace = foe.paceAgainst(me);
+      const theirs = foe.combat.spear;
+      if (theirs.state === 'flying' && !theirs.reflected && theirs.age > (this.charging > BRAIN.reaction ? BRAIN.alert : BRAIN.reaction) * pace) watch(theirs, pace, true);
+      for (const ball of foe.ally?.balls ?? []) {
+        if (ball.reflected || ball.dead) continue;
+        const time = ((ball.x - x) * -Math.sign(ball.vx) - TUNING.halfWidth) / Math.abs(ball.vx);
+        if (time < 0 || time > 0.7) continue;
+        const height = ball.y + ball.vy * time + 55 * time * time;
+        if (height > y - me.player.height && height < y) threats.push({ time: time / pace, from: ball.vx < 0 ? 1 : -1, high: height < y - TUNING.duckHeight, parry: true });
+      }
     }
     return threats.sort((a, b) => a.time - b.time)[0] ?? null;
   }

@@ -30,14 +30,16 @@ Adicionar à Tela de Início.
 
 - O pinguim tem 1 de vida: qualquer golpe não aparado derruba, e a luta recomeça.
 - Entre o início de um pulo e o do próximo passam pelo menos 0,75 s; abaixar não espera.
+- O boneco de neve anda para manter distância e joga uma bola a cada 2,1 s; para arremessar, fica parado.
 - O boneco mira onde o pinguim está ao jogar, inclusive abaixado; abaixar depois do arremesso desvia.
 - O slot (canto superior esquerdo) para o jogo e abre a janela de habilidades; só cabe uma.
 - A pausa (canto superior direito; `Esc` ou `P`) abre a janela de opções: reiniciar a luta, voltar ao jogo e ligar ou desligar o som. A casa, ao lado dela, volta à tela inicial.
 - As habilidades só se ativam no parry perfeito.
 - Cronus: inimigos e projéteis ficam 2x mais lentos por 4 s.
   Enquanto dura, uma bolha tinge o cenário de azul-violeta e os sons ficam lentos, graves e abafados.
-- Boneco aliado: tem 1 de vida e fica até ser destruído; outro parry perfeito desmancha o antigo e invoca um novo. Cada bola tira 1 de vida, empurra e deixa o inimigo 25% mais lento de uma vez, dos ataques aos projéteis; a lentidão some quando o inimigo cai. O inimigo ataca quem estiver mais perto.
+- Boneco aliado: tem 1 de vida e fica até ser destruído; outro parry perfeito desmancha o antigo e invoca um novo. Cada bola tira 1 de vida, empurra e deixa o inimigo 25% mais lento de uma vez, dos ataques aos projéteis, por 3 s; cada bola recomeça a contagem, e a lentidão some quando o inimigo cai. O inimigo ataca quem estiver mais perto.
 - Lealdade: cada parry perfeito soma 1 (até 3) e cada arremesso gasta 1; a lança desse arremesso cai no chão e volta sozinha para a mão. Voltando, ela não causa dano.
+- Irmão gêmeo: o irmão azul entra na luta por 5 s, com a própria lança, 1 de vida e o mesmo cérebro do clone. Outro parry perfeito chama um novo; o parry dele não ativa habilidades.
 - O status ativo aparece acima da entidade que o sofre.
 - Os golpes saem na última direção apontada, mesmo com o direcional solto.
 - O parry só vale de frente para o ataque.

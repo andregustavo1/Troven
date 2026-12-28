@@ -1,4 +1,4 @@
-export type SkillName = 'chronos' | 'ally' | 'loyalty';
+export type SkillName = 'chronos' | 'ally' | 'loyalty' | 'twin';
 
 export interface Skill {
   /** Borda do status. */
@@ -13,6 +13,9 @@ export interface Skill {
 
 /** O som `slowmo` (tools/sfx.py) tem a mesma duração. */
 export const CHRONOS = { time: 4, speed: 0.5 };
+
+/** Segundos que o irmão gêmeo fica na luta. */
+export const TWIN_TIME = 5;
 
 /** Todas se ativam só com o parry perfeito. */
 export const SKILLS: Record<SkillName, Skill> = {
@@ -62,7 +65,7 @@ export const SKILLS: Record<SkillName, Skill> = {
       '..SSSSSSSSS..',
     ],
     small: ['..WWW..', '.WEWEW.', '.WWOWW.', '.RRRRR.', 'WWWEWWW', 'SWWWWWW', '.SSSSS.'],
-    stats: [{ icon: 'heart', value: '1' }, { icon: 'hit', value: '1' }, { icon: 'slow', value: '25%' }],
+    stats: [{ icon: 'heart', value: '1' }, { icon: 'hit', value: '1' }, { icon: 'slow', value: '25%' }, { icon: 'clock', value: '3' }],
   },
   /** Cada acúmulo faz um arremesso voltar sozinho para a mão. */
   loyalty: {
@@ -86,6 +89,30 @@ export const SKILLS: Record<SkillName, Skill> = {
     ],
     small: ['....SSS', '....SSS', '.T.RSS.', 'TTT..T.', '.T...T.', '.T..T..', '..TT...'],
     stats: [{ icon: 'back', value: '3' }],
+  },
+  /** O irmão azul entra na luta com a própria lança. */
+  twin: {
+    color: '#5fb0f0',
+    colors: { K: '#5a5678', B: '#2f7fc4', N: '#7cc4f4', W: '#f6f4ef', E: '#1b1a2c', O: '#f39a2d', R: '#d8343c', S: '#9c2036' },
+    icon: [
+      '...KKKK......',
+      '..KKKKKK.....',
+      '..KKKKBBBBB..',
+      '..KWWBBNBBBB.',
+      '..KWEBNBWWWB.',
+      '.OOWWBBWWEWW.',
+      '..KWWBBWWEWOO',
+      '..RRRBBWWWWO.',
+      '..KWWRRRRRRR.',
+      '.KKWWSRRRRRS.',
+      '.KKWBBBWWWWB.',
+      '.KKWBBWWWWWB.',
+      '..KKBBWWWWWB.',
+      '...KBBBWWWB..',
+      '...OOOO.OOO..',
+    ],
+    small: ['..BBB..', '.BNBBB.', '.BBWEW.', '.BBWWOO', '.RRRRR.', '.BWWWB.', '..O.O..'],
+    stats: [{ icon: 'clock', value: String(TWIN_TIME) }, { icon: 'heart', value: '1' }],
   },
 };
 

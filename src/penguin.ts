@@ -22,6 +22,11 @@ export const CLONE_PALETTE: Palette = {
   K: '#1d3f94', N: '#4a83dc', W: '#e4f0fc', G: '#a9c6ea', E: '#131a3d', O: '#f39a2d', D: '#c4661f', R: '#f2bd42', S: '#b9782a',
 };
 
+/** O irmão gêmeo: azul mais claro que o clone, com a capa da cor de quem o chamou. */
+const TWIN_PALETTE: Palette = { ...PALETTE, K: '#2a6fb0', N: '#74bdf0', G: '#bcd3ec' };
+export const twinPalette = (owner: 'player' | 'clone'): Palette =>
+  owner === 'player' ? TWIN_PALETTE : { ...TWIN_PALETTE, R: CLONE_PALETTE.R, S: CLONE_PALETTE.S };
+
 /** Pinguim de perfil, olhando para a direita. Pés, nadadeira e ponta do cachecol são à parte. */
 const BODY = [
   '.....KKKKK......',

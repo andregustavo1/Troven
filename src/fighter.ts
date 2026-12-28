@@ -1,7 +1,27 @@
+import { Brain } from './brain';
 import { Combat } from './combat';
 import { Player } from './player';
-import { CHRONOS, type SkillName } from './skills';
+import { CHRONOS, TWIN_TIME, type SkillName } from './skills';
 import { Ally } from './snowman';
+
+/** O irmão gêmeo: luta sozinho, com as mesmas regras, até o tempo acabar ou ser derrubado. */
+export class Twin {
+  readonly fighter = new Fighter();
+  readonly brain = new Brain();
+  left = TWIN_TIME;
+
+  constructor(x: number, facing: 1 | -1) {
+    this.fighter.reset(x, facing);
+    this.brain.reset(0.15);
+  }
+
+  /** Conta o tempo; falso quando ele deve sumir. Derrubado, ainda cai antes de ir. */
+  tick(dt: number): boolean {
+    this.left -= dt;
+    if (!this.fighter.alive) this.left = Math.min(this.left, 0.6);
+    return this.left > 0;
+  }
+}
 
 /** Um pinguim que luta: corpo, lança e habilidade. O jogador e o clone são iguais nisto. */
 export class Fighter {
@@ -11,6 +31,7 @@ export class Fighter {
   /** Segundos que restam do tempo lento que ele ativou. */
   chronos = 0;
   ally: Ally | null = null;
+  twin: Twin | null = null;
 
   get x() {
     return this.player.x;
@@ -24,6 +45,11 @@ export class Fighter {
     return this.player.hurtbox;
   }
 
+  /** Ele e o irmão, se estiver na luta. */
+  get team(): Fighter[] {
+    return this.twin ? [this, this.twin.fighter] : [this];
+  }
+
   /** Velocidade de tudo o que ele faz, contra este adversário. */
   paceAgainst(foe: Fighter) {
     return foe.chronos > 0 ? CHRONOS.speed : 1;
@@ -33,12 +59,12 @@ export class Fighter {
   useSkill(foeX: number, width: number): SkillName | null {
     if (this.skill === 'chronos') this.chronos = CHRONOS.time;
     if (this.skill === 'loyalty') this.combat.gainLoyalty();
-    if (this.skill === 'ally') {
-      // Atrás dele, longe do inimigo; sem espaço ali, na frente.
-      const side = foeX > this.x ? -1 : 1;
-      const behind = this.x + side * 28;
-      this.ally = new Ally(behind > 12 && behind < width - 12 ? behind : this.x - side * 28);
-    }
+    // Atrás dele, longe do inimigo; sem espaço ali, na frente.
+    const side = foeX > this.x ? -1 : 1;
+    const behind = this.x + side * 28;
+    const spot = behind > 12 && behind < width - 12 ? behind : this.x - side * 28;
+    if (this.skill === 'ally') this.ally = new Ally(spot);
+    if (this.skill === 'twin') this.twin = new Twin(spot, side > 0 ? -1 : 1);
     return this.skill;
   }
 
@@ -53,7 +79,7 @@ export class Fighter {
   /** Encerra o que a habilidade deixou ativo. */
   clearSkill() {
     this.chronos = 0;
-    this.ally = null;
+    this.ally = this.twin = null;
     this.combat.loyalty = 0;
   }
 

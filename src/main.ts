@@ -3,14 +3,14 @@ import { Brain } from './brain';
 import { COMBAT, handOf, type Defense, type CombatEvent } from './combat';
 import { stepDuel } from './duel';
 import { Dust } from './dust';
-import { Fighter } from './fighter';
+import { Fighter, type Twin } from './fighter';
 import { drawHud } from './hud';
 import { Input, type View } from './input';
 import { Menu, drawBadge, drawStatuses, type Mode, type Status } from './menu';
-import { CLONE_PALETTE, Penguin, type Plot } from './penguin';
+import { CLONE_PALETTE, Penguin, twinPalette, type Plot } from './penguin';
 import { jumpKind, type PlayerEvent } from './player';
-import { CHRONOS, SKILLS, SKILL_NAMES, type SkillName } from './skills';
-import { Snowman, drawSnowman, type Ally, type Ball } from './snowman';
+import { CHRONOS, SKILLS, SKILL_NAMES, TWIN_TIME, type SkillName } from './skills';
+import { Ally, CHILL, Snowman, drawSnowman, type Ball } from './snowman';
 import { Sound, type SoundName, type SoundOptions } from './sound';
 import { CLONE_BINDING, SpearView } from './spear';
 
@@ -47,6 +47,7 @@ const input = new Input(canvas, view, (x, y) => {
   }
   if (action === 'skill') {
     // Trocar encerra o que estava ativo: só vale uma por vez.
+    twins.clear();
     me.fighter.clearSkill();
     me.fighter.skill = menu.skill;
     sfx('pickup');
@@ -74,9 +75,14 @@ interface Actor {
 }
 const me: Actor = { fighter: new Fighter(), penguin: new Penguin(), spear: new SpearView(), stopAim: null };
 const clone: Actor = { fighter: new Fighter(), penguin: new Penguin(CLONE_PALETTE), spear: new SpearView(CLONE_BINDING), stopAim: null };
+/** Os irmãos em cena; cada um ganha a sua aparência ao entrar. */
+const twins = new Map<Fighter, Actor>();
 const { player, combat } = me.fighter;
 me.fighter.skill = menu.skill;
 const brain = new Brain();
+/** O boneco de neve visto pelo cérebro do irmão: um adversário sem lança, com as suas bolas. */
+const decoy = new Fighter();
+const decoyBalls = decoy.ally = new Ally(0);
 /** Contra quem é a luta. */
 let mode: Mode = 'snowman';
 /** Tempo restante mostrando a habilidade que o clone recebeu. */
@@ -128,7 +134,8 @@ function layout() {
   view.height = canvas.height = height;
   groundY = Math.round(height * 0.66);
   // Girar o aparelho mantém todos na mesma posição relativa.
-  for (const [{ fighter, penguin }, start] of [[me, 0.3], [clone, 0.78]] as const) {
+  for (const { fighter, penguin } of [me, clone, ...twins.values()]) {
+    const start = fighter === me.fighter ? 0.3 : 0.78;
     const from = fighter.player.x;
     fighter.player.x = old ? (from / old) * width : width * start;
     penguin.shift(fighter.player.x - from);
@@ -163,7 +170,7 @@ function onPause() {
 }
 
 function hushAims() {
-  for (const actor of [me, clone]) {
+  for (const actor of [me, clone, ...twins.values()]) {
     actor.stopAim?.();
     actor.stopAim = null;
   }
@@ -202,11 +209,36 @@ function slowOwner(): Actor | null {
 }
 let bubbleOwner = me;
 
+/** Quem mostra este lutador. */
+function actorOf(fighter: Fighter): Actor {
+  return fighter === me.fighter ? me : fighter === clone.fighter ? clone : twins.get(fighter)!;
+}
+
+/** O irmão entra em cena. */
+function enter({ fighter }: Twin, owner: Actor) {
+  const mine = owner === me;
+  twins.set(fighter, { fighter, penguin: new Penguin(twinPalette(mine ? 'player' : 'clone')), spear: new SpearView(mine ? undefined : CLONE_BINDING), stopAim: null });
+  sfx('revive', fighter.x);
+  dust.burst(fighter.x, 14, 80);
+  dust.ring(fighter.x, -11, 0, SKILLS.twin.color);
+  dust.spark(fighter.x, -11, 16, 110, 0, Math.PI, SKILLS.twin.color);
+}
+
+/** O irmão some em faíscas azuis. */
+function leave(fighter: Fighter) {
+  twins.get(fighter)?.stopAim?.();
+  if (!twins.delete(fighter)) return;
+  const { x, y } = fighter.player;
+  dust.spark(x, y - 11, 24, 100, 0, Math.PI, SKILLS.twin.color);
+  dust.burst(x, 8, 60);
+  sfx('recall', x, { volume: 0.6 });
+}
+
 function stepClone() {
   badge -= STEP;
   const pair = [me.fighter, clone.fighter] as const;
   const paces = [pair[0].paceAgainst(pair[1]), pair[1].paceAgainst(pair[0])] as const;
-  const buttons = [input.read(), brain.think(STEP, pair[1], pair[0], view.width)] as const;
+  const buttons = [input.read(), brain.think(STEP, pair[1], pair[0].team, view.width)] as const;
   for (const event of stepDuel(STEP, pair, buttons, view.width)) {
     if (event.type === 'toss') sfx('toss', event.x);
     else if (event.type === 'crumble') crumble(event.x);
@@ -215,12 +247,14 @@ function stepClone() {
       sfx('splat', event.x);
     } else if (event.type === 'clash') {
       const { victim, defense, from, kind, x, y } = event;
-      const actor = victim === me.fighter ? me : clone;
+      const actor = actorOf(victim);
       if (kind === 'ball' && defense !== 'perfect') dust.spark(x, y, 9, 90, from > 0 ? 0 : Math.PI, 1.2, '#8fd0f5');
       showClash(actor, defense, from, x, y);
-      if (!victim.alive && respawn <= 0) respawn = 1.5;
-    } else {
-      const actor = event.who === me.fighter ? me : clone;
+      // Perder o irmão não encerra a luta.
+      if (!victim.alive && !twins.has(victim) && respawn <= 0) respawn = 1.5;
+    } else if (event.type === 'leave') leave(event.who);
+    else {
+      const actor = actorOf(event.who);
       if (event.type === 'body') onBody(actor, event.event);
       if (event.type === 'bounce') onBounce(actor);
       if (event.type === 'combat') onCombat(actor, event.event);
@@ -232,6 +266,7 @@ function stepClone() {
   }
   updateActor(me, STEP * paces[0]);
   updateActor(clone, STEP * paces[1]);
+  pair.forEach(({ twin }, i) => twin && updateActor(actorOf(twin.fighter), STEP * paces[i]!));
 }
 
 /** Som, pose e lança acompanham o que o lutador faz. */
@@ -294,13 +329,15 @@ function stepSnowman() {
   if (snowman.alive && !player.dead && player.collide(snowman.box) === 'top') onBounce(me);
   for (const event of combat.step(STEP, controls, player, view.width, snowman.alive ? [snowman.box] : [])) {
     onCombat(me, event);
-    if (event.type === 'hit') strike(Math.cos(event.angle) >= 0 ? 1 : -1, event.kind === 'stab' ? 70 : 105 + event.power * 90, event.x, event.y);
+    if (event.type === 'hit') strikeWith(event);
   }
   // No tempo lento, inimigos e projéteis andam menos a cada passo; o pinguim, não.
   const pace = fighter.chronos > 0 ? CHRONOS.speed : 1;
   fighter.chronos = Math.max(0, fighter.chronos - STEP);
-  const { hitPlayer, hitSelf, hitAlly, broken, tossed, rebuilding } = snowman.step(STEP * pace, player, view.width, fighter.ally);
-  if (hitAlly) breakAlly();
+  const { hitPlayer, hitSelf, hitAlly, broken, tossed, rebuilding } = snowman.step(STEP * pace, player, view.width, fighter.ally ?? (fighter.twin?.fighter.alive ? fighter.twin.fighter : null));
+  if (hitAlly && fighter.twin) onTwinBall(fighter.twin.fighter, hitAlly);
+  else if (hitAlly) breakAlly();
+  if (fighter.twin) stepTwin(fighter.twin);
   if (fighter.ally) stepAlly(fighter.ally);
   if (tossed) sfx('toss', snowman.x);
   if (rebuilding) sfx('rebuild', snowman.x);
@@ -359,6 +396,11 @@ function onCombat({ fighter: { player, combat } }: Actor, event: CombatEvent) {
   }
 }
 
+/** Uma lança acertou o boneco de neve. */
+function strikeWith(hit: Extract<CombatEvent, { type: 'hit' }>) {
+  strike(Math.cos(hit.angle) >= 0 ? 1 : -1, hit.kind === 'stab' ? 70 : 105 + hit.power * 90, hit.x, hit.y);
+}
+
 /** Aplica o dano no boneco, com destaque para golpes na cabeça e para o último. */
 function strike(direction: number, power: number, x: number, y: number) {
   showStrike(snowman.hit(direction, power, y), x, y);
@@ -382,7 +424,9 @@ function showStrike({ critical, destroyed }: { critical: boolean; destroyed: boo
 }
 
 /** O parry perfeito ativou a habilidade equipada. */
-function showSkill({ fighter: { player, ally } }: Actor, skill: SkillName) {
+function showSkill(actor: Actor, skill: SkillName) {
+  const { player, ally, twin } = actor.fighter;
+  if (skill === 'twin' && twin) enter(twin, actor);
   if (skill === 'chronos') {
     // Ativar de novo recomeça a contagem e o som.
     stopSlowmo?.();
@@ -401,10 +445,44 @@ function showSkill({ fighter: { player, ally } }: Actor, skill: SkillName) {
   }
 }
 
+/** O irmão contra o boneco de neve. */
+function stepTwin(twin: Twin) {
+  const { fighter, brain: mind } = twin;
+  if (!twin.tick(STEP)) {
+    me.fighter.twin = null;
+    leave(fighter);
+    return;
+  }
+  const actor = actorOf(fighter);
+  decoy.player.x = snowman.x;
+  decoy.player.dead = !snowman.alive;
+  decoy.combat.spear.state = 'grounded';
+  decoyBalls.x = snowman.x;
+  decoyBalls.balls = snowman.balls;
+  const controls = mind.think(STEP, fighter, [decoy], view.width);
+  for (const event of fighter.player.step(STEP, { ...controls, slow: fighter.combat.aiming }, 0, view.width)) onBody(actor, event);
+  if (snowman.alive && fighter.alive && fighter.player.collide(snowman.box) === 'top') onBounce(actor);
+  for (const event of fighter.combat.step(STEP, controls, fighter.player, view.width, snowman.alive ? [snowman.box] : [])) {
+    onCombat(actor, event);
+    if (event.type === 'hit') strikeWith(event);
+  }
+  updateActor(actor, STEP);
+}
+
+/** Uma bola chegou no irmão, que se defende como o jogador, mas sem ativar habilidade. */
+function onTwinBall(twin: Fighter, ball: Ball) {
+  const from = ball.vx < 0 ? 1 : -1;
+  const defense = twin.combat.defend(twin.player.facing, from);
+  if (defense === 'perfect') snowman.reflect(ball);
+  else if (defense === 'block') twin.player.vx = -from * 70;
+  else twin.fall(from);
+  showClash(actorOf(twin), defense, from, ball.x, ball.y);
+}
+
 function stepAlly(friend: Ally) {
-  const { hitEnemy, broken, tossed } = friend.step(STEP, snowman, view.width);
+  const { hitEnemy, broken, tossed } = friend.step(STEP, [snowman], view.width);
   if (tossed) sfx('toss', friend.x);
-  for (const ball of hitEnemy) {
+  for (const { ball } of hitEnemy) {
     showStrike(snowman.freeze(Math.sign(ball.vx)), ball.x, ball.y);
     freeze = Math.max(freeze, 0.04);
     dust.spark(ball.x, ball.y, 9, 90, ball.vx > 0 ? Math.PI : 0, 1.2, '#8fd0f5');
@@ -431,6 +509,7 @@ function crumble(x: number) {
 function clearFight() {
   freeze = shake = respawn = 0;
   hushAims();
+  twins.clear();
   for (const { fighter } of [me, clone]) fighter.clearSkill();
   bubble.reset();
 }
@@ -438,6 +517,8 @@ function clearFight() {
 /** Depois de alguém cair, tudo volta ao começo da luta. */
 function restart() {
   respawn = 0;
+  hushAims();
+  twins.clear();
   me.fighter.reset(view.width * 0.3, 1);
   bubble.reset();
   if (mode === 'clone') {
@@ -462,6 +543,7 @@ function onBall(ball: Ball) {
     snowman.reflect(ball);
     // Só um aliado por vez: o novo toma o lugar do antigo, que se desmancha.
     if (me.fighter.skill === 'ally') breakAlly();
+    if (me.fighter.skill === 'twin' && me.fighter.twin) leave(me.fighter.twin.fighter);
     const skill = me.fighter.useSkill(snowman.x, view.width);
     if (skill) showSkill(me, skill);
   } else {
@@ -535,7 +617,7 @@ function idleHome(dt: number) {
 }
 
 function drawFight() {
-  const actors = mode === 'clone' ? [clone, me] : [me];
+  const actors = [...twins.values(), ...(mode === 'clone' ? [clone, me] : [me])];
   for (const { penguin } of actors) penguin.drawGhosts(plot);
   if (mode === 'snowman') snowman.draw(plot, groundY);
   for (const { fighter } of actors) fighter.ally?.draw(plot, groundY);
@@ -550,8 +632,10 @@ function drawFight() {
   // Cada status aparece em cima de quem o sofre.
   for (const { fighter } of actors) {
     if (!fighter.alive) continue;
-    const foe = fighter === me.fighter ? clone.fighter : me.fighter;
+    const owner = [me.fighter, clone.fighter].find((f) => f.team.includes(fighter));
+    const foe = owner === me.fighter ? clone.fighter : me.fighter;
     const statuses: Status[] = [];
+    if (owner !== fighter && owner?.twin) statuses.push({ skill: 'twin', left: owner.twin.left / TWIN_TIME });
     if (fighter.combat.loyalty > 0) statuses.push({ skill: 'loyalty', stacks: fighter.combat.loyalty });
     if (mode === 'clone' && foe.chronos > 0) statuses.push({ skill: 'chronos', left: foe.chronos / CHRONOS.time });
     const top = Math.round(groundY + fighter.player.y) - 32;
@@ -562,7 +646,7 @@ function drawFight() {
     const { chronos } = me.fighter;
     const statuses: Status[] = [];
     if (chronos > 0) statuses.push({ skill: 'chronos', left: chronos / CHRONOS.time });
-    if (snowman.chill) statuses.push({ skill: 'ally' });
+    if (snowman.chill > 0) statuses.push({ skill: 'ally', left: snowman.chill / CHILL.time });
     // Logo acima da barra de vida.
     drawStatuses(ctx, statuses, snowman.x, groundY + snowman.box.y0 - 16);
   }

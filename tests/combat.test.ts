@@ -3,7 +3,7 @@ import { COMBAT, Combat, stabDirection, type CombatControls, type CombatEvent } 
 import { stickAxis } from '../src/input';
 import { Player, TUNING, type Box } from '../src/player';
 import { CHRONOS } from '../src/skills';
-import { Ally, Snowman } from '../src/snowman';
+import { Ally, CHILL, Snowman } from '../src/snowman';
 
 const DT = 1 / 120;
 const none: CombatControls = {
@@ -277,6 +277,7 @@ describe('pose depois do parry', () => {
 describe('inimigo', () => {
   const setup = () => {
     const snowman = new Snowman();
+    snowman.walks = false;
     snowman.home = snowman.x = 300;
     const player = new Player();
     player.x = 60;
@@ -297,24 +298,24 @@ describe('inimigo', () => {
   it('crítico atordoa e zera o ataque; golpe no corpo, não', () => {
     const nextToss = (y: number) => {
       const { snowman, player } = setup();
-      for (let t = 0; t < 2.4; t += DT) snowman.step(DT, player, 390);
+      for (let t = 0; t < 1.9; t += DT) snowman.step(DT, player, 390);
       snowman.hit(1, 70, y);
       for (let i = 1; i < 5 / DT; i++) if (snowman.step(DT, player, 390).tossed) return i * DT;
       return Infinity;
     };
     expect(nextToss(-8)).toBeLessThan(0.15);
     // 0,2 s atordoado mais uma contagem inteira.
-    expect(nextToss(-20)).toBeCloseTo(2.8, 1);
+    expect(nextToss(-20)).toBeCloseTo(2.3, 1);
   });
 
   /** Joga uma bola a cada distância; `duckAt` é quando ele se abaixa em relação ao arremesso (nulo: fica de pé). */
   const throwAt = (x: number, duckAt: number | null, jump = false) => {
     const { snowman, player } = setup();
     player.x = x;
-    const tossTime = 2.5;
+    const tossTime = 2;
     let hit = false;
     let jumped = false;
-    for (let i = 0; i < 4.6 / DT; i++) {
+    for (let i = 0; i < 4 / DT; i++) {
       const t = i * DT;
       const start = duckAt !== null && Math.abs(t - Math.max(0, tossTime + duckAt)) < DT / 2;
       // Pula quando a bola está chegando.
@@ -339,12 +340,31 @@ describe('inimigo', () => {
   it('quem já está abaixado no arremesso é atingido, de qualquer distância', () => {
     for (let x = 9; x <= 285; x += 6) {
       expect([x, throwAt(x, -0.1)]).toEqual([x, true]);
-      expect([x, throwAt(x, -2.5)]).toEqual([x, true]);
+      expect([x, throwAt(x, -2)]).toEqual([x, true]);
     }
   });
 
   it('dá para pular a bola mirada em quem está abaixado', () => {
     for (let x = 60; x <= 240; x += 12) expect([x, throwAt(x, -1, true)]).toEqual([x, false]);
+  });
+
+  it('anda, mas mantém distância e fica parado para arremessar', () => {
+    for (const x of [60, 150, 330]) {
+      const { snowman, player } = setup();
+      snowman.walks = true;
+      player.x = x;
+      let traveled = 0;
+      const positions: number[] = [];
+      for (let i = 0; i < 20 / DT; i++) {
+        const before = snowman.x;
+        const { tossed } = snowman.step(DT, player, 390);
+        traveled += Math.abs(snowman.x - before);
+        positions.push(snowman.x);
+        if (tossed) expect(positions.at(-60)).toBeCloseTo(snowman.x, 5);
+        if (i > 6 / DT) expect(Math.abs(snowman.x - x)).toBeGreaterThan(50);
+      }
+      expect(traveled).toBeGreaterThan(80);
+    }
   });
 
   it('o parry perfeito só atordoa quando a bola devolvida acerta', () => {
@@ -450,11 +470,12 @@ describe('habilidades', () => {
     const player = new Player();
     player.x = 60;
     const snowman = new Snowman();
+    snowman.walks = false;
     snowman.x = snowman.home = 300;
     return { player, snowman };
   };
   /** Segundos até o inimigo jogar a primeira bola. */
-  const firstToss = (chill: boolean, pace = 1) => {
+  const firstToss = (chill: number, pace = 1) => {
     const { player, snowman } = duel();
     snowman.chill = chill;
     for (let i = 1; i < 10 / DT; i++) if (snowman.step(DT * pace, player, 390).tossed) return i * DT;
@@ -462,9 +483,9 @@ describe('habilidades', () => {
   };
 
   it('Cronus deixa o inimigo na metade da velocidade e o congelamento tira 25%', () => {
-    const normal = firstToss(false);
-    expect(firstToss(false, CHRONOS.speed) / normal).toBeCloseTo(2, 1);
-    expect(normal / firstToss(true)).toBeCloseTo(0.75, 2);
+    const normal = firstToss(0);
+    expect(firstToss(0, CHRONOS.speed) / normal).toBeCloseTo(2, 1);
+    expect(normal / firstToss(99)).toBeCloseTo(0.75, 2);
   });
 
   it('cada bola do aliado tira 1 de vida, empurra e congela de uma vez', () => {
@@ -474,7 +495,7 @@ describe('habilidades', () => {
       const start = snowman.x;
       let hits = 0;
       for (let i = 0; i < 20 / DT && hits < 2; i++) {
-        for (const b of ally.step(DT, snowman, 390).hitEnemy) {
+        for (const { ball: b } of ally.step(DT, [snowman], 390).hitEnemy) {
           snowman.freeze(Math.sign(b.vx));
           hits++;
         }
@@ -483,7 +504,7 @@ describe('habilidades', () => {
         snowman.step(DT, new Player(), 390);
       }
       expect(hits).toBe(2);
-      expect(snowman.chill).toBe(true);
+      expect(snowman.chill).toBeGreaterThan(CHILL.time - 0.1);
       expect(snowman.health.current).toBe(1);
       expect(Math.sign(snowman.x - start)).toBe(x < 300 ? 1 : -1);
     }
@@ -504,7 +525,7 @@ describe('habilidades', () => {
   });
 
   it('congelado, as bolas dele voam 25% mais devagar e ainda chegam ao alvo; a devolvida, não', () => {
-    const flight = (chill: boolean, reflect = false) => {
+    const flight = (chill: number, reflect = false) => {
       const { player, snowman } = duel();
       let steps = 0;
       for (let i = 0; i < 8 / DT; i++) {
@@ -518,20 +539,34 @@ describe('habilidades', () => {
       }
       return NaN;
     };
-    expect(flight(false) / flight(true)).toBeCloseTo(0.75, 1);
-    expect(flight(true, true)).toBe(flight(false, true));
+    expect(flight(0) / flight(99)).toBeCloseTo(0.75, 1);
+    expect(flight(99, true)).toBe(flight(0, true));
+  });
+
+  it('o congelamento passa sozinho em 3 s; outra bola recomeça a contagem', () => {
+    const { player, snowman } = duel();
+    const wait = (seconds: number) => {
+      for (let i = 0; i < Math.round(seconds / DT); i++) snowman.step(DT, player, 390);
+    };
+    snowman.freeze(1);
+    wait(2);
+    snowman.freeze(1);
+    wait(2.9);
+    expect(snowman.chill).toBeGreaterThan(0);
+    wait(0.2);
+    expect(snowman.chill).toBe(0);
   });
 
   it('o congelamento some quando o inimigo cai ou a luta recomeça', () => {
     const { snowman } = duel();
     snowman.freeze(1);
-    expect([snowman.chill, snowman.health.current]).toEqual([true, 2]);
+    expect([snowman.chill, snowman.health.current]).toEqual([CHILL.time, 2]);
     snowman.hit(1, 50, -20);
-    expect([snowman.alive, snowman.chill]).toEqual([false, false]);
+    expect([snowman.alive, snowman.chill]).toEqual([false, 0]);
     snowman.reset();
     snowman.freeze(1);
     snowman.reset();
-    expect(snowman.chill).toBe(false);
+    expect(snowman.chill).toBe(0);
   });
 });
 

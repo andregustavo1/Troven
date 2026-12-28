@@ -13,6 +13,8 @@ export type DuelEvent =
   /** Um ataque chegou em `victim`, vindo do lado `from`; `defense` nulo é um golpe certeiro. */
   | { type: 'clash'; kind: 'stab' | 'throw' | 'backfire' | 'ball'; victim: Fighter; defense: Defense; from: 1 | -1; power: number; x: number; y: number; angle: number }
   | { type: 'skill'; who: Fighter; skill: SkillName; replaced: number | null }
+  /** O irmão gêmeo foi embora, ou deu lugar a outro. */
+  | { type: 'leave'; who: Fighter }
   | { type: 'toss'; x: number }
   | { type: 'splat'; x: number }
   | { type: 'crumble'; x: number };
@@ -22,21 +24,22 @@ export function stepDuel(dt: number, pair: readonly [Fighter, Fighter], buttons:
   const events: DuelEvent[] = [];
   const skill = (who: Fighter, foe: Fighter) => {
     const replaced = who.skill === 'ally' && who.ally ? who.ally.x : null;
+    if (who.skill === 'twin' && who.twin) events.push({ type: 'leave', who: who.twin.fighter });
     const used = who.useSkill(foe.x, width);
     if (used) events.push({ type: 'skill', who, skill: used, replaced });
   };
 
-  pair.forEach((f, i) => {
-    const foe = pair[1 - i]!;
-    const time = dt * f.paceAgainst(foe);
+  /** `lead` é o dono da habilidade: `f` é ele ou o irmão. */
+  const act = (f: Fighter, lead: Fighter, rival: Fighter, input: Buttons) => {
+    const time = dt * lead.paceAgainst(rival);
     const { player, combat } = f;
-    const controls = { ...buttons[i]!, slow: combat.aiming };
-    for (const event of player.step(time, controls, 0, width)) events.push({ type: 'body', who: f, event });
-    if (f.alive && foe.alive && player.collide(foe.player.body) === 'top') events.push({ type: 'bounce', who: f });
+    const foes = rival.team.filter((foe) => foe.alive);
+    for (const event of player.step(time, { ...input, slow: combat.aiming }, 0, width)) events.push({ type: 'body', who: f, event });
+    for (const foe of foes) if (f.alive && player.collide(foe.player.body) === 'top') events.push({ type: 'bounce', who: f });
 
-    const targets = [foe.alive ? foe.box : null, foe.ally?.box ?? null];
-    const present = targets.filter((t) => t !== null);
-    for (const event of combat.step(time, controls, player, width, present)) {
+    const boxes = foes.map((foe) => foe.box);
+    if (rival.ally) boxes.push(rival.ally.box);
+    for (const event of combat.step(time, input, player, width, boxes)) {
       events.push({ type: 'combat', who: f, event });
       if (event.type === 'backfire') {
         const from = event.angle > -Math.PI / 2 && event.angle < Math.PI / 2 ? -1 : 1;
@@ -44,9 +47,10 @@ export function stepDuel(dt: number, pair: readonly [Fighter, Fighter], buttons:
         events.push({ type: 'clash', kind: 'backfire', victim: f, defense: null, from, power: 1, x: event.x, y: event.y, angle: event.angle });
       }
       if (event.type !== 'hit') continue;
-      if (present[event.target] === targets[1]) {
-        events.push({ type: 'crumble', x: foe.ally!.x });
-        foe.ally = null;
+      const foe = foes[event.target];
+      if (!foe) {
+        events.push({ type: 'crumble', x: rival.ally!.x });
+        rival.ally = null;
         continue;
       }
       const from = event.kind === 'stab' ? (f.x >= foe.x ? 1 : -1) : Math.cos(event.angle) < 0 ? 1 : -1;
@@ -57,6 +61,7 @@ export function stepDuel(dt: number, pair: readonly [Fighter, Fighter], buttons:
         foe.player.vx = -from * 60;
         if (event.kind === 'stab') player.vx = from * 110;
       } else {
+        // O irmão não tem habilidade própria.
         skill(foe, f);
         // O golpe volta para quem o deu: o espeto na hora, o arremesso pelo ar.
         if (event.kind === 'throw') combat.reflect(player, event.x, event.y);
@@ -67,6 +72,18 @@ export function stepDuel(dt: number, pair: readonly [Fighter, Fighter], buttons:
         }
       }
     }
+  };
+
+  pair.forEach((f, i) => {
+    const rival = pair[1 - i]!;
+    act(f, f, rival, buttons[i]!);
+    const { twin } = f;
+    if (!twin) return;
+    if (twin.tick(dt)) act(twin.fighter, f, rival, twin.brain.think(dt, twin.fighter, rival.team, width));
+    else {
+      events.push({ type: 'leave', who: twin.fighter });
+      f.twin = null;
+    }
   });
 
   pair.forEach((f, i) => {
@@ -74,18 +91,18 @@ export function stepDuel(dt: number, pair: readonly [Fighter, Fighter], buttons:
     f.chronos = Math.max(0, f.chronos - dt);
     const { ally } = f;
     if (!ally) return;
-    const { hitEnemy, hitSelf, broken, tossed } = ally.step(dt * (foe.chronos > 0 ? CHRONOS.speed : 1), foe, width);
+    const { hitEnemy, hitSelf, broken, tossed } = ally.step(dt * (foe.chronos > 0 ? CHRONOS.speed : 1), foe.team, width);
     if (tossed) events.push({ type: 'toss', x: ally.x });
     for (const ball of broken) if (ball.y > -2) events.push({ type: 'splat', x: ball.x });
-    for (const ball of hitEnemy) {
+    for (const { ball, target } of hitEnemy) {
       const from = ball.vx < 0 ? 1 : -1;
-      const defense = foe.combat.defend(foe.player.facing, from);
-      events.push({ type: 'clash', kind: 'ball', victim: foe, defense, from, power: 0, x: ball.x, y: ball.y, angle: Math.atan2(ball.vy, ball.vx) });
+      const defense = target.combat.defend(target.player.facing, from);
+      events.push({ type: 'clash', kind: 'ball', victim: target, defense, from, power: 0, x: ball.x, y: ball.y, angle: Math.atan2(ball.vy, ball.vx) });
       if (defense === 'perfect') {
         ally.reflect(ball);
-        skill(foe, f);
-      } else if (!defense) foe.fall(from);
-      else foe.player.vx = -from * 70;
+        skill(target, f);
+      } else if (!defense) target.fall(from);
+      else target.player.vx = -from * 70;
     }
     if (hitSelf && f.ally === ally) {
       events.push({ type: 'crumble', x: ally.x });

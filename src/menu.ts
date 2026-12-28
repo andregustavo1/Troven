@@ -8,7 +8,7 @@ const GOLD = '#ffd25a';
 
 /** Lado do espaço da habilidade e do botão de pausa, em pixels do jogo. */
 const SLOT = 23;
-const CARD = { width: 73, height: 82, gap: 6 };
+const CARD = { width: 68, height: 82, gap: 5 };
 /** Botões da janela de opções, da esquerda para a direita. */
 const OPTIONS = ['restart', 'resume', 'sound'] as const;
 type Option = (typeof OPTIONS)[number];
@@ -364,7 +364,7 @@ export class Menu {
     const longest = Math.max(...skill.stats.map((stat) => stat.value.length));
     const left = Math.round(middle - (11 + longest * 4 - 1) / 2);
     skill.stats.forEach((stat, i) => {
-      const line = y + 61 + Math.round((i - (rows - 1) / 2) * 12);
+      const line = y + (rows > 3 ? 60 : 61) + Math.round((i - (rows - 1) / 2) * (rows > 3 ? 10 : 12));
       icon(ctx, SYMBOLS[stat.icon], left + 3, line, SYMBOL_COLORS[stat.icon]);
       number(ctx, stat.value, left + 11, line - 2, LIGHT);
     });
