@@ -71,6 +71,8 @@ interface Knot { x: number; y: number; px: number; py: number }
 export class Penguin {
   private time = 0;
   private stride = 0;
+  /** Um pé tocou o chão neste passo da simulação. */
+  stepped = false;
   private lean = 0;
   private flipper = 0.2;
   private squash = 0;
@@ -111,7 +113,9 @@ export class Penguin {
     const speed = Math.abs(player.vx) / TUNING.runSpeed;
     const forward = player.vx * player.facing;
 
+    const foot = Math.floor(this.stride / Math.PI);
     if (player.grounded) this.stride += (Math.abs(player.vx) * dt) / 9;
+    this.stepped = speed >= 0.2 && Math.floor(this.stride / Math.PI) !== foot;
     if (speed < 0.03) this.stride = Math.round(this.stride / Math.PI) * Math.PI;
 
     // Mola amortecida: estica no pulo, achata no pouso e volta sozinha.

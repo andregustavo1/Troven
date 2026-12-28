@@ -5,6 +5,7 @@ import { Input, type View } from './input';
 import { Penguin, type Plot } from './penguin';
 import { Player, TUNING } from './player';
 import { Snowman, type Ball } from './snowman';
+import { Sound, type SoundName, type SoundOptions } from './sound';
 import { SpearView } from './spear';
 
 const SKY = '#adb1bc';
@@ -27,6 +28,9 @@ const dust = new Dust();
 const combat = new Combat();
 const spearView = new SpearView();
 const snowman = new Snowman();
+const sound = new Sound();
+/** Interrompe o rangido da lança sendo puxada, se estiver tocando. */
+let stopAim: (() => void) | null = null;
 
 /** Congela a ação por um instante nos golpes fortes, para dar peso. */
 let freeze = 0;
@@ -67,6 +71,11 @@ const plot: Plot = (x, y, color) => {
   ctx.fillRect(x, y, 1, 1);
 };
 
+/** Toca um som vindo de `x`; o estéreo é leve, para não cansar no fone. */
+function sfx(name: SoundName, x = player.x, options: SoundOptions = {}) {
+  return sound.play(name, { pan: (x / view.width - 0.5) * 1.1, ...options });
+}
+
 let last = performance.now();
 let pending = 0;
 
@@ -76,23 +85,49 @@ function step() {
     return;
   }
   shake = Math.max(0, shake - STEP);
-  const controls = input.read();
+  const controls = { ...input.read(), slow: combat.aiming };
   for (const event of player.step(STEP, controls, 0, view.width)) {
     penguin.react(event, player);
-    if (event === 'jump') dust.burst(player.x, 5, 45);
-    if (event === 'highJump') dust.burst(player.x, 14, 95);
-    if (event === 'charged') dust.burst(player.x, 6, 55);
-    if (event === 'land') dust.burst(player.x, player.impact > 300 ? 16 : 8, player.impact > 300 ? 100 : 70);
-    if (event === 'turn' && Math.abs(player.vx) > 60) dust.burst(player.x, 4, 60, -player.facing);
+    if (event === 'jump') {
+      dust.burst(player.x, 5, 45);
+      sfx('jump');
+    }
+    if (event === 'highJump') {
+      dust.burst(player.x, 14, 95);
+      sfx('flip');
+    }
+    if (event === 'charged') {
+      dust.burst(player.x, 6, 55);
+      sfx('charge');
+    }
+    if (event === 'land') {
+      const hard = player.impact > 300;
+      dust.burst(player.x, hard ? 16 : 8, hard ? 100 : 70);
+      sfx(hard ? 'landHard' : 'land');
+    }
+    if (event === 'turn' && Math.abs(player.vx) > 60) {
+      dust.burst(player.x, 4, 60, -player.facing);
+      sfx('turn');
+    }
   }
-  if (snowman.alive && !player.dead && player.collide(snowman.box) === 'top') dust.spark(player.x, player.y, 6, 60);
+  if (snowman.alive && !player.dead && player.collide(snowman.box) === 'top') {
+    dust.spark(player.x, player.y, 6, 60);
+    sfx('land');
+  }
   for (const event of combat.step(STEP, controls, player, view.width, snowman.alive ? [snowman.box] : [])) onCombat(event);
+  if (combat.aiming && !stopAim) stopAim = sfx('aim');
+  else if (!combat.aiming && stopAim) {
+    stopAim();
+    stopAim = null;
+  }
   if (player.dead) {
     respawn -= STEP;
     if (respawn <= 0) restart();
   }
 
-  const { hitPlayer, hitSelf, broken } = snowman.step(STEP, player, view.width);
+  const { hitPlayer, hitSelf, broken, tossed, rebuilding } = snowman.step(STEP, player, view.width);
+  if (tossed) sfx('toss', snowman.x);
+  if (rebuilding) sfx('rebuild', snowman.x);
   if (hitPlayer) onBall(hitPlayer);
   if (hitSelf) {
     snowman.daze();
@@ -100,26 +135,45 @@ function step() {
     freeze = 0.05;
     strike(Math.sign(hitSelf.vx), 130, hitSelf.x, hitSelf.y);
   }
-  for (const ball of broken) dust.spark(ball.x, -2, 5, 50, -Math.PI / 2, 1);
+  for (const ball of broken) {
+    // As que saem da tela somem em silêncio.
+    if (ball.y <= -2) continue;
+    dust.spark(ball.x, -2, 5, 50, -Math.PI / 2, 1);
+    sfx('splat', ball.x);
+  }
 
   penguin.arm = combat.stabbing ? combat.stabAngle
     : combat.aiming ? combat.aim
     : combat.guarding ? (player.facing > 0 ? 0 : Math.PI)
     : null;
   penguin.update(STEP, player);
+  if (penguin.stepped) sfx('step', player.x, { rate: combat.aiming ? 0.92 : 1 });
   spearView.update(STEP, player, combat);
   dust.update(STEP);
 }
 
 function onCombat(event: CombatEvent) {
   const hand = handOf(player);
-  if (event.type === 'full') dust.spark(hand.x, hand.y - 4, 9, 100);
+  if (event.type === 'stab') sfx('stab');
+  if (event.type === 'parry') sfx('guard');
+  if (event.type === 'full') {
+    dust.spark(hand.x, hand.y - 4, 9, 100);
+    sfx('full');
+  }
   if (event.type === 'throw') {
     dust.spark(hand.x, hand.y, 3 + 6 * event.power, 60 + 120 * event.power, combat.spear.angle + Math.PI, 0.5);
     if (event.power > 0.9) shake = 0.08;
+    // Mais força soa mais rápido e mais alto.
+    sfx('throw', player.x, { volume: 0.6 + 0.4 * event.power, rate: 0.88 + 0.27 * event.power });
   }
-  if (event.type === 'stick') dust.burst(combat.spear.x, 5, 40);
-  if (event.type === 'pickup') dust.spark(hand.x, hand.y, 6, 50);
+  if (event.type === 'stick' || event.type === 'drop') {
+    dust.burst(combat.spear.x, 5, 40);
+    sfx(event.type, combat.spear.x);
+  }
+  if (event.type === 'pickup') {
+    dust.spark(hand.x, hand.y, 6, 50);
+    sfx('pickup');
+  }
   if (event.type === 'hit') {
     const power = event.kind === 'stab' ? 70 : 105 + event.power * 90;
     dust.spark(event.x, event.y, 8 + event.power * 14, 90 + event.power * 75, event.angle + Math.PI, 1);
@@ -132,6 +186,7 @@ function onCombat(event: CombatEvent) {
 /** Aplica o dano no boneco, com destaque para golpes na cabeça e para o último. */
 function strike(direction: number, power: number, x: number, y: number) {
   const { critical, destroyed } = snowman.hit(direction, power, y);
+  sfx(critical ? 'critical' : 'hit', x);
   if (critical) {
     dust.ring(x, y);
     dust.spark(x, y, 14, 170, 0, Math.PI, '#ffd25a');
@@ -139,6 +194,7 @@ function strike(direction: number, power: number, x: number, y: number) {
     shake = 0.14;
   }
   if (destroyed) {
+    sfx('crumble', snowman.x);
     dust.spark(snowman.x, -12, 34, 150, -Math.PI / 2, 1.6, '#f6f4ef');
     dust.burst(snowman.x, 16, 90);
     freeze = Math.max(freeze, 0.12);
@@ -151,6 +207,7 @@ function restart() {
   player.revive(view.width * 0.3);
   combat.reset();
   snowman.reset();
+  sfx('revive');
   dust.burst(player.x, 14, 80);
   dust.spark(player.x, -11, 14, 90);
 }
@@ -161,6 +218,7 @@ function onBall(ball: Ball) {
   const defense = combat.defend();
   if (defense === 'perfect') {
     snowman.reflect(ball);
+    sfx('perfect');
     dust.ring(ball.x, ball.y);
     dust.spark(ball.x, ball.y, 14, 150);
     freeze = 0.11;
@@ -171,11 +229,13 @@ function onBall(ball: Ball) {
   dust.spark(ball.x, ball.y, 9, 90, from > 0 ? 0 : Math.PI, 1.2);
   if (defense === 'block') {
     player.vx = -from * 70;
+    sfx('block');
     freeze = 0.04;
   } else {
     player.facing = from;
     player.knock(-from * 110, -150, 0.35);
     player.dead = true;
+    sfx('hurt');
     combat.disarm(player);
     respawn = 1.5;
     shake = 0.2;

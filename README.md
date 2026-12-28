@@ -40,6 +40,8 @@ Adicionar à Tela de Início.
 - `src/health.ts`: vida e barras (`normal` para inimigos comuns, `boss` para chefes)
 - `src/penguin.ts`: desenho do pinguim (em texto, um caractere por pixel) e animação
 - `src/layer.ts`: rotação do sprite em pixel art, usada nos mortais do pulo carregado
+- `src/sound.ts`, `src/sfx/`: efeitos sonoros (CC0; fontes em `src/sfx/CREDITOS.md`), montados
+  por `tools/sfx.py`, onde ficam as camadas e o volume de cada um
 - `src/input.ts`: toque e teclado
 - `src/hud.ts`, `src/dust.ts`: controles na tela e poeira
 - `src/main.ts`: tela, escala inteira de pixels e laço do jogo

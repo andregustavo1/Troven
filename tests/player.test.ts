@@ -103,3 +103,31 @@ describe('direcional', () => {
     expect([-20, -5, -2, 0, 2, 5, 20].map(stickAxis)).toEqual([-1, -1, 0, 0, 0, 1, 1]);
   });
 });
+
+describe('carregando o arremesso', () => {
+  const run = (p: Player, seconds: number, slow: boolean) => {
+    for (let t = 0; t < seconds; t += 1 / 120) p.step(1 / 120, { axis: 1, jumpHeld: false, jumpReleased: false, slow }, 0, 5000);
+  };
+
+  it('anda com metade da velocidade', () => {
+    const p = new Player();
+    run(p, 1, false);
+    run(p, 1, true);
+    expect(p.vx).toBe(TUNING.runSpeed / 2);
+  });
+
+  it('não freia um pulo já embalado, nem deixa acelerar além da metade', () => {
+    const fast = new Player();
+    run(fast, 1, false);
+    fast.grounded = false;
+    fast.vy = -200;
+    const before = fast.vx;
+    run(fast, 0.3, true);
+    expect(fast.vx).toBe(before);
+    const slow = new Player();
+    slow.grounded = false;
+    slow.vy = -200;
+    run(slow, 0.4, true);
+    expect(slow.vx).toBe(TUNING.airSpeed / 2);
+  });
+});

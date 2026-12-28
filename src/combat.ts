@@ -34,7 +34,7 @@ export interface CombatControls {
 }
 
 export type CombatEvent =
-  | { type: 'stab' | 'pickup' | 'parry' | 'stick' | 'full' }
+  | { type: 'stab' | 'pickup' | 'parry' | 'stick' | 'drop' | 'full' }
   | { type: 'throw'; power: number }
   | { type: 'hit'; kind: 'stab' | 'throw'; power: number; x: number; y: number; angle: number };
 
@@ -283,7 +283,7 @@ export class Combat {
         } else {
           s.angle = Math.cos(s.angle) >= 0 ? 0 : Math.PI;
           s.state = 'grounded';
-          events.push({ type: 'stick' });
+          events.push({ type: 'drop' });
         }
       }
     }

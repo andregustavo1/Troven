@@ -99,7 +99,9 @@ export class Snowman {
     this.wait = 1.4;
   }
 
-  step(dt: number, player: Player, width: number): { hitPlayer: Ball | null; hitSelf: Ball | null; broken: Ball[] } {
+  step(dt: number, player: Player, width: number): { hitPlayer: Ball | null; hitSelf: Ball | null; broken: Ball[]; tossed: boolean; rebuilding: boolean } {
+    let tossed = false;
+    let rebuilding = false;
     this.flash -= dt;
     this.health.update(dt);
     // Sempre sobra espaço para o pinguim entre ele e a parede.
@@ -113,7 +115,10 @@ export class Snowman {
         // Não se remonta em cima do pinguim.
         this.x = this.home;
         if (Math.abs(player.x - this.home) < 20) this.down -= dt;
-        else this.health.refill();
+        else {
+          this.health.refill();
+          rebuilding = true;
+        }
       } else if (this.down > DOWN_TIME + MELT) {
         this.down = -1;
         this.wait = 1.8;
@@ -132,6 +137,7 @@ export class Snowman {
         this.wait = 2.6;
         this.swing = 0.15;
         this.balls.push(this.toss(player));
+        tossed = true;
       }
     }
 
@@ -150,7 +156,7 @@ export class Snowman {
       if (b !== hitPlayer) b.dead = true;
     }
     this.balls = this.balls.filter((b) => !b.dead);
-    return { hitPlayer, hitSelf, broken };
+    return { hitPlayer, hitSelf, broken, tossed, rebuilding };
   }
 
   /** Parry perfeito: a bola volta em linha reta para o boneco. */

@@ -1,9 +1,11 @@
 /** Física do jogador. Unidades em pixels do jogo; y cresce para baixo, chão em y = 0. */
 
 export const TUNING = {
-  runSpeed: 125,
+  runSpeed: 112.5,
   /** No ar ele é ligeiramente mais rápido que no chão. */
-  airSpeed: 145,
+  airSpeed: 130.5,
+  /** Fração da velocidade enquanto carrega o arremesso. */
+  aimSlow: 0.5,
   groundAccel: 850,
   groundBrake: 1100,
   airAccel: 560,
@@ -34,6 +36,8 @@ export interface Controls {
   jumpReleased: boolean;
   /** No ar, mantém o embalo em vez de obedecer ao direcional. */
   coast?: boolean;
+  /** Carregando o arremesso: anda mais devagar. */
+  slow?: boolean;
 }
 
 export type PlayerEvent = 'jump' | 'highJump' | 'charged' | 'land' | 'turn';
@@ -104,12 +108,14 @@ export class Player {
       input = { axis: 0, jumpHeld: false, jumpReleased: false, coast: true };
     }
 
-    const target = input.axis * (this.grounded ? t.runSpeed : t.airSpeed);
+    const target = input.axis * (this.grounded ? t.runSpeed : t.airSpeed) * (input.slow ? t.aimSlow : 1);
     const speedingUp = target !== 0 && Math.sign(target) === Math.sign(this.vx || target)
       && Math.abs(target) > Math.abs(this.vx);
     const braking = this.grounded ? t.groundBrake : target === 0 ? t.airBrake : t.airAccel;
     const rate = speedingUp ? (this.grounded ? t.groundAccel : t.airAccel) : braking;
-    if (this.grounded || !input.coast) this.vx = approach(this.vx, target, rate * dt);
+    // Mirar no ar não freia um pulo que já vinha embalado.
+    const keep = input.slow && target !== 0 && !speedingUp && Math.sign(target) === Math.sign(this.vx);
+    if (this.grounded || !(input.coast || keep)) this.vx = approach(this.vx, target, rate * dt);
 
     if (input.axis !== 0 && Math.sign(input.axis) !== this.facing) {
       this.facing = input.axis > 0 ? 1 : -1;
