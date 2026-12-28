@@ -15,7 +15,7 @@ export interface Skill {
 export const CHRONOS = { time: 4, speed: 0.5 };
 
 /** Segundos que o irmão gêmeo fica na luta. */
-export const TWIN_TIME = 5;
+export const TWIN_TIME = 3;
 
 /** Todas se ativam só com o parry perfeito. */
 export const SKILLS: Record<SkillName, Skill> = {
@@ -120,3 +120,6 @@ export const SKILLS: Record<SkillName, Skill> = {
 export const BLUE_TWIN = { ...SKILLS.twin.colors, D: '#2f7fc4', N: '#7cc4f4', B: '#f2bd42' };
 
 export const SKILL_NAMES = Object.keys(SKILLS) as SkillName[];
+
+/** As que o jogador pode escolher; o irmão gêmeo é forte demais e ficou só com o clone. */
+export const OFFERED_SKILLS = SKILL_NAMES.filter((name) => name !== 'twin');

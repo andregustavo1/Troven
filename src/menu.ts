@@ -1,6 +1,6 @@
 import { disc, icon } from './hud';
 import type { View } from './input';
-import { SKILLS, SKILL_NAMES, type SkillName } from './skills';
+import { SKILLS, OFFERED_SKILLS, type SkillName } from './skills';
 
 const LIGHT = '#f6f4ef';
 const DARK = '#1f1626';
@@ -105,7 +105,7 @@ export class Menu {
   private panel: Panel | null = null;
   /** Na tela inicial, escolhendo o adversário. */
   home = true;
-  skill: SkillName | null = SKILL_NAMES.find((name) => name === load(STORAGE.skill)) ?? null;
+  skill: SkillName | null = OFFERED_SKILLS.find((name) => name === load(STORAGE.skill)) ?? null;
   muted = load(STORAGE.muted) === '1';
   /** Fundo desfocado da janela; com o jogo parado, basta calcular uma vez. */
   private glass: { canvas: HTMLCanvasElement; key: string } | null = null;
@@ -171,7 +171,7 @@ export class Menu {
       }
       return this.toggleSound();
     }
-    const hit = SKILL_NAMES.find((_, i) => {
+    const hit = OFFERED_SKILLS.find((_, i) => {
       const card = this.cardHome(i);
       return x >= card.x && x < card.x + CARD.width && y >= card.y && y < card.y + CARD.height;
     });
@@ -211,12 +211,12 @@ export class Menu {
   private get columns() {
     const { width, safe } = this.view;
     const room = width - safe.left - safe.right - PAD * 2 + CARD.gap;
-    return Math.max(1, Math.min(SKILL_NAMES.length, Math.floor(room / (CARD.width + CARD.gap))));
+    return Math.max(1, Math.min(OFFERED_SKILLS.length, Math.floor(room / (CARD.width + CARD.gap))));
   }
 
   private get windowHome() {
     const { view, columns } = this;
-    const rows = Math.ceil(SKILL_NAMES.length / columns);
+    const rows = Math.ceil(OFFERED_SKILLS.length / columns);
     const options = this.panel === 'options';
     const width = PAD * 2 + (options ? OPTIONS.length * (OPTION.width + OPTION.gap) - OPTION.gap : columns * (CARD.width + CARD.gap) - CARD.gap);
     const height = options ? OPTION.height + PAD * 2 : HEADER + PAD + rows * (CARD.height + CARD.gap) - CARD.gap;
@@ -233,7 +233,7 @@ export class Menu {
     const { left, top, width } = this.windowHome;
     const row = Math.floor(i / columns);
     // Uma linha incompleta fica no centro.
-    const inRow = Math.min(columns, SKILL_NAMES.length - row * columns);
+    const inRow = Math.min(columns, OFFERED_SKILLS.length - row * columns);
     const start = Math.round((width - inRow * (CARD.width + CARD.gap) + CARD.gap) / 2);
     return { x: left + start + (i % columns) * (CARD.width + CARD.gap), y: top + HEADER + row * (CARD.height + CARD.gap) };
   }
@@ -317,7 +317,7 @@ export class Menu {
     ctx.globalAlpha = 0.85;
     icon(ctx, SYMBOLS.close, left + width - PAD - 4, top + 8, LIGHT);
     ctx.globalAlpha = 1;
-    SKILL_NAMES.forEach((name, i) => this.drawCard(ctx, name, this.cardHome(i)));
+    OFFERED_SKILLS.forEach((name, i) => this.drawCard(ctx, name, this.cardHome(i)));
   }
 
   private drawOption(ctx: CanvasRenderingContext2D, option: Option, { x, y }: { x: number; y: number }) {
