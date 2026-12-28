@@ -45,7 +45,7 @@ describe('pulo', () => {
   it('o direcional escolhe o pulo', () => {
     const cases: [number, number, JumpKind][] = [
       [0, 0, 'jump'], [0, -1, 'highJump'], [0, 1, 'duck'], [1, 0, 'dashJump'], [-1, 0, 'dashJump'],
-      [1, -0.4, 'dashJump'], [1, 0.4, 'dashJump'], [0.4, -1, 'highJump'], [1, -1, 'highJump'], [-1, 1, 'slide'], [1, 1, 'slide'], [1, 0.5, 'slide'], [0.5, 1, 'slide'], [0.4, 1, 'duck'],
+      [1, -0.5, 'highJump'], [-1, -0.5, 'highJump'], [1, -0.4, 'dashJump'], [-1, -0.4, 'dashJump'], [1, 0.4, 'dashJump'], [0.4, -1, 'highJump'], [1, -1, 'highJump'], [-1, 1, 'slide'], [1, 1, 'slide'], [1, 0.5, 'slide'], [0.5, 1, 'slide'], [0.4, 1, 'duck'],
     ];
     for (const [x, y, kind] of cases) {
       expect(jumpKind(x, y)).toBe(kind);

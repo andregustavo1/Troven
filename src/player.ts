@@ -83,15 +83,15 @@ export type PlayerEvent = JumpKind | 'wallJump' | 'land' | 'turn';
 const SECTOR = Math.tan(Math.PI / 8);
 
 /**
- * O que o botão de pulo faz com o direcional nesta posição: um setor de 45 graus para baixo e para cada
- * diagonal de baixo; para os lados e para cima, o resto.
+ * O que o botão de pulo faz com o direcional nesta posição. Cada direção tem um setor de 45 graus: o impulso é só
+ * dos lados, e as diagonais de cima contam como para cima.
  */
 export function jumpKind(x = 0, y = 0): JumpKind {
   if (!x && !y) return 'jump';
   const [side, down] = [Math.abs(x), Math.abs(y)];
   if (y > 0 && side < down * SECTOR) return 'duck';
-  if (y > 0 && down >= side * SECTOR) return 'slide';
-  return side > down ? 'dashJump' : 'highJump';
+  if (down < side * SECTOR) return 'dashJump';
+  return y > 0 ? 'slide' : 'highJump';
 }
 
 export class Player {
