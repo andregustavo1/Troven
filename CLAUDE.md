@@ -31,7 +31,7 @@ Projeto pessoal e privado. Responda em português do Brasil.
 - Todos os chefes começam com 5 de vida (`BOSS_LIFE`); a fênix tem 5 em cada uma das duas formas.
 - A pena da fênix faz o pinguim renascer uma vez por luta.
 - Os cajados são ganhos dentro de cada tentativa e nunca guardados: morrer, recomeçar ou sair perde todos. Só a prática e o combate têm todos.
-- No máximo dois cajados, com os dois espaços abertos desde o começo; o segundo começa vazio. Trocar durante a luta não encerra o efeito; tirar do espaço, sim.
+- No máximo dois cajados, com os dois espaços abertos desde o começo; o segundo começa vazio. Cada um tem a sua lança: com uma arremessada, a troca põe a outra na mão (nunca sozinha), e a solta mantém a habilidade do cajado dela. Trocar durante a luta não encerra o efeito; tirar do espaço, sim.
 - O irmão gêmeo está fora da aventura por enquanto; o código fica.
 
 ## Cenários

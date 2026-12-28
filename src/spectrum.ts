@@ -10,7 +10,7 @@ interface Frame {
   hits: Extract<CombatEvent, { type: 'hit' }>[];
 }
 
-export interface EchoHit { target: number; kind: 'stab' | 'throw'; power: number; x: number; y: number; angle: number }
+export interface EchoHit { target: number; kind: 'stab' | 'throw'; power: number; x: number; y: number; angle: number; id?: number }
 
 /** Folga para o golpe repetido alcançar quem o primeiro acabou de empurrar. */
 const REACH = 14;
@@ -31,7 +31,7 @@ export class Spectrum {
   private frames: Frame[] = [];
   /** Últimos golpes que já acertaram e último parry já gasto: cada um vale uma vez. */
   private stab = 0;
-  private toss = 0;
+  private tossed = new Set<number>();
   private guard = 0;
   private defense: { result: Defense; age: number } | null = null;
 
@@ -109,17 +109,18 @@ export class Spectrum {
   private strike({ hits }: Frame, targets: Target[]): EchoHit | null {
     const { combat, player } = this;
     let hit: EchoHit | null = combat.contact(player, targets);
-    for (const { kind, power, x, y, angle } of hits) {
+    for (const { kind, power, x, y, angle, id } of hits) {
       const target = targets.findIndex((b) => touches(b, x, y, REACH));
-      if (!hit && target >= 0) hit = { target, kind, power, x, y, angle };
+      if (!hit && target >= 0) hit = { target, kind, power, x, y, angle, id };
     }
     if (!hit) return null;
     if (hit.kind === 'stab') {
       if (this.stab === combat.stabs) return null;
       this.stab = combat.stabs;
     } else {
-      if (this.toss === combat.throws) return null;
-      this.toss = combat.throws;
+      const id = hit.id ?? combat.throws;
+      if (this.tossed.has(id)) return null;
+      this.tossed.add(id);
     }
     return hit;
   }

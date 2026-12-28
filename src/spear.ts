@@ -100,7 +100,7 @@ export class SpearView {
     // No ar, o vento sopra o fogo para trás.
     const back = spear.state === 'flying' ? 0.75 : 0;
     this.burn(above, spear.x, groundY + spear.y, spear.angle, -Math.cos(spear.angle) * back, -Math.sin(spear.angle) * back - 1 + back * 0.35);
-    drawSpear(above, spear.x, groundY + spear.y, spear.angle, spear.loyal || (combat.blink && !spear.reflected) ? this.glow(combat) : combat.canPick ? mix(AIR.color, WHITE, 0.6 + Math.sin(this.time * 4) * 0.2) : undefined, this.binding, this.skin);
+    drawSpear(above, spear.x, groundY + spear.y, spear.angle, spear.loyal || (combat.blink && !spear.reflected) ? this.glow(combat) : combat.reach === 'spear' ? mix(AIR.color, WHITE, 0.6 + Math.sin(this.time * 4) * 0.2) : undefined, this.binding, this.skin);
   }
 
   private burn(plot: Plot, x: number, y: number, angle: number, rx = 0, ry = -1) {

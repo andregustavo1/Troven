@@ -103,6 +103,8 @@ export interface HudState {
   ready: Record<MainButton, boolean>;
   /** Dá para trocar de cajado agora. */
   swap: boolean;
+  /** A troca pegaria o outro cajado do chão: o botão chama a atenção. */
+  swapPicks: boolean;
   /** A lança está ao alcance: o botão de ataque chama a atenção. */
   pickup: boolean;
 }
@@ -133,7 +135,7 @@ export function drawHud(ctx: CanvasRenderingContext2D, input: Input, state: HudS
   if (input.swaps) {
     const { x, y } = input.buttonHome('swap');
     const held = input.held('swap');
-    ctx.globalAlpha = off ? OFF : held ? 0.9 : state.swap ? 0.5 : 0.18;
+    ctx.globalAlpha = off ? OFF : held || (state.swap && state.swapPicks) ? 0.9 : state.swap ? 0.5 : 0.18;
     disc(ctx, x, y, SWAP_RADIUS, '#f6f4ef', held ? 0 : 1);
     icon(ctx, SWAP_ICON, x, y, held ? '#1f1626' : '#f6f4ef');
   }

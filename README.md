@@ -22,7 +22,7 @@ npm run preview  # serve dist/, com service worker
 | Pular, conforme o direcional: solto, médio; para cima, alto com mortal; para baixo, abaixa (segure para continuar abaixado); na diagonal para baixo, deslize rasteiro; para os lados, médio com impulso | botão da seta | espaço |
 | Espetar (16 direções): toque; arremessar (360°, mais força até 1 s): segurar e soltar; pegar a lança caída: toque perto dela | botão da lança | J / F |
 | Parry, com a lança na mão (0,2 s; perfeito nos primeiros 0,1 s) | botão da lança girando | K / G |
-| Trocar o cajado da mão pelo das costas | botão pequeno das setas | I / Q |
+| Passar ao outro cajado: das costas ou, chegando perto, do chão | botão pequeno das setas | I / Q |
 
 O service worker exige HTTPS. Com `dist/` servido por HTTPS, use Compartilhar →
 Adicionar à Tela de Início.
@@ -50,7 +50,7 @@ Adicionar à Tela de Início.
   - Skraev: a lança dos chifres, com o Cronus: o primeiro dano deixa o chefe 30% mais lento até a luta acabar.
 - A cada mudança de cenário tudo o que estava ativo acaba: na luta nova, cada passiva só volta com o cajado dela na mão.
 - Todos os chefes têm 5 de vida na primeira volta.
-- Com dois cajados, um fica na mão e o outro nas costas. Só dá para trocar com o da mão em punho, sem golpe nem parry no meio. A troca não encerra o efeito ativo; tirar o cajado do espaço, sim.
+- Com dois cajados, um fica na mão e o outro nas costas. Dá para trocar também depois de arremessar: a lança solta segue o caminho dela, com a habilidade do cajado dela, e o outro vai para a mão e pode ser arremessado também. Nada é equipado sozinho. Com um em punho, o botão de troca pega o outro do chão, de perto; de mão vazia, o de ataque pega qualquer um dos dois. O do teleporte pode ser retomado de longe: trocar para ele e atacar leva até a lança. Não dá para trocar no meio de um golpe, da mira ou do parry. A troca não encerra o efeito ativo; tirar o cajado do espaço, sim.
 - A prática tem só o boneco de neve da primeira volta, que se remonta sempre que cai. Ali, como no combate, todos os cajados estão disponíveis e a escolha fica guardada; cair não conta como morte.
 - O lobo das sombras tem 5 de vida (2 por golpe na cabeça). Ronda e escolhe entre dois ataques:
   - teleporte: some, e a aura avisa por 0,38 s onde ele surge, já com as garras no alto: 7 em cada 10 vezes nas costas do alvo, senão na frente. Sumido, nada o acerta;

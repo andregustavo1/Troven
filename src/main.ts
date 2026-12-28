@@ -51,6 +51,7 @@ const bubble = new TimeBubble();
 /** Interrompe o som de fundo do tempo lento, se estiver tocando. */
 let stopSlowmo: (() => void) | null = null;
 const input = new Input(canvas, view, (x, y) => {
+  const [hand, back] = [menu.skin, menu.stowed];
   const action = menu.tap(x, y);
   if (action === 'toggle') onPause();
   if (action === 'restart') {
@@ -73,6 +74,9 @@ const input = new Input(canvas, view, (x, y) => {
     sfx('pickup');
   }
   if (action === 'staff') {
+    // Trocados de lugar na janela, cada cajado leva a sua lança, esteja ela onde estiver.
+    if (menu.skin === back) exchange();
+    if (menu.stowed !== hand && menu.stowed !== back) combat.other.state = 'held';
     wield();
     sfx('pickup');
   }
@@ -94,21 +98,31 @@ interface Actor {
   fighter: Fighter;
   penguin: Penguin;
   spear: SpearView;
+  /** A lança do outro cajado, só do jogador. */
+  spare?: SpearView;
   /** Interrompe o rangido da lança sendo puxada, se estiver tocando. */
   stopAim: (() => void) | null;
   /** O espectro dele, quando em cena. */
   shade?: { penguin: Penguin; spear: SpearView } | null;
 }
-const me: Actor = { fighter: new Fighter(), penguin: new Penguin(), spear: new SpearView(), stopAim: null };
+const me: Actor = { fighter: new Fighter(), penguin: new Penguin(), spear: new SpearView(), spare: new SpearView(), stopAim: null };
 const clone: Actor = { fighter: new Fighter(), penguin: new Penguin(CLONE_PALETTE), spear: new SpearView(CLONE_BINDING), stopAim: null };
 /** Os irmãos em cena; cada um ganha a sua aparência ao entrar. */
 const twins = new Map<Fighter, Actor>();
 const { player, combat } = me.fighter;
 const brain = new Brain();
 const { spectrum } = me.fighter;
+/** A outra lança passa a ser a da vez, com o rastro e o fogo dela. */
+function exchange() {
+  combat.swap();
+  [me.spear, me.spare] = [me.spare!, me.spear];
+}
+
 /** Põe na mão do jogador o cajado escolhido, com a habilidade dele. */
 function wield() {
   me.spear.skin = menu.skin;
+  if (menu.stowed) me.spare!.skin = menu.stowed;
+  combat.otherBlink = menu.stowed !== null && STAFF_SKILL[menu.stowed] === 'ninja';
   if (me.shade) me.shade.spear.skin = menu.skin;
   if (mode === 'clone') return;
   // Na troca durante a luta o efeito continua; ele só acaba quando o cajado sai do espaço.
@@ -440,6 +454,7 @@ function updateActor(actor: Actor, dt: number) {
   if (player.sliding && Math.random() < 0.3) dust.burst(player.x - player.facing * 6, 1, 70, -player.facing);
   if (penguin.stepped) sfx('step', player.x, { rate: combat.aiming ? 0.92 : 1 });
   spear.update(dt, player, combat);
+  actor.spare?.update(dt, player, combat.stray);
 }
 
 function onBounce({ fighter: { player } }: Actor) {
@@ -787,7 +802,7 @@ function collect() {
   const { glow, skin } = drop!;
   menu.unlock(skin);
   wield();
-  // Se a lança estava longe, a nova toma o lugar dela.
+  // As que estavam longe voltam junto.
   combat.equip();
   dust.star(drop!.x, -22, 15, mix(glow, '#ffffff', 0.6));
   dust.ring(player.x, player.y - 11, 0, glow);
@@ -1308,8 +1323,16 @@ function strikeEnemies(actor: Actor, controls: Buttons, dt = STEP): CombatEvent[
   const { player, combat } = actor.fighter;
   const events = combat.step(dt, controls, player, view.width, targets.map((e) => e.box));
   for (const event of events) {
+    // Pegou a outra lança do chão: é o cajado dela que está na mão agora.
+    if (event.type === 'pickup' && event.stray && menu.swap()) {
+      [me.spear, me.spare] = [me.spare!, me.spear];
+      wield();
+    }
     onCombat(actor, event);
     if (event.type !== 'hit') continue;
+    // Solta, a lança ainda tem a habilidade do cajado dela, e não a do que está na mão.
+    const { skill } = me.fighter;
+    if (event.stray && menu.stowed) me.fighter.skill = STAFF_SKILL[menu.stowed];
     const target = targets[event.target]!;
     const power = event.kind === 'stab' ? 70 : 105 + event.power * 90;
     // O golpe que quebra o gelo não congela de novo.
@@ -1318,6 +1341,7 @@ function strikeEnemies(actor: Actor, controls: Buttons, dt = STEP): CombatEvent[
     showStrike(target, result, event.x, event.y);
     const landed = fighting(target) && !('blocked' in result && result.blocked);
     if (free && landed && actor === me && me.fighter.skill === 'frost' && event.kind === 'throw' && event.power === 1) freezeFoe(target);
+    if (event.stray) me.fighter.skill = skill;
   }
   return events;
 }
@@ -1526,6 +1550,7 @@ function onBearHit({ kind, victim, from, x, y, wave }: BearHit<Victim>) {
 }
 
 function onCombat({ fighter: { player, combat } }: Actor, event: CombatEvent) {
+  const spear = event.stray && event.type !== 'pickup' ? combat.other : combat.spear;
   const hand = handOf(player);
   if (event.type === 'stab') sfx('stab', player.x);
   if (event.type === 'parry') sfx('guard', player.x);
@@ -1534,14 +1559,14 @@ function onCombat({ fighter: { player, combat } }: Actor, event: CombatEvent) {
     sfx('full', player.x);
   }
   if (event.type === 'throw') {
-    dust.spark(hand.x, hand.y, 3 + 6 * event.power, 60 + 120 * event.power, combat.spear.angle + Math.PI, 0.5);
+    dust.spark(hand.x, hand.y, 3 + 6 * event.power, 60 + 120 * event.power, spear.angle + Math.PI, 0.5);
     if (event.power > 0.9) shake = 0.08;
     // Mais força soa mais rápido e mais alto.
     sfx('throw', player.x, { volume: 0.6 + 0.4 * event.power, rate: 0.88 + 0.27 * event.power });
   }
   if (event.type === 'stick' || event.type === 'drop') {
-    dust.burst(combat.spear.x, 5, 40);
-    sfx(event.type, combat.spear.x);
+    dust.burst(spear.x, 5, 40);
+    sfx(event.type, spear.x);
   }
   if (event.type === 'pickup') {
     dust.spark(hand.x, hand.y, 6, 50);
@@ -1568,9 +1593,9 @@ function onCombat({ fighter: { player, combat } }: Actor, event: CombatEvent) {
     sfx('recall', player.x, { rate: 1.4, volume: 0.7 });
   }
   if (event.type === 'recall') {
-    dust.ring(combat.spear.x, combat.spear.y, 0, LOYAL);
-    dust.spark(combat.spear.x, combat.spear.y, 12, 110, -Math.PI / 2, 1.8, LOYAL);
-    sfx('recall', combat.spear.x);
+    dust.ring(spear.x, spear.y, 0, LOYAL);
+    dust.spark(spear.x, spear.y, 12, 110, -Math.PI / 2, 1.8, LOYAL);
+    sfx('recall', spear.x);
   }
   if (event.type === 'catch') {
     dust.star(hand.x, hand.y, 9, '#a6fff0');
@@ -1787,9 +1812,10 @@ function restart(next = 0) {
   }
 }
 
-/** Troca o cajado da mão pelo das costas; o que estava ativo continua. */
+/** Passa ao outro cajado, das costas ou do chão; o da mão vai para as costas, o arremessado segue solto. O que estava ativo continua. */
 function swapStaff() {
   if (!me.fighter.canSwap || !menu.swap()) return;
+  exchange();
   wield();
   const hand = handOf(player);
   dust.spark(hand.x, hand.y, 7, 70);
@@ -1949,7 +1975,7 @@ function drawFight() {
   }
   for (const { fighter } of actors) for (const ally of fighter.throwers) ally.draw(plot, groundY);
   for (const actor of mode === 'clone' ? [clone, me] : [me]) drawSpectrum(actor);
-  for (const { fighter: { player, combat, health, chill, grace }, penguin, spear } of actors) {
+  for (const { fighter: { player, combat, health, chill, grace }, penguin, spear, spare } of actors) {
     if (rising !== null && penguin === me.penguin) {
       drawRise(rising, scenery.time);
       continue;
@@ -1958,7 +1984,8 @@ function drawFight() {
     const body: Plot = health.struck ? (x, y) => plot(x, y, '#e0525a') : chill > 0 ? (x, y, color) => plot(x, y, frost(color, CHILL_TINT)) : plot;
     // Mirando, a lança passa por trás para não cobrir o rosto.
     if (combat.aiming) spear.draw(plot, groundY, player, penguin, combat);
-    if (penguin === me.penguin && menu.stowed) {
+    if (spare && combat.other.state !== 'held') spare.draw(plot, groundY, player, penguin, combat.stray);
+    else if (penguin === me.penguin && menu.stowed) {
       const { x, y, angle } = penguin.back(player);
       // Nada do cajado guardado entra no chão.
       drawSpear((px, py, color) => py < groundY && plot(px, py, color), x, groundY + y, angle, undefined, undefined, menu.stowed);
@@ -2052,6 +2079,7 @@ function draw() {
     fill: { jump: 1, attack: combat.power, parry: 1 },
     ready: { jump: !player.dead && (jump === 'duck' || player.jumpReady || player.wallReady), attack: !player.dead && (combat.armed ? combat.stabReady || dropNear() : combat.canPick || combat.blink || dropNear()), parry: !player.dead && combat.armed && combat.parryReady },
     swap: me.fighter.canSwap,
+    swapPicks: combat.reach === 'other',
     pickup: combat.canPick || dropNear(),
   });
   menu.draw(ctx);

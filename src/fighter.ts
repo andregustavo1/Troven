@@ -150,10 +150,10 @@ export class Fighter {
     this.chill = this.grace = 0;
   }
 
-  /** Dá para trocar de cajado: com o atual na mão, sem golpe nem parry no meio. */
+  /** Dá para trocar de cajado: com a mão livre ou o atual em punho, sem golpe nem parry no meio, e com o outro à mão. */
   get canSwap() {
-    const { armed, aiming, stabbing, parrying } = this.combat;
-    return this.alive && this.player.stun <= 0 && armed && !aiming && !stabbing && !parrying;
+    const { canReachOther, aiming, stabbing, parrying } = this.combat;
+    return this.alive && this.player.stun <= 0 && canReachOther && !aiming && !stabbing && !parrying;
   }
 
   /** Um ataque chegou, vindo do lado `from`: vale o melhor entre o parry dele e o do espectro. */

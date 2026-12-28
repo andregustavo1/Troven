@@ -42,15 +42,16 @@ export interface CombatControls {
   parryPressed: boolean;
 }
 
-export type CombatEvent =
+/** `stray`: aconteceu com a outra lança, a que não é a da vez. Num `pickup`, ela passou a ser. */
+export type CombatEvent = { stray?: boolean } & (
   | { type: 'stab' | 'pickup' | 'parry' | 'stick' | 'drop' | 'full' | 'recall' | 'catch' }
   | { type: 'throw'; power: number }
   /** Teleportou até a lança; (x, y) é de onde saiu. */
   | { type: 'blink'; x: number; y: number }
   /** `target` é a posição na lista de alvos. */
-  | { type: 'hit'; kind: 'stab' | 'throw'; target: number; power: number; x: number; y: number; angle: number }
+  | { type: 'hit'; kind: 'stab' | 'throw'; target: number; power: number; x: number; y: number; angle: number; id?: number }
   /** A própria lança, devolvida por um parry perfeito, acertou quem a jogou. */
-  | { type: 'backfire'; x: number; y: number; angle: number };
+  | { type: 'backfire'; x: number; y: number; angle: number });
 
 export type SpearState = 'held' | 'flying' | 'falling' | 'grounded' | 'returning';
 
@@ -68,19 +69,32 @@ export interface Spear {
   power: number;
   /** Vai voltar sozinha para a mão. */
   loyal?: boolean;
+  /** É do cajado da lealdade, que espera mais no chão; e há quanto tempo já espera. */
+  faithful?: boolean;
+  rested?: number;
+  /** Qual arremesso é este, desde o começo. */
+  id?: number;
   /** Devolvida por um parry perfeito: agora ameaça quem a jogou. */
   reflected?: boolean;
 }
 
 export type Defense = 'perfect' | 'block' | null;
 
+const HELD: Spear = { state: 'held', x: 0, y: 0, vx: 0, vy: 0, angle: 0, spin: 0, age: 0, power: 0 };
 const HALF = COMBAT.spearLength / 2;
 const GROUND_REST = -2;
 /** Quanto da ponta entra no chão. */
 const BURIED = 3;
 
 export class Combat {
-  spear: Spear = { state: 'held', x: 0, y: 0, vx: 0, vy: 0, angle: 0, spin: 0, age: 0, power: 0 };
+  /** A lança da vez: a da mão ou, arremessada, a última que esteve nela. */
+  spear: Spear = { ...HELD };
+  /** A do outro cajado: nas costas enquanto `held`, ou também solta por aí. */
+  other: Spear = { ...HELD };
+  /** O outro cajado é o do teleporte: dá para voltar a ele de longe. */
+  otherBlink = false;
+  /** Qual das duas está no chão, ao alcance da mão. */
+  reach: 'spear' | 'other' | null = null;
   /** Acúmulos de lealdade: quantos dos próximos arremessos voltam. */
   loyalty = 0;
   /** Lealdade passiva do cajado: todo arremesso volta. */
@@ -91,14 +105,13 @@ export class Combat {
   stabs = 0;
   throws = 0;
   parries = 0;
-  private recall = 0;
   /** Direção da mira livre (arremesso). */
   aim = 0;
   stabAngle = 0;
   /** Segundos desde o início do espeto; fora dele, passa de stabTime. */
   stabAge = Infinity;
   parryAge = Infinity;
-  /** Lança no chão e ao alcance da mão. */
+  /** De mão vazia, com uma lança ao alcance. */
   canPick = false;
   /** Último parry certeiro e há quantos segundos; dá a pose que vem depois dele. */
   defense: Defense = null;
@@ -177,13 +190,18 @@ export class Combat {
       events.push({ type: 'parry' });
     }
 
-    this.canPick = this.spear.state === 'grounded' && this.distanceTo(player) < COMBAT.pickupRange;
+    const near = (s: Spear) => s.state === 'grounded' && distance(s, player) < COMBAT.pickupRange;
+    this.reach = near(this.spear) ? 'spear' : near(this.other) ? 'other' : null;
+    this.canPick = !this.armed && this.reach !== null;
     if (input.attackPressed && !stunned) {
       if (this.armed) this.hold = 0;
       else if (this.canPick) {
+        const stray = this.reach === 'other';
+        if (stray) this.swap();
         this.spear.state = 'held';
         this.canPick = false;
-        events.push({ type: 'pickup' });
+        this.reach = null;
+        events.push(stray ? { type: 'pickup', stray } : { type: 'pickup' });
       } else if (this.blink && !this.spear.reflected) {
         events.push(this.leap(player, width));
       }
@@ -218,10 +236,40 @@ export class Combat {
       }
       this.checkStab(player, targets, events);
     } else {
-      this.moveSpear(dt, width, targets, events, player);
+      this.moveSpear(this.spear, dt, width, targets, events, player);
+    }
+    if (this.other.state !== 'held') {
+      const strays: CombatEvent[] = [];
+      this.moveSpear(this.other, dt, width, targets, strays, player);
+      for (const event of strays) events.push({ ...event, stray: true });
     }
     return events;
   }
+
+  /** Dá para passar ao outro cajado: das costas, do chão ao alcance ou, no do teleporte, de onde estiver. */
+  get canReachOther() {
+    return this.other.state === 'held' || this.reach === 'other' || this.otherBlink;
+  }
+
+  /** O outro cajado passa a ser o da vez. Este vai para as costas ou, se foi arremessado, segue o caminho dele. */
+  swap() {
+    [this.spear, this.other] = [this.other, this.spear];
+    if (this.reach === 'other') this.spear.state = 'held';
+    this.reach = null;
+    this.canPick = false;
+    this.hold = -1;
+    this.stabQueued = 0;
+  }
+
+  /** A outra lança vista como a da vez, para desenhá-la do mesmo jeito. */
+  get stray(): Combat {
+    const view = this.view ??= new Combat();
+    view.spear = this.other;
+    view.reach = this.reach === 'other' ? 'spear' : null;
+    view.blink = this.otherBlink;
+    return view;
+  }
+  private view: Combat | null = null;
 
   /** Dá para se teletransportar até a lança agora? */
   get canLeap() {
@@ -240,9 +288,10 @@ export class Combat {
     return event;
   }
 
-  /** Fica com a lança na mão, onde quer que ela estivesse. */
+  /** Fica com as duas lanças, onde quer que elas estivessem. */
   equip() {
-    this.spear.state = 'held';
+    this.spear.state = this.other.state = 'held';
+    this.reach = null;
     this.canPick = false;
   }
 
@@ -250,7 +299,7 @@ export class Combat {
   setFaithful(on: boolean) {
     if (on === this.faithful) return;
     this.faithful = on;
-    if (!this.armed && this.spear.state !== 'returning') this.spear.loyal = on;
+    if (!this.armed && this.spear.state !== 'returning') this.spear.loyal = this.spear.faithful = on;
   }
 
   /** Parry perfeito com a lealdade equipada: mais um arremesso que volta. */
@@ -310,26 +359,24 @@ export class Combat {
 
   /** Volta ao começo da luta, com a lança na mão. */
   reset() {
-    this.spear.state = 'held';
+    this.equip();
     this.loyalty = 0;
     this.blink = this.faithful = false;
     this.pointed = { aimX: 0, aimY: 0 };
     this.hold = -1;
     this.stabAge = this.parryAge = this.defenseAge = Infinity;
     this.stabQueued = 0;
-    this.canPick = false;
   }
 
-  /** Mantém a lança alcançável quando a tela muda de tamanho. */
+  /** Mantém as lanças alcançáveis quando a tela muda de tamanho. */
   resize(ratio: number, width: number) {
-    this.spear.x = clamp(this.spear.x * ratio, HALF, width - HALF);
+    for (const s of [this.spear, this.other]) s.x = clamp(s.x * ratio, HALF, width - HALF);
   }
 
   private throwSpear(player: Player, power: number, events: CombatEvent[]) {
     this.spear = launch(player, this.aim, power);
-    this.recall = 0;
-    this.throws++;
-    if (this.faithful) this.spear.loyal = true;
+    this.spear.id = ++this.throws;
+    if (this.faithful) this.spear.loyal = this.spear.faithful = true;
     else if (this.loyalty > 0) {
       this.loyalty--;
       this.spear.loyal = true;
@@ -352,7 +399,7 @@ export class Combat {
     if (s.state !== 'flying' || s.reflected) return null;
     const tip = tipOf(s);
     const target = targets.findIndex((b) => touches(b, tip.x, tip.y));
-    return target < 0 ? null : { kind: 'throw' as const, target, power: s.power, x: tip.x, y: tip.y, angle: s.angle };
+    return target < 0 ? null : { kind: 'throw' as const, target, power: s.power, x: tip.x, y: tip.y, angle: s.angle, id: s.id };
   }
 
   private stabContact(player: Player, targets: Target[]) {
@@ -368,10 +415,9 @@ export class Combat {
     return null;
   }
 
-  private moveSpear(dt: number, width: number, targets: Target[], events: CombatEvent[], player: Player) {
-    const s = this.spear;
+  private moveSpear(s: Spear, dt: number, width: number, targets: Target[], events: CombatEvent[], player: Player) {
     if (s.state === 'returning') {
-      this.fetch(dt, player, events);
+      this.fetch(s, dt, player, events);
       return;
     }
     if (s.state === 'flying') {
@@ -380,12 +426,12 @@ export class Combat {
       const target = s.reflected ? -1 : targets.findIndex((b) => touches(b, tip.x, tip.y));
       if (s.reflected && !player.dead && touches(player.hurtbox, tip.x, tip.y)) {
         events.push({ type: 'backfire', x: tip.x, y: tip.y, angle: s.angle });
-        this.drop();
+        drop(s);
       } else if (target >= 0) {
-        events.push({ type: 'hit', kind: 'throw', target, power: s.power, x: tip.x, y: tip.y, angle: s.angle });
-        this.drop();
+        events.push({ type: 'hit', kind: 'throw', target, power: s.power, x: tip.x, y: tip.y, angle: s.angle, id: s.id });
+        drop(s);
       } else if (tip.x < 0 || tip.x > width) {
-        this.drop();
+        drop(s);
       } else if (tip.y >= BURIED && s.vy > 0) {
         // Recua pela própria haste até só a ponta ficar enterrada.
         const back = (tip.y - BURIED) / Math.max(0.1, Math.sin(s.angle));
@@ -416,17 +462,17 @@ export class Combat {
     s.x = clamp(s.x, HALF, width - HALF);
     // A leal só volta depois de parar no chão.
     if (!s.loyal || player.dead || s.state !== 'grounded') return;
-    this.recall += dt;
-    if (this.recall < (this.faithful ? COMBAT.faithfulDelay : COMBAT.recallDelay)) return;
+    s.rested = (s.rested ?? 0) + dt;
+    if (s.rested < (s.faithful ? COMBAT.faithfulDelay : COMBAT.recallDelay)) return;
     s.state = 'returning';
     s.age = 0;
     this.canPick = false;
+    this.reach = null;
     events.push({ type: 'recall' });
   }
 
   /** Volta girando para a mão, saindo em curva por cima e acelerando. */
-  private fetch(dt: number, player: Player, events: CombatEvent[]) {
-    const s = this.spear;
+  private fetch(s: Spear, dt: number, player: Player, events: CombatEvent[]) {
     if (player.dead) {
       Object.assign(s, { state: 'falling', loyal: false, spin: 8, vx: s.vx * 0.2, vy: -60 });
       return;
@@ -449,25 +495,24 @@ export class Combat {
     s.y = Math.min(GROUND_REST, s.y + s.vy * dt);
     s.angle -= side * 20 * dt;
   }
+}
 
-  /** Bateu em algo: quica para trás e cai rodando. */
-  private drop() {
-    const s = this.spear;
-    s.state = 'falling';
-    s.spin = s.vx > 0 ? -11 : 11;
-    s.vx *= -0.16;
-    s.vy = -110;
-  }
+/** Bateu em algo: quica para trás e cai rodando. */
+function drop(s: Spear) {
+  s.state = 'falling';
+  s.spin = s.vx > 0 ? -11 : 11;
+  s.vx *= -0.16;
+  s.vy = -110;
+}
 
-  private distanceTo(player: Player) {
-    const s = this.spear;
-    const dx = Math.cos(s.angle);
-    const dy = Math.sin(s.angle);
-    const px = player.x - s.x;
-    const py = player.y - 6 - s.y;
-    const along = clamp(px * dx + py * dy, -HALF, HALF);
-    return Math.hypot(px - dx * along, py - dy * along);
-  }
+/** Do pinguim ao ponto mais próximo da lança. */
+function distance(s: Spear, player: Player) {
+  const dx = Math.cos(s.angle);
+  const dy = Math.sin(s.angle);
+  const px = player.x - s.x;
+  const py = player.y - 6 - s.y;
+  const along = clamp(px * dx + py * dy, -HALF, HALF);
+  return Math.hypot(px - dx * along, py - dy * along);
 }
 
 /** Altura da mão, de onde saem os golpes. */
