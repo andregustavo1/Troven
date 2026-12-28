@@ -21,9 +21,9 @@ const OPTIONS = ['restart', 'resume', 'sound'] as const;
 type Option = (typeof OPTIONS)[number];
 const OPTION = { width: 45, height: 45, gap: 6 };
 /** Modos de jogo, cada um com o adversário no cartão e a vida dele. */
-const MODES = ['snowman', 'clone'] as const;
+const MODES = ['snowman', 'clone', 'practice'] as const;
 export type Mode = (typeof MODES)[number];
-const LIVES: Record<Mode, number> = { snowman: 3, clone: 1 };
+const LIVES: Record<Mode, number> = { snowman: 3, clone: 1, practice: Infinity };
 const MODE_CARD = { width: 78, height: 88, gap: 8 };
 /** Onde o adversário pisa, dentro do cartão. */
 const STAGE = 57;
@@ -53,6 +53,7 @@ const SYMBOLS = {
     '.....#.....', '....###....', '...#####...', '..#######..', '.#########.', '###########', '.#########.', '.###...###.',
     '.###...###.', '.###...###.',
   ],
+  endless: ['..###...###..', '.#...#.#...#.', '#.....#.....#', '#.....#.....#', '#.....#.....#', '.#...#.#...#.', '..###...###..'],
   close: ['#.....#', '##...##', '.##.##.', '..###..', '.##.##.', '##...##', '#.....#'],
   plus: ['...#...', '...#...', '...#...', '#######', '...#...', '...#...', '...#...'],
   check: ['......#', '.....##', '#...##.', '##.##..', '.###...', '..#....'],
@@ -125,7 +126,8 @@ export class Menu {
   private skins = new Set<SkinName>(['common', ...SKIN_NAMES.filter((name) => load(STORAGE.skins)?.split(',').includes(name))]);
   skin: SkinName = [...this.skins].find((name) => name === load(STORAGE.skin)) ?? 'common';
   /** Na luta contra o clone, onde só valem as habilidades de `DUEL_SKILLS`. */
-  private duel = false;
+  /** O modo da luta atual; na tela inicial, a aventura. */
+  private mode: Mode = 'snowman';
   muted = load(STORAGE.muted) === '1';
   /** Quantas vezes o jogador já caiu na aventura, somando todas as partidas. */
   deaths = Number(load(STORAGE.deaths)) || 0;
@@ -139,7 +141,7 @@ export class Menu {
   }
 
   private get offered() {
-    return this.duel ? DUEL_SKILLS : OFFERED_SKILLS;
+    return this.mode === 'clone' ? DUEL_SKILLS : OFFERED_SKILLS;
   }
 
   /** A habilidade do espaço `i`, se valer no modo atual. */
@@ -211,7 +213,7 @@ export class Menu {
     if (this.panel === 'options' && near(this.exitHome)) {
       this.show(null);
       this.home = true;
-      this.duel = false;
+      this.mode = 'snowman';
       return 'home';
     }
     if (near(this.pauseHome)) {
@@ -222,11 +224,11 @@ export class Menu {
     if (!this.panel) {
       const mode = MODES.find((_, i) => {
         const card = this.modeHome(i);
-        return x >= card.x && x < card.x + MODE_CARD.width && y >= card.y && y < card.y + MODE_CARD.height;
+        return x >= card.x && x < card.x + this.modeWidth && y >= card.y && y < card.y + MODE_CARD.height;
       });
       if (!mode) return 'none';
       this.home = false;
-      this.duel = mode === 'clone';
+      this.mode = mode;
       return mode;
     }
     const { left, top, width, height } = this.windowHome;
@@ -282,8 +284,14 @@ export class Menu {
     return { x: this.pauseHome.x - SLOT - 9, y: this.pauseHome.y };
   }
 
+  /** Os cartões ficam lado a lado; com a tela em pé, estreitam para caber. */
+  private get modeWidth() {
+    return Math.min(MODE_CARD.width, Math.floor((this.view.width - 8 - MODE_CARD.gap * (MODES.length - 1)) / MODES.length));
+  }
+
   private modeHome(i: number) {
-    const { width, height, gap } = MODE_CARD;
+    const { height, gap } = MODE_CARD;
+    const width = this.modeWidth;
     const left = Math.round((this.view.width - width * MODES.length - gap * (MODES.length - 1)) / 2);
     return { x: left + i * (width + gap), y: Math.round((this.view.height - height) / 2) };
   }
@@ -367,7 +375,7 @@ export class Menu {
     if (this.home && !this.panel) MODES.forEach((mode, i) => this.drawMode(ctx, mode, this.modeHome(i), foe));
     if (this.panel) this.drawWindow(ctx);
     this.drawCorners(ctx);
-    if (!this.home && !this.duel && !this.panel) drawDeaths(ctx, this.deaths, this.deathsHome.x, this.deathsHome.y);
+    if (!this.home && this.mode === 'snowman' && !this.panel) drawDeaths(ctx, this.deaths, this.deathsHome.x, this.deathsHome.y);
   }
 
   private drawCorners(ctx: CanvasRenderingContext2D) {
@@ -414,7 +422,8 @@ export class Menu {
   }
 
   private drawMode(ctx: CanvasRenderingContext2D, mode: Mode, { x, y }: { x: number; y: number }, foe: (mode: Mode, x: number, y: number) => void) {
-    const { width, height } = MODE_CARD;
+    const { height } = MODE_CARD;
+    const width = this.modeWidth;
     ctx.globalAlpha = 0.72;
     panel(ctx, x, y, width, height, DARK);
     ctx.globalAlpha = 0.6;
@@ -429,7 +438,8 @@ export class Menu {
     const middle = Math.round(x + width / 2);
     foe(mode, middle, y + STAGE);
     const lives = LIVES[mode];
-    for (let i = 0; i < lives; i++) icon(ctx, SYMBOLS.heart, middle + Math.round((i - (lives - 1) / 2) * 11), y + 75, SYMBOL_COLORS.heart);
+    if (lives === Infinity) icon(ctx, SYMBOLS.endless, middle, y + 75, GOLD);
+    else for (let i = 0; i < lives; i++) icon(ctx, SYMBOLS.heart, middle + Math.round((i - (lives - 1) / 2) * 11), y + 75, SYMBOL_COLORS.heart);
   }
 
   private drawWindow(ctx: CanvasRenderingContext2D) {

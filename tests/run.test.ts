@@ -129,7 +129,7 @@ describe('espaços na tela', () => {
   it('cabem todos, sem encostar na casa nem na pausa, e cada toque abre o seu', () => {
     for (const view of views) {
       const menu = new Menu(view);
-      expect(menu.tap(view.width / 2 - 43, view.height / 2)).toBe('snowman');
+      expect(menu.tap(20 + (view.width > 200 ? 40 : 0), view.height / 2)).toBe('snowman');
       menu.setSlots(6);
       const homes = Array.from({ length: 7 }, (_, i) => (menu as unknown as { cornerHome(i: number): { x: number; y: number } }).cornerHome(i));
       const right = view.width - view.safe.right - 12 - 23 - 23 - 9;
@@ -141,10 +141,19 @@ describe('espaços na tela', () => {
     }
   });
 
+  it('os três modos cabem na tela inicial e abrem ao toque', () => {
+    for (const view of views) {
+      const home = (i: number) => (new Menu(view) as unknown as { modeHome(i: number): { x: number; y: number } }).modeHome(i);
+      expect(home(0).x).toBeGreaterThanOrEqual(3);
+      expect(home(2).x + home(1).x - home(0).x).toBeLessThanOrEqual(view.width + 8);
+      (['snowman', 'clone', 'practice'] as const).forEach((mode, i) => expect(new Menu(view).tap(home(i).x + 20, home(i).y + 40)).toBe(mode));
+    }
+  });
+
   it('escolher uma que está em outro espaço troca as duas de lugar', () => {
     const menu = new Menu(views[0]!);
     const inner = menu as unknown as { cornerHome(i: number): { x: number; y: number }; cardHome(i: number): { x: number; y: number } };
-    menu.tap(views[0]!.width / 2 - 43, 84);
+    menu.tap(60, 84);
     menu.setSlots(2);
     const slot = (i: number) => { const { x, y } = inner.cornerHome(i); menu.tap(x + 11, y + 11); };
     const card = (i: number) => { const { x, y } = inner.cardHome(i); return menu.tap(x + 9, y + 60); };

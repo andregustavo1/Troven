@@ -66,7 +66,7 @@ const input = new Input(canvas, view, (x, y) => {
     onPause();
     clearFight();
   }
-  if (action === 'snowman' || action === 'clone') {
+  if (action === 'snowman' || action === 'clone' || action === 'practice') {
     mode = action;
     input.reset();
     clearFight();
@@ -103,8 +103,6 @@ let mode: Mode = 'snowman';
 let badge = 0;
 const dust = new Dust();
 const snowman = new Snowman();
-// Quem o vence enfrenta o urso.
-snowman.returns = false;
 const bear = new Bear();
 /** Entram pela esquerda e pela direita; os olhos dizem quem é quem. */
 const wolves = [new Wolf('#45b8ff'), new Wolf('#ff3b3b')] as const;
@@ -506,10 +504,10 @@ function stepWolves(dt: number) {
   });
 }
 
-/** O jogador caiu na aventura: conta a morte e recomeça daqui a pouco. */
+/** O jogador caiu diante dos inimigos: recomeça daqui a pouco. A prática não entra na conta de mortes. */
 function die() {
   respawn = 1.5;
-  menu.countDeath();
+  if (mode === 'snowman') menu.countDeath();
 }
 
 /** A mordida chegou em alguém. */
@@ -748,7 +746,8 @@ function showStrike(foe: Foe, { critical, destroyed }: { critical: boolean; dest
       snowman.hide();
     }
     snowman.balls = [];
-  } else if (stage === 'snowman' || (wolf && !wolves.some((w) => w.alive))) advance = 1.4;
+  } else if (mode === 'practice') return; // O boneco se remonta sozinho.
+  else if (stage === 'snowman' || (wolf && !wolves.some((w) => w.alive))) advance = 1.4;
 }
 
 /** O parry perfeito ativou a habilidade equipada. */
@@ -881,7 +880,11 @@ function restart(next = 0) {
     clone.fighter.reset(view.width * 0.78, -1);
     brain.reset();
     badge = 2;
-  } else snowman.reset();
+  } else {
+    // Só na prática ele volta depois de cair; na aventura, dá lugar à próxima fase.
+    snowman.returns = mode === 'practice';
+    snowman.reset();
+  }
   sfx('revive');
   for (const { fighter: { player } } of mode === 'clone' ? [me, clone] : [me]) {
     dust.burst(player.x, 14, 80);
@@ -957,7 +960,7 @@ function updateSlowmo() {
 
 /** O adversário de cada modo, no cartão da tela inicial. */
 function drawFoe(which: Mode, x: number, y: number) {
-  if (which === 'snowman') {
+  if (which !== 'clone') {
     drawSnowman(plot, y, { x, facing: -1, tilt: 0, melt: 0, winding: 0, swing: 0, flash: false, stun: 0, chill: false, ally: false });
     return;
   }
@@ -1014,7 +1017,7 @@ function drawSpectrum() {
 function drawFight() {
   const actors = [...twins.values(), ...(mode === 'clone' ? [clone, me] : [me])];
   for (const { penguin } of actors) penguin.drawGhosts(plot);
-  if (mode === 'snowman') {
+  if (mode !== 'clone') {
     if (stage === 'bear') bear.draw(plot, groundY);
     if (stage === 'wolves') for (const wolf of wolves) wolf.draw(plot, groundY);
     snowman.draw(plot, groundY);
@@ -1022,7 +1025,7 @@ function drawFight() {
     drop?.draw(plot, groundY, dropNear());
   }
   for (const { fighter } of actors) for (const ally of fighter.throwers) ally.draw(plot, groundY);
-  if (spectrum.active && mode === 'snowman') drawSpectrum();
+  if (spectrum.active && mode !== 'clone') drawSpectrum();
   for (const { fighter: { player, combat }, penguin, spear } of actors) {
     // Mirando, a lança passa por trás para não cobrir o rosto.
     if (combat.aiming) spear.draw(plot, groundY, player, penguin, combat);
@@ -1046,7 +1049,7 @@ function drawFight() {
     if (fighter === clone.fighter && badge > 0 && fighter.skill) drawBadge(ctx, fighter.skill, fighter.x, top + 2);
     else drawStatuses(ctx, statuses, fighter.x, top);
   }
-  if (mode !== 'snowman') return;
+  if (mode === 'clone') return;
   if (stage === 'bear') bear.drawBar(plot, groundY, view.width);
   for (const foe of enemies()) {
     if (!foe.alive) continue;
