@@ -34,12 +34,12 @@ Adicionar à Tela de Início.
 - O deslize rasteiro vai uns 70 pixels sentado na neve, de pés para a frente, com o corpo baixo como ao abaixar: passa por baixo do que passa por cima de quem está abaixado. Espera e reinicia os mesmos 0,75 s, esbarra nos inimigos e, segurando o botão, termina abaixado. O clone não usa.
 - O pulo alto atravessa o corpo dos inimigos, para buscar uma lança que caiu atrás deles; os golpes deles continuam acertando. Os outros pulos esbarram.
 - Escorado na parede no ar, o botão de pulo dá um segundo pulo, que joga para longe dela. Vale um por vez até voltar ao chão e não espera os 0,75 s, mas reinicia a contagem. O clone também usa.
-- A aventura tem três fases: boneco de neve, um lobo e o urso polar. Quem cai em qualquer uma volta à primeira.
+- A aventura tem quatro fases: boneco de neve, um lobo, o urso polar e o mamute. Quem cai em qualquer uma volta à primeira.
 - Vencer as três sem cair começa outra volta: cada inimigo ganha 1 de vida e fica 1,1x mais rápido (ataques e movimento, acumulando), e o jogador ganha mais um espaço de habilidade, até caber uma de cada. Quem cai volta à primeira volta, com um espaço só; as escolhas dos outros ficam guardadas para quando ele os liberar de novo.
 - A prática tem só o boneco de neve da primeira volta, que se remonta sempre que cai. Todos os espaços de habilidade ficam abertos, e cair ali não conta como morte.
 - Todas as habilidades equipadas se ativam no mesmo parry perfeito.
 - Lobo cinza, de olho vermelho: 4 de vida. Entra pela direita, ronda, se encolhe por 0,42 s e morde num bote curto. Parry perfeito na mordida fere e atordoa na hora; pular por cima desvia.
-- O chefe, o urso polar, tem 10 de vida (2 por golpe na cabeça).
+- O primeiro chefe, o urso polar, tem 10 de vida (2 por golpe na cabeça).
   De perto ele ergue a pata e golpeia com a garra; de longe se ergue, bate no chão, e espinhos de gelo sobem um a um até onde o alvo estava.
   Parry perfeito na garra fere e atordoa o urso na hora; nos espinhos, eles voltam até ele. O bloqueio também para os dois.
   Com metade da vida ou menos ele ataca 1,5x mais rápido e a garra vira um golpe duplo.
@@ -53,7 +53,11 @@ Adicionar à Tela de Início.
 - Boneco aliado: tem 1 de vida e fica até ser destruído; outro parry perfeito desmancha o antigo e invoca um novo. As bolas que ele já jogou seguem até o alvo, mesmo que ele se desmanche. Cada bola tira 1 de vida, empurra e deixa o inimigo 25% mais lento de uma vez, dos ataques aos projéteis, por 3 s; cada bola recomeça a contagem, e a lentidão some quando o inimigo cai. O inimigo ataca quem estiver mais perto.
 - Lealdade: cada parry perfeito soma 1 (até 3) e cada arremesso gasta 1; a lança desse arremesso cai no chão e volta sozinha para a mão. Voltando, ela não causa dano.
 - Irmão gêmeo: o irmão entra na luta por 3 s, com a própria lança, 1 de vida e o mesmo cérebro do clone. Outro parry perfeito chama um novo; o parry dele não ativa habilidades.
-- Teleporte Ninja: o parry perfeito dá uma carga, que não acumula. Com a lança fora da mão, no ar ou no chão, o botão de ataque leva o pinguim até ela, já armado. O boneco de neve que preparava o arremesso e o urso que se erguia para bater no chão recomeçam a preparação.
+- O segundo chefe, o mamute, tem 12 de vida e é lento. A cabeça e as presas o protegem: golpes ali não tiram nada. O ponto fraco é a garganta (2 por golpe), que só abre quando ele se ergue para pisar.
+  - Ataques: golpe de presas, investida curta e pisada, cujo tremor corre pelo chão para os dois lados (dá para pular).
+  - Com metade da vida a máscara cai, as presas crescem e alcançam mais, e de longe ele crava as presas no chão e arremessa uma pedra em quem estiver na mira.
+  - Parry perfeito nas presas fere e atordoa na hora; o tremor e a pedra voltam até ele.
+- Teleporte Ninja: o parry perfeito dá uma carga, que não acumula. Com a lança fora da mão, no ar ou no chão, o botão de ataque leva o pinguim até ela, já armado. O boneco de neve que preparava o arremesso e o urso que se erguia para bater no chão e o mamute que preparava a investida ou a pedra recomeçam a preparação.
 - Spectrum: por 5 s, um espectro roxo repete o jogador com 0,1 s de atraso. Os golpes dele também ferem, e o parry dele (com o perfeito) protege o jogador, o que dobra a janela. Só o parry perfeito do próprio jogador recomeça o tempo.
 - Ao morrer pela primeira vez, o urso larga a lança da rosa gélida: as partículas do corpo se juntam e a formam. Ela espera até ser pega, com o botão de ataque ao chegar perto; já vem equipada, e o jogo segue. Depois de ganha, é do jogador para sempre, e o urso não a larga de novo.
 - O espaço da arma, ao lado do da habilidade, abre a janela de lanças; a que falta ganhar é uma silhueta. Elas mudam só o visual e valem em todos os modos. A da rosa gélida tem uma aura de fogo azul, que cresce ao carregar e arremessar.
@@ -61,7 +65,7 @@ Adicionar à Tela de Início.
 - Os golpes saem na última direção apontada, mesmo com o direcional solto.
 - O parry só vale de frente para o ataque.
 - Contra os inimigos, golpes no corpo tiram 1; na cabeça são críticos e tiram 2.
-- Crítico e parry perfeito atordoam o inimigo por 0,2 s e zeram o ataque que ele preparava; o urso só para com o parry perfeito.
+- Crítico e parry perfeito atordoam o inimigo por 0,2 s e zeram o ataque que ele preparava; os chefes só param com o parry perfeito.
 - No combate, o jogador e o clone têm 3 de vida. Cada golpe não aparado tira 1, joga para trás e atordoa por 0,2 s; o terceiro derruba. Cada um usa uma habilidade só.
 - O placar no centro, em cima, conta vitórias e derrotas contra o clone, e fica guardado ao fechar o jogo.
 - O clone tem os mesmos golpes, esperas e parry do jogador, e recebe uma das seis habilidades ao acaso a cada luta. Quando o jogador se teletransporta, ele perde o ataque que preparava.
@@ -80,6 +84,8 @@ Adicionar à Tela de Início.
 - `src/spear.ts`, `src/snowman.ts`: desenho da lança e boneco de treino
 - `src/bear.ts`: urso polar (regras, espinhos e poses); ajustes em `BEAR` e `SPIKES`
 - `src/bear-art.ts`: desenho do urso, montado sobre um esqueleto, com a aura de fogo azul da segunda fase
+- `src/mammoth.ts`, `src/mammoth-art.ts`: mamute (regras, em `MAMMOTH`, `QUAKE` e `ROCK`, e desenho)
+- `src/cells.ts`: peças comuns do desenho dos chefes
 - `src/flame.ts`: fogo azul, das garras do urso e da lança da rosa gélida
 - `src/run.ts`: o que muda a cada volta (vida, velocidade e espaços)
 - `src/wolf.ts`, `src/wolf-art.ts`: o lobo (regras, em `WOLF`, e desenho)

@@ -18,6 +18,7 @@ import { OFFERED_SKILLS, BLUE_TWIN, CHRONOS, SKILLS, SPECTRUM, TWIN_TIME, type S
 import { Ally, CHILL, Snowman, type Ball } from './snowman';
 import { Sound, type SoundName, type SoundOptions } from './sound';
 import { CLONE_BINDING, SpearView, TWIN_BINDING, mix } from './spear';
+import { Mammoth, type MammothHit } from './mammoth';
 import { Wolf, type Bite } from './wolf';
 
 const SKY = '#adb1bc';
@@ -108,10 +109,11 @@ let badge = 0;
 const dust = new Dust();
 const snowman = new Snowman();
 const bear = new Bear();
+const mammoth = new Mammoth();
 const wolf = new Wolf('#ff3b3b');
-type Foe = Snowman | Bear | Wolf;
+type Foe = Snowman | Bear | Wolf | Mammoth;
 /** Quem está em cena na luta contra os inimigos. */
-let stage: 'snowman' | 'wolf' | 'bear' = 'snowman';
+let stage: 'snowman' | 'wolf' | 'bear' | 'mammoth' = 'snowman';
 /** Quantas vezes todas as fases já foram vencidas sem cair. */
 let level = 0;
 /** Tempo até a próxima etapa, depois de vencer a atual. */
@@ -122,6 +124,7 @@ let drop: Drop | null = null;
 /** Os inimigos da etapa atual, de pé ou não. */
 function enemies(): Foe[] {
   if (stage === 'wolf') return [wolf];
+  if (stage === 'mammoth') return [mammoth];
   return stage === 'bear' ? [bear] : [snowman];
 }
 
@@ -199,6 +202,9 @@ function layout() {
   if (old) bear.x *= width / old;
   if (old && drop) drop.x *= width / old;
   bear.waves = [];
+  if (old) mammoth.x *= width / old;
+  mammoth.quakes = [];
+  mammoth.rocks = [];
   if (old) wolf.x *= width / old;
 }
 for (const type of ['resize', 'orientationchange', 'pageshow']) addEventListener(type, layout);
@@ -425,6 +431,7 @@ function stepEnemies() {
   if (fighter.twin) stepTwin(fighter.twin);
   for (const ally of fighter.throwers) stepAlly(ally);
   if (stage === 'bear') stepBear(STEP * pace);
+  if (stage === 'mammoth') stepMammoth(STEP * pace);
   if (stage === 'wolf') stepWolf(STEP * pace);
   if (drop) stepDrop(drop, STEP * pace);
   if (tossed) sfx('toss', snowman.x);
@@ -446,7 +453,8 @@ function stepEnemies() {
   if (advance > 0 && !player.dead) {
     advance -= STEP;
     if (advance <= 0) {
-      if (stage === 'bear') restart(level + 1);
+      if (stage === 'mammoth') restart(level + 1);
+      else if (stage === 'bear') startMammoth();
       else if (stage === 'wolf') startBear();
       else startWolf();
     }
@@ -547,6 +555,102 @@ function startBear() {
   stage = 'bear';
   snowman.hide();
   bear.enter(player.x, view.width);
+}
+
+/** O mamute vem depois do urso. */
+function startMammoth() {
+  stage = 'mammoth';
+  snowman.hide();
+  mammoth.enter(player.x, view.width);
+}
+
+function stepMammoth(dt: number) {
+  mammoth.rot(dt);
+  if (!mammoth.alive) return;
+  const { hits, events } = mammoth.step(dt, prey(), view.width);
+  const { x, facing } = mammoth;
+  for (const event of events) {
+    if (event.type === 'step') {
+      dust.burst(x, 5, 55);
+      sfx('landHard', x, { rate: 0.6, volume: 0.35 });
+    }
+    if (event.type === 'roar') {
+      sfx('landHard', x, { rate: 0.5 });
+      dust.burst(x, 26, 140);
+      shake = 0.4;
+    }
+    if (event.type === 'slash') sfx('throw', x, { rate: 0.6 });
+    if (event.type === 'charge') {
+      sfx('dash', x, { rate: 0.6 });
+      dust.burst(x, 18, 150, -facing);
+      shake = 0.12;
+    }
+    if (event.type === 'stomp') {
+      sfx('landHard', event.x, { rate: 0.5 });
+      sfx('crumble', event.x, { rate: 0.7, volume: 0.8 });
+      dust.burst(event.x, 34, 170);
+      shake = 0.35;
+    }
+    if (event.type === 'quake') dust.spark(event.x, -2, 2, 80, -Math.PI / 2, 0.8, '#8a7288');
+    if (event.type === 'dig') sfx('stick', x + facing * 40, { rate: 0.6 });
+    if (event.type === 'heave') {
+      sfx('toss', event.x, { rate: 0.6 });
+      sfx('crumble', event.x, { rate: 1.1, volume: 0.6 });
+      dust.spark(event.x, -4, 20, 150, -Math.PI / 2, 0.9, '#8a7288');
+      shake = 0.14;
+    }
+    if (event.type === 'shatter') {
+      sfx('crumble', event.x, { rate: 1.2, volume: 0.7 });
+      dust.spark(event.x, -3, 16, 120, -Math.PI / 2, 1.4, '#8f8799');
+      dust.burst(event.x, 8, 80);
+      shake = Math.max(shake, 0.1);
+    }
+    if (event.type === 'shed') {
+      sfx('crumble', x, { rate: 0.8 });
+      sfx('full', x, { rate: 0.6 });
+      const { x: tx, y } = mammoth.throat;
+      dust.ring(tx, y - 14);
+      dust.spark(tx, y - 14, 26, 160, 0, Math.PI, '#6b98ba');
+      shake = 0.35;
+      freeze = 0.12;
+    }
+    if (event.type === 'maskland') {
+      sfx('drop', event.x, { rate: 0.7 });
+      dust.burst(event.x, 10, 70);
+    }
+    if (event.type === 'returned') {
+      dust.spark(event.x, event.y, 18, 140, -Math.PI / 2, 1.6, '#c3bccb');
+      showStrike(mammoth, mammoth.punish(Math.sign(x - player.x) || 1), event.x, event.y);
+    }
+  }
+  for (const hit of hits) onMammothHit(hit);
+}
+
+/** As presas, o tremor ou uma pedra chegaram em alguém. */
+function onMammothHit({ kind, victim, from, x, y, quake, rock }: MammothHit<Fighter | Ally>) {
+  if (rock) dust.spark(x, y, 14, 120, from > 0 ? 0 : Math.PI, 1.3, '#8f8799');
+  if (victim instanceof Ally) {
+    breakAlly();
+    return;
+  }
+  const actor = actorOf(victim);
+  const { defense, echoed } = actor === me ? defendMe(from) : { defense: victim.combat.defend(victim.player.facing, from), echoed: false };
+  if (defense && quake) quake.spent = true;
+  if (defense === 'perfect') {
+    if (quake) mammoth.returnQuake(quake, victim.x);
+    if (rock) {
+      rock.dead = false;
+      mammoth.returnRock(rock);
+    }
+    // Só o parry do próprio jogador ativa a habilidade.
+    if (actor === me && !echoed) useSkill();
+  } else if (defense === 'block') victim.player.vx = -from * (kind === 'tusk' ? 150 : 80);
+  else {
+    victim.fall(from);
+    if (actor === me) die();
+  }
+  showClash(actor, defense, from, x, y);
+  if (defense === 'perfect' && kind === 'tusk') showStrike(mammoth, mammoth.punish(-from), mammoth.x - from * -24, -16);
 }
 
 /** Não deixa atravessar os inimigos. */
@@ -707,6 +811,7 @@ function onCombat({ fighter: { player, combat } }: Actor, event: CombatEvent) {
     // Quem miraria no lugar novo prepara o ataque de novo; o lobo já trava a direção do bote.
     snowman.lose();
     bear.lose(player.x);
+    mammoth.lose(player.x);
     // Fumaça nas duas pontas e um risco entre elas.
     const { color } = SKILLS.ninja;
     for (const [x, y] of [[event.x, event.y - 11], [player.x, player.y - 11]] as const) {
@@ -739,8 +844,15 @@ function onCombat({ fighter: { player, combat } }: Actor, event: CombatEvent) {
   }
 }
 
-/** Destaque para golpes na cabeça e para o último. */
-function showStrike(foe: Foe, { critical, destroyed }: { critical: boolean; destroyed: boolean }, x: number, y: number) {
+/** Destaque para golpes no ponto fraco e para o último. */
+function showStrike(foe: Foe, { critical, destroyed, blocked }: { critical: boolean; destroyed: boolean; blocked?: boolean }, x: number, y: number) {
+  if (blocked) {
+    // Bateu nas presas ou na máscara: nada acontece com ele.
+    sfx('block', x, { rate: 0.8 });
+    dust.star(x, y, 8, '#fff6e2');
+    dust.spark(x, y, 8, 120, x > foe.x ? 0 : Math.PI, 1, '#e8dcc0');
+    return;
+  }
   sfx(critical ? 'critical' : 'hit', x);
   if (critical) {
     dust.ring(x, y);
@@ -754,14 +866,14 @@ function showStrike(foe: Foe, { critical, destroyed }: { critical: boolean; dest
   dust.burst(foe.x, 16, 90);
   freeze = Math.max(freeze, 0.12);
   shake = 0.18;
-  if (foe === bear) {
+  if (foe === bear || foe === mammoth) {
     sfx('landHard', foe.x, { rate: 0.55 });
     dust.ring(foe.x, -16);
     dust.ring(foe.x, -16, 0.12, '#ffd25a');
     freeze = 0.25;
     shake = 0.4;
     // Quem ainda não tem a arma dele precisa pegá-la para seguir.
-    if (menu.owns('rose')) advance = 4;
+    if (foe === mammoth || menu.owns('rose')) advance = 4;
     else drop = new Drop(Math.max(24, Math.min(view.width - 24, bear.x)), 'rose', () => bear.ashes());
     // Sem o urso, o boneco que ele chamou também se desmancha.
     if (snowman.alive) {
@@ -817,8 +929,8 @@ function stepTwin(twin: Twin) {
   const actor = actorOf(fighter);
   const seen = enemies().map((e, i) => {
     const { fighter: decoy, balls } = decoys[i]!;
-    // Do urso, vale a borda mais próxima; com a garra no ar, ele é tratado como quem vai espetar.
-    const inset = e === bear ? 9 : 0;
+    // Dos chefes, vale a borda mais próxima; com um golpe a caminho, ele é tratado como quem vai espetar.
+    const inset = e === bear ? 9 : e === mammoth ? 22 : 0;
     decoy.player.x = balls.x = e.x + Math.sign(fighter.x - e.x) * inset;
     decoy.player.dead = !e.alive;
     decoy.combat.spear.state = !(e instanceof Snowman) && e.clawing ? 'held' : 'grounded';
@@ -886,8 +998,9 @@ function restart(next = 0) {
   const more = mode === 'clone' ? 1 : mode === 'practice' ? OFFERED_SKILLS.length : slotsAt(level);
   if (level && more > menu.equipped.length) sfx('full', view.width * 0.1);
   menu.setSlots(more, level > 0);
-  for (const foe of [snowman, bear, wolf]) foe.level = level;
+  for (const foe of [snowman, bear, wolf, mammoth]) foe.level = level;
   wolf.hide();
+  mammoth.hide();
   respawn = advance = 0;
   drop = null;
   stage = 'snowman';
@@ -1025,7 +1138,13 @@ function drawFight() {
     if (stage === 'bear') bear.draw(plot, groundY);
     if (stage === 'wolf') wolf.draw(plot, groundY);
     snowman.draw(plot, groundY);
+    if (stage === 'mammoth') {
+      // Erguido, ele passa na frente da própria barra de vida.
+      mammoth.drawBar(plot, groundY, view.width);
+      mammoth.draw(plot, groundY);
+    }
     if (stage === 'bear') bear.drawSpikes(plot, groundY);
+    if (stage === 'mammoth') mammoth.drawThreats(plot, groundY);
     drop?.draw(plot, groundY, dropNear());
   }
   for (const { fighter } of actors) for (const ally of fighter.throwers) ally.draw(plot, groundY);
@@ -1067,7 +1186,7 @@ function drawFight() {
     if (chronos > 0) statuses.push({ skill: 'chronos', left: chronos / CHRONOS.time });
     if (foe.chill > 0) statuses.push({ skill: 'ally', left: foe.chill / CHILL.time });
     // Logo acima da barra de vida.
-    if (foe instanceof Bear) drawStatuses(ctx, statuses, foe.barX(view.width), groundY + foe.barTop - 3);
+    if (foe instanceof Bear || foe instanceof Mammoth) drawStatuses(ctx, statuses, foe.barX(view.width), groundY + foe.barTop - 3);
     else drawStatuses(ctx, statuses, foe.x, groundY + foe.box.y0 - 16);
   }
 }
