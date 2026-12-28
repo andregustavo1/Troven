@@ -44,6 +44,8 @@ export class Fighter {
   chronos = 0;
   /** Segundos que restam do congelamento da névoa: tudo o que é dele fica mais lento. */
   chill = 0;
+  /** Segundos sem que nada o derrube, logo depois de renascer. */
+  grace = 0;
   ally: Ally | null = null;
   /** Aliados desmanchados que ainda têm bolas no ar. */
   fallen: Ally[] = [];
@@ -145,7 +147,7 @@ export class Fighter {
   renew() {
     this.clearSkill();
     this.spent.clear();
-    this.chill = 0;
+    this.chill = this.grace = 0;
   }
 
   /** Dá para trocar de cajado: com o atual na mão, sem golpe nem parry no meio. */
@@ -170,8 +172,21 @@ export class Fighter {
     else this.player.knock(-from * 130, -90, HURT_STUN);
   }
 
+  /** O golpe seria o fim: com o cajado da fênix na mão, uma vez por luta, ele renasce. */
+  rise(): boolean {
+    if (this.skill !== 'rebirth' || this.spent.has('rebirth')) return false;
+    this.spent.add('rebirth');
+    return true;
+  }
+
+  /** Ainda pode renascer nesta luta. */
+  get blessed() {
+    return this.skill === 'rebirth' && !this.spent.has('rebirth');
+  }
+
   /** Derrubado por um golpe vindo do lado `from`. */
   fall(from: 1 | -1) {
+    if (this.grace > 0) return;
     this.player.facing = from;
     this.player.knock(-from * 110, -150, 0.35);
     this.player.dead = true;

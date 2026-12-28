@@ -3,7 +3,7 @@ import { ROLL, SLACK, Sheet, dither, hills, roll, wave } from './paint';
 import { mix } from './spear';
 
 /** Um cenário por chefe. */
-export type Place = 'snowman' | 'wolf' | 'hunter' | 'spirit' | 'bear' | 'mammoth' | 'skraev';
+export type Place = 'snowman' | 'wolf' | 'hunter' | 'spirit' | 'bear' | 'mammoth' | 'phoenix' | 'skraev';
 
 /** Medidas da tela e o que muda a cada quadro. */
 interface Air {
@@ -18,10 +18,12 @@ interface Air {
   gust: number;
   /** Tremor recente, de 0 a 1: assusta bichos e balança o que está pendurado. */
   startle: number;
+  /** Quanto o lugar já pegou fogo, de 0 a 1. */
+  heat: number;
 }
 type Brush = (x: number, y: number, color: string, w?: number, h?: number) => void;
 /** Camada pintada uma vez ou viva. O cenário não acompanha o jogador: fica parado no lugar. */
-interface Layer { still?: HTMLCanvasElement; live?: (put: Brush, air: Air) => void; roll?: { canvas: HTMLCanvasElement; y: number; speed: number }; isles?: Isle[] }
+interface Layer { still?: HTMLCanvasElement; hot?: HTMLCanvasElement; live?: (put: Brush, air: Air) => void; roll?: { canvas: HTMLCanvasElement; y: number; speed: number; cold?: boolean }; isles?: Isle[] }
 /** Pedra solta no ar. */
 interface Isle { canvas: HTMLCanvasElement; x: number; y: number; half: number }
 interface Scene {
@@ -889,6 +891,141 @@ function tundra(air: Air): Scene {
   };
 }
 
+/** Vulcão adormecido: lava congelada em azul, que acorda em fogo quando a fênix renasce. */
+function caldera(air: Air): Scene {
+  const { width: w, ground: g } = air;
+  const cx = Math.round(w * 0.5);
+  const tall = Math.min(92, Math.round(g * 0.66));
+  const top = g - tall;
+  const slope = (y: number) => 13 + ((y - top) / tall) ** 1.5 * Math.min(w * 0.5, 120) + wave(y / 5, 201) * 4;
+  /** Onde corre cada rio de lava, na altura `y`. */
+  const rivers = [[-0.1, 0.05, 3], [0.55, 0.4, 2], [-0.62, 0.3, 2]] as const;
+  const river = (i: number, y: number) => cx + rivers[i]![0] * slope(y) * (0.35 + 0.65 * ((y - top) / tall)) + Math.sin(y * 0.16 + i * 2) * 3;
+  const crack = (s: Sheet, colors: readonly [string, string]) => {
+    for (let i = 0; i < Math.round(w / 26); i++) {
+      let [x, y] = [luck(i, 211) * w, g + 3];
+      for (let k = 0; k < 16 + luck(i, 212) * 16; k++) {
+        s.set(x, y, colors[0]);
+        s.set(x + 1, y, colors[1]);
+        x += (hash(k, i + 40) - 0.5) * 3.2;
+        y += 0.9;
+      }
+    }
+  };
+  const paint = (hot: boolean) => {
+    const lava = hot ? ['#fff3b0', '#ffc53a', '#ff7a1c', '#b02a1c'] as const : ['#eafcff', '#a0e4ff', '#4ab4ff', '#2a5aa8'] as const;
+    const sky = new Sheet(w, g);
+    sky.gradient(0, g, hot ? ['#1a0a1c', '#34122a', '#5a1d32', '#863038', '#b24a3c'] : ['#0a1430', '#142450', '#24406e', '#3c6288', '#6a90a8'], 1.05);
+    // Clarão em volta da cratera.
+    sky.disc(cx, top, 54, (dx, dy, far) => ((1 - far) * (hot ? 1.5 : 0.9) > dither(cx + dx, top + dy) ? (hot ? '#c9502e' : '#3f7ab0') : null));
+    const back = new Sheet(w, g);
+    range(back, g, 14, 30, 44, 203, hot ? '#6a2a38' : '#3f6488', hot ? '#4c1c30' : '#2e4c72', hot ? null : ['#9cc4d8', '#6f9cba']);
+    const cone = new Sheet(w, g);
+    for (let y = top; y < g; y++) {
+      const half = slope(y);
+      for (let x = Math.round(cx - half); x <= cx + half; x++) {
+        const u = (x - cx) / half;
+        const rib = wave(u * 7 + wave(y / 11, 205) * 1.4, 206);
+        const lit = u < -0.05 + (rib - 0.5) * 0.9;
+        const snow = !hot && y - top < 20 + rib * 22;
+        const tone = snow ? (lit ? '#d0ecf8' : '#8ab4d0') : hot ? (lit ? '#5c2632' : '#3c1828') : lit ? '#44607e' : '#2f4664';
+        cone.set(x, y, (y - top) / tall > dither(x, y) * 0.8 + 0.6 ? mix(tone, hot ? '#8a3438' : '#5f86a0', 0.35) : tone);
+      }
+    }
+    // Boca da cratera.
+    for (let u = -13; u <= 13; u++) for (let v = 0; v < 4 - Math.abs(u) / 5; v++) cone.set(cx + u, top + v, lava[v ? 1 : 0]!);
+    rivers.forEach(([, start, thick], i) => {
+      for (let y = Math.round(top + tall * start * 0.6); y < g; y++) {
+        const x = river(i, y);
+        const wide = thick * (0.7 + ((y - top) / tall) * 1.1);
+        for (let o = -Math.round(wide); o <= wide; o++) cone.set(x + o, y, Math.abs(o) > wide - 1 ? lava[3] : lava[o < 0 ? 1 : 2]!);
+      }
+    });
+    // Colunas de basalto, mais altas nas beiras.
+    const mid = new Sheet(w, g);
+    const stone = hot ? ['#24101e', '#3a1a28', '#5c2a32', '#a8482c'] as const : ['#22344e', '#334c6a', '#4c6c8a', '#c8ecfa'] as const;
+    for (let x = -SLACK; x < w + SLACK; x += 6) {
+      const edge = Math.abs(x - cx) / (w / 2);
+      const h = 6 + Math.max(0, edge - 0.42) * 62 + hash(x, 207) * 13;
+      for (let u = 0; u < 6; u++) for (let v = 0; v < h; v++) {
+        mid.set(x + u, g - 1 - v, v > h - 2 ? stone[3] : u === 5 || (v + (x % 4) * 5) % 13 === 0 ? stone[0] : u < 2 ? stone[2] : stone[1]);
+      }
+    }
+    const ground = hot
+      ? floor(air, 71, ['#e8864a', '#8a3a34', '#5c2430'], ['#3a1626', '#2a1020', '#1e0c1a'], '#160914')
+      : floor(air, 71, ['#e4f6ff', '#94bcd4', '#5a80a0'], ['#2c4460', '#20344e', '#17273e'], '#0f1b30');
+    crack(ground, hot ? ['#ff7a1c', '#c9381c'] : ['#5aa8dc', '#3a70a8']);
+    return [sky, back, cone, mid, ground].map((s) => s.canvas());
+  };
+  const [cold, hot] = [paint(false), paint(true)];
+  const both = (i: number): Layer => ({ still: cold[i]!, hot: hot[i]! });
+  return {
+    wind: 7, air: '#4f7290', veil: '#0a1430', shed: ['#d0ecf8', '#8ab4d0', '#ffb060'],
+    layers: [
+      both(0),
+      { live: (put, a) => stars(put, a, 60, 213, ['#ffffff', '#a0e4ff'], 0.55) },
+      both(1),
+      {
+        live: (put, a) => {
+          // Fumaça da cratera: vapor frio, depois rolos escuros com a barriga em brasa.
+          for (let i = 0; i < 26; i++) {
+            const t = mod(a.time * (0.09 + a.heat * 0.08) + i / 26, 1);
+            const r = Math.round(2 + t * 8);
+            const x = Math.round(cx + Math.sin(i * 2.3 + a.time * 0.4) * (3 + t * 12) + t * 26);
+            const y = Math.round(top - 2 - t * (top + 10));
+            const tone = a.heat > 0.5 ? (t < 0.12 ? '#c9502e' : t < 0.3 ? '#7a2c34' : i % 2 ? '#4a1c30' : '#3a1428') : i % 3 ? '#3a5e86' : '#4c769c';
+            for (let v = -r; v <= r; v++) {
+              const half = Math.round(Math.sqrt(r * r - v * v));
+              if (hash(i, v + 9) > t * 0.9) put(x - half, y + v, tone, half * 2 + 1);
+            }
+          }
+        },
+      },
+      both(2),
+      {
+        live: (put, a) => {
+          // Luz que desce pelos rios: brilho frio e raro, ou lava correndo.
+          for (let i = 0; i < 3; i++) for (let k = 0; k < 12; k++) {
+            const t = mod(a.time * (0.05 + a.heat * 0.22) + k / 12 + i * 0.3, 1);
+            if (a.heat < 0.5 && k % 3) continue;
+            const y = Math.round(top + tall * (rivers[i]![1] * 0.6 + t * (1 - rivers[i]![1] * 0.6)));
+            put(Math.round(river(i, y)), y, a.heat > 0.5 ? '#fff3b0' : '#ffffff', 2, 2 + Math.round(a.heat * 2));
+          }
+          if (a.heat < 0.4) return;
+          // Erupção: jatos que sobem da boca e caem em arco.
+          for (let i = 0; i < 64; i++) {
+            const t = mod(a.time * (0.55 + luck(i, 215) * 0.4) + luck(i, 216), 1);
+            const push = 0.5 + 0.5 * Math.abs(Math.sin(a.time * 1.3)) + a.startle * 0.5;
+            const x = cx + (luck(i, 217) - 0.5) * 74 * t;
+            const y = top - Math.sin(t * Math.PI * 0.8) * (18 + luck(i, 218) * 34) * push * a.heat + t * t * 20;
+            put(Math.round(x), Math.round(y), t < 0.25 ? '#fff3b0' : t < 0.55 ? '#ffc53a' : t < 0.8 ? '#ff7a1c' : '#b02a1c', i % 3 ? 1 : 2, i % 3 ? 1 : 2);
+          }
+        },
+      },
+      { roll: { canvas: roll(24, ['#4f7696', '#7ba4bc', '#a8cede'], 6, 0.02, 217), y: g - 25, speed: 1.6, cold: true } },
+      both(3),
+      {
+        live: (put, a) => {
+          // Neve fina que vira brasa subindo.
+          flakes(put, a, Math.round(34 * (1 - a.heat)), 16, 219, ['#ffffff', '#bfe4f4']);
+          for (let i = 0; i < 52 * a.heat; i++) {
+            const t = mod(a.time * (0.12 + luck(i, 221) * 0.16) + luck(i, 222), 1);
+            const x = mod(luck(i, 223) * w + Math.sin(a.time * 1.4 + i) * 8 + a.blow * 0.6, w);
+            put(Math.round(x), Math.round(g - 1 - t * g * 0.95), t < 0.4 ? '#ffc53a' : t < 0.75 ? '#ff7a1c' : '#b02a1c', i % 6 ? 1 : 2);
+          }
+          // Labaredas baixas nas frestas do chão.
+          for (let i = 0; i < Math.round(w / 26) && a.heat > 0.6; i++) {
+            const x = Math.round(luck(i, 211) * w);
+            const h = 2 + Math.round(Math.abs(Math.sin(a.time * 7 + i * 2)) * 4 * a.heat);
+            for (let v = 0; v < h; v++) put(x - (v < h / 2 ? 1 : 0), g - 1 - v, v < h * 0.4 ? '#ffc53a' : '#ff7a1c', v < h / 2 ? 3 : 1);
+          }
+        },
+      },
+      both(4),
+    ],
+  };
+}
+
 /** Ruínas do tempo: o grande relógio enterrado, pedras suspensas, um pêndulo e areia que sobe. */
 function clockwork(air: Air): Scene {
   const { width: w, ground: g } = air;
@@ -1010,7 +1147,7 @@ function clockwork(air: Air): Scene {
   };
 }
 
-const SCENES: Record<Place, (air: Air) => Scene> = { snowman: village, wolf: redwood, hunter: bonewood, spirit: shrine, bear: glacier, mammoth: tundra, skraev: clockwork };
+const SCENES: Record<Place, (air: Air) => Scene> = { snowman: village, wolf: redwood, hunter: bonewood, spirit: shrine, bear: glacier, mammoth: tundra, phoenix: caldera, skraev: clockwork };
 
 interface Clump { x: number; y: number; vy: number; color: string; size: number; wait: number }
 
@@ -1018,11 +1155,13 @@ interface Clump { x: number; y: number; vy: number; color: string; size: number;
 export class Scenery {
   private place: Place | null = null;
   private scene: Scene | null = null;
-  private air: Air = { width: 0, ground: 0, height: 0, time: 0, blow: 0, gust: 0, startle: 0 };
+  private air: Air = { width: 0, ground: 0, height: 0, time: 0, blow: 0, gust: 0, startle: 0, heat: 0 };
   private clumps: Clump[] = [];
   /** Quanto o vento aperta e quanto o cenário escurece, de 0 a 1; mudam aos poucos. */
   gust = 0;
   gloom = 0;
+  /** A fênix renasceu: o lugar gelado acorda em lava. */
+  heat = 0;
   private dark = 0;
 
   /** Troca de lugar ou de tamanho; só repinta quando algo mudou. */
@@ -1031,11 +1170,15 @@ export class Scenery {
     if (place === this.place && air.width === width && air.ground === ground && air.height === height) return;
     if (place !== this.place) {
       this.clumps = [];
-      this.gust = this.gloom = this.dark = air.gust = air.startle = 0;
+      this.gust = this.gloom = this.heat = this.dark = air.gust = air.startle = air.heat = 0;
     }
     this.place = place;
     Object.assign(air, { width, ground, height });
     this.scene = SCENES[place](air);
+  }
+
+  get time() {
+    return this.air.time;
   }
 
   get veil() {
@@ -1052,6 +1195,7 @@ export class Scenery {
     const ease = 1 - Math.exp(-2.5 * dt);
     air.gust += (this.gust - air.gust) * ease;
     this.dark += (this.gloom - this.dark) * ease;
+    air.heat += Math.sign(this.heat - air.heat) * Math.min(Math.abs(this.heat - air.heat), dt * 0.8);
     air.startle = Math.max(0, air.startle - dt * 0.55);
     air.blow += dt * (this.scene?.wind ?? 0) * (1 + Math.sin(air.time * 0.37) * 0.35 + air.gust * 2.4);
     for (const c of this.clumps) {
@@ -1077,9 +1221,17 @@ export class Scenery {
   draw(ctx: CanvasRenderingContext2D) {
     const { scene, air } = this;
     if (!scene) return;
-    for (const { still, live, roll: fog, isles } of scene.layers) {
+    for (const { still, hot, live, roll: fog, isles } of scene.layers) {
       if (still) ctx.drawImage(still, -SLACK, 0);
+      if (hot && air.heat > 0) {
+        ctx.globalAlpha = air.heat;
+        ctx.drawImage(hot, -SLACK, 0);
+        ctx.globalAlpha = 1;
+      }
+      // Vapor frio some com o calor.
+      if (fog?.cold) ctx.globalAlpha = 1 - air.heat;
       if (fog) for (let x = Math.floor(mod(air.blow * 0.12 * fog.speed + air.time * fog.speed * 2, ROLL)) - ROLL; x < air.width; x += ROLL) ctx.drawImage(fog.canvas, x, Math.round(fog.y));
+      ctx.globalAlpha = 1;
       isles?.forEach((o, i) => ctx.drawImage(o.canvas, o.x - o.half - 2 - SLACK, Math.round(o.y + Math.sin(air.time * 0.7 + i * 2) * 3 + air.startle * Math.sin(air.time * 30 + i) * 2)));
       live?.((x, y, color, w = 1, h = 1) => {
         if (y >= air.ground) return;

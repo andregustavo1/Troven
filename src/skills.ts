@@ -1,4 +1,4 @@
-export type SkillName = 'chronos' | 'ally' | 'loyalty' | 'twin' | 'ninja' | 'spectrum' | 'frost';
+export type SkillName = 'chronos' | 'ally' | 'loyalty' | 'twin' | 'ninja' | 'spectrum' | 'frost' | 'rebirth';
 
 export interface Skill {
   /** Borda do status. */
@@ -188,6 +188,29 @@ export const SKILLS: Record<SkillName, Skill> = {
     ],
     small: ['...W...', '.W.W.W.', '..WBW..', 'WWBWBWW', '..WBW..', '.W.W.W.', '...W...'],
     stats: [{ icon: 'clock', value: '5' }],
+  },
+  /** Só do cajado da fênix: uma vez por luta, o golpe que derrubaria o pinguim o faz renascer em chamas. */
+  rebirth: {
+    color: '#ff8f24',
+    colors: { W: '#fff3b0', Y: '#ffc53a', O: '#ff7a1c', R: '#d8341c', D: '#7a1420' },
+    icon: [
+      '......R......',
+      '.....RO......',
+      '.R...OYR...R.',
+      '.OR..YWO..RO.',
+      '.YOR.WWY.ROY.',
+      '.OYORYWYROYO.',
+      '.ROYOYWYOYOR.',
+      '..OYYOYOYYO..',
+      '..ROYYOYYOR..',
+      '...ROYYYOR...',
+      '....ROYOR....',
+      '...R.ROR.R...',
+      '..R..RDR..R..',
+      '.....R.R.....',
+    ],
+    small: ['...R...', 'R..O..R', 'OR.Y.RO', 'YOYWYOY', 'ROYYYOR', '.ROYOR.', '..R.R..'],
+    stats: [{ icon: 'heart', value: '1' }],
   },
 };
 

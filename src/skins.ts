@@ -1,6 +1,6 @@
 import type { SkillName } from './skills';
 
-export type SkinName = 'wood' | 'snow' | 'common' | 'jaw' | 'moon' | 'rose' | 'horn';
+export type SkinName = 'wood' | 'snow' | 'common' | 'jaw' | 'moon' | 'rose' | 'plume' | 'horn';
 
 /** Desenho de uma lança deitada, com a ponta para a direita, um caractere por pixel. */
 export interface SkinArt {
@@ -96,6 +96,25 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
     },
     fire: true,
   },
+  /** Pena da cauda da fênix, com a pedra dela no meio. */
+  plume: {
+    colors: { r: '#8a1a2a', R: '#c0301f', o: '#ee5a1c', O: '#ff8f24', y: '#ffcf4a', w: '#fff6c4', g: '#ffe08a', G: '#f2ae2e', h: '#c9781e', H: '#8a4a16', t: '#5ae0d0', T: '#1f8fa0' },
+    rows: [
+      '............................',
+      '................yyyyy.......',
+      '.............yyyOOOOOyy.....',
+      '...........yyOORooOOOOOyy...',
+      '.........oOOORooRgggOOoOOyy.',
+      'tgggGgggggwwwwwwgTtgwwwwwwwy',
+      'ThhhHhhhhhyyyyyygtTgyyyyyyO.',
+      '.......rroooRooRogggooRooo..',
+      '........rrrooRooooRoooRrr...',
+      '..........rr.rroRroorrr.....',
+      '..............rr.rrr........',
+      '............................',
+    ],
+    fire: false,
+  },
   /** Chifres do Skraev em volta de um ponteiro de relógio, com um mostrador dourado na base. */
   horn: {
     colors: {
@@ -121,6 +140,6 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
 export const SKIN_NAMES = Object.keys(SKINS) as SkinName[];
 
 /** A habilidade passiva de cada um. */
-export const STAFF_SKILL: Record<SkinName, SkillName | null> = { wood: null, snow: 'ally', common: 'ninja', jaw: 'loyalty', moon: 'spectrum', rose: 'frost', horn: 'chronos' };
+export const STAFF_SKILL: Record<SkinName, SkillName | null> = { wood: null, snow: 'ally', common: 'ninja', jaw: 'loyalty', moon: 'spectrum', rose: 'frost', plume: 'rebirth', horn: 'chronos' };
 /** Cor da luz de cada um ao ser largado por um chefe. */
-export const STAFF_GLOW: Record<SkinName, string> = { wood: '#f0d2a0', snow: '#ffcf8a', common: '#ff8a8f', jaw: '#a8ffd8', moon: '#e2b4ff', rose: '#a5e2ff', horn: '#8ff5ee' };
+export const STAFF_GLOW: Record<SkinName, string> = { wood: '#f0d2a0', snow: '#ffcf8a', common: '#ff8a8f', jaw: '#a8ffd8', moon: '#e2b4ff', rose: '#a5e2ff', plume: '#ffb03a', horn: '#8ff5ee' };

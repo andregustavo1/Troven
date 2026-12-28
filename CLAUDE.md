@@ -28,7 +28,8 @@ Projeto pessoal e privado. Responda em português do Brasil.
 
 - Fora do combate contra o clone, a habilidade é do cajado e é passiva: só vale com ele na mão, sem botão nem espera. O pedido já foi e voltou entre passiva e botão; a passiva é a decisão atual.
 - Tudo zera a cada cenário. Aliado e Spectrum entram uma vez por luta; o Cronus (30%) começa no primeiro dano e dura a luta.
-- Todos os chefes começam com 5 de vida (`BOSS_LIFE`).
+- Todos os chefes começam com 5 de vida (`BOSS_LIFE`); a fênix tem 5 em cada uma das duas formas.
+- A pena da fênix faz o pinguim renascer uma vez por luta.
 - No máximo dois cajados (o segundo depois da primeira volta completa). Trocar durante a luta não encerra o efeito; tirar do espaço, sim.
 - O irmão gêmeo está fora da aventura por enquanto; o código fica.
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Bear } from '../src/bear';
 import { Mammoth } from '../src/mammoth';
+import { Phoenix } from '../src/phoenix';
 import { Player } from '../src/player';
 import { Skraev } from '../src/skraev';
 import { Ally, Snowman } from '../src/snowman';
@@ -17,7 +18,7 @@ function arrivals(width: number, x: number, level = 0) {
   const snowman = new Snowman();
   snowman.home = width * (side > 0 ? 0.78 : 0.22);
   const wolves = (['shadow', 'hunter', 'spirit'] as const).map((kind) => new Wolf(kind));
-  const big = [new Bear(), new Mammoth(), new Skraev()];
+  const big = [new Bear(), new Mammoth(), new Skraev(), new Phoenix()];
   for (const foe of [snowman, ...wolves, ...big]) foe.level = level;
   snowman.arrive(side);
   for (const wolf of wolves) wolf.enter(side, width, 0.7);
@@ -40,7 +41,8 @@ describe('entrada dos chefes', () => {
           expect(time).toBeLessThan(5);
         }
         expect(time).toBeGreaterThan(1.5);
-        expect(foe.solid).toBe(true);
+        // A fênix fica no ar: não barra a passagem.
+        expect(foe.solid).toBe(!(foe instanceof Phoenix));
         expect((foe.x - width / 2) * (x - width / 2)).toBeLessThanOrEqual(0);
         expect(foe.health.current).toBe(foe.health.max);
       }

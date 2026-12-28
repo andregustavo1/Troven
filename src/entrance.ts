@@ -16,6 +16,8 @@ export const ENTRY = {
   bear: { grown: 0.85, cracks: [1.15, 1.45, 1.7], burst: 1.95 },
   /** Três tremores antes de sair da nevasca; ao chegar, ergue-se e pisa. */
   mammoth: { tremors: [0.25, 0.75, 1.25], walk: 1.5, rear: 3.02, stomp: 3.6, end: 3.85 },
+  /** Um vulto cruza o céu; ela desce de asas fechadas, freia e as abre. */
+  phoenix: { pass: 1.35, swoop: 2.05, open: 2.3, end: 3.1 },
   /** O relógio se desenha, os olhos abrem aos pares, o corpo se junta e desce. */
   skraev: { dial: 1.3, eyes: 1.45, eyes2: 1.75, form: 2.05, formed: 3, land: 3.4 },
 } as const;

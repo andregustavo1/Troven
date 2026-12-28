@@ -23,6 +23,9 @@ import { Scenery, drawVeil } from './scenery';
 import { ENTRY } from './entrance';
 import { AIR, CLONE_BINDING, SpearView, TWIN_BINDING, drawSpear, mix } from './spear';
 import { Mammoth, type MammothHit } from './mammoth';
+import { hash } from './flame';
+import { Phoenix, REBIRTH, type PhoenixHit } from './phoenix';
+import { FIRE, FROZEN, drawFireWings, drawPillar } from './phoenix-art';
 import { Skraev, type SkraevHit } from './skraev';
 import { TENSE, type Tense } from './skraev-art';
 import { WOLF_MELT, Wolf, type Bite } from './wolf';
@@ -126,18 +129,19 @@ let slowShow = 0;
 const snowman = new Snowman();
 const bear = new Bear();
 const mammoth = new Mammoth();
+const phoenix = new Phoenix();
 const skraev = new Skraev();
 /** Os três lobos, na ordem em que aparecem. */
 const WOLVES = { wolf: new Wolf('shadow'), hunter: new Wolf('hunter'), spirit: new Wolf('spirit') };
 /** O que está ou esteve em cena por último. */
 let wolf = WOLVES.wolf;
-type Foe = Snowman | Bear | Wolf | Mammoth | Skraev;
+type Foe = Snowman | Bear | Wolf | Mammoth | Phoenix | Skraev;
 /** O gelo da rosa gélida, em volta do chefe que ele prendeu. */
 const ice = new Ice<Foe>();
 /** Quem os chefes podem atingir. */
 type Victim = Fighter | Ally | Spectrum;
 /** Quem está em cena na luta contra os inimigos. */
-type Stage = 'snowman' | keyof typeof WOLVES | 'bear' | 'mammoth' | 'skraev';
+type Stage = 'snowman' | keyof typeof WOLVES | 'bear' | 'mammoth' | 'phoenix' | 'skraev';
 let stage: Stage = 'snowman';
 /** Quantas vezes todas as fases já foram vencidas sem cair. */
 let level = 0;
@@ -170,6 +174,7 @@ const fighting = (e: Foe) => e.alive && e.entry === null;
 function enemies(): Foe[] {
   if (onWolves()) return [wolf];
   if (stage === 'mammoth') return [mammoth];
+  if (stage === 'phoenix') return [phoenix];
   if (stage === 'skraev') return [skraev];
   return stage === 'bear' ? [bear] : [snowman];
 }
@@ -248,6 +253,9 @@ function layout() {
   if (old) bear.x *= width / old;
   if (old && drop) drop.x *= width / old;
   bear.waves = [];
+  if (old) phoenix.x *= width / old;
+  phoenix.balls = [];
+  phoenix.room = Math.min(106, groundY - view.safe.top - 32);
   if (old) skraev.x *= width / old;
   skraev.rends = [];
   if (old) mammoth.x *= width / old;
@@ -300,7 +308,8 @@ function step() {
   }
   const before = shake;
   shake = Math.max(0, shake - STEP);
-  if (mode === 'clone') stepClone();
+  if (rising !== null) stepRise();
+  else if (mode === 'clone') stepClone();
   else stepEnemies();
   if (respawn > 0) {
     respawn -= STEP;
@@ -502,6 +511,7 @@ function stepEnemies() {
   // Na névoa, corpo, golpes e lança andam menos a cada passo.
   const own = STEP * (fighter.chill > 0 ? 1 - CHILL.slow : 1);
   fighter.chill = Math.max(0, fighter.chill - STEP);
+  fighter.grace = Math.max(0, fighter.grace - STEP);
   const moves = player.step(own, controls, walkIn ? -40 : 0, view.width + (gate ? 40 : 0));
   if (walkIn && player.x > 34) walkIn = false;
   if (gate && !veil && player.x > view.width + 6) leaveScreen();
@@ -539,6 +549,7 @@ function stepEnemies() {
   for (const ally of fighter.throwers) stepAlly(ally);
   if (stage === 'bear' && !ice.holds(bear)) stepBear(STEP * pace);
   if (stage === 'mammoth' && !ice.holds(mammoth)) stepMammoth(STEP * pace);
+  if (stage === 'phoenix' && !ice.holds(phoenix)) stepPhoenix(STEP * pace);
   if (stage === 'skraev' && !ice.holds(skraev)) stepSkraev(STEP * pace);
   if (onWolves() && !ice.holds(wolf)) stepWolf(STEP * pace);
   stepEntry();
@@ -580,7 +591,7 @@ function stepEnemies() {
 }
 
 const WALK_ON = { axis: 1, aimX: 0, aimY: 0, jumpPressed: false, jumpHeld: false, attackPressed: false, attackHeld: false, attackReleased: false, parryPressed: false, swapPressed: false };
-const ORDER: readonly Stage[] = ['snowman', 'wolf', 'hunter', 'spirit', 'bear', 'mammoth', 'skraev'];
+const ORDER: readonly Stage[] = ['snowman', 'wolf', 'hunter', 'spirit', 'bear', 'mammoth', 'phoenix', 'skraev'];
 
 /** Saiu pela direita: a cortina cobre e ele surge pela esquerda do lugar do próximo chefe. */
 function leaveScreen() {
@@ -618,6 +629,7 @@ function hideFoes() {
   snowman.hide();
   bear.hide();
   mammoth.hide();
+  phoenix.hide();
   skraev.hide();
   for (const one of Object.values(WOLVES)) one.hide();
 }
@@ -629,6 +641,7 @@ function callBoss() {
     snowman.arrive(1);
   } else if (stage === 'bear') bear.enter(0, view.width);
   else if (stage === 'mammoth') mammoth.enter(0, view.width);
+  else if (stage === 'phoenix') phoenix.enter(0, view.width);
   else if (stage === 'skraev') skraev.enter(0, view.width);
   else wolf.enter(1, view.width, 0.7);
   shown = 0;
@@ -703,6 +716,21 @@ const CUES: Record<Stage, readonly Cue[]> = {
     }]),
     [ENTRY.mammoth.rear, (x) => sfx('aim', x, { rate: 0.5 })],
   ],
+  phoenix: [
+    [0.15, (x) => sfx('recall', view.width - x, { rate: 0.45, volume: 0.6 })],
+    [0.75, () => sfx('dash', view.width / 2, { rate: 0.5, volume: 0.5 })],
+    [ENTRY.phoenix.pass, (x) => sfx('throw', x, { rate: 0.5 })],
+    [ENTRY.phoenix.swoop, (x) => { sfx('dash', x, { rate: 0.55 }); dust.burst(x, 26, 170); shake = 0.12; }],
+    [ENTRY.phoenix.open, (x) => {
+      sfx('full', x, { rate: 0.7 });
+      sfx('revive', x, { rate: 0.55 });
+      dust.star(x, -66, 27, '#ffffff');
+      dust.ring(x, -66, 0, FROZEN[2]);
+      dust.ring(x, -66, 0.12, FROZEN[3]);
+      dust.spark(x, -66, 34, 190, 0, Math.PI, '#d8f2ff');
+      shake = 0.2;
+    }],
+  ],
   skraev: [
     [0, (x) => sfx('aim', x, { rate: 0.4 })],
     ...[0.35, 0.6, 0.85, 1.1].map((at, i): Cue => [at, (x) => sfx('perfect', x, { rate: 0.5 + i * 0.1, volume: 0.35 })]),
@@ -731,7 +759,10 @@ function stepEntry() {
   if (cued < now) for (const [at, play] of CUES[stage]) if (at > cued && at <= now) play(foe.x);
   cued = Math.max(cued, now);
   scenery.gust = stage === 'mammoth' && (entry !== null || summon > 0) ? 1 : 0;
-  scenery.gloom = entry !== null && (stage === 'skraev' || stage === 'wolf') ? 1 : 0;
+  const { rebirth } = phoenix;
+  // Ao morrer, a fênix leva a luz embora; do ovo em diante, o vulcão acorda com ela.
+  scenery.gloom = (entry !== null && (stage === 'skraev' || stage === 'wolf')) || (rebirth !== null && rebirth > REBIRTH.shatter * 0.5 && rebirth < REBIRTH.burst) ? 1 : 0;
+  scenery.heat = stage === 'phoenix' && phoenix.form === 'fire' ? 1 : 0;
 }
 
 /** As partículas do chefe se juntam na arma, que espera o tempo que for. */
@@ -829,8 +860,92 @@ function stepWolf(dt: number) {
 
 /** O jogador caiu diante dos inimigos: recomeça daqui a pouco. A prática não entra na conta de mortes. */
 function die() {
+  // Recém-renascido, nada o derruba.
+  if (!player.dead) return;
+  if (me.fighter.rise()) {
+    rising = 0;
+    return;
+  }
   respawn = 1.5;
   if (mode === 'snowman') menu.countDeath();
+}
+
+/** Segundos desde que o pinguim caiu com o cajado da fênix na mão, ou nulo: a luta para até ele renascer. */
+let rising: number | null = null;
+/** O corpo vira brasa, as brasas se juntam, a coluna de fogo sobe com as asas e elas se apagam com ele já de pé. */
+const RISE = { burn: 0.35, gather: 0.95, blaze: 1.05, up: 1.75, fade: 0.5, grace: 0.9 };
+
+function stepRise() {
+  const before = rising!;
+  const now = rising = before + STEP;
+  const passed = (at: number) => before < at && now >= at;
+  scenery.gloom = 1;
+  if (now < RISE.gather) for (const event of player.step(STEP, { ...WALK_ON, axis: 0 }, 0, view.width)) if (event === 'land') onBody(me, event);
+  me.penguin.update(STEP, player);
+  const middle = player.y - 11;
+  if (passed(RISE.burn)) {
+    sfx('recall', player.x, { rate: 0.45 });
+    dust.spark(player.x, middle, 30, 120, -Math.PI / 2, 2, FIRE[2]);
+  }
+  if (now > RISE.burn && now < RISE.blaze && Math.random() < 0.35) dust.spark(player.x + (Math.random() - 0.5) * 30, -2, 1, 60, -Math.PI / 2, 0.4, FIRE[3]);
+  if (passed(RISE.blaze)) {
+    sfx('critical', player.x, { rate: 0.6 });
+    sfx('revive', player.x, { rate: 0.6 });
+    dust.star(player.x, middle, 27, '#ffffff');
+    for (const [i, c] of ['#ffffff', FIRE[3], FIRE[2]].entries()) {
+      dust.ring(player.x, middle, i * 0.08, c);
+      dust.spark(player.x, middle, 26, 260, 0, Math.PI, c);
+    }
+    dust.burst(player.x, 34, 200);
+    shake = 0.45;
+    // O fogo consome o que estava a caminho.
+    for (const foe of enemies()) clearShots(foe, FIRE[3]);
+    const { facing, x } = player;
+    player.revive(x, facing);
+    combat.reset();
+    wield();
+  }
+  if (now < RISE.up) return;
+  rising = null;
+  me.fighter.grace = RISE.grace;
+  player.vy = 0;
+  scenery.gloom = 0;
+  sfx('full', player.x, { rate: 1.2 });
+}
+
+/** O pinguim caído vira brasa e volta de dentro da coluna de fogo, com as asas abertas atrás dele. */
+function drawRise(now: number, clock: number) {
+  const { x } = player;
+  const y = groundY + player.y;
+  const body = (paint: (color: string, u: number, v: number) => string | null, lift = 0) => me.penguin.draw((px, py, color) => {
+    const shown = paint(color, px - Math.round(x), py - Math.round(y));
+    if (shown) plot(px, py - lift, shown);
+  }, x, y, player);
+  if (now < RISE.gather) {
+    const t = Math.max(0, now - 0.1) / (RISE.gather - 0.1);
+    body((color, u, v) => {
+      const left = hash(u, v) * 0.7 + (-v / 24) * -0.3 + 0.3 - t * 1.5;
+      return left < -0.12 ? null : left < 0.05 ? FIRE[4] : left < 0.2 ? FIRE[2] : left < 0.4 ? '#5a1a24' : color;
+    });
+  }
+  if (now > RISE.burn && now < RISE.blaze) {
+    // As brasas giram e se fecham no peito.
+    const t = (now - RISE.burn) / (RISE.blaze - RISE.burn);
+    for (let i = 0; i < 46; i++) {
+      const a = i * 2.4 + t * t * 9;
+      const far = (1 - t * t) * (14 + hash(i, 2) * 30);
+      const [px, py] = [Math.round(x + Math.cos(a) * far), Math.round(y - 11 + Math.sin(a) * far * 0.6)];
+      if (py < groundY) for (let k = 0; k < (i % 3 ? 1 : 2); k++) plot(px + k, py, FIRE[1 + ((i + Math.floor(clock * 20)) % 4)]!);
+    }
+  }
+  if (now < RISE.blaze) return;
+  const since = now - RISE.blaze;
+  const t = since / (RISE.up - RISE.blaze);
+  if (since < 0.5) drawPillar(plot, x, groundY, since / 0.5, clock);
+  // Ergue-se do chão e pousa de novo no fim.
+  const lift = Math.round(Math.sin(t * Math.PI) * 9);
+  drawFireWings(plot, x, y - 13 - lift, 1 - (1 - Math.min(1, t * 1.7)) ** 3, 0, clock);
+  body((color) => (t < 0.3 ? '#ffffff' : t < 0.45 ? '#fff3b0' : t < 0.6 ? mix(color, '#ffc53a', 0.55) : color), lift);
 }
 
 /** A mordida chegou em alguém. */
@@ -1002,6 +1117,140 @@ function stepSkraev(dt: number) {
   for (const hit of hits) onSkraevHit(hit);
 }
 
+function stepPhoenix(dt: number) {
+  phoenix.rot(dt);
+  if (!phoenix.alive) return;
+  const { hits, events } = phoenix.step(dt, prey(), view.width);
+  const hot = phoenix.form === 'fire';
+  const [, deep, tone, light] = hot ? FIRE : FROZEN;
+  for (const { type, x, y, power = 0 } of events) {
+    if (type === 'flap') sfx('duck', x, { rate: 0.55, volume: 0.45 });
+    if (type === 'cry') {
+      sfx('revive', x, { rate: hot ? 0.4 : 0.6 });
+      for (const [i, c] of [tone, light, '#ffffff'].entries()) dust.ring(x, y, i * 0.1, c);
+      shake = hot ? 0.45 : 0.2;
+    }
+    if (type === 'aim') {
+      sfx('aim', x, { rate: hot ? 0.75 : 0.95 });
+      dust.spark(x, y, 9, 80, 0, Math.PI, light);
+    }
+    if (type === 'lock') {
+      sfx('full', x, { rate: 1.4, volume: 0.6 });
+      dust.spark(x, -2, 5, 60, -Math.PI / 2, 0.8, tone);
+    }
+    if (type === 'dive') {
+      sfx('dash', x, { rate: 0.7 });
+      sfx('throw', x, { rate: 0.6 });
+      dust.spark(x, y, 16, 120, -Math.PI / 2, 1, tone);
+    }
+    if (type === 'skim') {
+      sfx('turn', x, { rate: 0.6 });
+      dust.burst(x, 18, 170, -phoenix.facing);
+      dust.spark(x, -3, 20, 190, phoenix.facing > 0 ? -2.6 : -0.5, 0.5, light);
+      shake = 0.1;
+    }
+    if (type === 'land') {
+      sfx('landHard', x, { rate: 0.6 });
+      sfx(hot ? 'crumble' : 'stick', x, { rate: 0.8, volume: 0.8 });
+      dust.burst(x, 30, 170);
+      for (const c of [deep, tone, light]) dust.spark(x, -3, 12, 190, -Math.PI / 2, 1.3, c);
+      shake = 0.25;
+    }
+    if (type === 'charge') {
+      sfx('aim', x, { rate: 0.5 });
+      dust.ring(x, y, 0, tone);
+    }
+    if (type === 'spit') {
+      sfx('toss', x, { rate: 0.7 + Math.random() * 0.2 });
+      dust.spark(x, y, 9, 130, -Math.PI / 2, 0.7, light);
+    }
+    if (type === 'mark') sfx('turn', x, { rate: 1.4, volume: 0.4 });
+    if (type === 'burst') {
+      sfx('crumble', x, { rate: 1.25, volume: 0.6 });
+      dust.spark(x, -3, 14, 160, -Math.PI / 2, 1.2, light);
+      shake = Math.max(shake, 0.08);
+    }
+    if (type === 'returned') {
+      dust.spark(x, y, 24, 170, 0, Math.PI, light);
+      showStrike(phoenix, phoenix.punish(Math.sign(phoenix.x - player.x) || 1), x, y);
+    }
+    if (type === 'crash') {
+      sfx('landHard', x, { rate: 0.5 });
+      dust.burst(x, 30, 150);
+      shake = 0.3;
+      freeze = 0.1;
+    }
+    if (type === 'shatter') {
+      sfx('crumble', x, { rate: 0.8 });
+      sfx('stick', x, { rate: 0.7 });
+      dust.star(x, y, 25, '#eafcff');
+      for (const c of ['#ffffff', '#a0e4ff', '#4ab4ff']) dust.spark(x, y, 22, 210, -Math.PI / 2, 2.2, c);
+      freeze = 0.14;
+      shake = 0.3;
+    }
+    if (type === 'ember') {
+      sfx('recall', x, { rate: 0.4 });
+      dust.spark(x, -3, 8, 60, -Math.PI / 2, 0.8, FIRE[3]);
+    }
+    if (type === 'beat') {
+      // O coração do ovo, cada vez mais forte e mais perto do outro.
+      sfx('landHard', x, { rate: 0.45 + power * 0.06, volume: 0.6 + power * 0.13 });
+      dust.ring(x, y, 0, FIRE[2]);
+      dust.spark(x, y, 8 + power * 5, 90 + power * 30, 0, Math.PI, FIRE[3]);
+      shake = 0.08 + power * 0.05;
+    }
+    if (type === 'blaze') {
+      sfx('critical', x, { rate: 0.5 });
+      sfx('crumble', x, { rate: 0.6 });
+      sfx('revive', x, { rate: 0.35 });
+      dust.star(x, y, 27, '#ffffff');
+      for (const [i, c] of ['#ffffff', FIRE[3], FIRE[2], FIRE[1]].entries()) {
+        dust.ring(x, y, i * 0.07, c);
+        dust.spark(x, y, 34, 300 - i * 30, 0, Math.PI, c);
+      }
+      dust.burst(x, 40, 220);
+      freeze = 0.2;
+      shake = 0.7;
+    }
+    // A barra da segunda vida se abre como a de um chefe que acabou de chegar.
+    if (type === 'reborn') shown = 0;
+  }
+  // Pingos de fogo ou de gelo que ela deixa pelo caminho.
+  const { rebirth } = phoenix;
+  if ((phoenix.entry === null || (rebirth !== null && rebirth > REBIRTH.burst)) && Math.random() < (phoenix.clawing ? 0.5 : 0.09)) dust.spark(phoenix.x + (Math.random() - 0.5) * 40, -phoenix.up, 1, 20, Math.PI / 2, 1, Math.random() < 0.5 ? tone : light);
+  for (const hit of hits) onPhoenixHit(hit);
+}
+
+/** A investida, o tombo no chão ou uma bola de fogo chegaram em alguém. */
+function onPhoenixHit({ kind, victim, from: side, x, y, ball }: PhoenixHit<Victim>) {
+  if (victim instanceof Ally) {
+    breakAlly();
+    return;
+  }
+  if (victim instanceof Spectrum) {
+    strikeSpectrum(side);
+    return;
+  }
+  const actor = actorOf(victim);
+  // Vindo de cima não há lado: vale para onde ele olha.
+  const source = ball ? ball.x : phoenix.x;
+  const from = Math.abs(source - victim.x) < 10 ? victim.player.facing : side;
+  const defense = actor === me ? defendMe(from) : victim.combat.defend(victim.player.facing, from);
+  if (ball) {
+    ball.spent = true;
+    dust.spark(x, y, 14, 130, -Math.PI / 2, 1.8, FIRE[3]);
+  }
+  if (defense === 'perfect') {
+    if (ball) phoenix.returnBall(ball);
+  } else if (defense === 'block') victim.player.vx = -from * (kind === 'dive' ? 150 : 80);
+  else {
+    victim.fall(from);
+    if (actor === me) die();
+  }
+  showClash(actor, defense, from, x, y);
+  if (defense === 'perfect' && !ball) showStrike(phoenix, phoenix.punish(Math.sign(phoenix.x - victim.x) || -from), phoenix.x, -phoenix.up);
+}
+
 /** A garra, o mergulho ou um rasgo no tempo chegaram em alguém. */
 function onSkraevHit({ kind, victim, from: side, x, y, rend }: SkraevHit<Victim>) {
   if (victim instanceof Ally) {
@@ -1072,7 +1321,7 @@ function strikeEnemies(actor: Actor, controls: Buttons, dt = STEP): CombatEvent[
     const free = !ice.holds(target);
     const result = target.hit(Math.cos(event.angle) >= 0 ? 1 : -1, power, event.y, event.x);
     showStrike(target, result, event.x, event.y);
-    const landed = !result.destroyed && !('blocked' in result && result.blocked);
+    const landed = fighting(target) && !('blocked' in result && result.blocked);
     if (free && landed && actor === me && me.fighter.skill === 'frost' && event.kind === 'throw' && event.power === 1) freezeFoe(target);
   }
   return events;
@@ -1080,13 +1329,7 @@ function strikeEnemies(actor: Actor, controls: Buttons, dt = STEP): CombatEvent[
 
 /** A rosa gélida prende o chefe; o que ele já tinha lançado se desfaz. */
 function freezeFoe(foe: Foe) {
-  const shots = foe instanceof Snowman ? foe.balls : foe instanceof Bear ? foe.waves.flatMap((w) => w.spikes.map(({ x }) => ({ x, y: -8 }))) : foe instanceof Wolf ? foe.shards : foe instanceof Mammoth ? foe.rocks : foe.rends;
-  for (const { x, y } of shots) dust.spark(x, y, 6, 70, 0, Math.PI, '#bfe4fa');
-  if (foe instanceof Snowman) foe.balls = [];
-  else if (foe instanceof Bear) foe.waves = [];
-  else if (foe instanceof Wolf) foe.shards = foe.echoes = [];
-  else if (foe instanceof Mammoth) foe.quakes = foe.rocks = [];
-  else foe.rends = [];
+  clearShots(foe, '#bfe4fa');
   ice.freeze(foe);
   const y = (foe.box.y0 + foe.box.y1) / 2;
   dust.star(foe.x, y, 25, '#eafcff');
@@ -1099,6 +1342,18 @@ function freezeFoe(foe: Foe) {
   sfx('rebuild', foe.x, { rate: 1.4, volume: 0.7 });
   freeze = 0.12;
   shake = 0.2;
+}
+
+/** Desfaz tudo o que o chefe já tinha lançado. */
+function clearShots(foe: Foe, color: string) {
+  const shots = foe instanceof Snowman ? foe.balls : foe instanceof Bear ? foe.waves.flatMap((w) => w.spikes.map(({ x }) => ({ x, y: -8 }))) : foe instanceof Wolf ? foe.shards : foe instanceof Mammoth ? foe.rocks : foe instanceof Phoenix ? foe.balls : foe.rends;
+  for (const { x, y } of shots) dust.spark(x, y, 6, 70, 0, Math.PI, color);
+  if (foe instanceof Snowman) foe.balls = [];
+  else if (foe instanceof Bear) foe.waves = [];
+  else if (foe instanceof Wolf) foe.shards = foe.echoes = [];
+  else if (foe instanceof Mammoth) foe.quakes = foe.rocks = [];
+  else if (foe instanceof Phoenix) foe.balls = [];
+  else foe.rends = [];
 }
 
 /** Quebra o gelo em pedaços, por um golpe ou porque o tempo acabou. */
@@ -1335,7 +1590,7 @@ function onCombat({ fighter: { player, combat } }: Actor, event: CombatEvent) {
 }
 
 /** O cajado que cada um larga ao cair pela primeira vez. */
-const PRIZES: Record<Stage, SkinName | null> = { snowman: 'snow', wolf: 'common', hunter: 'jaw', spirit: 'moon', bear: 'rose', mammoth: null, skraev: 'horn' };
+const PRIZES: Record<Stage, SkinName | null> = { snowman: 'snow', wolf: 'common', hunter: 'jaw', spirit: 'moon', bear: 'rose', mammoth: null, phoenix: 'plume', skraev: 'horn' };
 
 /** Destaque para golpes no ponto fraco e para o último. */
 function showStrike(foe: Foe, { critical, destroyed, blocked }: { critical: boolean; destroyed: boolean; blocked?: boolean }, x: number, y: number) {
@@ -1348,7 +1603,7 @@ function showStrike(foe: Foe, { critical, destroyed, blocked }: { critical: bool
   }
   sfx(critical ? 'critical' : 'hit', x);
   // O eco do arremesso que acabou de congelar não conta como outro golpe.
-  if (ice.holds(foe) && (destroyed || ice.age > SPECTRUM.delay * 2)) shatterIce();
+  if (ice.holds(foe) && (!fighting(foe) || ice.age > SPECTRUM.delay * 2)) shatterIce();
   if (mode !== 'clone' && !destroyed && me.fighter.wound()) {
     slowShow = CRONUS.show;
     showSkill(me, 'chronos');
@@ -1361,7 +1616,7 @@ function showStrike(foe: Foe, { critical, destroyed, blocked }: { critical: bool
   }
   if (!destroyed) return;
   sfx('crumble', foe.x);
-  dust.spark(foe.x, -12, 34, 150, -Math.PI / 2, 1.6, foe === wolf ? wolfAura() : foe === skraev ? TENSE.past.color : '#f6f4ef');
+  dust.spark(foe.x, -12, 34, 150, -Math.PI / 2, 1.6, foe === wolf ? wolfAura() : foe === phoenix ? FIRE[2] : foe === skraev ? TENSE.past.color : '#f6f4ef');
   dust.burst(foe.x, 16, 90);
   freeze = Math.max(freeze, 0.12);
   shake = 0.18;
@@ -1377,8 +1632,8 @@ function showStrike(foe: Foe, { critical, destroyed, blocked }: { critical: bool
   if (mode === 'practice') return;
   // Quem ainda não tem o cajado dele precisa pegá-lo para seguir.
   const prize = PRIZES[stage];
-  if (!prize || menu.owns(prize)) advance = { snowman: 1.4, wolf: 2.8, hunter: 2.8, spirit: 2.8, bear: 4, mammoth: 4, skraev: 4 }[stage];
-  else drop = new Drop(Math.max(24, Math.min(view.width - 24, foe.x)), prize, () => (foe instanceof Mammoth ? [] : foe.ashes()), stage === 'bear' || foe === skraev ? undefined : foe === wolf ? WOLF_MELT : { from: 0.9, time: 0.5 });
+  if (!prize || menu.owns(prize)) advance = { snowman: 1.4, wolf: 2.8, hunter: 2.8, spirit: 2.8, bear: 4, mammoth: 4, phoenix: 4, skraev: 4 }[stage];
+  else drop = new Drop(Math.max(24, Math.min(view.width - 24, foe.x)), prize, () => (foe instanceof Mammoth ? [] : foe.ashes()), stage === 'bear' || foe === skraev || foe === phoenix ? undefined : foe === wolf ? WOLF_MELT : { from: 0.9, time: 0.5 });
 }
 
 /** Mostra a habilidade que acabou de ser ativada. */
@@ -1426,7 +1681,7 @@ function stepTwin(twin: Twin) {
   const seen = enemies().map((e, i) => {
     const { fighter: decoy, balls } = decoys[i]!;
     // Dos chefes, vale a borda mais próxima; com um golpe a caminho, ele é tratado como quem vai espetar.
-    const inset = e === bear ? 9 : e === mammoth ? 22 : e === skraev ? 14 : 0;
+    const inset = e === bear ? 9 : e === mammoth ? 22 : e === skraev || e === phoenix ? 14 : 0;
     decoy.player.x = balls.x = e.x + Math.sign(fighter.x - e.x) * inset;
     decoy.player.dead = !fighting(e);
     decoy.combat.spear.state = !(e instanceof Snowman) && e.clawing ? 'held' : 'grounded';
@@ -1479,6 +1734,7 @@ function crumble(x: number) {
 /** Limpa o que sobrou da luta anterior. */
 function clearFight() {
   freeze = shake = respawn = 0;
+  rising = null;
   drop = null;
   veil = null;
   summon = 0;
@@ -1497,9 +1753,10 @@ function restart(next = 0) {
   const more = mode === 'clone' ? 1 : mode === 'practice' ? MAX_STAFFS : slotsAt(level);
   if (level && more > slotsAt(level - 1)) sfx('full', view.width * 0.1);
   menu.setSlots(more, level > 0);
-  for (const foe of [snowman, bear, ...Object.values(WOLVES), mammoth, skraev]) foe.level = level;
+  for (const foe of [snowman, bear, ...Object.values(WOLVES), mammoth, phoenix, skraev]) foe.level = level;
   hideFoes();
   respawn = advance = 0;
+  rising = null;
   gate = walkIn = false;
   shown = 9;
   cued = Infinity;
@@ -1568,7 +1825,12 @@ function onBall(ball: Ball) {
 }
 
 /** Efeitos de um golpe que chegou em alguém: devolvido, bloqueado ou certeiro. */
-function showClash({ fighter: { player } }: Actor, defense: Defense, from: 1 | -1, x: number, y: number) {
+function showClash({ fighter: { player, grace } }: Actor, defense: Defense, from: 1 | -1, x: number, y: number) {
+  if (!defense && grace > 0) {
+    // O fogo de quem acabou de renascer engole o golpe.
+    dust.spark(x, y, 10, 110, 0, Math.PI, FIRE[3]);
+    return;
+  }
   if (defense === 'perfect') {
     sfx('perfect', player.x);
     dust.star(x, y, 17, '#ffe9a8');
@@ -1681,20 +1943,26 @@ function drawFight() {
     if (stage === 'bear') drawFoe(bear);
     drawFoe(snowman);
     // Erguidos, eles passam na frente da própria barra de vida.
-    for (const foe of [wolf, mammoth, skraev]) {
+    for (const foe of [wolf, mammoth, phoenix, skraev]) {
       if (!enemies().includes(foe)) continue;
-      foe.drawBar(barPlot(foe), groundY, view.width);
+      if (foe !== phoenix) foe.drawBar(barPlot(foe), groundY, view.width);
       drawFoe(foe);
     }
     ice.drawChunks(plot, groundY);
     if (stage === 'bear') bear.drawSpikes(plot, groundY);
     if (stage === 'mammoth') mammoth.drawThreats(plot, groundY);
+    if (stage === 'phoenix') phoenix.drawThreats(plot, groundY, view.width);
     if (stage === 'skraev') skraev.drawThreats(plot, groundY, drawTense);
     drop?.draw(plot, groundY, dropNear());
   }
   for (const { fighter } of actors) for (const ally of fighter.throwers) ally.draw(plot, groundY);
   for (const actor of mode === 'clone' ? [clone, me] : [me]) drawSpectrum(actor);
-  for (const { fighter: { player, combat, health, chill }, penguin, spear } of actors) {
+  for (const { fighter: { player, combat, health, chill, grace }, penguin, spear } of actors) {
+    if (rising !== null && penguin === me.penguin) {
+      drawRise(rising, scenery.time);
+      continue;
+    }
+    if (grace > 0) drawFireWings(plot, player.x, groundY + player.y - 13, 1, 1 - grace / RISE.fade, scenery.time);
     const body: Plot = health.struck ? (x, y) => plot(x, y, '#e0525a') : chill > 0 ? (x, y, color) => plot(x, y, frost(color, CHILL_TINT)) : plot;
     // Mirando, a lança passa por trás para não cobrir o rosto.
     if (combat.aiming) spear.draw(plot, groundY, player, penguin, combat);
@@ -1717,6 +1985,8 @@ function drawFight() {
     const foe = owner === me.fighter ? clone.fighter : me.fighter;
     const statuses: Status[] = [];
     if (owner !== fighter && owner?.twin) statuses.push({ skill: 'twin', left: owner.twin.left / TWIN_TIME, colors: owner === clone.fighter ? BLUE_TWIN : undefined });
+    // Ainda pode renascer nesta luta.
+    if (mode !== 'clone' && fighter.blessed) statuses.push({ skill: 'rebirth' });
     if (fighter.chill > 0) statuses.push({ skill: 'ally', left: fighter.chill / CHILL.time });
     if (fighter.combat.loyalty > 0) statuses.push({ skill: 'loyalty', stacks: fighter.combat.loyalty });
     // As passivas dos cajados não acabam: não há o que contar.
@@ -1733,6 +2003,7 @@ function drawFight() {
   }
   if (mode === 'clone') return;
   if (stage === 'bear') bear.drawBar(barPlot(bear), groundY, view.width);
+  if (stage === 'phoenix') phoenix.drawBar(barPlot(phoenix), groundY, view.width);
   if (stage === 'snowman') snowman.drawBar(barPlot(snowman), groundY, view.width);
   for (const foe of enemies()) {
     if (!fighting(foe) || foe === wolf && wolf.gone) continue;

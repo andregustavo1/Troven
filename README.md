@@ -35,7 +35,7 @@ Adicionar à Tela de Início.
 - O deslize rasteiro vai uns 70 pixels sentado na neve, de pés para a frente, com o corpo baixo como ao abaixar: passa por baixo do que passa por cima de quem está abaixado. Espera e reinicia os mesmos 0,75 s, esbarra nos inimigos e, segurando o botão, termina abaixado. O clone não usa.
 - O pulo alto atravessa o corpo dos inimigos, para buscar uma lança que caiu atrás deles; os golpes deles continuam acertando. Os outros pulos esbarram.
 - Escorado na parede no ar, o botão de pulo dá um segundo pulo, que joga para longe dela. Vale um por vez até voltar ao chão e não espera os 0,75 s, mas reinicia a contagem. O clone também usa.
-- A aventura tem sete fases: boneco de neve, os lobos das sombras, caçador e espírito, urso polar, mamute e Skraev, todos com barra de chefe. Quem cai em qualquer uma volta à primeira. Caído, os botões se apagam na hora e não respondem até a luta recomeçar.
+- A aventura tem oito fases: boneco de neve, os lobos das sombras, caçador e espírito, urso polar, mamute, fênix e Skraev, todos com barra de chefe. Quem cai em qualquer uma volta à primeira. Caído, os botões se apagam na hora e não respondem até a luta recomeçar.
 - Cada fase tem o seu lugar: aldeia de iglus, mata morta, bosque de ossos, santuário ao luar, gruta de gelo, cemitério de mamutes e ruínas do tempo. Vencido o chefe (e pego o cajado, se ele largar um), setas mostram a saída: o pinguim sai andando pela direita e surge pela esquerda da tela seguinte.
 - Pouco depois o chefe entra em cena, sempre na direita. Durante a entrada ninguém o fere nem é ferido, e ela dura o mesmo em qualquer volta.
 - Vencer as sete sem cair começa outra volta: cada inimigo ganha 1 de vida e fica 1,1x mais rápido (ataques e movimento, acumulando). A primeira volta completa abre o segundo espaço de cajado, que é o máximo. Quem cai volta à primeira volta, com um espaço só; a escolha do segundo fica guardada.
@@ -46,6 +46,7 @@ Adicionar à Tela de Início.
   - lobo espírito: a lua, com o Spectrum, que entra no começo da luta e repete o jogador até levar um golpe; quebrado, só volta na próxima luta. O parry do jogador e o dele o protegem;
   - urso: a lança da rosa gélida: o arremesso com a carga completa prende o chefe no gelo por 5 s ou até o próximo golpe. O golpe que quebra o gelo não congela de novo;
   - mamute: ainda não larga nada;
+  - fênix: a pena, com o renascimento: o golpe que derrubaria o pinguim o queima e o traz de volta em chamas, uma vez por luta, com um instante sem que nada o derrube;
   - Skraev: a lança dos chifres, com o Cronus: o primeiro dano deixa o chefe 30% mais lento até a luta acabar.
 - A cada mudança de cenário tudo o que estava ativo acaba: na luta nova, cada passiva só volta com o cajado dela na mão.
 - Todos os chefes têm 5 de vida na primeira volta.
@@ -60,7 +61,7 @@ Adicionar à Tela de Início.
   Parry perfeito numa delas a devolve ao lobo. De perto, golpeia com a pata ou dá o bote.
 - O lobo espírito, branco de aura roxa, tem 5 de vida e um bote mais longo. Cada bote deixa no ponto de partida uma cópia, que o repete 0,5 s depois; com metade da vida são duas.
   O parry perfeito desfaz a cópia, mas só fere o lobo se for no golpe dele mesmo.
-- O urso polar tem 10 de vida (2 por golpe na cabeça).
+- O urso polar perde 2 por golpe na cabeça.
   De perto ele ergue a pata e golpeia com a garra; de longe se ergue, bate no chão, e espinhos de gelo sobem um a um até onde o alvo estava.
   Parry perfeito na garra fere e atordoa o urso na hora; nos espinhos, eles voltam até ele. O bloqueio também para os dois.
   Com metade da vida ou menos ele ataca 1,5x mais rápido e a garra vira um golpe duplo.
@@ -75,14 +76,19 @@ Adicionar à Tela de Início.
 - Boneco aliado: tem 1 de vida e fica até ser destruído; invocar outro desmancha o antigo. As bolas que ele já jogou seguem até o alvo, mesmo que ele se desmanche. Cada bola tira 1 de vida, empurra e deixa o inimigo 25% mais lento de uma vez, dos ataques aos projéteis, por 3 s; cada bola recomeça a contagem, e a lentidão some quando o inimigo cai. O inimigo ataca quem estiver mais perto.
 - Lealdade: cada parry perfeito soma 1 (até 3) e cada arremesso gasta 1; a lança desse arremesso cai no chão e volta sozinha para a mão. Voltando, ela não causa dano.
 - Irmão gêmeo: o irmão entra na luta por 3 s, com a própria lança, 1 de vida e o mesmo cérebro do clone. Outro parry perfeito chama um novo; o parry dele não ativa habilidades.
-- O Skraev, coruja anciã branca de quatro olhos, tem 14 de vida (2 por golpe na cabeça) e ataca o passado e o futuro. Uma silhueta do pinguim mostra onde o corte vai abrir, e o ponteiro em cima dela, quando:
+- O Skraev, coruja anciã branca de quatro olhos, perde 2 por golpe na cabeça e ataca o passado e o futuro. Uma silhueta do pinguim mostra onde o corte vai abrir, e o ponteiro em cima dela, quando:
   - passado (azul): 5 rasgos, cada um onde o jogador estava 0,55 s antes, na mesma altura. Pede para não parar nem voltar pelo mesmo caminho;
   - futuro (dourado): 4 rasgos onde o jogador vai estar se seguir no mesmo ritmo. Pede para mudar de direção a cada marca;
   - mergulho: some no alto e cai onde o jogador vai estar. Caído, fica exposto por 0,8 s;
   - garra, de perto; com metade da vida, ela abre também um rasgo no futuro;
   - com metade da vida, os dois tempos de uma vez, alternados.
   - Nunca repete o ataque anterior. O parry perfeito em qualquer um deles o fere e atordoa; o bloqueio também para todos.
-- O mamute tem 12 de vida e é lento. A cabeça e as presas o protegem: golpes ali não tiram nada. O ponto fraco é a garganta (2 por golpe), que só abre quando ele se ergue para pisar.
+- A fênix voa: do chão o espeto não a alcança; no pulo, no arremesso e quando ela desce, sim (2 por golpe na cabeça).
+  - Investida: ergue-se, trava no ponto onde o jogador está (as pontas no chão se fecham) e desce 0,34 s depois. Ou bate no chão e fica exposta por 0,8 s, ou passa rasante e sobe do outro lado.
+  - Sem vida no gelo, ela estilhaça e renasce de um ovo de fogo com a vida cheia, e o vulcão ao fundo acorda. Durante os 5 s do renascimento ninguém a fere.
+  - Em chamas, começa cuspindo 6 bolas de fogo no céu (8 com metade da vida), que caem nas marcas do chão: uma em cada três em cima do jogador. Depois alterna com as investidas, e um rasante pode emendar em outra.
+  - Parry perfeito na investida a fere e atordoa; numa bola, a bola volta até ela.
+- O mamute é lento. A cabeça e as presas o protegem: golpes ali não tiram nada. O ponto fraco é a garganta (2 por golpe), que só abre quando ele se ergue para pisar.
   - Ataques: golpe de presas, investida curta e pisada, cujo tremor corre pelo chão para os dois lados (dá para pular).
   - Com metade da vida a máscara cai, as presas crescem e alcançam mais, e de longe ele crava as presas no chão e arremessa uma pedra em quem estiver na mira.
   - Parry perfeito nas presas fere e atordoa na hora; o tremor e a pedra voltam até ele.
@@ -115,6 +121,7 @@ Adicionar à Tela de Início.
 - `src/bear.ts`: urso polar (regras, espinhos e poses); ajustes em `BEAR` e `SPIKES`
 - `src/bear-art.ts`: desenho do urso, montado sobre um esqueleto, com a aura de fogo azul da segunda fase
 - `src/mammoth.ts`, `src/mammoth-art.ts`: mamute (regras, em `MAMMOTH`, `QUAKE` e `ROCK`, e desenho)
+- `src/phoenix.ts`, `src/phoenix-art.ts`: a fênix (regras, em `PHOENIX`, `FIREBALL` e `REBIRTH`, e desenho das duas formas), com as asas de fogo do pinguim que renasce
 - `src/skraev.ts`, `src/skraev-art.ts`: o Skraev (regras, em `SKRAEV` e `REND`, e desenho)
 - `src/cells.ts`: peças comuns do desenho dos chefes
 - `src/flame.ts`: fogo azul, das garras do urso e da lança da rosa gélida
