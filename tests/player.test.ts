@@ -172,14 +172,14 @@ describe('carregando o arremesso', () => {
     for (let t = 0; t < seconds; t += 1 / 120) p.step(1 / 120, { axis: 1, jumpPressed: false, slow }, 0, 5000);
   };
 
-  it('anda com metade da velocidade', () => {
+  it('anda 25% mais lento', () => {
     const p = new Player();
     run(p, 1, false);
     run(p, 1, true);
-    expect(p.vx).toBe(TUNING.runSpeed / 2);
+    expect(p.vx).toBe(TUNING.runSpeed * 0.75);
   });
 
-  it('não freia um pulo já embalado, nem deixa acelerar além da metade', () => {
+  it('não freia um pulo já embalado, nem deixa acelerar além disso', () => {
     const fast = new Player();
     run(fast, 1, false);
     fast.grounded = false;
@@ -191,6 +191,6 @@ describe('carregando o arremesso', () => {
     slow.grounded = false;
     slow.vy = -200;
     run(slow, 0.4, true);
-    expect(slow.vx).toBe(TUNING.runSpeed / 2);
+    expect(slow.vx).toBe(TUNING.runSpeed * 0.75);
   });
 });
