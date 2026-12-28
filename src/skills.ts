@@ -3,6 +3,8 @@ export type SkillName = 'chronos' | 'ally';
 export interface Skill {
   colors: Record<string, string>;
   icon: string[];
+  /** Versão de 7 pixels, para o status em cima das entidades. */
+  small: string[];
   /** Números mostrados na janela, cada um com o seu símbolo. */
   stats: { icon: 'clock' | 'slow' | 'heart' | 'flake'; value: string }[];
 }
@@ -29,6 +31,7 @@ export const SKILLS: Record<SkillName, Skill> = {
       '.YYYYYYYYYYY.',
       '.GGGGGGGGGGG.',
     ],
+    small: ['.YYYYY.', '.WBBBW.', '..WBW..', '...W...', '..WBW..', '.WBBBW.', '.YYYYY.'],
     stats: [{ icon: 'clock', value: '3' }, { icon: 'slow', value: '50%' }],
   },
   /** Um boneco de neve aliado, cujas bolas empurram e deixam o inimigo mais lento. */
@@ -51,6 +54,7 @@ export const SKILLS: Record<SkillName, Skill> = {
       '.SSSWWWWWWWW.',
       '..SSSSSSSSS..',
     ],
+    small: ['..WWW..', '.WEWEW.', '.WWOWW.', '.RRRRR.', 'WWWEWWW', 'SWWWWWW', '.SSSSS.'],
     stats: [{ icon: 'heart', value: '1' }, { icon: 'flake', value: '5' }, { icon: 'slow', value: '25%' }],
   },
 };

@@ -54,7 +54,7 @@ const ATTACK_EVERY = 2.6;
 /** Congelamento: acúmulos no máximo e quanto cada um atrasa o inimigo. */
 export const CHILL = { max: 5, slow: 0.05 };
 /** Intervalo entre as bolas do aliado. */
-const ALLY_EVERY = 1.8;
+const ALLY_EVERY = 3;
 /** Quanto cada acúmulo puxa a cor para o azul. */
 const CHILL_TINT = 0.13;
 

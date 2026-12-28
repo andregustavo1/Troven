@@ -451,7 +451,7 @@ describe('habilidades', () => {
       const ally = new Ally(x);
       const start = snowman.x;
       let hits = 0;
-      for (let i = 0; i < 14 / DT; i++) {
+      for (let i = 0; i < 20 / DT; i++) {
         for (const b of ally.step(DT, snowman, 390).hitEnemy) {
           snowman.freeze(Math.sign(b.vx));
           hits++;

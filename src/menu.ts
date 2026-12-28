@@ -12,7 +12,7 @@ const CARD = { width: 73, height: 82, gap: 6 };
 const PAD = 6;
 const HEADER = 17;
 const WINDOW = { width: CARD.width * 2 + CARD.gap + PAD * 2, height: HEADER + CARD.height + PAD };
-const STATUS_RADIUS = 11;
+const STATUS_RADIUS = 6;
 
 const SYMBOLS = {
   pause: ['##..##', '##..##', '##..##', '##..##', '##..##', '##..##', '##..##', '##..##'],
@@ -58,7 +58,7 @@ function savedSkill(): SkillName | null {
 
 /** Status lado a lado, centrados acima de uma entidade; `y` é a base dos círculos. */
 export function drawStatuses(ctx: CanvasRenderingContext2D, statuses: Status[], x: number, y: number) {
-  const gap = STATUS_RADIUS * 2 + 4;
+  const gap = STATUS_RADIUS * 2 + 3;
   statuses.forEach((s, i) => drawStatus(ctx, s, Math.round(x + (i - (statuses.length - 1) / 2) * gap), y - STATUS_RADIUS));
 }
 
@@ -217,35 +217,39 @@ function drawStatus(ctx: CanvasRenderingContext2D, status: Status, x: number, y:
   ctx.globalAlpha = 1;
   ring(ctx, x, y, '#5b566e', 1);
   ring(ctx, x, y, color, status.left ?? 1);
-  drawSkill(ctx, status.skill, x, y);
+  drawSkill(ctx, status.skill, x, y, true);
   if (status.stacks === undefined) return;
   const text = String(status.stacks);
-  const width = text.length * 4 + 3;
-  panel(ctx, x - STATUS_RADIUS - 2, y + 4, width, 9, DARK);
-  number(ctx, text, x - STATUS_RADIUS, y + 6, LIGHT);
+  const left = x - STATUS_RADIUS - 2;
+  ctx.fillStyle = DARK;
+  ctx.fillRect(left, y + 1, text.length * 4 + 1, 7);
+  number(ctx, text, left + 1, y + 2, LIGHT);
 }
 
-/** Borda de 2 pixels preenchida até `amount`, começando do alto; ao diminuir, some no sentido horário. */
+/** Borda de 1 pixel preenchida até `amount`, começando do alto; ao diminuir, some no sentido horário. */
 function ring(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, amount: number) {
   ctx.fillStyle = color;
   const r = STATUS_RADIUS;
   for (let dy = -r; dy <= r; dy++) {
     for (let dx = -r; dx <= r; dx++) {
       const d = Math.hypot(dx, dy);
-      if (d > r + 0.5 || d <= r - 1.5) continue;
+      if (d > r + 0.5 || d <= r - 0.5) continue;
       const turn = (Math.atan2(dx, -dy) / (Math.PI * 2) + 1) % 1;
       if (amount >= 1 || turn >= 1 - amount) ctx.fillRect(x + dx, y + dy, 1, 1);
     }
   }
 }
 
-function drawSkill(ctx: CanvasRenderingContext2D, name: SkillName, x: number, y: number) {
-  const { icon: rows, colors } = SKILLS[name];
+function drawSkill(ctx: CanvasRenderingContext2D, name: SkillName, x: number, y: number, tiny = false) {
+  const { icon, small, colors } = SKILLS[name];
+  const rows = tiny ? small : icon;
+  const left = Math.round(x) - Math.floor(rows[0]!.length / 2);
+  const top = Math.round(y) - Math.floor(rows.length / 2);
   rows.forEach((row, dy) => {
     for (let dx = 0; dx < row.length; dx++) {
       if (row[dx] === '.') continue;
       ctx.fillStyle = colors[row[dx]!]!;
-      ctx.fillRect(Math.round(x) - 6 + dx, Math.round(y) - 7 + dy, 1, 1);
+      ctx.fillRect(left + dx, top + dy, 1, 1);
     }
   });
 }
