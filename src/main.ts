@@ -2,7 +2,7 @@ import { TimeBubble } from './bubble';
 import { Bear, type BearHit } from './bear';
 import { Brain } from './brain';
 import { COMBAT, handOf, type Combat, type Defense, type CombatEvent } from './combat';
-import { slotsAt } from './run';
+import { MAX_STAFFS, slotsAt } from './run';
 import { Health } from './health';
 import type { EchoHit } from './spectrum';
 import { stepDuel, type Buttons } from './duel';
@@ -17,9 +17,10 @@ import { jumpKind, type Player, type PlayerEvent } from './player';
 import { OFFERED_SKILLS, BLUE_TWIN, CHRONOS, SKILLS, SPECTRUM, TWIN_TIME, type SkillName } from './skills';
 import { Ally, CHILL, Snowman, type Ball } from './snowman';
 import { Sound, type SoundName, type SoundOptions } from './sound';
-import { CLONE_BINDING, SpearView, TWIN_BINDING, mix } from './spear';
+import { STAFF_SKILL, type SkinName } from './skins';
+import { CLONE_BINDING, SpearView, TWIN_BINDING, drawSpear, mix } from './spear';
 import { Mammoth, type MammothHit } from './mammoth';
-import { Wolf, type Bite } from './wolf';
+import { WOLF_MELT, Wolf, type Bite } from './wolf';
 
 const SKY = '#adb1bc';
 const GROUND = '#1f1626';
@@ -59,10 +60,10 @@ const input = new Input(canvas, view, (x, y) => {
     twins.clear();
     me.fighter.clearSkill();
     me.shade = null;
-    me.fighter.skills = menu.equipped;
+    me.fighter.skill = menu.skill;
     sfx('pickup');
   }
-  if (action === 'skin') {
+  if (action === 'staff') {
     wield();
     sfx('pickup');
   }
@@ -96,12 +97,15 @@ const twins = new Map<Fighter, Actor>();
 const { player, combat } = me.fighter;
 const brain = new Brain();
 const { spectrum } = me.fighter;
-/** Mostra a lança equipada na mão do jogador, e na do espectro, que o repete. */
+/** Põe na mão do jogador o cajado escolhido, com a habilidade dele. */
 function wield() {
   me.spear.skin = menu.skin;
   if (me.shade) me.shade.spear.skin = menu.skin;
+  if (mode === 'clone') return;
+  // Na troca durante a luta o efeito continua; ele só acaba quando o cajado sai do espaço.
+  if (!menu.carried.some((staff) => STAFF_SKILL[staff] === 'ally')) breakAlly();
+  me.fighter.skill = STAFF_SKILL[menu.skin];
 }
-wield();
 /** Contra quem é a luta. */
 let mode: Mode = 'snowman';
 /** Tempo restante mostrando a habilidade que o clone recebeu. */
@@ -110,10 +114,11 @@ const dust = new Dust();
 const snowman = new Snowman();
 const bear = new Bear();
 const mammoth = new Mammoth();
-const wolf = new Wolf('#ff3b3b');
+const wolf = new Wolf();
 type Foe = Snowman | Bear | Wolf | Mammoth;
 /** Quem está em cena na luta contra os inimigos. */
-let stage: 'snowman' | 'wolf' | 'bear' | 'mammoth' = 'snowman';
+type Stage = 'snowman' | 'wolf' | 'bear' | 'mammoth';
+let stage: Stage = 'snowman';
 /** Quantas vezes todas as fases já foram vencidas sem cair. */
 let level = 0;
 /** Tempo até a próxima etapa, depois de vencer a atual. */
@@ -407,12 +412,15 @@ function onBody({ fighter: { player }, penguin }: Actor, event: PlayerEvent) {
 
 function stepEnemies() {
   const { fighter } = me;
+  fighter.cool(STEP);
   const controls = { ...input.read(), slow: combat.aiming };
   if (controls.attackPressed && dropNear()) {
     collect();
     // O toque foi para pegar, não para golpear.
     controls.attackPressed = false;
   }
+  if (controls.swapPressed) swapStaff();
+  if (controls.skillPressed) castSkill();
   const moves = player.step(STEP, controls, 0, view.width);
   for (const event of moves) onBody(me, event);
   touchEnemies(me);
@@ -425,7 +433,11 @@ function stepEnemies() {
   // Do time, o boneco mira também em quem estiver mais perto dele.
   const friends = [fighter.ally, fighter.twin?.fighter.alive ? fighter.twin.fighter : null].filter((f) => f !== null);
   const friend = friends.sort((a, b) => Math.abs(a.x - snowman.x) - Math.abs(b.x - snowman.x))[0] ?? null;
-  const { hitPlayer, hitSelf, hitAlly, broken, tossed, rebuilding } = snowman.step(STEP * pace, player, view.width, friend);
+  const { hitPlayer, hitSelf, hitAlly, broken, tossed, rebuilding, dodged } = snowman.step(STEP * pace, player, view.width, friend, fighter.team);
+  if (dodged) {
+    sfx('dash', snowman.x, { rate: 1.1 });
+    dust.burst(snowman.x, 12, 110);
+  }
   if (hitAlly && friend instanceof Fighter) onTwinBall(friend, hitAlly);
   else if (hitAlly) breakAlly();
   if (fighter.twin) stepTwin(fighter.twin);
@@ -464,12 +476,16 @@ function stepEnemies() {
 /** As partículas do chefe se juntam na arma, que espera o tempo que for. */
 function stepDrop(drop: Drop, dt: number) {
   const event = drop.step(dt);
-  if (event === 'gather') sfx('rebuild', drop.x, { rate: 0.8 });
+  if (event === 'gather') {
+    sfx('rebuild', drop.x, { rate: 0.8 });
+    // O monte de neve inteiro vira o cajado.
+    snowman.hide();
+  }
   if (event !== 'ready') return;
-  dust.star(drop.x, -22, 19, '#d9f5ff');
-  dust.ring(drop.x, -22, 0, '#a5e2ff');
+  dust.star(drop.x, -22, 19, mix(drop.glow, '#ffffff', 0.6));
+  dust.ring(drop.x, -22, 0, drop.glow);
   dust.ring(drop.x, -22, 0.1);
-  dust.spark(drop.x, -22, 22, 130, 0, Math.PI, '#a5e2ff');
+  dust.spark(drop.x, -22, 22, 130, 0, Math.PI, drop.glow);
   sfx('full', drop.x);
   sfx('recall', drop.x, { rate: 1.2 });
 }
@@ -481,14 +497,15 @@ function dropNear() {
 
 /** Pega a arma, já na mão, e o jogo segue. */
 function collect() {
-  menu.unlock(drop!.skin);
+  const { glow, skin } = drop!;
+  menu.unlock(skin);
   wield();
   // Se a lança estava longe, a nova toma o lugar dela.
   combat.equip();
-  dust.star(drop!.x, -22, 15, '#d9f5ff');
-  dust.ring(player.x, player.y - 11, 0, '#a5e2ff');
+  dust.star(drop!.x, -22, 15, mix(glow, '#ffffff', 0.6));
+  dust.ring(player.x, player.y - 11, 0, glow);
   dust.ring(player.x, player.y - 11, 0.1);
-  dust.spark(player.x, player.y - 11, 26, 140, 0, Math.PI, '#a5e2ff');
+  dust.spark(player.x, player.y - 11, 26, 140, 0, Math.PI, glow);
   sfx('pickup');
   sfx('revive', player.x, { rate: 1.2 });
   freeze = 0.08;
@@ -509,17 +526,31 @@ function prey(): (Fighter | Ally)[] {
   return [me.fighter, ...(ally ? [ally] : []), ...(twin ? [twin.fighter] : [])];
 }
 
+const WOLF_AURA = '#ff4a50';
+
 function stepWolf(dt: number) {
   const { hits, events } = wolf.step(dt, prey(), view.width);
-  for (const event of events) {
-    if (event === 'step') sfx('step', wolf.x, { rate: 0.8, volume: 0.7 });
-    if (event === 'windup') {
-      sfx('duck', wolf.x, { rate: 0.8 });
-      dust.burst(wolf.x, 4, 45);
+  for (const { type, x } of events) {
+    if (type === 'step') sfx('step', x, { rate: 0.65, volume: 0.8 });
+    if (type === 'windup') {
+      sfx('duck', x, { rate: 0.7 });
+      dust.burst(x, 6, 55);
     }
-    if (event === 'dash') {
-      sfx('dash', wolf.x, { rate: 0.9 });
-      dust.burst(wolf.x, 9, 110, -wolf.facing);
+    if (type === 'dash') {
+      sfx('dash', x, { rate: 0.75 });
+      dust.burst(x, 14, 130, -wolf.facing);
+    }
+    if (type === 'vanish') {
+      sfx('recall', x, { rate: 0.7 });
+      dust.spark(x, -20, 22, 110, 0, Math.PI, WOLF_AURA);
+    }
+    if (type === 'appear') {
+      sfx('revive', x, { rate: 0.6, volume: 0.8 });
+      dust.spark(x, -3, 16, 120, -Math.PI / 2, 1.2, WOLF_AURA);
+    }
+    if (type === 'swipe') {
+      sfx('throw', x, { rate: 0.75 });
+      dust.burst(x + wolf.facing * 26, 8, 90, wolf.facing);
     }
   }
   for (const hit of hits) onBite(hit);
@@ -540,14 +571,14 @@ function onBite({ victim, from, x, y }: Bite<Fighter | Ally>) {
   const actor = actorOf(victim);
   const { defense, echoed } = actor === me ? defendMe(from) : { defense: victim.combat.defend(victim.player.facing, from), echoed: false };
   if (defense === 'perfect') {
-    if (actor === me && !echoed) useSkill();
+    if (actor === me && !echoed) refreshSkill();
   } else if (defense === 'block') victim.player.vx = -from * 90;
   else {
     victim.fall(from);
     if (actor === me) die();
   }
   showClash(actor, defense, from, x, y);
-  if (defense === 'perfect') showStrike(wolf, wolf.punish(from), wolf.x, -9);
+  if (defense === 'perfect') showStrike(wolf, wolf.punish(from), wolf.x - from * 14, -26);
 }
 
 /** O urso entra; quem o enfrenta continua de onde está. */
@@ -642,8 +673,8 @@ function onMammothHit({ kind, victim, from, x, y, quake, rock }: MammothHit<Figh
       rock.dead = false;
       mammoth.returnRock(rock);
     }
-    // Só o parry do próprio jogador ativa a habilidade.
-    if (actor === me && !echoed) useSkill();
+    // Só o parry do próprio jogador zera a espera da habilidade.
+    if (actor === me && !echoed) refreshSkill();
   } else if (defense === 'block') victim.player.vx = -from * (kind === 'tusk' ? 150 : 80);
   else {
     victim.fall(from);
@@ -656,7 +687,7 @@ function onMammothHit({ kind, victim, from, x, y, quake, rock }: MammothHit<Figh
 /** Não deixa atravessar os inimigos. */
 function touchEnemies(actor: Actor) {
   for (const e of enemies()) {
-    if (e.alive && actor.fighter.alive && actor.fighter.player.collide(e.box) === 'top') onBounce(actor);
+    if (e.solid && actor.fighter.alive && actor.fighter.player.collide(e.box) === 'top') onBounce(actor);
   }
 }
 
@@ -773,8 +804,8 @@ function onBearHit({ kind, victim, from, x, y, wave }: BearHit<Fighter | Ally>) 
   if (kind === 'spike') dust.spark(x, y, 9, 100, -Math.PI / 2, 1.4, '#bfe4fa');
   if (defense === 'perfect') {
     if (wave) bear.reflect(wave, victim.x);
-    // Só o parry do próprio jogador ativa a habilidade.
-    if (actor === me && !echoed) useSkill();
+    // Só o parry do próprio jogador zera a espera da habilidade.
+    if (actor === me && !echoed) refreshSkill();
   } else if (defense === 'block') victim.player.vx = -from * (kind === 'claw' ? 120 : 70);
   else {
     victim.fall(from);
@@ -808,7 +839,7 @@ function onCombat({ fighter: { player, combat } }: Actor, event: CombatEvent) {
     sfx('pickup', player.x);
   }
   if (event.type === 'blink') {
-    // Quem miraria no lugar novo prepara o ataque de novo; o lobo já trava a direção do bote.
+    // Quem miraria no lugar novo prepara o ataque de novo; o lobo já trava a direção do bote e escolhe onde surgir na hora.
     snowman.lose();
     bear.lose(player.x);
     mammoth.lose(player.x);
@@ -844,6 +875,9 @@ function onCombat({ fighter: { player, combat } }: Actor, event: CombatEvent) {
   }
 }
 
+/** O cajado que cada um larga ao cair pela primeira vez. */
+const PRIZES: Record<Stage, SkinName | null> = { snowman: 'snow', wolf: 'common', bear: 'rose', mammoth: null };
+
 /** Destaque para golpes no ponto fraco e para o último. */
 function showStrike(foe: Foe, { critical, destroyed, blocked }: { critical: boolean; destroyed: boolean; blocked?: boolean }, x: number, y: number) {
   if (blocked) {
@@ -861,31 +895,28 @@ function showStrike(foe: Foe, { critical, destroyed, blocked }: { critical: bool
     shake = 0.14;
   }
   if (!destroyed) return;
-  sfx(foe === wolf ? 'landHard' : 'crumble', foe.x);
-  dust.spark(foe.x, -12, 34, 150, -Math.PI / 2, 1.6, foe === wolf ? '#a3a8ba' : '#f6f4ef');
+  sfx('crumble', foe.x);
+  dust.spark(foe.x, -12, 34, 150, -Math.PI / 2, 1.6, foe === wolf ? WOLF_AURA : '#f6f4ef');
   dust.burst(foe.x, 16, 90);
   freeze = Math.max(freeze, 0.12);
   shake = 0.18;
-  if (foe === bear || foe === mammoth) {
+  if (foe !== snowman) {
     sfx('landHard', foe.x, { rate: 0.55 });
     dust.ring(foe.x, -16);
     dust.ring(foe.x, -16, 0.12, '#ffd25a');
     freeze = 0.25;
     shake = 0.4;
-    // Quem ainda não tem a arma dele precisa pegá-la para seguir.
-    if (foe === mammoth || menu.owns('rose')) advance = 4;
-    else drop = new Drop(Math.max(24, Math.min(view.width - 24, bear.x)), 'rose', () => bear.ashes());
-    // Sem o urso, o boneco que ele chamou também se desmancha.
-    if (snowman.alive) {
-      crumble(snowman.x);
-      snowman.hide();
-    }
-    snowman.balls = [];
-  } else if (mode === 'practice') return; // O boneco se remonta sozinho.
-  else if (stage === 'snowman' || foe === wolf) advance = 1.4;
+  }
+  snowman.balls = [];
+  // Na prática o boneco se remonta sozinho.
+  if (mode === 'practice') return;
+  // Quem ainda não tem o cajado dele precisa pegá-lo para seguir.
+  const prize = PRIZES[stage];
+  if (!prize || menu.owns(prize)) advance = { snowman: 1.4, wolf: 2.8, bear: 4, mammoth: 4 }[stage];
+  else drop = new Drop(Math.max(24, Math.min(view.width - 24, foe.x)), prize, () => (foe instanceof Mammoth ? [] : foe.ashes()), stage === 'bear' ? undefined : stage === 'wolf' ? WOLF_MELT : { from: 0.9, time: 0.5 });
 }
 
-/** O parry perfeito ativou a habilidade equipada. */
+/** Mostra a habilidade que acabou de ser ativada. */
 function showSkill(actor: Actor, skill: SkillName) {
   const { player, ally, twin } = actor.fighter;
   if (skill === 'twin' && twin) enter(twin, actor);
@@ -944,7 +975,7 @@ function stepTwin(twin: Twin) {
   updateActor(actor, STEP);
 }
 
-/** Uma bola chegou no irmão, que se defende como o jogador, mas sem ativar habilidade. */
+/** Uma bola chegou no irmão, que se defende como o jogador, mas sem mexer na habilidade. */
 function onTwinBall(twin: Fighter, ball: Ball) {
   const from = ball.vx < 0 ? 1 : -1;
   const defense = twin.combat.defend(twin.player.facing, from);
@@ -991,12 +1022,12 @@ function clearFight() {
   bubble.reset();
 }
 
-/** Volta à primeira fase. Quem cai ou recomeça perde os espaços ganhos; quem venceu tudo segue para a volta `next`. */
+/** Volta à primeira fase. Quem cai ou recomeça perde o segundo espaço de cajado; quem venceu tudo segue para a volta `next`. */
 function restart(next = 0) {
   level = next;
-  // A prática abre todos, para treinar combinações.
-  const more = mode === 'clone' ? 1 : mode === 'practice' ? OFFERED_SKILLS.length : slotsAt(level);
-  if (level && more > menu.equipped.length) sfx('full', view.width * 0.1);
+  // A prática abre os dois, para treinar a troca.
+  const more = mode === 'clone' ? 1 : mode === 'practice' ? MAX_STAFFS : slotsAt(level);
+  if (level && more > slotsAt(level - 1)) sfx('full', view.width * 0.1);
   menu.setSlots(more, level > 0);
   for (const foe of [snowman, bear, wolf, mammoth]) foe.level = level;
   wolf.hide();
@@ -1006,7 +1037,9 @@ function restart(next = 0) {
   stage = 'snowman';
   hushAims();
   twins.clear();
-  me.fighter.skills = menu.equipped;
+  me.fighter.clearSkill();
+  me.fighter.skill = menu.skill;
+  wield();
   for (const actor of [me, clone]) {
     actor.shade = null;
     actor.fighter.health = new Health(mode === 'clone' ? DUEL_LIFE : 1);
@@ -1030,14 +1063,32 @@ function restart(next = 0) {
   }
 }
 
-/** O parry perfeito contra os inimigos ativa todas as habilidades equipadas. */
-function useSkill() {
+/** O botão de habilidade: usa a do cajado que está na mão. */
+function castSkill() {
+  const { fighter } = me;
+  if (!fighter.castReady) return;
   // Só um aliado por vez: o novo toma o lugar do antigo, que se desmancha.
-  const { skills } = me.fighter;
-  if (skills.includes('ally')) breakAlly();
-  if (skills.includes('twin') && me.fighter.twin) leave(me.fighter.twin.fighter);
-  me.fighter.useSkill(nearestEnemy(player.x).x, view.width);
-  for (const skill of skills) showSkill(me, skill);
+  if (fighter.skill === 'ally') breakAlly();
+  const { skill, event } = fighter.cast(nearestEnemy(player.x).x, view.width)!;
+  if (event) onCombat(me, event);
+  else showSkill(me, skill);
+}
+
+/** O parry perfeito contra os inimigos zera a espera das habilidades. */
+function refreshSkill() {
+  const { wait, skill } = me.fighter;
+  me.fighter.refresh();
+  if (wait > 0 && skill) dust.ring(player.x, player.y - 11, 0.14, SKILLS[skill].color);
+}
+
+/** Troca o cajado da mão pelo das costas; o que estava ativo continua. */
+function swapStaff() {
+  if (!me.fighter.canSwap || !menu.swap()) return;
+  wield();
+  const hand = handOf(player);
+  dust.spark(hand.x, hand.y, 7, 70);
+  sfx('drop', player.x, { rate: 1.4, volume: 0.6 });
+  sfx('pickup', player.x, { rate: 1.2 });
 }
 
 /** Uma bola de neve chegou no pinguim: aparada, devolvida ou no alvo. */
@@ -1047,7 +1098,7 @@ function onBall(ball: Ball) {
   const { defense, echoed } = defendMe(from);
   if (defense === 'perfect') {
     snowman.reflect(ball);
-    if (!echoed) useSkill();
+    if (!echoed) refreshSkill();
   } else {
     ball.dead = true;
     dust.spark(ball.x, ball.y, 9, 90, from > 0 ? 0 : Math.PI, 1.2);
@@ -1136,12 +1187,12 @@ function drawFight() {
   for (const { penguin } of actors) penguin.drawGhosts(plot);
   if (mode !== 'clone') {
     if (stage === 'bear') bear.draw(plot, groundY);
-    if (stage === 'wolf') wolf.draw(plot, groundY);
     snowman.draw(plot, groundY);
-    if (stage === 'mammoth') {
-      // Erguido, ele passa na frente da própria barra de vida.
-      mammoth.drawBar(plot, groundY, view.width);
-      mammoth.draw(plot, groundY);
+    // Erguidos, eles passam na frente da própria barra de vida.
+    for (const foe of [wolf, mammoth]) {
+      if (!enemies().includes(foe)) continue;
+      foe.drawBar(plot, groundY, view.width);
+      foe.draw(plot, groundY);
     }
     if (stage === 'bear') bear.drawSpikes(plot, groundY);
     if (stage === 'mammoth') mammoth.drawThreats(plot, groundY);
@@ -1153,6 +1204,11 @@ function drawFight() {
     const body: Plot = health.struck ? (x, y) => plot(x, y, '#e0525a') : plot;
     // Mirando, a lança passa por trás para não cobrir o rosto.
     if (combat.aiming) spear.draw(plot, groundY, player, penguin, combat);
+    if (penguin === me.penguin && menu.stowed) {
+      const { x, y, angle } = penguin.back(player);
+      // Nada do cajado guardado entra no chão.
+      drawSpear((px, py, color) => py < groundY && plot(px, py, color), x, groundY + y, angle, undefined, undefined, menu.stowed);
+    }
     penguin.draw(body, player.x, groundY + player.y, player);
     if (!combat.aiming) spear.draw(plot, groundY, player, penguin, combat);
   }
@@ -1179,15 +1235,15 @@ function drawFight() {
   }
   if (mode === 'clone') return;
   if (stage === 'bear') bear.drawBar(plot, groundY, view.width);
+  if (stage === 'snowman') snowman.drawBar(plot, groundY, view.width);
   for (const foe of enemies()) {
-    if (!foe.alive) continue;
+    if (!foe.alive || foe === wolf && wolf.gone) continue;
     const { chronos } = me.fighter;
     const statuses: Status[] = [];
     if (chronos > 0) statuses.push({ skill: 'chronos', left: chronos / CHRONOS.time });
     if (foe.chill > 0) statuses.push({ skill: 'ally', left: foe.chill / CHILL.time });
     // Logo acima da barra de vida.
-    if (foe instanceof Bear || foe instanceof Mammoth) drawStatuses(ctx, statuses, foe.barX(view.width), groundY + foe.barTop - 3);
-    else drawStatuses(ctx, statuses, foe.x, groundY + foe.box.y0 - 16);
+    drawStatuses(ctx, statuses, foe.barX(view.width), groundY + foe.barTop - 3);
   }
 }
 
@@ -1208,12 +1264,16 @@ function draw() {
 
   const { x: aimX, y: aimY } = input.aim;
   const jump = jumpKind(aimX, aimY);
+  input.casts = mode !== 'clone';
+  input.swaps = menu.stowed !== null;
   if (!menu.open) drawHud(ctx, input, {
     jump,
     parryTurn: combat.parrying ? Math.floor((combat.parryAge / COMBAT.parryWindow) * 4) : 0,
     jumpSide: aimX < 0 ? -1 : 1,
     fill: { jump: 1, attack: combat.power, parry: 1 },
     ready: { jump: !player.dead && (jump === 'duck' || player.jumpReady || player.wallReady), attack: !player.dead && (combat.armed ? combat.stabReady || dropNear() : combat.canPick || combat.blink || dropNear()), parry: !player.dead && combat.armed && combat.parryReady },
+    skill: { name: me.fighter.skill, wait: me.fighter.wait, ready: me.fighter.castReady },
+    swap: me.fighter.canSwap,
     pickup: combat.canPick || dropNear(),
   });
   menu.draw(ctx);

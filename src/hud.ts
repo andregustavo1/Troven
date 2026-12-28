@@ -1,5 +1,6 @@
-import { BUTTON_RADIUS, STICK_RADIUS, type ButtonName, type Input } from './input';
+import { BUTTON_RADIUS, STICK_RADIUS, SWAP_RADIUS, type Input } from './input';
 import type { JumpKind } from './player';
+import { SKILLS, SKILL_COOLDOWN, type SkillName } from './skills';
 
 /** O botão de pulo mostra o pulo que sairia com o direcional na posição atual. */
 const JUMP_ICONS: Record<JumpKind, string[]> = {
@@ -17,7 +18,11 @@ const JUMP_ICONS: Record<JumpKind, string[]> = {
   ],
 };
 
-const ICONS: Record<Exclude<ButtonName, 'jump'>, string[]> = {
+type MainButton = 'jump' | 'attack' | 'parry';
+/** Duas setas em sentidos opostos. */
+const SWAP_ICON = ['.......#..', '.......##.', '##########', '.......##.', '..#....#..', '.##.......', '##########', '.##.......', '..#.......'];
+
+const ICONS: Record<Exclude<MainButton, 'jump'>, string[]> = {
   attack: [
     '.......####', '........###', '.......####', '......##.##', '.....##...#', '....##.....', '...##......', '..##.......',
     '.##........', '##.........',
@@ -94,9 +99,13 @@ export interface HudState {
   /** Lado do pulo com impulso. */
   jumpSide: 1 | -1;
   /** Quanto cada botão está carregado, de 0 a 1. */
-  fill: Record<ButtonName, number>;
+  fill: Record<MainButton, number>;
   /** Botões que agora não fariam nada ficam apagados. */
-  ready: Record<ButtonName, boolean>;
+  ready: Record<MainButton, boolean>;
+  /** Habilidade do cajado na mão, os segundos que faltam e se o botão faria algo agora. */
+  skill: { name: SkillName | null; wait: number; ready: boolean };
+  /** Dá para trocar de cajado agora. */
+  swap: boolean;
   /** A lança está ao alcance: o botão de ataque chama a atenção. */
   pickup: boolean;
 }
@@ -120,7 +129,56 @@ export function drawHud(ctx: CanvasRenderingContext2D, input: Input, state: HudS
     if (held) disc(ctx, x, y, Math.round(9 + (BUTTON_RADIUS - 9) * fill), fill < 1 ? '#c9cddb' : '#f6f4ef');
     icon(ctx, name === 'jump' ? JUMP_ICONS[state.jump] : ICONS[name], x, y, held ? '#1f1626' : '#f6f4ef', name === 'jump' && state.jumpSide < 0, name === 'parry' ? state.parryTurn : 0);
   }
+  if (input.casts) drawSkillButton(ctx, input, state.skill);
+  if (input.swaps) {
+    const { x, y } = input.buttonHome('swap');
+    const held = input.held('swap');
+    ctx.globalAlpha = held ? 0.9 : state.swap ? 0.5 : 0.18;
+    disc(ctx, x, y, SWAP_RADIUS, '#f6f4ef', held ? 0 : 1);
+    icon(ctx, SWAP_ICON, x, y, held ? '#1f1626' : '#f6f4ef');
+  }
   ctx.globalAlpha = 1;
+}
+
+/** O botão da habilidade: colorido quando pronta; esperando, a borda se completa em volta dos segundos que faltam. */
+function drawSkillButton(ctx: CanvasRenderingContext2D, input: Input, { name, wait, ready }: HudState['skill']) {
+  const { x, y } = input.buttonHome('skill');
+  if (!name) {
+    ctx.globalAlpha = 0.18;
+    disc(ctx, x, y, BUTTON_RADIUS, '#f6f4ef', 1);
+    return;
+  }
+  const { icon: rows, colors, color } = SKILLS[name];
+  ctx.globalAlpha = 0.25;
+  disc(ctx, x, y, BUTTON_RADIUS, '#f6f4ef', 1);
+  if (input.held('skill')) disc(ctx, x, y, BUTTON_RADIUS - 2, color);
+  ctx.globalAlpha = wait > 0 ? 0.9 : ready ? 1 : 0.4;
+  arc(ctx, x, y, BUTTON_RADIUS, color, 1 - wait / SKILL_COOLDOWN);
+  if (wait > 0) {
+    const [digit] = digits(Math.ceil(wait));
+    icon(ctx, digit!, x, y, '#f6f4ef');
+    return;
+  }
+  const left = Math.round(x) - Math.floor(rows[0]!.length / 2);
+  const top = Math.round(y) - Math.floor(rows.length / 2);
+  rows.forEach((row, dy) => [...row].forEach((c, dx) => {
+    if (c === '.') return;
+    ctx.fillStyle = colors[c]!;
+    ctx.fillRect(left + dx, top + dy, 1, 1);
+  }));
+}
+
+/** Borda de 1 pixel preenchida até `amount`, do alto, no sentido horário. */
+function arc(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, amount: number) {
+  const [cx, cy] = [Math.round(x), Math.round(y)];
+  ctx.fillStyle = color;
+  for (let dy = -r; dy <= r; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
+      const d = Math.hypot(dx, dy);
+      if (d > r + 0.5 || d <= r - 0.5) continue;
+      if ((Math.atan2(dx, -dy) / (Math.PI * 2) + 1) % 1 < amount) ctx.fillRect(cx + dx, cy + dy, 1, 1);
+    }
+  }
 }
 
 /** Gira um ícone quadrado 90 graus no sentido horário, sem deformar os pixels. */

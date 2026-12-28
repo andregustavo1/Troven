@@ -298,7 +298,7 @@ export function drawSpear(plot: Plot, cx: number, cy: number, angle: number, out
       paint(x, y, (t < 8 ? COLORS.steel : t < 10 ? binding : COLORS.shaft)[side < 0 ? 0 : 1]);
     }
   }
-  if (art) {
+  if (art?.flower) {
     const { at, rows, colors } = art.flower;
     const fx = Math.round(dx * (at - HALF) - rows.length / 2);
     const fy = Math.round(dy * (at - HALF) - rows.length / 2);

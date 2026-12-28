@@ -3,7 +3,7 @@ import { COMBAT, Combat, stabDirection, type CombatControls, type CombatEvent } 
 import { stickAxis } from '../src/input';
 import { Player, TUNING, type Box } from '../src/player';
 import { CHRONOS } from '../src/skills';
-import { Ally, CHILL, Snowman } from '../src/snowman';
+import { Ally, CHILL, DODGE, Snowman } from '../src/snowman';
 
 const DT = 1 / 120;
 const none: CombatControls = {
@@ -277,7 +277,7 @@ describe('pose depois do parry', () => {
 describe('inimigo', () => {
   const setup = () => {
     const snowman = new Snowman();
-    snowman.walks = false;
+    snowman.walks = snowman.pair = false;
     snowman.home = snowman.x = 300;
     const player = new Player();
     player.x = 60;
@@ -286,6 +286,60 @@ describe('inimigo', () => {
     };
     return { snowman, player, wait };
   };
+
+  it('joga duas bolas por ataque, em sequência ou de uma vez', () => {
+    for (const [roll, gap] of [[0.1, 0.34], [0.9, 0]] as const) {
+      const snowman = new Snowman(() => roll);
+      snowman.walks = false;
+      snowman.home = snowman.x = 300;
+      const player = new Player();
+      player.x = 60;
+      const times: number[] = [];
+      const landed: number[] = [];
+      let seen = 0;
+      for (let i = 0; i < 3.6 / DT; i++) {
+        const { hitPlayer } = snowman.step(DT, player, 390);
+        for (; seen < snowman.balls.length; seen++) times.push(i * DT);
+        if (hitPlayer) {
+          landed.push(i * DT);
+          hitPlayer.dead = true;
+          seen--;
+        }
+      }
+      expect(times).toHaveLength(2);
+      expect(times[1]! - times[0]!).toBeCloseTo(gap, 1);
+      // Mesmo jogadas juntas, chegam separadas: dá para aparar as duas.
+      expect(landed).toHaveLength(2);
+      expect(landed[1]! - landed[0]!).toBeGreaterThan(0.2);
+    }
+  });
+
+  it('desvia num pulinho de quem chega armado e da lança que vem, com espera entre um e outro', () => {
+    const { snowman, player } = setup();
+    const rival = { player, combat: new Combat() };
+    const run = (seconds: number) => {
+      let dodges = 0;
+      for (let i = 0; i < seconds / DT; i++) if (snowman.step(DT, player, 390, null, [rival]).dodged) dodges++;
+      return dodges;
+    };
+    expect(run(0.5)).toBe(0);
+    player.x = snowman.x - 30;
+    const before = snowman.x;
+    expect(run(DODGE.time + 0.05)).toBe(1);
+    expect(Math.abs(snowman.x - before)).toBeGreaterThan(40);
+    player.x = snowman.x - 30;
+    expect(run(DODGE.cooldown - DODGE.time - 0.2)).toBe(0);
+
+    snowman.reset();
+    player.x = 60;
+    Object.assign(rival.combat.spear, { state: 'flying', x: 200, y: -12, vx: 400, vy: 0, age: 1 });
+    let dodged = false;
+    for (let i = 0; i < 0.25 / DT; i++) {
+      rival.combat.spear.x += 400 * DT;
+      dodged ||= snowman.step(DT, player, 390, null, [rival]).dodged;
+    }
+    expect(dodged).toBe(true);
+  });
 
   it('perde 1 no corpo e 2 na cabeça', () => {
     const { snowman } = setup();
@@ -470,7 +524,7 @@ describe('habilidades', () => {
     const player = new Player();
     player.x = 60;
     const snowman = new Snowman();
-    snowman.walks = false;
+    snowman.walks = snowman.pair = false;
     snowman.x = snowman.home = 300;
     return { player, snowman };
   };

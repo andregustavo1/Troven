@@ -6,7 +6,7 @@ const FULL = ['#ff6b62', '#d8343c', '#9c2036'];
 const EMPTY = ['#38182a', '#4a2230', '#4a2230'];
 const LOST = ['#ffffff', '#ffffff', '#ffd9d6'];
 
-/** `normal`: barra compacta dos inimigos comuns. `boss`: fina, com pontas de lança. */
+/** `normal`: barra compacta, dos pinguins no combate. `boss`: fina, com pontas de lança, de todos os inimigos. */
 export type BarStyle = 'normal' | 'boss';
 
 /** Vida com um rastro branco da parte recém-perdida. */
@@ -60,6 +60,12 @@ export class Health {
   /** Largura da barra de chefe. */
   get bossWidth() {
     return this.max * this.part(10, 150) + 5;
+  }
+
+  /** Meio da barra de chefe de quem está em `x`, sempre inteira na tela. */
+  barX(x: number, width: number) {
+    const half = this.bossWidth / 2 + 2;
+    return Math.max(half, Math.min(width - half, x));
   }
 
   private drawNormal(plot: Plot, cx: number, top: number, tone: (part: number, depth: number) => string) {

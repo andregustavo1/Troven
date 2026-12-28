@@ -361,6 +361,21 @@ export class Penguin {
     };
   }
 
+  /** Onde fica o cajado guardado nas costas, e a inclinação dele: a ponta aparece atrás da cabeça. */
+  back(player: Player) {
+    const f = player.facing;
+    const spin = this.spin(player);
+    if (player.sliding && !spin) return { x: player.x - 3 * f, y: player.y - 5, angle: f > 0 ? Math.PI : 0 };
+    const pivot = this.pivot();
+    const x = -4 * f;
+    const y = -FEET_H - this.torso(1) * 0.85 - pivot;
+    return {
+      x: player.x + x * Math.cos(spin) - y * Math.sin(spin),
+      y: player.y + pivot + x * Math.sin(spin) + y * Math.cos(spin),
+      angle: -Math.PI / 2 - f * (0.65 + this.duck * 0.6) + spin,
+    };
+  }
+
   /** Rastro claro do giro, que some aos poucos. Vai atrás de tudo, para não recortar ninguém. */
   drawGhosts(plot: Plot) {
     const age = (at: number) => Math.floor((this.time - at) / GHOST_EVERY);

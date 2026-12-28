@@ -99,6 +99,10 @@ export class Bear {
   private swiped = new Set<unknown>();
   private slammed = false;
 
+  get solid() {
+    return this.alive;
+  }
+
   get alive() {
     return this.state !== 'dead';
   }
@@ -447,8 +451,7 @@ export class Bear {
 
   /** Meio da barra de vida, sempre inteira na tela. */
   barX(width: number) {
-    const half = this.health.bossWidth / 2 + 2;
-    return Math.max(half, Math.min(width - half, this.x));
+    return this.health.barX(this.x, width);
   }
 
   drawBar(plot: Plot, groundY: number, width: number) {

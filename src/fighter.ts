@@ -1,8 +1,8 @@
 import { Brain } from './brain';
-import { Combat, type Defense } from './combat';
+import { Combat, type CombatEvent, type Defense } from './combat';
 import { Health } from './health';
 import { Player } from './player';
-import { CHRONOS, TWIN_TIME, type SkillName } from './skills';
+import { CHRONOS, SKILL_COOLDOWN, TWIN_TIME, type SkillName } from './skills';
 import { Ally } from './snowman';
 import { Spectrum } from './spectrum';
 
@@ -32,7 +32,9 @@ export class Twin {
 export class Fighter {
   readonly player = new Player();
   readonly combat = new Combat();
-  /** Habilidades equipadas: todas se ativam juntas. Contra o clone, só cabe uma. */
+  /** Quanto falta para cada habilidade poder ser usada de novo. Corre também com o cajado nas costas. */
+  private waits = new Map<SkillName, number>();
+  /** Habilidades equipadas: todas se ativam juntas. Contra os inimigos, só há a do cajado que está na mão. */
   skills: readonly SkillName[] = [];
   /** Golpes que aguenta: 1, a não ser no combate contra o clone. */
   health = new Health(1);
@@ -55,6 +57,10 @@ export class Fighter {
 
   get x() {
     return this.player.x;
+  }
+
+  get looking() {
+    return this.player.facing;
   }
 
   get alive() {
@@ -89,7 +95,7 @@ export class Fighter {
     return foe.chronos > 0 ? CHRONOS.speed : 1;
   }
 
-  /** O parry perfeito ativa as habilidades equipadas; o aliado novo toma o lugar do antigo. */
+  /** Ativa as habilidades equipadas; o aliado novo toma o lugar do antigo. */
   useSkill(foeX: number, width: number): SkillName | null {
     if (this.skills.includes('chronos')) this.chronos = CHRONOS.time;
     if (this.skills.includes('loyalty')) this.combat.gainLoyalty();
@@ -109,6 +115,42 @@ export class Fighter {
       this.twin = new Twin(this.ally && front > 12 && front < width - 12 ? front : spot, side > 0 ? -1 : 1);
     }
     return this.skill;
+  }
+
+  /** Segundos que faltam para a habilidade da vez. */
+  get wait() {
+    return (this.skill && this.waits.get(this.skill)) || 0;
+  }
+
+  cool(dt: number) {
+    for (const [name, left] of this.waits) this.waits.set(name, Math.max(0, left - dt));
+  }
+
+  /** O parry perfeito zera a espera de todas. */
+  refresh() {
+    this.waits.clear();
+  }
+
+  /** O botão faria algo agora? O teleporte precisa da lança fora da mão. */
+  get castReady() {
+    const { skill } = this;
+    return skill !== null && this.alive && this.player.stun <= 0 && this.wait <= 0 && (skill !== 'ninja' || this.combat.canLeap);
+  }
+
+  /** Dá para trocar de cajado: com o atual na mão, sem golpe nem parry no meio. */
+  get canSwap() {
+    const { armed, aiming, stabbing, parrying } = this.combat;
+    return this.alive && this.player.stun <= 0 && armed && !aiming && !stabbing && !parrying;
+  }
+
+  /** Aperta o botão de habilidade; devolve o que ela fez com o corpo, ou nulo se não saiu. */
+  cast(foeX: number, width: number): { skill: SkillName; event: CombatEvent | null } | null {
+    const { skill } = this;
+    if (!skill || !this.castReady) return null;
+    this.waits.set(skill, SKILL_COOLDOWN);
+    if (skill === 'ninja') return { skill, event: this.combat.leap(this.player, width) };
+    this.useSkill(foeX, width);
+    return { skill, event: null };
   }
 
   /** Um ataque chegou, vindo do lado `from`: vale o melhor entre o parry dele e o do espectro. */
@@ -150,5 +192,6 @@ export class Fighter {
     this.combat.reset();
     this.health.refill();
     this.clearSkill();
+    this.refresh();
   }
 }

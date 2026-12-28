@@ -1,6 +1,7 @@
 import { Health } from './health';
 import type { Plot } from './penguin';
 import { TUNING, type Box, type Player } from './player';
+import type { Combat } from './combat';
 import { hasteAt, lifeAt } from './run';
 
 const PALETTE: Record<string, string> = {
@@ -53,6 +54,10 @@ const STUN_TIME = 0.2;
 const LIFE = 3;
 /** Intervalo entre os ataques. */
 const ATTACK_EVERY = 2.1;
+/** Duas bolas por ataque: em sequência, com este intervalo, ou juntas, com a segunda mais alta e lenta. */
+const PAIR = { again: 0.34, slower: 1.3, extra: 0.14 };
+/** Pulinho rápido para longe de um golpe. Preparando o arremesso ou atordoado, ele não desvia. */
+export const DODGE = { cooldown: 3, time: 0.3, speed: 230, height: 24, near: 42, notice: 0.17, reaction: 0.09 };
 /** Velocidade andando e a distância que procura manter do alvo; ele muda de ideia de tempos em tempos. */
 const WALK = { speed: 34, near: 75, far: 150 };
 /** Congelamento: quanto atrasa o inimigo e por quantos segundos. */
@@ -61,6 +66,9 @@ export const CHILL = { slow: 0.25, time: 3 };
 const ALLY_EVERY = 3;
 /** Quanto o congelamento puxa a cor para o azul. */
 const CHILL_TINT = 0.45;
+
+/** Quem ameaça o boneco. */
+export interface Rival { player: Player; combat: Combat }
 
 export interface Ball { x: number; y: number; vx: number; vy: number; reflected: boolean; dead: boolean }
 
@@ -84,6 +92,16 @@ export class Snowman {
   private tilt = 0;
   private tiltSpeed = 0;
   private swing = 0;
+  /** Movimento do outro braço. */
+  private swingBack = 0;
+  /** Tempo até a segunda bola da sequência; zero sem nenhuma. */
+  private second = 0;
+  /** Tempo restante do desvio, para que lado, e espera até o próximo. */
+  private dodge = 0;
+  private dodgeSide: 1 | -1 = 1;
+  private dodgeWait = 0;
+  /** Desligado, joga uma bola só por ataque. */
+  pair = true;
   /** Desligado, ele luta sem sair do lugar. */
   walks = true;
   /** Desligado, não se remonta depois de cair. */
@@ -94,8 +112,20 @@ export class Snowman {
   private stride = 0;
   private facing: 1 | -1 = -1;
 
+  constructor(private random: () => number = Math.random) {}
+
+  /** Altura do pulinho do desvio. */
+  private get up() {
+    return this.dodge > 0 ? Math.sin((1 - this.dodge / DODGE.time) * Math.PI) * DODGE.height : 0;
+  }
+
+  /** No desvio, passa por cima dos outros. */
+  get solid() {
+    return this.alive && this.dodge <= 0;
+  }
+
   get box(): Box {
-    return { x0: this.x - 7, x1: this.x + 7, y0: -HEIGHT, y1: 0 };
+    return { x0: this.x - 7, x1: this.x + 7, y0: -HEIGHT - this.up, y1: -this.up };
   }
 
   get alive() {
@@ -104,7 +134,7 @@ export class Snowman {
 
   /** Tira 2 de vida na cabeça e 1 no corpo; `power` é a força do empurrão. */
   hit(direction: number, power: number, y: number): { critical: boolean; destroyed: boolean } {
-    const critical = y < HEAD_Y;
+    const critical = y + this.up < HEAD_Y;
     this.health.damage(critical ? 2 : 1);
     if (critical) this.daze();
     this.flash = 0.09;
@@ -113,7 +143,7 @@ export class Snowman {
     const destroyed = this.health.current === 0;
     if (destroyed) {
       this.down = 0;
-      this.chill = 0;
+      this.chill = this.second = this.dodge = 0;
     }
     return { critical, destroyed };
   }
@@ -138,6 +168,7 @@ export class Snowman {
     this.vx = this.tilt = this.tiltSpeed = this.stun = this.swing = 0;
     this.wait = 2;
     this.stride = this.rangeLeft = 0;
+    this.second = this.swingBack = this.dodge = this.dodgeWait = 0;
     this.chill = 0;
   }
 
@@ -151,11 +182,27 @@ export class Snowman {
   daze() {
     this.stun = STUN_TIME;
     this.wait = ATTACK_EVERY;
-    this.swing = 0;
+    this.swing = this.swingBack = this.second = this.dodge = 0;
   }
 
-  step(dt: number, player: Player, width: number, ally: { x: number; box: Box } | null = null): { hitPlayer: Ball | null; hitAlly: Ball | null; hitSelf: Ball | null; broken: Ball[]; tossed: boolean; rebuilding: boolean } {
+  /** Um golpe de alguém vai alcançá-lo: para que lado desviar? */
+  private threat(rivals: readonly Rival[]): 1 | -1 | null {
+    for (const { player, combat: { armed, spear } } of rivals) {
+      const dx = this.x - player.x;
+      const away = dx >= 0 ? 1 : -1;
+      if (player.dead) continue;
+      if (armed && Math.abs(dx) < DODGE.near && player.facing === away) return away;
+      const left = (this.x - spear.x) / (spear.vx || 1);
+      const coming = spear.state === 'flying' && !spear.reflected && spear.age > DODGE.reaction && left > 0 && left < DODGE.notice;
+      if (coming && spear.y + spear.vy * left > -HEIGHT - 12) return away;
+    }
+    return null;
+  }
+
+  /** `rivals` são os que ele vigia para desviar. */
+  step(dt: number, player: Player, width: number, ally: { x: number; box: Box } | null = null, rivals: readonly Rival[] = []): { hitPlayer: Ball | null; hitAlly: Ball | null; hitSelf: Ball | null; broken: Ball[]; tossed: boolean; rebuilding: boolean; dodged: boolean } {
     let tossed = false;
+    let dodged = false;
     let rebuilding = false;
     this.flash -= dt;
     this.health.update(dt);
@@ -185,6 +232,8 @@ export class Snowman {
     const own = dt * (this.chill > 0 ? 1 - CHILL.slow : 1) * hasteAt(this.level);
     this.chill = Math.max(0, this.chill - dt);
     this.swing = Math.max(0, this.swing - own);
+    this.swingBack = Math.max(0, this.swingBack - own);
+    this.dodgeWait -= own;
     this.tiltSpeed += (-this.tilt * 260 - this.tiltSpeed * 9) * dt;
     this.tilt = Math.max(-7, Math.min(7, this.tilt + this.tiltSpeed * dt));
 
@@ -193,14 +242,46 @@ export class Snowman {
       // Ataca quem estiver mais perto.
       const target = ally && Math.abs(ally.x - this.x) < Math.abs(player.x - this.x) ? ally : player;
       this.facing = target.x > this.x ? 1 : -1;
-      this.wait -= own;
-      if (this.walks) this.walk(own, target.x, margin, width - margin);
+      const room = (side: number) => (side > 0 ? width - margin - this.x : this.x - margin);
+      if (this.dodge > 0) {
+        this.x = Math.max(margin, Math.min(width - margin, this.x + this.dodgeSide * DODGE.speed * own));
+        this.dodge -= own;
+      } else if (this.dodgeWait <= 0 && this.wait > WINDUP && this.second <= 0) {
+        const away = this.threat(rivals);
+        if (away) {
+          // Encurralado, pula por cima de quem ataca.
+          this.dodgeSide = room(away) > 40 ? away : -away as 1 | -1;
+          this.dodge = DODGE.time;
+          this.dodgeWait = DODGE.cooldown;
+          this.stride = 0;
+          dodged = true;
+        }
+      }
+      // No ar não prepara o arremesso.
+      if (this.dodge <= 0 || this.wait > WINDUP) this.wait -= own;
+      if (this.walks && this.dodge <= 0) this.walk(own, target.x, margin, width - margin);
+      const aim = () => (target === player ? player.y - (player.ducking ? AIM_DUCKING : AIM_STANDING) : (ally!.box.y0 + ally!.box.y1) / 2);
       if (this.wait <= 0) {
         this.wait = ATTACK_EVERY;
         this.swing = 0.15;
-        const aim = target === player ? player.y - (player.ducking ? AIM_DUCKING : AIM_STANDING) : (ally!.box.y0 + ally!.box.y1) / 2;
-        this.balls.push(lob(this.x, this.facing, target.x, aim));
+        this.balls.push(lob(this.x, this.facing, target.x, aim()));
         tossed = true;
+        if (this.pair) {
+          if (this.random() < 0.5) this.second = PAIR.again;
+          else {
+            this.swingBack = 0.15;
+            this.balls.push(lob(this.x, this.facing, target.x, aim(), PAIR.slower, PAIR.extra));
+          }
+        }
+      }
+      if (this.second > 0 && !tossed) {
+        this.second -= own;
+        if (this.second <= 0) {
+          this.second = 0;
+          this.swingBack = 0.15;
+          this.balls.push(lob(this.x, this.facing, target.x, aim()));
+          tossed = true;
+        }
       }
     }
 
@@ -228,7 +309,7 @@ export class Snowman {
       if (b !== hitPlayer) b.dead = true;
     }
     this.balls = this.balls.filter((b) => !b.dead);
-    return { hitPlayer, hitSelf, hitAlly, broken, tossed, rebuilding };
+    return { hitPlayer, hitSelf, hitAlly, broken, tossed, rebuilding, dodged };
   }
 
   /** Anda aos pulinhos para perto ou longe do alvo; para preparar o arremesso, fica no lugar. */
@@ -262,12 +343,31 @@ export class Snowman {
     const hop = this.alive ? Math.sin((this.stride % 1) * Math.PI) : 0;
     // Quem não volta some depois de um instante.
     const visible = this.alive || this.returns || this.down < 1.2 || this.down >= DOWN_TIME;
-    if (visible) drawSnowman(plot, groundY - Math.round(hop * 2), {
-      x: this.x, facing: this.facing, tilt: this.tilt + hop * (Math.floor(this.stride) % 2 ? 1.3 : -1.3), melt, swing: this.swing, flash: this.flash > 0, stun: this.stun, chill: this.chill > 0, ally: false,
+    if (visible) drawSnowman(plot, groundY - Math.round(hop * 2 + this.up), {
+      x: this.x, facing: this.facing, tilt: this.tilt - (this.dodge > 0 ? this.dodgeSide * 4 : 0) + hop * (Math.floor(this.stride) % 2 ? 1.3 : -1.3), melt, swing: this.swing, flash: this.flash > 0, stun: this.stun, chill: this.chill > 0, ally: false,
       winding: this.alive && this.stun <= 0 && this.wait < WINDUP ? 1 - this.wait / WINDUP : 0,
+      swingBack: this.swingBack, ready: this.second > 0,
     });
     for (const b of this.balls) drawBall(plot, Math.round(b.x), groundY + Math.round(b.y));
-    if (!melt) this.health.draw(plot, this.x, groundY - HEIGHT - 12);
+  }
+
+  barX(width: number) {
+    return this.health.barX(this.x, width);
+  }
+
+  get barTop() {
+    return -HEIGHT - 13 - Math.round(this.up);
+  }
+
+  drawBar(plot: Plot, groundY: number, width: number) {
+    if (this.alive) this.health.draw(plot, this.barX(width), groundY + this.barTop, 'boss');
+  }
+
+  /** Os pontos do corpo agora, com o chão em y = 0. */
+  ashes(): { x: number; y: number; color: string }[] {
+    const points: { x: number; y: number; color: string }[] = [];
+    this.draw((x, y, color) => points.push({ x, y, color }), 0);
+    return points;
   }
 }
 
@@ -355,13 +455,13 @@ function sendBack(ball: Ball, x: number) {
 
 const inside = (b: Ball, { x0, x1, y0, y1 }: Box) => b.x > x0 && b.x < x1 && b.y > y0 && b.y < y1;
 
-/** Bola jogada da altura do braço para chegar no ponto pedido. */
-function lob(from: number, facing: number, tx: number, ty: number): Ball {
+/** Bola jogada da altura do braço para chegar no ponto pedido; mais lenta, vai mais alto. */
+function lob(from: number, facing: number, tx: number, ty: number, slower = 1, extra = 0): Ball {
   const x = from + facing * 8;
   const y = -20;
   const dx = tx - x;
   const dy = ty - y;
-  const time = Math.max(0.1, Math.hypot(dx, dy) / 200);
+  const time = Math.max(0.1, Math.hypot(dx, dy) / 200) * slower + extra;
   return { x, y, vx: dx / time, vy: dy / time - (BALL_GRAVITY * time) / 2, reflected: false, dead: false };
 }
 
@@ -377,6 +477,9 @@ interface Pose {
   flash: boolean;
   stun: number;
   chill: boolean;
+  /** O outro braço: acabou de jogar, ou ainda segura a segunda bola. Só o inimigo tem os dois. */
+  swingBack?: number;
+  ready?: boolean;
   /** O aliado usa cachecol e fita vermelhos, para não confundir com o inimigo. */
   ally: boolean;
 }
@@ -430,14 +533,25 @@ export function drawSnowman(plot: Plot, groundY: number, pose: Pose) {
 
   // Braço de galho: recua ao preparar e vem para a frente ao jogar.
   const angle = pose.swing > 0 ? 0.3 : -0.35 - winding * 2;
-  let hx = 0;
-  let hy = 0;
-  for (let i = 0; i <= 9; i++) {
-    hx = Math.round(f * (3 + Math.cos(angle) * i)) + shear(12);
-    hy = Math.round(-12 + Math.sin(angle) * i);
-    put(hx, hy, '#5b3a2e');
+  const arm = (from: number, side: number, a: number, ball: boolean) => {
+    let hx = 0;
+    let hy = 0;
+    for (let i = 0; i <= 9; i++) {
+      hx = Math.round(f * (from + side * Math.cos(a) * i)) + shear(12);
+      hy = Math.round(-12 + Math.sin(a) * i);
+      put(hx, hy, '#5b3a2e');
+    }
+    if (ball) drawBall((x, y, c) => put(x, y, c), hx, hy - 2);
+  };
+  if (ally) {
+    arm(3, 1, angle, winding > 0.15);
+    return;
   }
-  if (winding > 0.15) drawBall((x, y, c) => put(x, y, c), hx, hy - 2);
+  // O inimigo ergue os dois, um de cada lado, cada um com a sua bola.
+  const raise = -0.35 - Math.max(winding, pose.ready ? 1 : 0) * 0.95;
+  if ((pose.swingBack ?? 0) > 0) arm(-3, 1, -0.6, false);
+  else arm(-4, -1, raise, winding > 0.15 || !!pose.ready);
+  arm(4, 1, pose.swing > 0 ? 0.3 : -0.35 - winding * 0.95, winding > 0.15);
 }
 
 function drawBall(plot: Plot, x: number, y: number) {

@@ -15,14 +15,20 @@ Projeto pessoal e privado. Responda em português do Brasil.
 ## Dificuldade
 
 - O jogo é para ser difícil e mecânico: não facilitar golpes, tempos ou recomeços por conta própria.
-- Quem morre contra os inimigos volta à fase 1 da primeira volta, com um espaço de habilidade só. Crítico e parry perfeito atordoam por 0,2 s;
-  nos chefes, só o parry perfeito: o crítico não interrompe o ataque deles.
+- Quem morre contra os inimigos volta à fase 1 da primeira volta, com um espaço de cajado só. Crítico e parry perfeito atordoam por 0,2 s;
+  nos chefes (todos menos o boneco de neve), só o parry perfeito: o crítico não interrompe o ataque deles.
 
 ## Modos
 
 - O combate contra o clone tem 3 de vida para cada pinguim, e o clone conhece as seis habilidades atuais.
 - Novidades entram só no modo aventura (boneco de neve e chefes). O clone não recebe outras habilidades
   nem se mexe no cérebro dele (`src/brain.ts`), a não ser que o pedido diga isso.
+
+## Cajados
+
+- Fora do combate contra o clone, a habilidade é do cajado: botão próprio, 5 s de espera, e o parry perfeito só zera a espera.
+- No máximo dois cajados (o segundo depois da primeira volta completa). Trocar durante a luta não encerra o efeito; tirar do espaço, sim.
+- Cronus, lealdade, irmão gêmeo e Spectrum estão fora da aventura por enquanto; o código fica.
 
 ## Estilo
 

@@ -181,12 +181,7 @@ export class Combat {
         this.canPick = false;
         events.push({ type: 'pickup' });
       } else if (this.blink && !this.spear.reflected) {
-        const { x, y, vx } = this.spear;
-        events.push({ type: 'blink', x: player.x, y: player.y });
-        const half = TUNING.halfWidth;
-        player.blink(clamp(x, half, width - half), Math.min(0, y + 11), Math.abs(vx) > 20 ? (vx > 0 ? 1 : -1) : player.facing);
-        this.blink = false;
-        this.spear.state = 'held';
+        events.push(this.leap(player, width));
       }
     }
 
@@ -222,6 +217,23 @@ export class Combat {
       this.moveSpear(dt, width, targets, events, player);
     }
     return events;
+  }
+
+  /** Dá para se teletransportar até a lança agora? */
+  get canLeap() {
+    return !this.armed && !this.spear.reflected;
+  }
+
+  /** Leva o jogador até a lança, no ar ou no chão, já armado. */
+  leap(player: Player, width: number): CombatEvent {
+    const { x, y, vx } = this.spear;
+    const event: CombatEvent = { type: 'blink', x: player.x, y: player.y };
+    const half = TUNING.halfWidth;
+    player.blink(clamp(x, half, width - half), Math.min(0, y + 11), Math.abs(vx) > 20 ? (vx > 0 ? 1 : -1) : player.facing);
+    this.blink = false;
+    this.canPick = false;
+    this.spear.state = 'held';
+    return event;
   }
 
   /** Fica com a lança na mão, onde quer que ela estivesse. */

@@ -2,7 +2,8 @@ import { MODE_COLORS, drawEmblem } from './emblems';
 import { disc, drawTally, icon, tallyWidth } from './hud';
 import type { View } from './input';
 import { drawFlame } from './flame';
-import { SKINS, SKIN_NAMES, type SkinName } from './skins';
+import { MAX_STAFFS } from './run';
+import { SKINS, SKIN_NAMES, STAFF_SKILL, type SkinName } from './skins';
 import { AURA, drawSpear } from './spear';
 import { OFFERED_SKILLS, SKILLS, type SkillName } from './skills';
 
@@ -10,13 +11,15 @@ const LIGHT = '#f6f4ef';
 const DARK = '#1f1626';
 const GOLD = '#ffd25a';
 
-/** Lado do espaço da habilidade e do botão de pausa, em pixels do jogo. */
+/** Lado do espaço do cajado e do botão de pausa, em pixels do jogo. */
 const SLOT = 23;
 /** Distância entre um espaço e o próximo. */
 const SLOT_STEP = SLOT + 7;
 const CARD = { width: 68, narrow: 45, height: 82, gap: 5 };
-/** Cartão da janela de armas. */
+/** Cartão da janela de lanças do combate, só com o desenho. */
 const WEAPON_HEIGHT = 60;
+/** Cartão de cajado: o desenho e, embaixo, a habilidade. */
+const STAFF_CARD = { narrow: 60, height: 92 };
 /** Botões da janela de opções, da esquerda para a direita. */
 const OPTIONS = ['restart', 'resume', 'sound'] as const;
 type Option = (typeof OPTIONS)[number];
@@ -81,7 +84,7 @@ const GLYPHS: Record<string, string[]> = {
 /** Uma habilidade ativa: `left` (1 a 0) para as de tempo, `stacks` para as de acúmulo. */
 export interface Status { skill: SkillName; left?: number; stacks?: number; colors?: Record<string, string> }
 
-const STORAGE = { skill: 'troven-skill', skin: 'troven-skin', skins: 'troven-skins', muted: 'troven-muted', deaths: 'troven-deaths', duels: 'troven-duels' };
+const STORAGE = { skill: 'troven-skill', skin: 'troven-skin', staffs: 'troven-staffs', muted: 'troven-muted', deaths: 'troven-deaths', duels: 'troven-duels' };
 
 function load(key: string): string | null {
   try {
@@ -89,6 +92,12 @@ function load(key: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** Cajados já ganhos. Quem jogava antes de cada chefe ter o seu mantém a lança da rosa gélida, a única que era preciso ganhar. */
+function earned(): SkinName[] {
+  const names = (load(STORAGE.staffs) ?? (load('troven-skins')?.includes('rose') ? 'rose' : '')).split(',');
+  return SKIN_NAMES.filter((name) => name === 'wood' || names.includes(name));
 }
 
 function save(key: string, value: string) {
@@ -103,26 +112,27 @@ export function drawStatuses(ctx: CanvasRenderingContext2D, statuses: Status[], 
   statuses.forEach((s, i) => drawStatus(ctx, s, Math.round(x + (i - (statuses.length - 1) / 2) * gap), y - STATUS_RADIUS));
 }
 
-type Panel = 'skills' | 'weapons' | 'options';
+type Panel = 'staffs' | 'skills' | 'weapons' | 'options';
 
-/** Espaços da habilidade e da arma, que abrem as janelas de escolha, e botão de pausa, que abre a de opções. */
+/** Espaços dos cajados, que abrem a janela de escolha, e botão de pausa, que abre a de opções. */
 export class Menu {
   /** Janela aberta; com qualquer uma, o jogo para. */
   private panel: Panel | null = null;
   /** Na tela inicial, escolhendo o adversário. */
   home = true;
-  /** A habilidade de cada espaço, inclusive dos que ainda não foram liberados nesta partida. */
-  private skills: (SkillName | null)[] = OFFERED_SKILLS.map((_, i) => OFFERED_SKILLS.find((name) => name === load(STORAGE.skill)?.split(',')[i]) ?? null);
-  /** Espaços liberados. */
+  /** Habilidade para o combate contra o clone. */
+  skill: SkillName | null = OFFERED_SKILLS.find((name) => name === load(STORAGE.skill)?.split(',')[0]) ?? null;
+  /** Espaços de cajado liberados. */
   private slots = 1;
-  /** O espaço que a janela de habilidades está preenchendo. */
+  /** O espaço que a janela de cajados está preenchendo. */
   private target = 0;
   /** Até quando o espaço novo pisca. */
   private fresh = 0;
-  /** Lanças que o jogador já ganhou. */
-  private skins = new Set<SkinName>(['common', ...SKIN_NAMES.filter((name) => load(STORAGE.skins)?.split(',').includes(name))]);
-  skin: SkinName = [...this.skins].find((name) => name === load(STORAGE.skin)) ?? 'common';
-  /** Na luta contra o clone, onde só valem as habilidades de `DUEL_SKILLS`. */
+  private owned = new Set<SkinName>(earned());
+  /** O cajado de cada espaço, inclusive do que ainda não foi liberado nesta partida; o primeiro nunca fica vazio. */
+  private staffs: (SkinName | null)[] = Array.from({ length: MAX_STAFFS }, (_, i) => [...this.owned].find((name) => name === load(STORAGE.skin)?.split(',')[i]) ?? (i ? null : 'wood'));
+  /** Qual dos espaços está na mão. */
+  private hand = 0;
   /** O modo da luta atual; na tela inicial, a aventura. */
   private mode: Mode = 'snowman';
   muted = load(STORAGE.muted) === '1';
@@ -139,47 +149,90 @@ export class Menu {
     return this.home || this.panel !== null;
   }
 
-  /** A habilidade do espaço `i`, se valer no modo atual. */
-  private at(i: number): SkillName | null {
-    const name = i < this.slots ? this.skills[i] : null;
-    return name && OFFERED_SKILLS.includes(name) ? name : null;
+  /** No combate, como sempre: um espaço de habilidade e um de lança. Nos outros modos, só cajados. */
+  private get duel() {
+    return this.mode === 'clone';
   }
 
-  /** As habilidades que valem agora. */
-  get equipped(): SkillName[] {
-    return this.skills.flatMap((_, i) => this.at(i) ?? []);
+  /** O cajado na mão; no combate, é só a aparência da lança. */
+  get skin(): SkinName {
+    return (this.duel ? null : this.staffs[this.hand]) ?? this.staffs[0]!;
   }
 
-  /** Muda quantos espaços há; o que foi `won` pisca por um instante. */
+  /** O cajado guardado nas costas. */
+  get stowed(): SkinName | null {
+    return this.duel || this.slots < 2 ? null : this.staffs[1 - this.hand]!;
+  }
+
+  /** Os cajados levados agora. */
+  get carried(): SkinName[] {
+    return this.staffs.slice(0, this.slots).filter((name) => name !== null);
+  }
+
+  /** Troca o da mão pelo das costas; falso se não há outro. */
+  swap(): boolean {
+    if (!this.stowed) return false;
+    this.hand = 1 - this.hand;
+    return true;
+  }
+
+  /** Muda quantos espaços há e volta ao primeiro cajado; o espaço que foi `won` pisca por um instante. */
   setSlots(count: number, won = false) {
     if (won && count > this.slots) this.fresh = performance.now() + 3000;
     this.slots = count;
     this.target = Math.min(this.target, count - 1);
+    this.hand = 0;
   }
 
   owns(skin: SkinName) {
-    return this.skins.has(skin);
+    return this.owned.has(skin);
   }
 
-  /** Ganha uma lança e já a equipa. */
+  /** Ganha um cajado, já na mão: num espaço vazio, se houver, ou no lugar do atual. */
   unlock(skin: SkinName) {
-    this.skins.add(skin);
-    save(STORAGE.skins, [...this.skins].join());
-    this.equip(skin);
+    this.owned.add(skin);
+    save(STORAGE.staffs, [...this.owned].join());
+    if (this.slots > 1 && !this.staffs[1]) this.hand = 1;
+    this.staffs[this.hand] = skin;
+    this.keep();
   }
 
-  private equip(skin: SkinName) {
-    this.skin = skin;
-    save(STORAGE.skin, skin);
+  private keep() {
+    save(STORAGE.skin, this.staffs.map((name) => name ?? '').join());
+  }
+
+  /** Põe um cajado no espaço escolhido, ou o tira, se já estava lá; falso se nada muda. */
+  private equip(skin: SkinName): boolean {
+    const { staffs } = this;
+    // No combate a escolha é do primeiro espaço, que é o que aparece.
+    const target = this.duel ? 0 : this.target;
+    const other = staffs.indexOf(skin);
+    if (other === target) {
+      if (!target) return false;
+      staffs[target] = null;
+      this.hand = 0;
+    } else {
+      // Um que está em outro espaço troca de lugar, mas o primeiro não pode ficar vazio.
+      if (other === 0 && !staffs[target]) return false;
+      if (other >= 0) staffs[other] = staffs[target]!;
+      staffs[target] = skin;
+    }
+    this.keep();
+    return true;
   }
 
   /** Quantas cartas a janela aberta tem. */
   private get count() {
-    return this.panel === 'weapons' ? SKIN_NAMES.length : OFFERED_SKILLS.length;
+    return this.panel === 'skills' ? OFFERED_SKILLS.length : SKIN_NAMES.length;
+  }
+
+  /** Quantos espaços há no canto. */
+  private get corners() {
+    return this.duel ? 2 : this.slots;
   }
 
   private get cardHeight() {
-    return this.panel === 'weapons' ? WEAPON_HEIGHT : CARD.height;
+    return this.panel === 'weapons' ? WEAPON_HEIGHT : this.panel === 'staffs' ? STAFF_CARD.height : CARD.height;
   }
 
   private show(panel: Panel | null) {
@@ -193,14 +246,14 @@ export class Menu {
   }
 
   /** Trata um toque; devolve o que aconteceu, ou nulo se ele é do jogo. */
-  tap(x: number, y: number): 'toggle' | 'skill' | 'skin' | 'mute' | 'restart' | 'home' | Mode | 'none' | null {
+  tap(x: number, y: number): 'toggle' | 'skill' | 'staff' | 'mute' | 'restart' | 'home' | Mode | 'none' | null {
     const near = (box: { x: number; y: number }, side = 19) => Math.abs(x - box.x - SLOT / 2) < side && Math.abs(y - box.y - SLOT / 2) < side;
-    for (let i = 0; i <= this.slots; i++) {
+    for (let i = 0; i < this.corners; i++) {
       // Lado a lado, um não invade o toque do outro.
       if (!near(this.cornerHome(i), 15)) continue;
-      const panel = i < this.slots ? 'skills' : 'weapons';
-      const same = this.panel === panel && (panel === 'weapons' || this.target === i);
-      if (i < this.slots) this.target = i;
+      const panel = !this.duel ? 'staffs' : i ? 'weapons' : 'skills';
+      const same = this.panel === panel && (this.duel || this.target === i);
+      if (!this.duel) this.target = i;
       this.show(same ? null : panel);
       return 'toggle';
     }
@@ -248,23 +301,15 @@ export class Menu {
       const card = this.cardHome(i);
       return x >= card.x && x < card.x + this.cardWidth && y >= card.y && y < card.y + this.cardHeight;
     };
-    if (this.panel === 'weapons') {
+    if (this.panel !== 'skills') {
       const skin = SKIN_NAMES.find(inCard);
-      if (!skin || !this.owns(skin)) return 'none';
-      this.equip(skin);
-      return 'skin';
+      return skin && this.owns(skin) && this.equip(skin) ? 'staff' : 'none';
     }
     const hit = OFFERED_SKILLS.find(inCard);
     if (!hit) return 'none';
-    // Tocar na escolhida esvazia o espaço; uma que está em outro espaço troca de lugar.
-    const { skills, target } = this;
-    const other = skills.indexOf(hit);
-    if (other === target) skills[target] = null;
-    else {
-      if (other >= 0) skills[other] = skills[target]!;
-      skills[target] = hit;
-    }
-    save(STORAGE.skill, skills.map((name) => name ?? '').join());
+    // Tocar na escolhida esvazia o espaço.
+    this.skill = this.skill === hit ? null : hit;
+    save(STORAGE.skill, this.skill ?? '');
     return 'skill';
   }
 
@@ -295,11 +340,10 @@ export class Menu {
     return { x: Math.round(this.view.safe.left) + 12, y: Math.round(this.view.safe.top) + 9 };
   }
 
-  /** Os espaços de habilidade em fila e, depois deles, o da arma; sem largura, continuam na linha de baixo. */
+  /** Os espaços ficam em fila. */
   private cornerHome(i: number) {
     const { x, y } = this.slotHome;
-    const row = Math.max(2, Math.floor((this.exitHome.x - x + SLOT_STEP - SLOT) / SLOT_STEP));
-    return { x: x + (i % row) * SLOT_STEP, y: y + Math.floor(i / row) * SLOT_STEP };
+    return { x: x + i * SLOT_STEP, y };
   }
 
   private get pauseHome() {
@@ -308,7 +352,7 @@ export class Menu {
 
   /** Com a tela em pé só cabem duas cartas lado a lado. */
   private get columns() {
-    return Math.max(1, Math.min(this.count, Math.floor(this.room / (CARD.narrow + CARD.gap))));
+    return Math.max(1, Math.min(this.count, Math.floor(this.room / ((this.panel === 'staffs' ? STAFF_CARD.narrow : CARD.narrow) + CARD.gap))));
   }
 
   private get room() {
@@ -329,7 +373,7 @@ export class Menu {
     const height = options ? OPTION.height + PAD * 2 : HEADER + PAD + rows * (this.cardHeight + CARD.gap) - CARD.gap;
     // No meio, mas sem cobrir os botões de cima quando houver espaço embaixo.
     const middle = Math.round((view.height - height) / 2);
-    const top = Math.max(middle, Math.min(this.cornerHome(this.slots).y + SLOT + 4, view.height - height - 4));
+    const top = Math.max(middle, Math.min(this.slotHome.y + SLOT + 4, view.height - height - 4));
     return { left: Math.round((view.width - width) / 2), top, width, height };
   }
 
@@ -363,11 +407,10 @@ export class Menu {
     return this.mode === 'snowman' ? (['skull', this.deaths] as const) : this.mode === 'clone' ? ([this.duels[0], 'dash', this.duels[1]] as const) : null;
   }
 
-  /** A contagem fica no centro, em cima; com muitos espaços abertos, vai para o vão antes da pausa ou, sem lugar, para baixo dela. */
+  /** A contagem fica no centro, em cima; sem lugar entre os espaços e a pausa, vai para baixo dela. */
   private tallyHome(width: number) {
     const y = this.slotHome.y + (SLOT - 1) / 2;
-    let edge = 0;
-    for (let i = 0; i <= this.slots; i++) if (this.cornerHome(i).y === this.slotHome.y) edge = this.cornerHome(i).x + SLOT + 5;
+    const edge = this.cornerHome(this.corners - 1).x + SLOT + 5;
     const x = Math.max(edge, Math.round((this.view.width - width) / 2));
     if (x + width <= this.pauseHome.x - 4) return { x, y };
     return { x: this.pauseHome.x + SLOT - width, y: y + SLOT };
@@ -386,33 +429,33 @@ export class Menu {
 
   private drawCorners(ctx: CanvasRenderingContext2D) {
     const middle = (SLOT - 1) / 2;
-    for (let i = 0; i < this.slots; i++) {
+    for (let i = 0; i < this.corners; i++) {
       const slot = this.cornerHome(i);
-      const name = this.at(i);
+      const skill = this.duel && !i;
+      const staff = this.duel ? this.skin : this.staffs[i]!;
+      const full = skill ? this.skill : staff;
       const left = this.fresh - performance.now();
-      const blink = i === this.slots - 1 && left > 0 && Math.floor(left / 180) % 2 === 0;
+      const blink = !this.duel && i === this.slots - 1 && left > 0 && Math.floor(left / 180) % 2 === 0;
+      // Dos dois cajados, o dourado é o que está na mão.
+      const color = full && (this.duel || i === this.hand) ? GOLD : LIGHT;
       ctx.globalAlpha = blink ? 0.8 : 0.45;
       panel(ctx, slot.x, slot.y, SLOT, SLOT, blink ? GOLD : DARK);
-      ctx.globalAlpha = name ? 0.95 : 0.55;
-      frame(ctx, slot.x, slot.y, SLOT, SLOT, name ? GOLD : LIGHT);
+      ctx.globalAlpha = color === GOLD ? 0.95 : 0.55;
+      frame(ctx, slot.x, slot.y, SLOT, SLOT, color);
       ctx.globalAlpha = 1;
-      if (name) drawSkill(ctx, name, slot.x + middle, slot.y + middle);
-      else icon(ctx, SYMBOLS.plus, slot.x + middle, slot.y + middle, LIGHT);
+      if (!full) icon(ctx, SYMBOLS.plus, slot.x + middle, slot.y + middle, LIGHT);
+      else if (skill) drawSkill(ctx, this.skill!, slot.x + middle, slot.y + middle);
+      else {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(slot.x + 1, slot.y + 1, SLOT - 2, SLOT - 2);
+        ctx.clip();
+        drawWeapon(ctx, staff!, slot.x + middle, slot.y + middle);
+        ctx.restore();
+      }
       // Com mais de um, marca qual deles a janela preenche.
-      if (this.panel === 'skills' && this.slots > 1 && i === this.target) frame(ctx, slot.x - 2, slot.y - 2, SLOT + 4, SLOT + 4, LIGHT);
+      if (this.panel === 'staffs' && this.slots > 1 && i === this.target) frame(ctx, slot.x - 2, slot.y - 2, SLOT + 4, SLOT + 4, LIGHT);
     }
-    const weapon = this.cornerHome(this.slots);
-    ctx.globalAlpha = 0.45;
-    panel(ctx, weapon.x, weapon.y, SLOT, SLOT, DARK);
-    ctx.globalAlpha = 0.95;
-    frame(ctx, weapon.x, weapon.y, SLOT, SLOT, GOLD);
-    ctx.globalAlpha = 1;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(weapon.x + 1, weapon.y + 1, SLOT - 2, SLOT - 2);
-    ctx.clip();
-    drawWeapon(ctx, this.skin, weapon.x + middle, weapon.y + middle);
-    ctx.restore();
 
     const round = (at: { x: number; y: number }, symbol: string[], color = LIGHT, nudge = 0) => {
       ctx.globalAlpha = 0.45;
@@ -483,7 +526,7 @@ export class Menu {
     ctx.globalAlpha = 0.85;
     icon(ctx, SYMBOLS.close, left + width - PAD - 4, top + 8, LIGHT);
     ctx.globalAlpha = 1;
-    if (this.panel === 'weapons') SKIN_NAMES.forEach((name, i) => this.drawSkin(ctx, name, this.cardHome(i)));
+    if (this.panel !== 'skills') SKIN_NAMES.forEach((name, i) => this.drawStaff(ctx, name, this.cardHome(i)));
     else OFFERED_SKILLS.forEach((name, i) => this.drawCard(ctx, name, this.cardHome(i)));
   }
 
@@ -505,31 +548,49 @@ export class Menu {
     icon(ctx, muted ? SYMBOLS.muted : SYMBOLS[option], cx + (main ? 1 : 0), cy, color);
   }
 
-  /** Lança que o jogador pode equipar; a que falta ganhar é só uma silhueta. */
-  private drawSkin(ctx: CanvasRenderingContext2D, name: SkinName, { x, y }: { x: number; y: number }) {
+  /** Cajado que o jogador pode equipar, com a habilidade embaixo; o que falta ganhar é só uma silhueta. */
+  private drawStaff(ctx: CanvasRenderingContext2D, name: SkinName, { x, y }: { x: number; y: number }) {
     const { cardWidth: width, cardHeight: height } = this;
     const owned = this.owns(name);
-    const chosen = this.skin === name;
+    const place = this.duel ? -1 : this.staffs.slice(0, this.slots).indexOf(name);
+    const chosen = this.duel ? this.skin === name : place === this.target;
     ctx.globalAlpha = chosen ? 0.2 : 0.09;
     panel(ctx, x, y, width, height, LIGHT);
     ctx.globalAlpha = chosen ? 1 : 0.3;
     frame(ctx, x, y, width, height, chosen ? GOLD : LIGHT);
     ctx.globalAlpha = 1;
     const cx = x + (width - 1) / 2;
-    const cy = y + (height - 1) / 2;
+    const cy = this.duel ? y + (height - 1) / 2 : y + 25;
     disc(ctx, cx, cy, 21, owned ? '#5f5a69' : DARK);
     disc(ctx, cx, cy, 21, chosen ? GOLD : '#8d8aa3', 1);
     drawWeapon(ctx, name, cx, cy, owned ? undefined : '#5b566e');
-    if (chosen) icon(ctx, SYMBOLS.check, x + width - 9, y + 8, GOLD);
+    if (place >= 0 && this.slots > 1) number(ctx, String(place + 1), x + width - 7, y + 5, chosen ? GOLD : LIGHT);
+    else if (chosen) icon(ctx, SYMBOLS.check, x + width - 9, y + 8, GOLD);
+    if (this.duel) return;
+    ctx.globalAlpha = 0.25;
+    ctx.fillStyle = LIGHT;
+    ctx.fillRect(x + 8, y + 50, width - 16, 1);
+    const skill = owned && STAFF_SKILL[name];
+    // Sem habilidade, ou ainda por ganhar: só um traço.
+    if (!skill) ctx.fillRect(Math.round(cx) - 3, y + 70, 7, 1);
+    ctx.globalAlpha = 1;
+    if (!skill) return;
+    const { stats } = SKILLS[skill];
+    const longest = Math.max(...stats.map((stat) => stat.value.length));
+    const left = Math.round(cx - (13 + 8 + 11 + longest * 4 - 1) / 2);
+    drawSkill(ctx, skill, left + 6, y + 70);
+    stats.forEach((stat, i) => {
+      const line = y + 70 + Math.round((i - (stats.length - 1) / 2) * 9);
+      icon(ctx, SYMBOLS[stat.icon], left + 24, line, SYMBOL_COLORS[stat.icon]);
+      number(ctx, stat.value, left + 32, line - 2, LIGHT);
+    });
   }
 
   private drawCard(ctx: CanvasRenderingContext2D, name: SkillName, { x, y }: { x: number; y: number }) {
     const { height } = CARD;
     const width = this.cardWidth;
     const skill = SKILLS[name];
-    const chosen = this.at(this.target) === name;
-    // Em qual espaço ela está, se estiver em algum.
-    const place = OFFERED_SKILLS.findIndex((_, i) => this.at(i) === name);
+    const chosen = this.skill === name;
     ctx.globalAlpha = chosen ? 0.2 : 0.09;
     panel(ctx, x, y, width, height, LIGHT);
     ctx.globalAlpha = chosen ? 1 : 0.3;
@@ -540,8 +601,7 @@ export class Menu {
     disc(ctx, middle, y + 20, 14, DARK);
     disc(ctx, middle, y + 20, 14, chosen ? GOLD : '#8d8aa3', 1);
     drawSkill(ctx, name, middle, y + 20);
-    if (place >= 0 && this.slots > 1) number(ctx, String(place + 1), x + width - 7, y + 5, chosen ? GOLD : LIGHT);
-    else if (chosen) icon(ctx, SYMBOLS.check, x + width - 7, y + 7, GOLD);
+    if (chosen) icon(ctx, SYMBOLS.check, x + width - 7, y + 7, GOLD);
 
     ctx.globalAlpha = 0.25;
     ctx.fillStyle = LIGHT;
