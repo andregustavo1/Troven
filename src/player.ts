@@ -22,7 +22,7 @@ export const TUNING = {
   dashSpeed: 240,
   dashTime: 0.12,
   dashBrake: 900,
-  /** Espera entre um pulo e outro, contada do pouso. Abaixar não espera. */
+  /** Espera entre um pulo e outro, contada do início do pulo. Abaixar não espera. */
   jumpCooldown: 0.5,
   /** Apertar pouco antes de poder pular também vale. */
   buffer: 0.12,
@@ -176,7 +176,7 @@ export class Player {
     }
 
     this.buffer -= dt;
-    if (this.grounded) this.cooldown -= dt;
+    this.cooldown -= dt;
     if (input.jumpPressed) {
       this.buffer = t.buffer;
       this.queued = jumpKind(input.aimX, input.aimY);

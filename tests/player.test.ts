@@ -133,16 +133,17 @@ describe('pulo', () => {
     expect(q.vx).toBe(0);
   });
 
-  it('espera 0,5 s depois de pousar; apertar um pouco antes também vale', () => {
+  it('entre o início de dois pulos passam pelo menos 0,5 s, mesmo apertando sem parar', () => {
     const p = new Player();
-    run(p, 0.1, press);
-    expect(p.step(DT, { ...idle, ...up }, -1000, 1000)).toEqual([]);
-    while (!p.grounded) run(p, DT);
-    run(p, 0.3);
-    expect(p.jumpReady).toBe(false);
-    expect(run(p, 0.15, press)).toBeCloseTo(0);
-    run(p, 0.15, press);
-    expect(p.grounded).toBe(false);
+    const starts: number[] = [];
+    for (let i = 0; i < 4 / DT; i++) {
+      const events = p.step(DT, { ...idle, ...side(1), jumpPressed: i % 4 === 0 }, -5000, 5000);
+      if (events.includes('dashJump')) starts.push(i * DT);
+      // Interrompido no alto (por um inimigo, por exemplo), ele pousa antes do tempo.
+      if (starts.length === 3 && !p.grounded) p.y = Math.max(p.y, -4);
+    }
+    const gaps = starts.slice(1).map((t, i) => t - starts[i]!);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(TUNING.jumpCooldown - DT);
   });
 
   it('abaixar não espera nem gasta o intervalo', () => {

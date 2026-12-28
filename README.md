@@ -29,7 +29,7 @@ Adicionar à Tela de Início.
 ## Regras
 
 - O pinguim tem 1 de vida: qualquer golpe não aparado derruba, e a luta recomeça.
-- Depois de pousar, o próximo pulo espera 0,5 s; abaixar, não.
+- Entre o início de um pulo e o do próximo passam pelo menos 0,5 s; abaixar não espera.
 - O parry só vale de frente para o ataque.
 - Golpes no corpo tiram 1; na cabeça são críticos e tiram 2.
 - Crítico e parry perfeito atordoam o inimigo por 0,2 s e zeram o ataque que ele preparava.
