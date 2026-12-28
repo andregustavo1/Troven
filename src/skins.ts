@@ -27,8 +27,8 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
     ],
     flower: {
       at: 14,
-      rows: ['.00.', '0331', '1332', '.12.'],
-      colors: { '0': '#ffffff', '1': '#bdeaff', '2': '#6fc0f2', '3': '#2f6fc4' },
+      rows: ['.00.', '0341', '1432', '.12.'],
+      colors: { '0': '#ffffff', '1': '#bdeaff', '2': '#6fc0f2', '3': '#2447d8', '4': '#35c8ff' },
     },
     fire: true,
   },
