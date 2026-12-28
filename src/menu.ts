@@ -13,6 +13,13 @@ const CARD = { width: 73, height: 82, gap: 6 };
 const OPTIONS = ['restart', 'resume', 'sound'] as const;
 type Option = (typeof OPTIONS)[number];
 const OPTION = { width: 45, height: 45, gap: 6 };
+/** Modos de jogo, cada um com o adversário no cartão e a vida dele. */
+const MODES = ['snowman', 'clone'] as const;
+export type Mode = (typeof MODES)[number];
+const LIVES: Record<Mode, number> = { snowman: 3, clone: 1 };
+const MODE_CARD = { width: 78, height: 88, gap: 8 };
+/** Onde o adversário pisa, dentro do cartão. */
+const STAGE = 57;
 const PAD = 6;
 const HEADER = 17;
 const STATUS_RADIUS = 6;
@@ -35,6 +42,10 @@ const SYMBOLS = {
     '.....#........', '....##........', '...###........', '######.#.....#', '######..#...#.', '######...#.#..',
     '######....#...', '######...#.#..', '...###..#...#.', '....##.#.....#', '.....#........',
   ],
+  home: [
+    '.....#.....', '....###....', '...#####...', '..#######..', '.#########.', '###########', '.#########.', '.###...###.',
+    '.###...###.', '.###...###.',
+  ],
   close: ['#.....#', '##...##', '.##.##.', '..###..', '.##.##.', '##...##', '#.....#'],
   plus: ['...#...', '...#...', '...#...', '#######', '...#...', '...#...', '...#...'],
   check: ['......#', '.....##', '#...##.', '##.##..', '.###...', '..#....'],
@@ -42,10 +53,10 @@ const SYMBOLS = {
   slow: ['#.....#', '##...##', '.##.##.', '#.###.#', '##.#.##', '.##.##.', '..###..', '...#...'],
   heart: ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'],
   back: ['..#....', '.##....', '######.', '.##...#', '..#...#', '......#', '..####.'],
-  flake: ['...#...', '.#.#.#.', '..###..', '#######', '..###..', '.#.#.#.', '...#...'],
+  hit: ['.....##', '....###', '#..###.', '#####..', '.###...', '####...', '#..#...'],
 };
 
-const SYMBOL_COLORS = { clock: GOLD, slow: '#a9b6d6', heart: '#e0525a', flake: '#8fd0f5', back: '#35d9c0' };
+const SYMBOL_COLORS = { clock: GOLD, slow: '#a9b6d6', heart: '#e0525a', hit: '#f6f4ef', back: '#35d9c0' };
 
 const GLYPHS: Record<string, string[]> = {
   '0': ['###', '#.#', '#.#', '#.#', '###'],
@@ -92,6 +103,8 @@ type Panel = 'skills' | 'options';
 export class Menu {
   /** Janela aberta; com qualquer uma, o jogo para. */
   private panel: Panel | null = null;
+  /** Na tela inicial, escolhendo o adversário. */
+  home = true;
   skill: SkillName | null = SKILL_NAMES.find((name) => name === load(STORAGE.skill)) ?? null;
   muted = load(STORAGE.muted) === '1';
   /** Fundo desfocado da janela; com o jogo parado, basta calcular uma vez. */
@@ -100,7 +113,7 @@ export class Menu {
   constructor(private view: View) {}
 
   get open() {
-    return this.panel !== null;
+    return this.home || this.panel !== null;
   }
 
   private show(panel: Panel | null) {
@@ -110,21 +123,36 @@ export class Menu {
 
   /** Botão de pausa: abre as opções ou, com qualquer janela aberta, volta ao jogo. */
   togglePause() {
-    this.show(this.open ? null : 'options');
+    this.show(this.panel || this.home ? null : 'options');
   }
 
   /** Trata um toque; devolve o que aconteceu, ou nulo se ele é do jogo. */
-  tap(x: number, y: number): 'toggle' | 'skill' | 'mute' | 'restart' | 'none' | null {
+  tap(x: number, y: number): 'toggle' | 'skill' | 'mute' | 'restart' | 'home' | Mode | 'none' | null {
     const near = (box: { x: number; y: number }) => Math.abs(x - box.x - SLOT / 2) < 19 && Math.abs(y - box.y - SLOT / 2) < 19;
     if (near(this.slotHome)) {
       this.show(this.panel === 'skills' ? null : 'skills');
       return 'toggle';
+    }
+    if (this.home && near(this.pauseHome)) return this.toggleSound();
+    if (this.panel === 'options' && near(this.exitHome)) {
+      this.show(null);
+      this.home = true;
+      return 'home';
     }
     if (near(this.pauseHome)) {
       this.togglePause();
       return 'toggle';
     }
     if (!this.open) return null;
+    if (!this.panel) {
+      const mode = MODES.find((_, i) => {
+        const card = this.modeHome(i);
+        return x >= card.x && x < card.x + MODE_CARD.width && y >= card.y && y < card.y + MODE_CARD.height;
+      });
+      if (!mode) return 'none';
+      this.home = false;
+      return mode;
+    }
     const { left, top, width, height } = this.windowHome;
     const outside = x < left || y < top || x >= left + width || y >= top + height;
     if (outside || (this.panel === 'skills' && x > left + width - 26 && y < top + HEADER)) {
@@ -141,9 +169,7 @@ export class Menu {
         this.show(null);
         return option === 'resume' ? 'toggle' : 'restart';
       }
-      this.muted = !this.muted;
-      save(STORAGE.muted, this.muted ? '1' : '');
-      return 'mute';
+      return this.toggleSound();
     }
     const hit = SKILL_NAMES.find((_, i) => {
       const card = this.cardHome(i);
@@ -154,6 +180,23 @@ export class Menu {
     this.skill = this.skill === hit ? null : hit;
     save(STORAGE.skill, this.skill ?? '');
     return 'skill';
+  }
+
+  private toggleSound(): 'mute' {
+    this.muted = !this.muted;
+    save(STORAGE.muted, this.muted ? '1' : '');
+    return 'mute';
+  }
+
+  /** Volta à tela inicial; só aparece com as opções abertas, ao lado da pausa. */
+  private get exitHome() {
+    return { x: this.pauseHome.x - SLOT - 9, y: this.pauseHome.y };
+  }
+
+  private modeHome(i: number) {
+    const { width, height, gap } = MODE_CARD;
+    const left = Math.round((this.view.width - width * MODES.length - gap * (MODES.length - 1)) / 2);
+    return { x: left + i * (width + gap), y: Math.round((this.view.height - height) / 2) };
   }
 
   private get slotHome() {
@@ -195,8 +238,10 @@ export class Menu {
     return { x: left + start + (i % columns) * (CARD.width + CARD.gap), y: top + HEADER + row * (CARD.height + CARD.gap) };
   }
 
-  draw(ctx: CanvasRenderingContext2D) {
-    if (this.open) this.drawWindow(ctx);
+  /** `foe` desenha o adversário de um modo com os pés em (x, y). */
+  draw(ctx: CanvasRenderingContext2D, foe: (mode: Mode, x: number, y: number) => void) {
+    if (this.home) MODES.forEach((mode, i) => this.drawMode(ctx, mode, this.modeHome(i), foe));
+    if (this.panel) this.drawWindow(ctx);
     this.drawCorners(ctx);
   }
 
@@ -212,13 +257,36 @@ export class Menu {
       drawSkill(ctx, this.skill, slot.x + middle, slot.y + middle);
     } else icon(ctx, SYMBOLS.plus, slot.x + middle, slot.y + middle, LIGHT);
 
-    const pause = this.pauseHome;
-    ctx.globalAlpha = 0.45;
-    disc(ctx, pause.x + middle, pause.y + middle, middle, DARK);
+    const round = (at: { x: number; y: number }, symbol: string[], color = LIGHT, nudge = 0) => {
+      ctx.globalAlpha = 0.45;
+      disc(ctx, at.x + middle, at.y + middle, middle, DARK);
+      ctx.globalAlpha = color === LIGHT ? 0.6 : 0.9;
+      disc(ctx, at.x + middle, at.y + middle, middle, color, 1);
+      icon(ctx, symbol, at.x + middle + nudge, at.y + middle, color);
+      ctx.globalAlpha = 1;
+    };
+    if (this.home) round(this.pauseHome, this.muted ? SYMBOLS.muted : SYMBOLS.sound, this.muted ? SYMBOL_COLORS.heart : LIGHT);
+    else round(this.pauseHome, this.panel ? SYMBOLS.play : SYMBOLS.pause, LIGHT, 1);
+    if (this.panel === 'options') round(this.exitHome, SYMBOLS.home);
+  }
+
+  private drawMode(ctx: CanvasRenderingContext2D, mode: Mode, { x, y }: { x: number; y: number }, foe: (mode: Mode, x: number, y: number) => void) {
+    const { width, height } = MODE_CARD;
+    ctx.globalAlpha = 0.72;
+    panel(ctx, x, y, width, height, DARK);
     ctx.globalAlpha = 0.6;
-    disc(ctx, pause.x + middle, pause.y + middle, middle, LIGHT, 1);
-    icon(ctx, this.open ? SYMBOLS.play : SYMBOLS.pause, pause.x + middle + 1, pause.y + middle, LIGHT);
+    // Fundo claro atrás do adversário, com o chão da luta.
+    panel(ctx, x + 4, y + 4, width - 8, STAGE - 4, '#adb1bc');
     ctx.globalAlpha = 1;
+    ctx.fillStyle = '#3a3044';
+    ctx.fillRect(x + 4, y + STAGE, width - 8, 5);
+    ctx.globalAlpha = 0.55;
+    frame(ctx, x, y, width, height, LIGHT);
+    ctx.globalAlpha = 1;
+    const middle = Math.round(x + width / 2);
+    foe(mode, middle, y + STAGE);
+    const lives = LIVES[mode];
+    for (let i = 0; i < lives; i++) icon(ctx, SYMBOLS.heart, middle + Math.round((i - (lives - 1) / 2) * 11), y + 75, SYMBOL_COLORS.heart);
   }
 
   private drawWindow(ctx: CanvasRenderingContext2D) {
@@ -301,6 +369,17 @@ export class Menu {
       number(ctx, stat.value, left + 11, line - 2, LIGHT);
     });
   }
+}
+
+/** Habilidade do clone, mostrada em tamanho grande no começo da luta; `y` é a base. */
+export function drawBadge(ctx: CanvasRenderingContext2D, skill: SkillName, x: number, y: number) {
+  const cx = Math.round(x);
+  const cy = Math.round(y) - 12;
+  ctx.globalAlpha = 0.6;
+  disc(ctx, cx, cy, 12, DARK);
+  ctx.globalAlpha = 1;
+  disc(ctx, cx, cy, 12, SKILLS[skill].color, 1);
+  drawSkill(ctx, skill, cx, cy);
 }
 
 /** Círculo da habilidade ativa: a borda se esvazia com o tempo, ou o acúmulo aparece embaixo à esquerda. */

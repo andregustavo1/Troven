@@ -1,15 +1,18 @@
 import { TimeBubble } from './bubble';
-import { COMBAT, Combat, handOf, type CombatEvent } from './combat';
+import { Brain } from './brain';
+import { COMBAT, handOf, type Defense, type CombatEvent } from './combat';
+import { stepDuel } from './duel';
 import { Dust } from './dust';
+import { Fighter } from './fighter';
 import { drawHud } from './hud';
 import { Input, type View } from './input';
-import { Menu, drawStatuses, type Status } from './menu';
-import { Penguin, type Plot } from './penguin';
-import { Player, jumpKind } from './player';
-import { CHRONOS, SKILLS } from './skills';
-import { Ally, Snowman, type Ball } from './snowman';
+import { Menu, drawBadge, drawStatuses, type Mode, type Status } from './menu';
+import { CLONE_PALETTE, Penguin, type Plot } from './penguin';
+import { jumpKind, type PlayerEvent } from './player';
+import { CHRONOS, SKILLS, SKILL_NAMES, type SkillName } from './skills';
+import { Snowman, drawSnowman, type Ally, type Ball } from './snowman';
 import { Sound, type SoundName, type SoundOptions } from './sound';
-import { SpearView } from './spear';
+import { CLONE_BINDING, SpearView } from './spear';
 
 const SKY = '#adb1bc';
 const GROUND = '#1f1626';
@@ -26,12 +29,9 @@ const view: View = { width: 0, height: 0, scale: 1, safe: { left: 0, right: 0, t
 let groundY = 0;
 
 const menu = new Menu(view);
-/** Segundos que restam do tempo lento. */
-let chronos = 0;
 const bubble = new TimeBubble();
 /** Interrompe o som de fundo do tempo lento, se estiver tocando. */
 let stopSlowmo: (() => void) | null = null;
-let ally: Ally | null = null;
 const input = new Input(canvas, view, (x, y) => {
   const action = menu.tap(x, y);
   if (action === 'toggle') onPause();
@@ -47,22 +47,43 @@ const input = new Input(canvas, view, (x, y) => {
   }
   if (action === 'skill') {
     // Trocar encerra o que estava ativo: só vale uma por vez.
-    chronos = 0;
-    ally = null;
-    combat.loyalty = 0;
+    me.fighter.clearSkill();
+    me.fighter.skill = menu.skill;
     sfx('pickup');
+  }
+  if (action === 'home') {
+    onPause();
+    clearFight();
+  }
+  if (action === 'snowman' || action === 'clone') {
+    mode = action;
+    input.reset();
+    clearFight();
+    restart();
   }
   return action !== null;
 });
-const player = new Player();
-const penguin = new Penguin();
+
+/** Um lutador com o que é preciso para mostrá-lo. */
+interface Actor {
+  fighter: Fighter;
+  penguin: Penguin;
+  spear: SpearView;
+  /** Interrompe o rangido da lança sendo puxada, se estiver tocando. */
+  stopAim: (() => void) | null;
+}
+const me: Actor = { fighter: new Fighter(), penguin: new Penguin(), spear: new SpearView(), stopAim: null };
+const clone: Actor = { fighter: new Fighter(), penguin: new Penguin(CLONE_PALETTE), spear: new SpearView(CLONE_BINDING), stopAim: null };
+const { player, combat } = me.fighter;
+me.fighter.skill = menu.skill;
+const brain = new Brain();
+/** Contra quem é a luta. */
+let mode: Mode = 'snowman';
+/** Tempo restante mostrando a habilidade que o clone recebeu. */
+let badge = 0;
 const dust = new Dust();
-const combat = new Combat();
-const spearView = new SpearView();
 const snowman = new Snowman();
 const sound = new Sound(menu.muted);
-/** Interrompe o rangido da lança sendo puxada, se estiver tocando. */
-let stopAim: (() => void) | null = null;
 
 /** Congela a ação por um instante nos golpes fortes, para dar peso. */
 let freeze = 0;
@@ -107,17 +128,19 @@ function layout() {
   view.height = canvas.height = height;
   groundY = Math.round(height * 0.66);
   // Girar o aparelho mantém todos na mesma posição relativa.
-  const from = player.x;
-  player.x = old ? (player.x / old) * width : width * 0.3;
-  penguin.shift(player.x - from);
-  if (old) combat.resize(width / old, width);
+  for (const [{ fighter, penguin }, start] of [[me, 0.3], [clone, 0.78]] as const) {
+    const from = fighter.player.x;
+    fighter.player.x = old ? (from / old) * width : width * start;
+    penguin.shift(fighter.player.x - from);
+    if (old) fighter.combat.resize(width / old, width);
+    if (fighter.ally) {
+      fighter.ally.x *= width / old;
+      fighter.ally.balls = [];
+    }
+  }
   snowman.home = width * 0.78;
   snowman.x = old ? (snowman.x / old) * width : snowman.home;
   snowman.balls = [];
-  if (ally) {
-    ally.x = old ? (ally.x / old) * width : ally.x;
-    ally.balls = [];
-  }
 }
 for (const type of ['resize', 'orientationchange', 'pageshow']) addEventListener(type, layout);
 layout();
@@ -136,14 +159,20 @@ function sfx(name: SoundName, x = player.x, options: SoundOptions = {}) {
 function onPause() {
   input.reset();
   sfx('pickup', view.width / 2, { volume: 0.6 });
-  if (!menu.open) return;
-  stopAim?.();
-  stopAim = null;
+  if (menu.open) hushAims();
+}
+
+function hushAims() {
+  for (const actor of [me, clone]) {
+    actor.stopAim?.();
+    actor.stopAim = null;
+  }
 }
 addEventListener('keydown', (e) => {
   if (e.repeat || (e.code !== 'Escape' && e.code !== 'KeyP')) return;
+  const before = menu.open;
   menu.togglePause();
-  onPause();
+  if (menu.open !== before) onPause();
 });
 
 let last = performance.now();
@@ -155,56 +184,124 @@ function step() {
     return;
   }
   shake = Math.max(0, shake - STEP);
-  const controls = { ...input.read(), slow: combat.aiming };
-  for (const event of player.step(STEP, controls, 0, view.width)) {
-    penguin.react(event, player);
-    if (event === 'jump') {
-      dust.burst(player.x, 5, 45);
-      sfx('jump');
-    }
-    if (event === 'highJump') {
-      dust.burst(player.x, 14, 95);
-      sfx('flip');
-    }
-    if (event === 'duck') {
-      dust.burst(player.x, 4, 40);
-      sfx('duck');
-    }
-    if (event === 'dashJump') {
-      dust.burst(player.x, 10, 120, -player.facing);
-      sfx('dash');
-    }
-    if (event === 'land') {
-      const hard = player.impact > 300;
-      dust.burst(player.x, hard ? 16 : 8, hard ? 100 : 70);
-      sfx(hard ? 'landHard' : 'land');
-    }
-    if (event === 'turn' && Math.abs(player.vx) > 60) {
-      dust.burst(player.x, 4, 60, -player.facing);
-      sfx('turn');
-    }
-  }
-  if (snowman.alive && !player.dead && player.collide(snowman.box) === 'top') {
-    dust.spark(player.x, player.y, 6, 60);
-    sfx('land');
-  }
-  for (const event of combat.step(STEP, controls, player, view.width, snowman.alive ? [snowman.box] : [])) onCombat(event);
-  if (combat.aiming && !stopAim) stopAim = sfx('aim');
-  else if (!combat.aiming && stopAim) {
-    stopAim();
-    stopAim = null;
-  }
-  if (player.dead) {
+  if (mode === 'clone') stepClone();
+  else stepSnowman();
+  if (respawn > 0) {
     respawn -= STEP;
     if (respawn <= 0) restart();
   }
+  dust.update(STEP * (slowOwner() ? CHRONOS.speed : 1));
+  const owner = slowOwner() ?? bubbleOwner;
+  bubbleOwner = owner;
+  bubble.update(STEP, slowOwner() !== null, owner.fighter.x, owner.fighter.player.y - 11);
+}
 
+/** Quem ativou o tempo lento, se alguém. */
+function slowOwner(): Actor | null {
+  return me.fighter.chronos > 0 ? me : clone.fighter.chronos > 0 ? clone : null;
+}
+let bubbleOwner = me;
+
+function stepClone() {
+  badge -= STEP;
+  const pair = [me.fighter, clone.fighter] as const;
+  const paces = [pair[0].paceAgainst(pair[1]), pair[1].paceAgainst(pair[0])] as const;
+  const buttons = [input.read(), brain.think(STEP, pair[1], pair[0], view.width)] as const;
+  for (const event of stepDuel(STEP, pair, buttons, view.width)) {
+    if (event.type === 'toss') sfx('toss', event.x);
+    else if (event.type === 'crumble') crumble(event.x);
+    else if (event.type === 'splat') {
+      dust.spark(event.x, -2, 5, 50, -Math.PI / 2, 1);
+      sfx('splat', event.x);
+    } else if (event.type === 'clash') {
+      const { victim, defense, from, kind, x, y } = event;
+      const actor = victim === me.fighter ? me : clone;
+      if (kind === 'ball' && defense !== 'perfect') dust.spark(x, y, 9, 90, from > 0 ? 0 : Math.PI, 1.2, '#8fd0f5');
+      showClash(actor, defense, from, x, y);
+      if (!victim.alive && respawn <= 0) respawn = 1.5;
+    } else {
+      const actor = event.who === me.fighter ? me : clone;
+      if (event.type === 'body') onBody(actor, event.event);
+      if (event.type === 'bounce') onBounce(actor);
+      if (event.type === 'combat') onCombat(actor, event.event);
+      if (event.type === 'skill') {
+        if (event.replaced !== null) crumble(event.replaced);
+        showSkill(actor, event.skill);
+      }
+    }
+  }
+  updateActor(me, STEP * paces[0]);
+  updateActor(clone, STEP * paces[1]);
+}
+
+/** Som, pose e lança acompanham o que o lutador faz. */
+function updateActor(actor: Actor, dt: number) {
+  const { penguin, spear, fighter: { player, combat } } = actor;
+  if (combat.aiming && !actor.stopAim) actor.stopAim = sfx('aim', player.x);
+  else if (!combat.aiming && actor.stopAim) {
+    actor.stopAim();
+    actor.stopAim = null;
+  }
+  penguin.arm = combat.stabbing ? combat.stabAngle
+    : combat.aiming ? combat.aim
+    : combat.guarding ? (player.facing > 0 ? 0 : Math.PI)
+    : null;
+  // No perfeito o corpo entra no contragolpe; no bloqueio, recua com a pancada.
+  penguin.brace = !combat.guarding ? null : !combat.recovering ? 0.5 : combat.defense === 'perfect' ? 4 : -3;
+  penguin.update(dt, player);
+  if (penguin.stepped) sfx('step', player.x, { rate: combat.aiming ? 0.92 : 1 });
+  spear.update(dt, player, combat);
+}
+
+function onBounce({ fighter: { player } }: Actor) {
+  dust.spark(player.x, player.y, 6, 60);
+  sfx('land', player.x);
+}
+
+function onBody({ fighter: { player }, penguin }: Actor, event: PlayerEvent) {
+  penguin.react(event, player);
+  if (event === 'jump') {
+    dust.burst(player.x, 5, 45);
+    sfx('jump', player.x);
+  }
+  if (event === 'highJump') {
+    dust.burst(player.x, 14, 95);
+    sfx('flip', player.x);
+  }
+  if (event === 'duck') {
+    dust.burst(player.x, 4, 40);
+    sfx('duck', player.x);
+  }
+  if (event === 'dashJump') {
+    dust.burst(player.x, 10, 120, -player.facing);
+    sfx('dash', player.x);
+  }
+  if (event === 'land') {
+    const hard = player.impact > 300;
+    dust.burst(player.x, hard ? 16 : 8, hard ? 100 : 70);
+    sfx(hard ? 'landHard' : 'land', player.x);
+  }
+  if (event === 'turn' && Math.abs(player.vx) > 60) {
+    dust.burst(player.x, 4, 60, -player.facing);
+    sfx('turn', player.x);
+  }
+}
+
+function stepSnowman() {
+  const { fighter } = me;
+  const controls = { ...input.read(), slow: combat.aiming };
+  for (const event of player.step(STEP, controls, 0, view.width)) onBody(me, event);
+  if (snowman.alive && !player.dead && player.collide(snowman.box) === 'top') onBounce(me);
+  for (const event of combat.step(STEP, controls, player, view.width, snowman.alive ? [snowman.box] : [])) {
+    onCombat(me, event);
+    if (event.type === 'hit') strike(Math.cos(event.angle) >= 0 ? 1 : -1, event.kind === 'stab' ? 70 : 105 + event.power * 90, event.x, event.y);
+  }
   // No tempo lento, inimigos e projéteis andam menos a cada passo; o pinguim, não.
-  const pace = chronos > 0 ? CHRONOS.speed : 1;
-  chronos = Math.max(0, chronos - STEP);
-  const { hitPlayer, hitSelf, hitAlly, broken, tossed, rebuilding } = snowman.step(STEP * pace, player, view.width, ally);
+  const pace = fighter.chronos > 0 ? CHRONOS.speed : 1;
+  fighter.chronos = Math.max(0, fighter.chronos - STEP);
+  const { hitPlayer, hitSelf, hitAlly, broken, tossed, rebuilding } = snowman.step(STEP * pace, player, view.width, fighter.ally);
   if (hitAlly) breakAlly();
-  if (ally) stepAlly(ally);
+  if (fighter.ally) stepAlly(fighter.ally);
   if (tossed) sfx('toss', snowman.x);
   if (rebuilding) sfx('rebuild', snowman.x);
   if (hitPlayer) onBall(hitPlayer);
@@ -220,26 +317,16 @@ function step() {
     sfx('splat', ball.x);
   }
 
-  penguin.arm = combat.stabbing ? combat.stabAngle
-    : combat.aiming ? combat.aim
-    : combat.guarding ? (player.facing > 0 ? 0 : Math.PI)
-    : null;
-  // No perfeito o corpo entra no contragolpe; no bloqueio, recua com a pancada.
-  penguin.brace = !combat.guarding ? null : !combat.recovering ? 0.5 : combat.defense === 'perfect' ? 4 : -3;
-  penguin.update(STEP, player);
-  if (penguin.stepped) sfx('step', player.x, { rate: combat.aiming ? 0.92 : 1 });
-  spearView.update(STEP, player, combat);
-  dust.update(STEP * pace);
-  bubble.update(STEP, chronos > 0, player.x, player.y - 11);
+  updateActor(me, STEP);
 }
 
-function onCombat(event: CombatEvent) {
+function onCombat({ fighter: { player, combat } }: Actor, event: CombatEvent) {
   const hand = handOf(player);
-  if (event.type === 'stab') sfx('stab');
-  if (event.type === 'parry') sfx('guard');
+  if (event.type === 'stab') sfx('stab', player.x);
+  if (event.type === 'parry') sfx('guard', player.x);
   if (event.type === 'full') {
     dust.spark(hand.x, hand.y - 4, 9, 100);
-    sfx('full');
+    sfx('full', player.x);
   }
   if (event.type === 'throw') {
     dust.spark(hand.x, hand.y, 3 + 6 * event.power, 60 + 120 * event.power, combat.spear.angle + Math.PI, 0.5);
@@ -253,7 +340,7 @@ function onCombat(event: CombatEvent) {
   }
   if (event.type === 'pickup') {
     dust.spark(hand.x, hand.y, 6, 50);
-    sfx('pickup');
+    sfx('pickup', player.x);
   }
   if (event.type === 'recall') {
     dust.ring(combat.spear.x, combat.spear.y, 0, LOYAL);
@@ -263,20 +350,21 @@ function onCombat(event: CombatEvent) {
   if (event.type === 'catch') {
     dust.star(hand.x, hand.y, 9, '#a6fff0');
     dust.spark(hand.x, hand.y, 12, 100, 0, Math.PI, LOYAL);
-    sfx('pickup');
+    sfx('pickup', player.x);
   }
   if (event.type === 'hit') {
-    const power = event.kind === 'stab' ? 70 : 105 + event.power * 90;
     dust.spark(event.x, event.y, 8 + event.power * 14, 90 + event.power * 75, event.angle + Math.PI, 1);
     freeze = 0.035 + event.power * 0.045;
     if (event.power > 0.4) shake = 0.1;
-    strike(Math.cos(event.angle) >= 0 ? 1 : -1, power, event.x, event.y);
   }
 }
 
 /** Aplica o dano no boneco, com destaque para golpes na cabeça e para o último. */
 function strike(direction: number, power: number, x: number, y: number) {
-  const { critical, destroyed } = snowman.hit(direction, power, y);
+  showStrike(snowman.hit(direction, power, y), x, y);
+}
+
+function showStrike({ critical, destroyed }: { critical: boolean; destroyed: boolean }, x: number, y: number) {
   sfx(critical ? 'critical' : 'hit', x);
   if (critical) {
     dust.ring(x, y);
@@ -293,28 +381,20 @@ function strike(direction: number, power: number, x: number, y: number) {
   }
 }
 
-/** O parry perfeito ativa a habilidade equipada. */
-function useSkill() {
-  if (menu.skill === 'chronos') {
-    chronos = CHRONOS.time;
+/** O parry perfeito ativou a habilidade equipada. */
+function showSkill({ fighter: { player, ally } }: Actor, skill: SkillName) {
+  if (skill === 'chronos') {
     // Ativar de novo recomeça a contagem e o som.
     stopSlowmo?.();
     stopSlowmo = null;
     dust.ring(player.x, player.y - 11);
     dust.ring(player.x, player.y - 11, 0.1);
   }
-  if (menu.skill === 'loyalty') {
-    combat.gainLoyalty();
+  if (skill === 'loyalty') {
     dust.ring(player.x, player.y - 11, 0.12, LOYAL);
     dust.spark(player.x, player.y - 11, 14, 120, 0, Math.PI, LOYAL);
   }
-  if (menu.skill === 'ally') {
-    // Só um por vez: o novo toma o lugar do antigo, que se desmancha.
-    breakAlly();
-    // Atrás do pinguim, longe do inimigo; sem espaço ali, na frente.
-    const side = snowman.x > player.x ? -1 : 1;
-    const behind = player.x + side * 28;
-    ally = new Ally(behind > 12 && behind < view.width - 12 ? behind : player.x - side * 28);
+  if (skill === 'ally' && ally) {
     sfx('rebuild', ally.x);
     dust.burst(ally.x, 14, 80);
     dust.spark(ally.x, -12, 14, 90, -Math.PI / 2, 1.6, '#8fd0f5');
@@ -325,7 +405,8 @@ function stepAlly(friend: Ally) {
   const { hitEnemy, broken, tossed } = friend.step(STEP, snowman, view.width);
   if (tossed) sfx('toss', friend.x);
   for (const ball of hitEnemy) {
-    snowman.freeze(Math.sign(ball.vx));
+    showStrike(snowman.freeze(Math.sign(ball.vx)), ball.x, ball.y);
+    freeze = Math.max(freeze, 0.04);
     dust.spark(ball.x, ball.y, 9, 90, ball.vx > 0 ? Math.PI : 0, 1.2, '#8fd0f5');
     sfx('splat', ball.x);
   }
@@ -333,24 +414,43 @@ function stepAlly(friend: Ally) {
 }
 
 function breakAlly() {
+  const { ally } = me.fighter;
   if (!ally) return;
-  sfx('crumble', ally.x);
-  dust.spark(ally.x, -12, 26, 130, -Math.PI / 2, 1.6, '#f6f4ef');
-  dust.burst(ally.x, 12, 80);
-  ally = null;
+  crumble(ally.x);
+  me.fighter.ally = null;
 }
 
-/** Depois de cair, tudo volta ao começo da luta. */
-function restart() {
-  player.revive(view.width * 0.3);
-  combat.reset();
-  snowman.reset();
-  chronos = 0;
+/** Um boneco aliado se desmancha. */
+function crumble(x: number) {
+  sfx('crumble', x);
+  dust.spark(x, -12, 26, 130, -Math.PI / 2, 1.6, '#f6f4ef');
+  dust.burst(x, 12, 80);
+}
+
+/** Limpa o que sobrou da luta anterior. */
+function clearFight() {
+  freeze = shake = respawn = 0;
+  hushAims();
+  for (const { fighter } of [me, clone]) fighter.clearSkill();
   bubble.reset();
-  ally = null;
+}
+
+/** Depois de alguém cair, tudo volta ao começo da luta. */
+function restart() {
+  respawn = 0;
+  me.fighter.reset(view.width * 0.3, 1);
+  bubble.reset();
+  if (mode === 'clone') {
+    clone.fighter.skill = SKILL_NAMES[Math.floor(Math.random() * SKILL_NAMES.length)]!;
+    clone.fighter.reset(view.width * 0.78, -1);
+    brain.reset();
+    badge = 2;
+  } else snowman.reset();
   sfx('revive');
-  dust.burst(player.x, 14, 80);
-  dust.spark(player.x, -11, 14, 90);
+  for (const { fighter: { player } } of mode === 'clone' ? [me, clone] : [me]) {
+    dust.burst(player.x, 14, 80);
+    dust.spark(player.x, -11, 14, 90);
+  }
 }
 
 /** Uma bola de neve chegou no pinguim: aparada, devolvida ou no alvo. */
@@ -360,32 +460,41 @@ function onBall(ball: Ball) {
   const defense = combat.defend(player.facing, from);
   if (defense === 'perfect') {
     snowman.reflect(ball);
-    useSkill();
-    sfx('perfect');
-    dust.star(ball.x, ball.y, 17, '#ffe9a8');
-    dust.ring(ball.x, ball.y);
-    dust.ring(ball.x, ball.y, 0.07);
-    dust.spark(ball.x, ball.y, 12, 170, from > 0 ? 0 : Math.PI, 1);
-    dust.spark(ball.x, ball.y, 10, 130, 0, Math.PI, '#ffd25a');
+    // Só um aliado por vez: o novo toma o lugar do antigo, que se desmancha.
+    if (me.fighter.skill === 'ally') breakAlly();
+    const skill = me.fighter.useSkill(snowman.x, view.width);
+    if (skill) showSkill(me, skill);
+  } else {
+    ball.dead = true;
+    dust.spark(ball.x, ball.y, 9, 90, from > 0 ? 0 : Math.PI, 1.2);
+    if (defense === 'block') player.vx = -from * 70;
+    else {
+      me.fighter.fall(from);
+      respawn = 1.5;
+    }
+  }
+  showClash(me, defense, from, ball.x, ball.y);
+}
+
+/** Efeitos de um golpe que chegou em alguém: devolvido, bloqueado ou certeiro. */
+function showClash({ fighter: { player } }: Actor, defense: Defense, from: 1 | -1, x: number, y: number) {
+  if (defense === 'perfect') {
+    sfx('perfect', player.x);
+    dust.star(x, y, 17, '#ffe9a8');
+    dust.ring(x, y);
+    dust.ring(x, y, 0.07);
+    dust.spark(x, y, 12, 170, from > 0 ? 0 : Math.PI, 1);
+    dust.spark(x, y, 10, 130, 0, Math.PI, '#ffd25a');
     freeze = 0.11;
     shake = 0.12;
-    return;
-  }
-  ball.dead = true;
-  dust.spark(ball.x, ball.y, 9, 90, from > 0 ? 0 : Math.PI, 1.2);
-  if (defense === 'block') {
-    player.vx = -from * 70;
-    dust.star(ball.x, ball.y, 8);
+  } else if (defense === 'block') {
+    dust.star(x, y, 8);
     if (player.grounded) dust.burst(player.x, 4, 60, -from);
-    sfx('block');
+    sfx('block', player.x);
     freeze = 0.04;
   } else {
-    player.facing = from;
-    player.knock(-from * 110, -150, 0.35);
-    player.dead = true;
-    sfx('hurt');
-    combat.disarm(player);
-    respawn = 1.5;
+    sfx('hurt', player.x);
+    dust.spark(x, y, 16, 130, from > 0 ? Math.PI : 0, 1.2);
     shake = 0.2;
     freeze = 0.14;
   }
@@ -393,12 +502,69 @@ function onBall(ball: Ball) {
 
 /** Liga e desliga a câmera lenta do som; pausar interrompe o fundo, e voltar retoma do mesmo ponto. */
 function updateSlowmo() {
-  sound.setSlow(chronos > 0);
-  const on = chronos > 0 && !menu.open;
-  if (on && !stopSlowmo) stopSlowmo = sfx('slowmo', view.width / 2, { from: CHRONOS.time - chronos, raw: true });
+  const owner = slowOwner();
+  sound.setSlow(owner !== null);
+  const on = owner !== null && !menu.open;
+  if (on && !stopSlowmo) stopSlowmo = sfx('slowmo', view.width / 2, { from: CHRONOS.time - owner.fighter.chronos, raw: true });
   else if (!on && stopSlowmo) {
     stopSlowmo();
     stopSlowmo = null;
+  }
+}
+
+/** O adversário de cada modo, no cartão da tela inicial. */
+function drawFoe(which: Mode, x: number, y: number) {
+  if (which === 'snowman') {
+    drawSnowman(plot, y, { x, facing: -1, tilt: 0, melt: 0, winding: 0, swing: 0, flash: false, stun: 0, chill: false, ally: false });
+    return;
+  }
+  const { fighter: { player, combat }, penguin, spear } = clone;
+  penguin.shift(x - player.x);
+  player.x = x;
+  penguin.draw(plot, x, y, player);
+  spear.draw(plot, y, player, penguin, combat);
+}
+
+/** Na tela inicial, o clone respira parado no cartão. */
+function idleHome(dt: number) {
+  const { fighter, penguin, spear } = clone;
+  if (!fighter.player.grounded || fighter.player.dead || !fighter.combat.armed || fighter.player.facing > 0) fighter.reset(fighter.x, -1);
+  penguin.arm = penguin.brace = null;
+  penguin.update(dt, fighter.player);
+  spear.update(dt, fighter.player, fighter.combat);
+}
+
+function drawFight() {
+  const actors = mode === 'clone' ? [clone, me] : [me];
+  for (const { penguin } of actors) penguin.drawGhosts(plot);
+  if (mode === 'snowman') snowman.draw(plot, groundY);
+  for (const { fighter } of actors) fighter.ally?.draw(plot, groundY);
+  for (const { fighter: { player, combat }, penguin, spear } of actors) {
+    // Mirando, a lança passa por trás para não cobrir o rosto.
+    if (combat.aiming) spear.draw(plot, groundY, player, penguin, combat);
+    penguin.draw(plot, player.x, groundY + player.y, player);
+    if (!combat.aiming) spear.draw(plot, groundY, player, penguin, combat);
+  }
+  dust.draw(plot, groundY);
+
+  // Cada status aparece em cima de quem o sofre.
+  for (const { fighter } of actors) {
+    if (!fighter.alive) continue;
+    const foe = fighter === me.fighter ? clone.fighter : me.fighter;
+    const statuses: Status[] = [];
+    if (fighter.combat.loyalty > 0) statuses.push({ skill: 'loyalty', stacks: fighter.combat.loyalty });
+    if (mode === 'clone' && foe.chronos > 0) statuses.push({ skill: 'chronos', left: foe.chronos / CHRONOS.time });
+    const top = Math.round(groundY + fighter.player.y) - 32;
+    if (fighter === clone.fighter && badge > 0 && fighter.skill) drawBadge(ctx, fighter.skill, fighter.x, top + 2);
+    else drawStatuses(ctx, statuses, fighter.x, top);
+  }
+  if (mode === 'snowman' && snowman.alive) {
+    const { chronos } = me.fighter;
+    const statuses: Status[] = [];
+    if (chronos > 0) statuses.push({ skill: 'chronos', left: chronos / CHRONOS.time });
+    if (snowman.chill) statuses.push({ skill: 'ally' });
+    // Logo acima da barra de vida.
+    drawStatuses(ctx, statuses, snowman.x, groundY + snowman.box.y0 - 16);
   }
 }
 
@@ -414,24 +580,7 @@ function draw() {
   if (shake > 0 && !menu.open) ctx.translate(Math.round(Math.random() * 2 - 1), Math.round(Math.random() * 2 - 1));
   // Só o cenário muda de cor: personagens e projéteis vêm por cima.
   bubble.draw(ctx, view, groundY);
-  penguin.drawGhosts(plot);
-  snowman.draw(plot, groundY);
-  ally?.draw(plot, groundY);
-  // Mirando, a lança passa por trás para não cobrir o rosto.
-  if (combat.aiming) spearView.draw(plot, groundY, player, penguin, combat);
-  penguin.draw(plot, player.x, groundY + player.y, player);
-  if (!combat.aiming) spearView.draw(plot, groundY, player, penguin, combat);
-  dust.draw(plot, groundY);
-  if (!player.dead && combat.loyalty > 0) {
-    drawStatuses(ctx, [{ skill: 'loyalty', stacks: combat.loyalty }], player.x, Math.round(groundY + player.y) - 32);
-  }
-  if (snowman.alive) {
-    const statuses: Status[] = [];
-    if (chronos > 0) statuses.push({ skill: 'chronos', left: chronos / CHRONOS.time });
-    if (snowman.chill > 0) statuses.push({ skill: 'ally', stacks: snowman.chill });
-    // Logo acima da barra de vida.
-    drawStatuses(ctx, statuses, snowman.x, groundY + snowman.box.y0 - 16);
-  }
+  if (!menu.home) drawFight();
   ctx.restore();
 
   const { x: aimX, y: aimY } = input.aim;
@@ -444,15 +593,17 @@ function draw() {
     ready: { jump: !player.dead && (jump === 'duck' || player.jumpReady), attack: !player.dead && (combat.armed ? combat.stabReady : combat.canPick), parry: !player.dead && combat.armed && combat.parryReady },
     pickup: combat.canPick,
   });
-  menu.draw(ctx);
+  menu.draw(ctx, drawFoe);
 }
 
 function frame(now: number) {
   // Depois de uma pausa longa, retoma de onde parou em vez de simular tudo.
-  if (!menu.open) pending += Math.min(0.1, (now - last) / 1000);
+  const passed = Math.min(0.1, (now - last) / 1000);
+  if (!menu.open) pending += passed;
+  if (menu.home) idleHome(passed);
   last = now;
   layout();
-  while (pending >= STEP) {
+  while (pending >= STEP && !menu.open) {
     step();
     pending -= STEP;
   }

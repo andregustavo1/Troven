@@ -51,12 +51,12 @@ const MELT = 0.3;
 const STUN_TIME = 0.2;
 /** Intervalo entre os ataques. */
 const ATTACK_EVERY = 2.6;
-/** Congelamento: acúmulos no máximo e quanto cada um atrasa o inimigo. */
-export const CHILL = { max: 5, slow: 0.05 };
+/** Congelamento: quanto atrasa o inimigo. */
+export const CHILL = { slow: 0.25 };
 /** Intervalo entre as bolas do aliado. */
 const ALLY_EVERY = 3;
-/** Quanto cada acúmulo puxa a cor para o azul. */
-const CHILL_TINT = 0.13;
+/** Quanto o congelamento puxa a cor para o azul. */
+const CHILL_TINT = 0.45;
 
 export interface Ball { x: number; y: number; vx: number; vy: number; reflected: boolean; dead: boolean }
 
@@ -66,8 +66,8 @@ export class Snowman {
   /** Para onde volta ao se remontar. */
   home = 0;
   health = new Health(3);
-  /** Acúmulos de congelamento; somem quando ele se desmancha. */
-  chill = 0;
+  /** Congelado por uma bola do aliado; passa quando ele se desmancha. */
+  chill = false;
   private vx = 0;
   /** Segundos desde que se desmanchou; negativo enquanto está de pé. */
   private down = -1;
@@ -97,15 +97,17 @@ export class Snowman {
     this.tiltSpeed += direction * power;
     this.vx = direction * power * 0.9;
     const destroyed = this.health.current === 0;
-    if (destroyed) this.down = this.chill = 0;
+    if (destroyed) {
+      this.down = 0;
+      this.chill = false;
+    }
     return { critical, destroyed };
   }
 
-  /** Bola do aliado: empurra de leve e congela um pouco mais, sem tirar vida. */
+  /** Bola do aliado: tira 1 de vida e deixa mais lento de uma vez. */
   freeze(direction: number) {
-    this.chill = Math.min(CHILL.max, this.chill + 1);
-    this.vx = direction * 40;
-    this.tiltSpeed += direction * 45;
+    this.chill = true;
+    return this.hit(direction, 45, 0);
   }
 
   /** Volta inteiro para o lugar de origem. */
@@ -116,7 +118,7 @@ export class Snowman {
     this.balls = [];
     this.vx = this.tilt = this.tiltSpeed = this.stun = this.swing = 0;
     this.wait = 2.5;
-    this.chill = 0;
+    this.chill = false;
   }
 
   /** Atordoado ao levar um crítico ou o contragolpe de um parry perfeito, sempre junto com o dano: perde o ataque que preparava e recomeça a contagem. */
@@ -153,7 +155,7 @@ export class Snowman {
       }
     }
     // O congelamento atrasa os movimentos dele, não as bolas que já jogou.
-    const own = dt * (1 - this.chill * CHILL.slow);
+    const own = dt * (this.chill ? 1 - CHILL.slow : 1);
     this.swing = Math.max(0, this.swing - own);
     this.tiltSpeed += (-this.tilt * 260 - this.tiltSpeed * 9) * dt;
     this.tilt = Math.max(-7, Math.min(7, this.tilt + this.tiltSpeed * dt));
@@ -200,12 +202,7 @@ export class Snowman {
 
   /** Parry perfeito: a bola volta em linha reta para o boneco. */
   reflect(ball: Ball) {
-    const dx = this.x - ball.x;
-    const dy = -9 - ball.y;
-    const d = Math.hypot(dx, dy) || 1;
-    ball.vx = (dx / d) * 420;
-    ball.vy = (dy / d) * 420;
-    ball.reflected = true;
+    sendBack(ball, this.x);
   }
 
   draw(plot: Plot, groundY: number) {
@@ -218,6 +215,9 @@ export class Snowman {
     if (!melt) this.health.draw(plot, this.x, groundY - HEIGHT - 12);
   }
 }
+
+/** Quem o aliado ataca. */
+export interface Target { x: number; alive: boolean; box: Box }
 
 /** Boneco aliado: 1 de vida; joga bolas que empurram e congelam o inimigo. */
 export class Ally {
@@ -233,7 +233,13 @@ export class Ally {
     return { x0: this.x - 7, x1: this.x + 7, y0: -HEIGHT, y1: 0 };
   }
 
-  step(dt: number, enemy: Snowman, width: number): { hitEnemy: Ball[]; broken: Ball[]; tossed: boolean } {
+  /** Parry perfeito contra uma bola: ela volta em linha reta para este boneco. */
+  reflect(ball: Ball) {
+    sendBack(ball, this.x);
+    this.balls.push(ball);
+  }
+
+  step(dt: number, enemy: Target, width: number): { hitEnemy: Ball[]; hitSelf: Ball | null; broken: Ball[]; tossed: boolean } {
     let tossed = false;
     this.age += dt;
     this.swing = Math.max(0, this.swing - dt);
@@ -243,30 +249,41 @@ export class Ally {
     if (this.wait <= 0) {
       this.wait = ALLY_EVERY;
       this.swing = 0.15;
-      this.balls.push(lob(this.x, this.facing, enemy.x, -12));
+      this.balls.push(lob(this.x, this.facing, enemy.x, (enemy.box.y0 + enemy.box.y1) / 2));
       tossed = true;
     }
     const hitEnemy: Ball[] = [];
+    let hitSelf: Ball | null = null;
     const broken: Ball[] = [];
     this.balls = this.balls.filter((b) => {
-      b.vy += BALL_GRAVITY * dt;
+      b.vy += (b.reflected ? 0 : BALL_GRAVITY) * dt;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
-      if (enemy.alive && inside(b, enemy.box)) hitEnemy.push(b);
+      if (b.reflected && inside(b, this.box)) hitSelf = b;
+      else if (!b.reflected && enemy.alive && inside(b, enemy.box)) hitEnemy.push(b);
       else if (b.y > -2 || b.x < -10 || b.x > width + 10) broken.push(b);
       else return true;
       return false;
     });
-    return { hitEnemy, broken, tossed };
+    return { hitEnemy, hitSelf, broken, tossed };
   }
 
   draw(plot: Plot, groundY: number) {
     drawSnowman(plot, groundY, {
-      x: this.x, facing: this.facing, tilt: 0, melt: Math.max(0, 1 - this.age / MELT), swing: this.swing, flash: false, stun: 0, chill: 0, ally: true,
+      x: this.x, facing: this.facing, tilt: 0, melt: Math.max(0, 1 - this.age / MELT), swing: this.swing, flash: false, stun: 0, chill: false, ally: true,
       winding: this.wait < WINDUP ? 1 - Math.max(0, this.wait) / WINDUP : 0,
     });
     for (const b of this.balls) drawBall(plot, Math.round(b.x), groundY + Math.round(b.y));
   }
+}
+
+function sendBack(ball: Ball, x: number) {
+  const dx = x - ball.x;
+  const dy = -9 - ball.y;
+  const d = Math.hypot(dx, dy) || 1;
+  ball.vx = (dx / d) * 420;
+  ball.vy = (dy / d) * 420;
+  ball.reflected = true;
 }
 
 const inside = (b: Ball, { x0, x1, y0, y1 }: Box) => b.x > x0 && b.x < x1 && b.y > y0 && b.y < y1;
@@ -292,7 +309,7 @@ interface Pose {
   swing: number;
   flash: boolean;
   stun: number;
-  chill: number;
+  chill: boolean;
   /** O aliado usa cachecol e fita vermelhos, para não confundir com o inimigo. */
   ally: boolean;
 }
@@ -307,13 +324,13 @@ function frost(color: string, amount: number): string {
   return `rgb(${mixed.join()})`;
 }
 
-function drawSnowman(plot: Plot, groundY: number, pose: Pose) {
+export function drawSnowman(plot: Plot, groundY: number, pose: Pose) {
   const { facing: f, melt, winding, stun, ally } = pose;
   const ox = Math.round(pose.x);
   const trunk = Math.round((HEIGHT - HAT_ROWS) * (1 - melt * 0.78));
   const bend = pose.tilt - winding * 1.5 * f;
   const shear = (up: number) => Math.round((bend * up) / HEIGHT);
-  const put: Plot = (x, y, color) => plot(ox + x, groundY + y, pose.flash ? '#e0525a' : frost(color, pose.chill * CHILL_TINT));
+  const put: Plot = (x, y, color) => plot(ox + x, groundY + y, pose.flash ? '#e0525a' : frost(color, pose.chill ? CHILL_TINT : 0));
 
   for (let up = 0; up < trunk + HAT_ROWS; up++) {
     const row = up < trunk

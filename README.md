@@ -1,8 +1,8 @@
 # Troven
 
 Jogo 2D de duelo em pixel art, para jogar como PWA no iPhone. O protagonista é um
-pinguim. Neste protótipo há o jogador, sua lança e um
-boneco de neve de treino, que joga bolas de neve para praticar o parry.
+pinguim com uma lança. A tela inicial oferece duas lutas: o boneco de neve, que joga
+bolas para praticar o parry, e o clone, um pinguim azul com as mesmas regras do jogador.
 
 ## Comandos
 
@@ -32,23 +32,29 @@ Adicionar à Tela de Início.
 - Entre o início de um pulo e o do próximo passam pelo menos 0,75 s; abaixar não espera.
 - O boneco mira onde o pinguim está ao jogar, inclusive abaixado; abaixar depois do arremesso desvia.
 - O slot (canto superior esquerdo) para o jogo e abre a janela de habilidades; só cabe uma.
-- A pausa (canto superior direito; `Esc` ou `P`) abre a janela de opções: reiniciar a luta, voltar ao jogo e ligar ou desligar o som.
+- A pausa (canto superior direito; `Esc` ou `P`) abre a janela de opções: reiniciar a luta, voltar ao jogo e ligar ou desligar o som. A casa, ao lado dela, volta à tela inicial.
 - As habilidades só se ativam no parry perfeito.
-- Cronus: inimigos e projéteis ficam 2x mais lentos por 5 s.
+- Cronus: inimigos e projéteis ficam 2x mais lentos por 4 s.
   Enquanto dura, uma bolha tinge o cenário de azul-violeta e os sons ficam lentos, graves e abafados.
-- Boneco aliado: tem 1 de vida e fica até ser destruído; outro parry perfeito desmancha o antigo e invoca um novo. Cada bola empurra e congela o inimigo em 5% (até 5 vezes), sem tirar vida; o congelamento some quando o inimigo cai. O inimigo ataca quem estiver mais perto.
+- Boneco aliado: tem 1 de vida e fica até ser destruído; outro parry perfeito desmancha o antigo e invoca um novo. Cada bola tira 1 de vida, empurra e deixa o inimigo 25% mais lento de uma vez; a lentidão some quando o inimigo cai. O inimigo ataca quem estiver mais perto.
 - Lealdade: cada parry perfeito soma 1 (até 3) e cada arremesso gasta 1; a lança desse arremesso cai no chão e volta sozinha para a mão. Voltando, ela não causa dano.
 - O status ativo aparece acima da entidade que o sofre.
 - Os golpes saem na última direção apontada, mesmo com o direcional solto.
 - O parry só vale de frente para o ataque.
 - Golpes no corpo tiram 1; na cabeça são críticos e tiram 2.
 - Crítico e parry perfeito atordoam o inimigo por 0,2 s e zeram o ataque que ele preparava.
+- O clone tem 1 de vida, os mesmos golpes, esperas e parry do jogador, e recebe uma habilidade ao acaso a cada luta.
+  Ele tem tempo de reação e erra; também aprende se o adversário costuma dar parry de perto.
+- No duelo, um parry perfeito contra o espeto derruba quem atacou; contra o arremesso, devolve a lança pelo ar (dá para desviar).
+- Abaixado, o espeto e o arremesso reto de quem está de pé passam por cima.
 - Personagens são sólidos: pelos lados barram, por cima o pinguim escorrega.
 
 ## Estrutura
 
 - `src/player.ts`: física do jogador; os ajustes de sensação ficam em `TUNING`
 - `src/combat.ts`: regras do combate (espeto, arremesso, parry); ajustes em `COMBAT`
+- `src/fighter.ts`, `src/duel.ts`: um lutador completo (corpo, lança, habilidade) e as regras entre dois deles
+- `src/brain.ts`: o cérebro do clone, que só aperta botões; a dificuldade fica em `BRAIN`
 - `src/spear.ts`, `src/snowman.ts`: desenho da lança e boneco de treino
 - `src/health.ts`: vida e barras (`normal` para inimigos comuns, `boss` para chefes)
 - `src/penguin.ts`: desenho do pinguim (em texto, um caractere por pixel) e animação

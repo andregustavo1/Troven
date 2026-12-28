@@ -27,6 +27,7 @@ export const COMBAT = {
   loyaltyMax: 3,
   recallDelay: 0.2,
   recallSpeed: 520,
+  reflectSpeed: 420,
 };
 
 export interface CombatControls {
@@ -42,7 +43,10 @@ export interface CombatControls {
 export type CombatEvent =
   | { type: 'stab' | 'pickup' | 'parry' | 'stick' | 'drop' | 'full' | 'recall' | 'catch' }
   | { type: 'throw'; power: number }
-  | { type: 'hit'; kind: 'stab' | 'throw'; power: number; x: number; y: number; angle: number };
+  /** `target` é a posição na lista de alvos. */
+  | { type: 'hit'; kind: 'stab' | 'throw'; target: number; power: number; x: number; y: number; angle: number }
+  /** A própria lança, devolvida por um parry perfeito, acertou quem a jogou. */
+  | { type: 'backfire'; x: number; y: number; angle: number };
 
 export type SpearState = 'held' | 'flying' | 'falling' | 'grounded' | 'returning';
 
@@ -60,6 +64,8 @@ export interface Spear {
   power: number;
   /** Vai voltar sozinha para a mão. */
   loyal?: boolean;
+  /** Devolvida por um parry perfeito: agora ameaça quem a jogou. */
+  reflected?: boolean;
 }
 
 export type Defense = 'perfect' | 'block' | null;
@@ -236,6 +242,16 @@ export class Combat {
     return points;
   }
 
+  /** O arremesso foi aparado com perfeição em (x, y): volta em linha reta para a mão de quem o fez. */
+  reflect(player: Player, x: number, y: number) {
+    const hand = handOf(player);
+    const angle = Math.atan2(hand.y - y, hand.x - x);
+    const speed = COMBAT.reflectSpeed;
+    Object.assign(this.spear, {
+      state: 'flying', reflected: true, x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, angle, spin: 0, age: 0, power: 1,
+    });
+  }
+
   /** Derrubado: a lança escapa da mão. */
   disarm(player: Player) {
     this.hold = -1;
@@ -279,9 +295,10 @@ export class Combat {
     for (let d = 4; d <= reach; d += 2) {
       const x = hand.x + Math.cos(this.stabAngle) * d;
       const y = hand.y + Math.sin(this.stabAngle) * d;
-      if (!targets.some((b) => inside(b, x, y))) continue;
+      const target = targets.findIndex((b) => inside(b, x, y));
+      if (target < 0) continue;
       this.stabLanded = true;
-      events.push({ type: 'hit', kind: 'stab', power: 0, x, y, angle: this.stabAngle });
+      events.push({ type: 'hit', kind: 'stab', target, power: 0, x, y, angle: this.stabAngle });
       return;
     }
   }
@@ -295,8 +312,12 @@ export class Combat {
     if (s.state === 'flying') {
       fly(s, dt);
       const tip = tipOf(s);
-      if (targets.some((b) => inside(b, tip.x, tip.y))) {
-        events.push({ type: 'hit', kind: 'throw', power: s.power, x: tip.x, y: tip.y, angle: s.angle });
+      const target = s.reflected ? -1 : targets.findIndex((b) => inside(b, tip.x, tip.y));
+      if (s.reflected && !player.dead && inside(player.hurtbox, tip.x, tip.y)) {
+        events.push({ type: 'backfire', x: tip.x, y: tip.y, angle: s.angle });
+        this.drop();
+      } else if (target >= 0) {
+        events.push({ type: 'hit', kind: 'throw', target, power: s.power, x: tip.x, y: tip.y, angle: s.angle });
         this.drop();
       } else if (tip.x < 0 || tip.x > width) {
         this.drop();
@@ -406,7 +427,7 @@ export function stabDirection(input: Aim, facing: number, grounded: boolean): nu
   return (Math.abs(x) > 0.1 ? x : facing) > 0 ? 0 : Math.PI;
 }
 
-function launch(player: Player, angle: number, power: number): Spear {
+export function launch(player: Player, angle: number, power: number): Spear {
   const hand = handOf(player);
   const speed = COMBAT.throwMinSpeed + (COMBAT.throwMaxSpeed - COMBAT.throwMinSpeed) * power ** COMBAT.throwCurve;
   return {
@@ -423,15 +444,15 @@ function launch(player: Player, angle: number, power: number): Spear {
 }
 
 /** Quanto mais força, mais tempo voa reto antes de cair; o peso extra no fim limita o alcance. */
-function fly(s: Spear, dt: number) {
+export function fly(s: Spear, dt: number) {
   s.age += dt;
-  s.vy += (s.age < 0.12 * s.power ? 0 : s.age < 0.35 ? 380 : 900) * dt;
+  s.vy += (s.reflected ? (s.age < 0.8 ? 0 : 700) : s.age < 0.12 * s.power ? 0 : s.age < 0.35 ? 380 : 900) * dt;
   s.x += s.vx * dt;
   s.y += s.vy * dt;
   s.angle = Math.atan2(s.vy, s.vx);
 }
 
-function tipOf(s: Spear) {
+export function tipOf(s: Spear) {
   return { x: s.x + Math.cos(s.angle) * HALF, y: s.y + Math.sin(s.angle) * HALF };
 }
 

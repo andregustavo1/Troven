@@ -9,6 +9,8 @@ const COLORS = {
   binding: ['#d8343c', '#9c2036'],
   steel: ['#747a96', '#3b3d58'],
 } as const;
+type Binding = readonly [string, string];
+export const CLONE_BINDING: Binding = ['#4a83dc', '#1d3f94'];
 const SKY = '#adb1bc';
 const WHITE = '#ffffff';
 /** Brilho da lealdade. */
@@ -37,6 +39,9 @@ export class SpearView {
   /** Últimas posições da lança leal no ar, da mais nova para a mais antiga. */
   private trail: { x: number; y: number; angle: number }[] = [];
   private tick = 0;
+
+  /** `binding` são as cores da amarração, que dizem de quem é a lança. */
+  constructor(private binding: Binding = COLORS.binding) {}
 
   update(dt: number, player: Player, combat: Combat) {
     this.time += dt;
@@ -74,10 +79,10 @@ export class SpearView {
       for (let i = this.trail.length - 1; i > 0; i -= 2) {
         const ghost = this.trail[i]!;
         const color = mix(SKY, LOYAL, 0.75 * (1 - i / TRAIL));
-        drawSpear((x, y) => above(x, y, color), ghost.x, groundY + ghost.y, ghost.angle);
+        drawSpear((x, y) => above(x, y, color), ghost.x, groundY + ghost.y, ghost.angle, undefined, this.binding);
       }
     }
-    drawSpear(above, spear.x, groundY + spear.y, spear.angle, spear.loyal ? this.glow() : combat.canPick ? mix(SKY, WHITE, 0.6 + Math.sin(this.time * 4) * 0.2) : undefined);
+    drawSpear(above, spear.x, groundY + spear.y, spear.angle, spear.loyal ? this.glow() : combat.canPick ? mix(SKY, WHITE, 0.6 + Math.sin(this.time * 4) * 0.2) : undefined, this.binding);
   }
 
   /** Contorno que pulsa entre os dois tons. */
@@ -93,17 +98,17 @@ export class SpearView {
       const shake = power === 1 && Math.sin(this.time * 70) > 0 ? 1 : 0;
       const back = 7 - power * 6;
       this.drawDots(plot, groundY, player, combat);
-      drawSpear(plot, hand.x + Math.cos(aim) * back, groundY + hand.y - 2 + shake + Math.sin(aim) * back, aim, outline);
+      drawSpear(plot, hand.x + Math.cos(aim) * back, groundY + hand.y - 2 + shake + Math.sin(aim) * back, aim, outline, this.binding);
     } else if (combat.stabbing) {
       const a = combat.stabAngle;
       const d = 4 + combat.stabReach;
       drawWind(plot, hand.x, groundY + hand.y, a, combat.stabAge / COMBAT.stabTime);
-      drawSpear(plot, hand.x + Math.cos(a) * d, groundY + hand.y + Math.sin(a) * d, a, outline);
+      drawSpear(plot, hand.x + Math.cos(a) * d, groundY + hand.y + Math.sin(a) * d, a, outline, this.binding);
     } else if (combat.guarding) {
       this.drawGuard(plot, groundY, player, penguin, combat);
     } else {
       const { x, y, angle } = penguin.grip(player, -2);
-      drawSpear(plot, x, groundY + y, this.rest + angle, outline);
+      drawSpear(plot, x, groundY + y, this.rest + angle, outline, this.binding);
     }
   }
 
@@ -127,7 +132,7 @@ export class SpearView {
       drawArc(front, x, groundY + y, now, Math.min(swept, 2.4), HALF, 4, strength, f);
       drawArc(front, x, groundY + y, now + Math.PI, Math.min(swept, 1.8), HALF - 1, 2, strength * 0.7, f);
     }
-    drawSpear(plot, x + Math.cos(at) * push, groundY + y + Math.sin(at) * push, at);
+    drawSpear(plot, x + Math.cos(at) * push, groundY + y + Math.sin(at) * push, at, undefined, this.binding);
   }
 
   /** Meia-lua do contragolpe: cresce com o corte e se desfaz a partir do começo. */
@@ -232,7 +237,7 @@ function profile(t: number): number {
 }
 
 /** `outline` é a cor de um contorno de um pixel; sem ela, não há contorno. */
-export function drawSpear(plot: Plot, cx: number, cy: number, angle: number, outline?: string) {
+export function drawSpear(plot: Plot, cx: number, cy: number, angle: number, outline?: string, binding: Binding = COLORS.binding) {
   const dx = Math.cos(angle);
   const dy = Math.sin(angle);
   // O eixo passa sempre entre dois pixels: reta, a lança mantém os dois lados e a lâmina.
@@ -252,7 +257,7 @@ export function drawSpear(plot: Plot, cx: number, cy: number, angle: number, out
       filled.add(key(x, y));
       // A luz vem de cima.
       const shade = (dx >= 0 ? side : -side) < 0 ? 0 : 1;
-      const part = t < 8 ? COLORS.steel : t < 10 ? COLORS.binding : COLORS.shaft;
+      const part = t < 8 ? COLORS.steel : t < 10 ? binding : COLORS.shaft;
       plot(ox + x, oy + y, part[shade]);
     }
   }

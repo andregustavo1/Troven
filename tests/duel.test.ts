@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'vitest';
+import { Brain } from '../src/brain';
+import { COMBAT } from '../src/combat';
+import { stepDuel, type Buttons, type DuelEvent } from '../src/duel';
+import { Fighter } from '../src/fighter';
+import { CHRONOS, SKILL_NAMES } from '../src/skills';
+
+const DT = 1 / 120;
+const WIDTH = 363;
+const idle: Buttons = {
+  axis: 0, aimX: 0, aimY: 0, jumpPressed: false, jumpHeld: false,
+  attackPressed: false, attackHeld: false, attackReleased: false, parryPressed: false,
+};
+
+function arena(gap: number) {
+  const a = new Fighter();
+  const b = new Fighter();
+  a.reset(100, 1);
+  b.reset(100 + gap, -1);
+  const events: DuelEvent[] = [];
+  const step = (ca: Partial<Buttons> = {}, cb: Partial<Buttons> = {}) =>
+    events.push(...stepDuel(DT, [a, b], [{ ...idle, ...ca }, { ...idle, ...cb }], WIDTH));
+  const wait = (seconds: number, ca: Partial<Buttons> = {}, cb: Partial<Buttons> = {}) => {
+    for (let i = 0; i < Math.round(seconds / DT); i++) step(ca, cb);
+  };
+  const stab = () => {
+    step({ attackPressed: true, attackHeld: true });
+    step({ attackReleased: true });
+  };
+  return { a, b, events, step, wait, stab };
+}
+
+/** Sorteio com semente, para o resultado não mudar de uma vez para outra. */
+function seeded(seed: number) {
+  return () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  };
+}
+
+describe('duelo', () => {
+  it('um espeto derruba; de longe não alcança', () => {
+    for (const [gap, alive] of [[35, false], [60, true]] as const) {
+      const d = arena(gap);
+      d.stab();
+      d.wait(0.3);
+      expect(d.b.alive).toBe(alive);
+      expect(d.a.alive).toBe(true);
+    }
+  });
+
+  it('abaixado, o espeto passa por cima', () => {
+    const d = arena(35);
+    d.step({}, { aimY: 1, jumpPressed: true, jumpHeld: true });
+    d.stab();
+    d.wait(0.3, {}, { jumpHeld: true });
+    expect(d.b.alive).toBe(true);
+  });
+
+  it('parry normal bloqueia o espeto; o perfeito derruba quem atacou e ativa a habilidade', () => {
+    for (const [early, attackerAlive] of [[0.12, true], [0.02, false]] as const) {
+      const d = arena(35);
+      d.b.skill = 'chronos';
+      d.step({}, { parryPressed: true });
+      d.wait(early);
+      d.stab();
+      d.wait(0.1);
+      expect([d.a.alive, d.b.alive]).toEqual([attackerAlive, true]);
+      expect(d.b.chronos > 0).toBe(!attackerAlive);
+    }
+  });
+
+  it('parry perfeito no arremesso devolve a lança; abaixar desvia', () => {
+    for (const dodge of [false, true]) {
+      const d = arena(110);
+      const aim = { aimX: 1, aimY: 0 };
+      d.step({ ...aim, attackPressed: true, attackHeld: true });
+      d.wait(1.1, { ...aim, attackHeld: true });
+      d.step({ ...aim, attackReleased: true });
+      let done = false;
+      for (let i = 0; i < 240; i++) {
+        const near = d.b.x - d.a.combat.spear.x < 45 && !done;
+        if (near) done = true;
+        d.step(dodge && d.a.combat.spear.reflected ? { aimY: 1, jumpPressed: !d.a.player.ducking, jumpHeld: true } : {}, near ? { parryPressed: true } : {});
+      }
+      expect(d.b.alive).toBe(true);
+      expect(d.a.alive).toBe(dodge);
+    }
+  });
+
+  it('a bola do boneco aliado derruba quem não apara', () => {
+    const d = arena(120);
+    d.a.skill = 'ally';
+    d.a.useSkill(d.b.x, WIDTH);
+    d.wait(3);
+    expect(d.b.alive).toBe(false);
+  });
+
+  it('o tempo lento de um atrasa o outro', () => {
+    const d = arena(200);
+    d.a.chronos = CHRONOS.time;
+    d.wait(0.5, { axis: -1 }, { axis: 1 });
+    expect(d.a.paceAgainst(d.b)).toBe(1);
+    expect(300 - d.b.x).toBeLessThan(0);
+    expect((d.b.x - 300) / (100 - d.a.x)).toBeLessThan(0.55);
+  });
+});
+
+describe('clone', () => {
+  /** Vai para cima e espeta ao chegar, com o atraso de reação de uma pessoa. */
+  const fights = (count: number) => {
+    const brain = new Brain(seeded(7));
+    let won = 0;
+    for (let n = 0; n < count; n++) {
+      const [a, b] = [new Fighter(), new Fighter()];
+      a.reset(WIDTH * 0.3, 1);
+      b.reset(WIDTH * 0.78, -1);
+      b.skill = SKILL_NAMES[n % 3]!;
+      brain.reset();
+      const seen: number[] = [];
+      let hold = 0;
+      let lastStab = Infinity;
+      for (let i = 0; i < 40 / DT && a.alive && b.alive; i++) {
+        seen.push(b.x);
+        const at = seen.length > 24 ? seen.shift()! : seen[0]!;
+        const side = Math.sign(at - a.x);
+        const own: Buttons = { ...idle, axis: side, aimX: side };
+        if (!a.combat.armed) own.attackPressed = a.combat.canPick;
+        else if (hold > 0) {
+          own.attackHeld = --hold > 0;
+          own.attackReleased = hold === 0;
+        } else if (Math.abs(at - a.x) < 46 && a.combat.stabReady) {
+          own.attackPressed = own.attackHeld = true;
+          hold = 6;
+        }
+        stepDuel(DT, [a, b], [own, brain.think(DT, b, a, WIDTH)], WIDTH);
+        // Mesmas esperas do jogador, por mais que o cérebro aperte.
+        if (b.combat.stabAge < DT / 2 && lastStab < COMBAT.stabCooldown - 0.001) throw new Error('espetou antes da hora');
+        lastStab = b.combat.stabAge;
+      }
+      if (b.alive && !a.alive) won++;
+    }
+    return won / count;
+  };
+
+  it('vence quase sempre quem só vai para cima, mas não é invencível', () => {
+    const rate = fights(200);
+    expect(rate).toBeGreaterThan(0.8);
+    expect(rate).toBeLessThan(1);
+  });
+});

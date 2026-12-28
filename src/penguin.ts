@@ -3,7 +3,9 @@ import { TUNING, airTime, type Player, type PlayerEvent } from './player';
 
 export type Plot = (x: number, y: number, color: string) => void;
 
-const PALETTE: Record<string, string> = {
+type Palette = Record<'K' | 'N' | 'W' | 'G' | 'E' | 'O' | 'D' | 'R' | 'S', string>;
+
+const PALETTE: Palette = {
   K: '#1b1a2c', // penas
   N: '#3b3d5e', // brilho das penas
   W: '#f6f4ef', // barriga
@@ -13,6 +15,11 @@ const PALETTE: Record<string, string> = {
   D: '#c4661f',
   R: '#d8343c', // cachecol
   S: '#9c2036',
+};
+
+/** O clone: penas azuis e capa dourada. */
+export const CLONE_PALETTE: Palette = {
+  K: '#1d3f94', N: '#4a83dc', W: '#e4f0fc', G: '#a9c6ea', E: '#131a3d', O: '#f39a2d', D: '#c4661f', R: '#f2bd42', S: '#b9782a',
 };
 
 /** Pinguim de perfil, olhando para a direita. Pés, nadadeira e ponta do cachecol são à parte. */
@@ -96,6 +103,8 @@ export class Penguin {
   private ghosts: { at: number; cells: number[] }[] = [];
   private blinkAt = 2;
   private scarf: Knot[] = [];
+
+  constructor(private palette: Palette = PALETTE) {}
 
   /** A tela mudou de tamanho e o pinguim com ela: a capa vai junto, sem esvoaçar. */
   shift(dx: number) {
@@ -274,7 +283,7 @@ export class Penguin {
         let cell = BODY[row]![Math.floor(((c + 0.5) / wide) * BODY_W)]!;
         if (cell === '.') continue;
         if (blink && cell === 'E' && row === EYE_ROW) cell = 'W';
-        put(left + c + tilt, base - 1 - up, PALETTE[cell]!);
+        put(left + c + tilt, base - 1 - up, this.palette[cell as keyof Palette]);
       }
     }
 
@@ -351,8 +360,8 @@ export class Penguin {
         fy = -Math.round(Math.max(0, Math.sin(phase)) * 2);
       }
       for (let i = 0; i < 5; i++) {
-        if (i < 4) put(fx + i, fy - 2, PALETTE.O!);
-        put(fx + i, fy - 1, PALETTE[side ? 'O' : 'D']!);
+        if (i < 4) put(fx + i, fy - 2, this.palette.O);
+        put(fx + i, fy - 1, this.palette[side ? 'O' : 'D']);
       }
     }
   }
@@ -367,8 +376,8 @@ export class Penguin {
         const along = Math.max(0, Math.min(length, x * dx + y * dy));
         const dist = Math.hypot(x - dx * along, y - dy * along);
         const radius = 1.7 - (along / length) * 0.9;
-        if (dist < radius) put(sx + x, sy + y, PALETTE.N!);
-        else if (dist < radius + 0.8) put(sx + x, sy + y, PALETTE.K!);
+        if (dist < radius) put(sx + x, sy + y, this.palette.N);
+        else if (dist < radius + 0.8) put(sx + x, sy + y, this.palette.K);
       }
     }
   }
@@ -380,8 +389,8 @@ export class Penguin {
       for (const t of [0.5, 1]) {
         const x = Math.round(lerp(a.x, b.x, t) + dx);
         const y = Math.round(lerp(a.y, b.y, t) + dy);
-        for (const w of [0, 1]) plot(x + w, y, PALETTE.R!);
-        for (const w of [0, 1]) plot(x + w, y + 1, PALETTE.S!);
+        for (const w of [0, 1]) plot(x + w, y, this.palette.R);
+        for (const w of [0, 1]) plot(x + w, y + 1, this.palette.S);
       }
     }
   }

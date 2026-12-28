@@ -8,11 +8,11 @@ export interface Skill {
   /** Versão de 7 pixels, para o status em cima das entidades. */
   small: string[];
   /** Números mostrados na janela, cada um com o seu símbolo. */
-  stats: { icon: 'clock' | 'slow' | 'heart' | 'flake' | 'back'; value: string }[];
+  stats: { icon: 'clock' | 'slow' | 'heart' | 'hit' | 'back'; value: string }[];
 }
 
 /** O som `slowmo` (tools/sfx.py) tem a mesma duração. */
-export const CHRONOS = { time: 5, speed: 0.5 };
+export const CHRONOS = { time: 4, speed: 0.5 };
 
 /** Todas se ativam só com o parry perfeito. */
 export const SKILLS: Record<SkillName, Skill> = {
@@ -40,7 +40,7 @@ export const SKILLS: Record<SkillName, Skill> = {
     small: ['.YYYYY.', '.WBBBW.', '..WBW..', '...W...', '..WBW..', '.WBBBW.', '.YYYYY.'],
     stats: [{ icon: 'clock', value: String(CHRONOS.time) }, { icon: 'slow', value: '50%' }],
   },
-  /** Um boneco de neve aliado, cujas bolas empurram e deixam o inimigo mais lento. */
+  /** Um boneco de neve aliado, cujas bolas ferem e deixam o inimigo mais lento. */
   ally: {
     color: '#8fd0f5',
     colors: { K: '#2a2338', R: '#d8434e', W: '#f6f4ef', S: '#b9c6e0', E: '#1b1a2c', O: '#f39a2d' },
@@ -62,7 +62,7 @@ export const SKILLS: Record<SkillName, Skill> = {
       '..SSSSSSSSS..',
     ],
     small: ['..WWW..', '.WEWEW.', '.WWOWW.', '.RRRRR.', 'WWWEWWW', 'SWWWWWW', '.SSSSS.'],
-    stats: [{ icon: 'heart', value: '1' }, { icon: 'flake', value: '5' }, { icon: 'slow', value: '25%' }],
+    stats: [{ icon: 'heart', value: '1' }, { icon: 'hit', value: '1' }, { icon: 'slow', value: '25%' }],
   },
   /** Cada acúmulo faz um arremesso voltar sozinho para a mão. */
   loyalty: {

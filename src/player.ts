@@ -29,6 +29,8 @@ export const TUNING = {
   halfWidth: 8,
   height: 22,
   duckHeight: 13,
+  /** Abaixado, a lança de quem está de pé passa por cima. */
+  duckHurtHeight: 10,
 };
 
 /** Corpo sólido de um personagem. */
@@ -95,14 +97,24 @@ export class Player {
     return this.ducking ? TUNING.duckHeight : TUNING.height;
   }
 
+  /** Espaço que o corpo ocupa. */
+  get body(): Box {
+    return { x0: this.x - TUNING.halfWidth, x1: this.x + TUNING.halfWidth, y0: this.y - this.height, y1: this.y };
+  }
+
+  /** Onde um golpe de lança acerta. */
+  get hurtbox(): Box {
+    return { ...this.body, y0: this.y - (this.ducking ? TUNING.duckHurtHeight : TUNING.height) };
+  }
+
   /** No impulso do pulo para os lados. */
   get dashing() {
     return this.dash > 0;
   }
 
   /** Recomeça de pé em `x`. */
-  revive(x: number) {
-    Object.assign(this, { x, y: 0, vx: 0, vy: 0, facing: 1, grounded: true, stun: 0, dead: false });
+  revive(x: number, facing: 1 | -1 = 1) {
+    Object.assign(this, { x, y: 0, vx: 0, vy: 0, facing, grounded: true, stun: 0, dead: false });
     this.buffer = this.dash = this.cooldown = 0;
     this.duck = -1;
   }
