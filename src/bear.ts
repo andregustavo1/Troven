@@ -7,7 +7,7 @@ import { CHILL, frost } from './snowman';
 
 export const BEAR = {
   health: 10,
-  /** Com esta parte da vida ou menos, chama um boneco de neve, ataca mais rápido e golpeia com as duas garras. */
+  /** Com esta parte da vida ou menos, ataca mais rápido e golpeia com as duas garras. */
   rageAt: 0.5,
   rageSpeed: 1.5,
   walk: 42,
@@ -66,7 +66,7 @@ export interface Wave {
 export interface Prey { x: number; alive?: boolean; box: Box }
 
 export interface BearHit<T> { kind: 'claw' | 'spike'; victim: T; from: 1 | -1; x: number; y: number; wave: Wave | null }
-export type BearEvent = { type: 'step' | 'swipe' | 'slam' | 'roar' | 'summon' } | { type: 'spike' | 'returned'; x: number };
+export type BearEvent = { type: 'step' | 'swipe' | 'slam' | 'roar' } | { type: 'spike' | 'returned'; x: number };
 
 type State = 'enter' | 'roar' | 'walk' | 'claw' | 'slam' | 'stun' | 'dead';
 
@@ -230,7 +230,6 @@ export class Bear {
     if (!this.raging && this.health.current <= this.health.max * BEAR.rageAt) {
       this.raging = true;
       this.become('roar', events);
-      events.push({ type: 'summon' });
       return;
     }
     if (!target) return;

@@ -33,15 +33,15 @@ Adicionar à Tela de Início.
 - Entre o início de um pulo e o do próximo passam pelo menos 0,75 s; abaixar não espera.
 - O pulo alto atravessa o corpo dos inimigos, para buscar uma lança que caiu atrás deles; os golpes deles continuam acertando. Os outros pulos esbarram.
 - Escorado na parede no ar, o botão de pulo dá um segundo pulo, que joga para longe dela. Vale um por vez até voltar ao chão e não espera os 0,75 s, mas reinicia a contagem. O clone também usa.
-- A aventura tem três fases: boneco de neve, dois lobos e o urso polar. Quem cai em qualquer uma volta à primeira.
+- A aventura tem três fases: boneco de neve, um lobo e o urso polar. Quem cai em qualquer uma volta à primeira.
 - Vencer as três sem cair começa outra volta: cada inimigo ganha 1 de vida e fica 1,1x mais rápido (ataques e movimento, acumulando), e o jogador ganha mais um espaço de habilidade, até caber uma de cada. Quem cai volta à primeira volta, com um espaço só; as escolhas dos outros ficam guardadas para quando ele os liberar de novo.
 - A prática tem só o boneco de neve da primeira volta, que se remonta sempre que cai. Todos os espaços de habilidade ficam abertos, e cair ali não conta como morte.
 - Todas as habilidades equipadas se ativam no mesmo parry perfeito.
-- Lobos cinza: 4 de vida cada, um de olho azul, que entra pela esquerda, e um de olho vermelho, pela direita. Rondam, se encolhem por 0,42 s e mordem num bote curto. Um não espera o outro: podem morder os dois ao mesmo tempo. Parry perfeito na mordida fere e atordoa na hora; pular por cima desvia.
+- Lobo cinza, de olho vermelho: 4 de vida. Entra pela direita, ronda, se encolhe por 0,42 s e morde num bote curto. Parry perfeito na mordida fere e atordoa na hora; pular por cima desvia.
 - O chefe, o urso polar, tem 10 de vida (2 por golpe na cabeça).
   De perto ele ergue a pata e golpeia com a garra; de longe se ergue, bate no chão, e espinhos de gelo sobem um a um até onde o alvo estava.
   Parry perfeito na garra fere e atordoa o urso na hora; nos espinhos, eles voltam até ele. O bloqueio também para os dois.
-  Com metade da vida ou menos ele chama um boneco de neve, ataca 1,5x mais rápido e a garra vira um golpe duplo.
+  Com metade da vida ou menos ele ataca 1,5x mais rápido e a garra vira um golpe duplo.
 - O boneco de neve anda para manter distância e joga uma bola a cada 2,1 s; para arremessar, fica parado.
 - O boneco mira onde o pinguim está ao jogar, inclusive abaixado; abaixar depois do arremesso desvia.
 - O slot (canto superior esquerdo) para o jogo e abre a janela de habilidades. Com mais de um espaço, a janela preenche o que foi tocado; escolher uma que está em outro espaço troca as duas de lugar.
@@ -79,7 +79,7 @@ Adicionar à Tela de Início.
 - `src/bear-art.ts`: desenho do urso, montado sobre um esqueleto, com a aura de fogo azul da segunda fase
 - `src/flame.ts`: fogo azul, das garras do urso e da lança da rosa gélida
 - `src/run.ts`: o que muda a cada volta (vida, velocidade e espaços)
-- `src/wolf.ts`, `src/wolf-art.ts`: os lobos (regras, em `WOLF`, e desenho)
+- `src/wolf.ts`, `src/wolf-art.ts`: o lobo (regras, em `WOLF`, e desenho)
 - `src/skins.ts`, `src/drop.ts`: aparências da lança e a arma que o chefe larga
 - `src/spectrum.ts`: o espectro, que guarda e repete os últimos instantes do jogador
 - `src/health.ts`: vida e barras (`normal` para inimigos comuns, `boss` para chefes)

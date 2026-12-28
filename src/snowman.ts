@@ -141,14 +141,7 @@ export class Snowman {
     this.chill = 0;
   }
 
-  /** Chamado pelo urso: sobe do chão em `x`. */
-  summon(x: number) {
-    this.reset();
-    this.x = x;
-    this.down = DOWN_TIME;
-  }
-
-  /** Fora da luta, até ser chamado. */
+  /** Fora da luta. */
   hide() {
     this.reset();
     this.down = DOWN_TIME / 2;

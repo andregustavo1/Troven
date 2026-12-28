@@ -106,7 +106,7 @@ describe('urso polar', () => {
     expect(a.hits).toHaveLength(1);
   });
 
-  it('com 5 de vida chama um boneco só uma vez, ataca 1,5x mais rápido e com as duas garras', () => {
+  it('com 5 de vida ataca 1,5x mais rápido e com as duas garras', () => {
     const calm = arena(42);
     calm.until('swipe');
     calm.step(100);
@@ -116,7 +116,6 @@ describe('urso polar', () => {
     for (let i = 0; i < 5; i++) a.bear.hit(1, 0, 0);
     // O corpo do urso empurra o alvo, como no jogo.
     a.step(1200, () => a.player.collide(a.bear.box));
-    expect(a.events.filter((e) => e.type === 'summon')).toHaveLength(1);
     const swipes = a.events.filter((e) => e.type === 'swipe').map((e) => e.at);
     expect(swipes[1]! - swipes[0]!).toBeCloseTo(BEAR.clawAgain / BEAR.rageSpeed, 1);
     expect(swipes.length).toBeGreaterThan(5);

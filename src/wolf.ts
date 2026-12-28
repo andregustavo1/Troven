@@ -33,7 +33,7 @@ const FALL_TIME = 1.3;
 export interface Bite<T> { victim: T; from: 1 | -1; x: number; y: number }
 type State = 'enter' | 'prowl' | 'windup' | 'dash' | 'recover' | 'stun' | 'dead';
 
-/** Lobo cinza: ronda o alvo e morde num bote. Vêm dois, um de cada lado, e nenhum espera o outro para atacar. */
+/** Lobo cinza: ronda o alvo e morde num bote. */
 export class Wolf {
   x = 0;
   level = 0;
@@ -120,7 +120,7 @@ export class Wolf {
     this.bitten = false;
   }
 
-  step<T extends Prey>(dt: number, prey: readonly T[], width: number, mate: Wolf): { hits: Bite<T>[]; events: ('step' | 'windup' | 'dash')[] } {
+  step<T extends Prey>(dt: number, prey: readonly T[], width: number): { hits: Bite<T>[]; events: ('step' | 'windup' | 'dash')[] } {
     const hits: Bite<T>[] = [];
     const events: ('step' | 'windup' | 'dash')[] = [];
     this.flash -= dt;
@@ -146,7 +146,7 @@ export class Wolf {
       return { hits, events };
     }
     this.x += this.vx * dt;
-    if (this.state === 'prowl') this.prowl(own, target, mate, events);
+    if (this.state === 'prowl') this.prowl(own, target, events);
     else if (this.state === 'windup') {
       if (this.time >= WOLF.windup) {
         this.become('dash');
@@ -167,7 +167,7 @@ export class Wolf {
     return { hits, events };
   }
 
-  private prowl(own: number, target: Prey | null, mate: Wolf, events: ('step' | 'windup' | 'dash')[]) {
+  private prowl(own: number, target: Prey | null, events: ('step' | 'windup' | 'dash')[]) {
     if (!target) return;
     this.wait -= own;
     this.facing = target.x > this.x ? 1 : -1;
@@ -179,10 +179,7 @@ export class Wolf {
       events.push('windup');
       return;
     }
-    // Do mesmo lado que o outro e mais longe, fica atrás dele.
-    const behind = mate.alive && (mate.x - target.x) * (this.x - target.x) > 0 && Math.abs(mate.x - target.x) < gap;
-    const range = behind ? Math.max(this.range, Math.abs(mate.x - target.x) + HALF * 2 + 4) : this.range;
-    const off = gap - range;
+    const off = gap - this.range;
     if (Math.abs(off) > 3) this.walk(this.facing * Math.sign(off) * WOLF.trot * own, events);
   }
 

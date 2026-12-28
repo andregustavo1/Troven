@@ -11,67 +11,54 @@ import { WOLF, Wolf, type Bite } from '../src/wolf';
 const DT = 1 / 120;
 const WIDTH = 363;
 
-function pack(level = 0, x = 180, width = WIDTH) {
-  const wolves = [new Wolf('#45b8ff'), new Wolf('#ff3b3b')] as const;
+function hunt(level = 0, x = 180, width = WIDTH) {
+  const wolf = new Wolf('#ff3b3b');
   const player = new Player();
   player.x = x;
   const prey = { get x() { return player.x; }, get alive() { return !player.dead; }, get box() { return player.hurtbox; } };
-  const bites: (Bite<typeof prey> & { at: number; wolf: number })[] = [];
-  const dashes: { at: number; wolf: number }[] = [];
-  let now = 0;
-  wolves.forEach((w, i) => {
-    w.level = level;
-    w.enter(i ? 1 : -1, width, 0.7);
-  });
+  const bites: Bite<typeof prey>[] = [];
+  let dashes = 0;
+  wolf.level = level;
+  wolf.enter(1, width, 0.7);
   const step = (seconds: number, each?: () => void) => {
     for (let i = 0; i < seconds / DT; i++) {
-      now += DT;
-      wolves.forEach((w, n) => {
-        const out = w.step(DT, [prey], width, wolves[1 - n]!);
-        bites.push(...out.hits.map((h) => ({ ...h, at: now, wolf: n })));
-        if (out.events.includes('windup')) dashes.push({ at: now, wolf: n });
-      });
+      const out = wolf.step(DT, [prey], width);
+      bites.push(...out.hits);
+      if (out.events.includes('windup')) dashes++;
       each?.();
     }
   };
-  return { wolves, player, bites, dashes, step };
+  return { wolf, player, bites, step, get dashes() { return dashes; } };
 }
 
-describe('lobos', () => {
-  it('entram um de cada lado, com 4 de vida, e mordem dos dois lados', () => {
-    const g = pack();
-    expect(g.wolves.map((w) => w.x < 0)).toEqual([true, false]);
-    expect(g.wolves.map((w) => w.health.current)).toEqual([4, 4]);
+describe('lobo', () => {
+  it('entra pela direita, com 4 de vida, e morde', () => {
+    const g = hunt();
+    expect(g.wolf.x).toBeGreaterThan(WIDTH);
+    expect(g.wolf.health.current).toBe(4);
     g.step(10);
-    expect(new Set(g.bites.map((b) => b.from))).toEqual(new Set([1, -1]));
+    expect(g.bites.length).toBeGreaterThan(3);
+    expect(g.bites.every((b) => b.from === 1)).toBe(true);
   });
 
-  it('não esperam um pelo outro: atacam dos dois lados ao mesmo tempo', () => {
-    const g = pack();
-    g.step(30);
-    expect(g.dashes.length).toBeGreaterThan(15);
-    const together = g.dashes.filter((d) => g.dashes.some((o) => o.wolf !== d.wolf && Math.abs(o.at - d.at) < 0.15));
-    expect(together.length).toBeGreaterThan(g.dashes.length / 2);
-  });
-
-  it('ficam na tela em qualquer largura, e a mordida não pega quem pulou', () => {
+  it('fica na tela em qualquer largura, e a mordida não pega quem pulou', () => {
     for (const width of [167, WIDTH]) {
-      const g = pack(0, width / 2, width);
+      const g = hunt(0, width / 2, width);
       g.step(3);
-      g.step(10, () => { for (const w of g.wolves) expect(w.x > 20 && w.x < width - 20).toBe(true); });
+      g.step(10, () => { expect(g.wolf.x > 20 && g.wolf.x < width - 20).toBe(true); });
     }
-    const g = pack();
+    const g = hunt();
     g.player.y = -30;
-    g.step(8);
-    expect(g.dashes.length).toBeGreaterThan(3);
+    g.step(16);
+    expect(g.dashes).toBeGreaterThan(3);
     expect(g.bites).toHaveLength(0);
   });
 
   it('crítico na cabeça corta o bote; no corpo, não', () => {
     for (const [y, stops] of [[-15, true], [-8, false]] as const) {
-      const g = pack();
-      while (!g.dashes.length) g.step(DT);
-      const wolf = g.wolves[g.dashes[0]!.wolf]!;
+      const g = hunt();
+      while (!g.dashes) g.step(DT);
+      const { wolf } = g;
       const { critical } = wolf.hit(-wolf.facing, 0, y, wolf.x + wolf.facing * 8);
       expect(critical).toBe(stops);
       expect(wolf.health.current).toBe(stops ? 2 : 3);
@@ -125,7 +112,7 @@ describe('voltas', () => {
     bear.level = snowman.level = 2;
     bear.enter(60, WIDTH);
     snowman.reset();
-    expect([snowman.health.max, pack(2).wolves[0].health.max, bear.health.max]).toEqual([5, 6, BEAR.health + 2]);
+    expect([snowman.health.max, hunt(2).wolf.health.max, bear.health.max]).toEqual([5, 6, BEAR.health + 2]);
   });
 
   it('e deixa os ataques 1,1x mais rápidos, acumulando', () => {
