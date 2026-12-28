@@ -280,25 +280,20 @@ function compose(look: MammothLook): Cells {
   return out;
 }
 
-/** Brasa no fundo da máscara; sem ela, o olho em brasa e as cicatrizes. */
+/** O olho; sem a máscara, aparecem também as cicatrizes. */
 function drawEye(out: Cells, H: (u: number, v: number) => P, { mask, dazed }: MammothLook) {
   const [x, y] = H(27, 51).map(Math.round) as [number, number];
   if (dazed) {
     for (const [a, b] of [[-1, 1], [0, 0], [1, 0], [2, 1]] as const) put(out, x + a, y + b, mask ? '#d8343c' : OUTLINE);
     return;
   }
-  if (mask) {
-    for (const [a, b, color] of [[0, 0, '#ffd25a'], [1, 0, '#ff8a3a'], [0, -1, '#ff8a3a'], [1, -1, '#d8343c']] as const) put(out, x + a, y + b, color);
-    return;
-  }
-  for (let i = 0; i < 9; i++) if (i < 3 || i > 5) for (const w of [0, 1]) put(out, x - 2 + i * 0.5 + w, y + 6 - i * 1.4, w ? '#d99a84' : '#8f2036');
-  for (let b = -2; b <= 2; b++) {
-    for (let a = -2; a <= 2; a++) {
-      const d = Math.hypot(a, b) / 2.5;
-      if (d < 1) put(out, x + a, y + b, d < 0.35 ? '#fff6c2' : d < 0.6 ? '#ffd25a' : d < 0.82 ? '#ff8a3a' : '#d8343c');
-    }
-  }
+  if (!mask) for (let i = 0; i < 9; i++) if (i < 3 || i > 5) for (const w of [0, 1]) put(out, x - 2 + i * 0.5 + w, y + 6 - i * 1.4, w ? '#d99a84' : '#8f2036');
+  // Pálpebra escura, branco do olho e a pupila voltada para a frente, com um brilho.
+  EYE.forEach((row, b) => [...row].forEach((c, a) => c !== '.' && put(out, x - 2 + a, y + 2 - b, EYE_TONES[c]!)));
 }
+
+const EYE = ['.###.', '#wgk#', '#wkk#', '.###.'];
+const EYE_TONES: Record<string, string> = { '#': '#1d0911', w: '#e8dcc0', g: '#ffffff', k: '#2a1410' };
 
 /** Lanças quebradas de quem tentou antes. */
 function drawWounds(out: Cells, B: (u: number, v: number) => P) {
