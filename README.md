@@ -73,7 +73,7 @@ Adicionar à Tela de Início.
 - Boneco aliado: tem 1 de vida e fica até ser destruído; invocar outro desmancha o antigo. As bolas que ele já jogou seguem até o alvo, mesmo que ele se desmanche. Cada bola tira 1 de vida, empurra e deixa o inimigo 25% mais lento de uma vez, dos ataques aos projéteis, por 3 s; cada bola recomeça a contagem, e a lentidão some quando o inimigo cai. O inimigo ataca quem estiver mais perto.
 - Lealdade: cada parry perfeito soma 1 (até 3) e cada arremesso gasta 1; a lança desse arremesso cai no chão e volta sozinha para a mão. Voltando, ela não causa dano.
 - Irmão gêmeo: o irmão entra na luta por 3 s, com a própria lança, 1 de vida e o mesmo cérebro do clone. Outro parry perfeito chama um novo; o parry dele não ativa habilidades.
-- O Skraev, coruja de chifres, tem 14 de vida (2 por golpe na cabeça) e ataca o passado e o futuro. Uma silhueta do pinguim mostra onde o corte vai abrir, e o ponteiro em cima dela, quando:
+- O Skraev, coruja anciã branca de quatro olhos, tem 14 de vida (2 por golpe na cabeça) e ataca o passado e o futuro. Uma silhueta do pinguim mostra onde o corte vai abrir, e o ponteiro em cima dela, quando:
   - passado (azul): 5 rasgos, cada um onde o jogador estava 0,55 s antes, na mesma altura. Pede para não parar nem voltar pelo mesmo caminho;
   - futuro (dourado): 4 rasgos onde o jogador vai estar se seguir no mesmo ritmo. Pede para mudar de direção a cada marca;
   - mergulho: some no alto e cai onde o jogador vai estar. Caído, fica exposto por 0,8 s;

@@ -85,7 +85,6 @@ export class Skraev {
   private home = 0;
   private flash = 0;
   private stride = 0;
-  private pace = 0;
   private clock = 0;
   private done = false;
   private made = 0;
@@ -188,7 +187,6 @@ export class Skraev {
     this.watch(target, dt);
     this.stepRends(own, alive, hits, events);
 
-    this.pace -= dt;
     this.vx *= Math.exp(-7 * dt);
     if (this.state !== 'enter') this.x = within(this.x + this.vx * dt, width);
     this.time += this.state === 'stun' ? dt : own;
@@ -335,7 +333,6 @@ export class Skraev {
     const moved = to - this.x;
     this.x = to;
     if (!moved) return;
-    this.pace = 0.08;
     this.stride += (moved * this.facing) / 6;
     if (Math.floor(this.stride / Math.PI) !== from) say('step');
   }
@@ -430,7 +427,6 @@ export class Skraev {
     drawSkraev(plot, this.x, groundY, this.facing, {
       ...this.pose,
       time: this.clock,
-      stride: this.pace > 0 ? this.stride : null,
       glow: state === 'both' || state === 'future' || state === 'past' ? state : state === 'dive' ? 'future' : null,
       dazed,
       sweep: since >= 0 && since < 0.24 ? since / 0.24 : null,
@@ -474,7 +470,6 @@ export class Skraev {
     if (this.alive) return;
     this.time += dt;
     this.flash -= dt;
-    this.pace = 0;
     this.up = Math.max(0, this.up - 420 * dt);
     this.animate(dt);
     this.health.update(dt);

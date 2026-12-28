@@ -757,7 +757,8 @@ function stepSkraev(dt: number) {
   const { hits, events } = skraev.step(dt, prey(), view.width);
   for (const event of events) {
     const { type, x, y } = event;
-    if (type === 'step') sfx('step', x, { rate: 0.55, volume: 0.8 });
+    // Ele flutua: em vez de passos, um sopro.
+    if (type === 'step') sfx('turn', x, { rate: 0.45, volume: 0.35 });
     if (type === 'roar') {
       sfx('revive', x, { rate: 0.5 });
       dust.ring(x, -40, 0, TENSE.past.color);

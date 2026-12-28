@@ -3,7 +3,8 @@ import { hash } from './flame';
 import type { Plot } from './penguin';
 
 /**
- * Desenho do Skraev, a coruja de chifres que ataca o passado e o futuro. Montado a cada quadro como os
+ * Desenho do Skraev, a coruja anciã que ataca o passado e o futuro: branca, de quatro olhos, com um astro
+ * entre os chifres, um relógio de luz atrás e o corpo que acaba em névoa. Montado a cada quadro como os
  * outros chefes: `u` cresce para a frente dele e `v` para cima, com a origem no chão.
  */
 type P = readonly [u: number, v: number];
@@ -18,14 +19,12 @@ export interface SkraevPose {
   lean: number;
   /** Cabeça para cima ou para baixo. */
   nod: number;
-  /** Pernas recolhidas, no ar: de 0 a 1. */
+  /** Quanto a névoa do corpo se estica para trás, no ar: de 0 a 1. */
   tuck: number;
 }
 
 export interface SkraevLook extends SkraevPose {
   time: number;
-  /** Fase da passada; nula parado. */
-  stride: number | null;
   /** Cor do tempo que ele chama, que acende chifres e olhos, e a força dela. */
   glow: Tense | 'both' | null;
   dazed: boolean;
@@ -56,20 +55,42 @@ export const SKRAEV_POSES = {
   fallen: { near: [24, 5, -0.2, -3, -2.7], far: [36, 5, 0, -2.9, -2.6], dip: 17, lean: 9, nod: -14, tuck: 0 },
 } satisfies Record<string, SkraevPose>;
 
-const BLUE = ['#0b1a4f', '#15317f', '#2350ab', '#3a70cf', '#76a2ec'];
-const FAR = ['#081339', '#0f2360', '#193a82', '#274f9f', '#3b68ba'];
-const FACE = ['#6582c9', '#8ba8e6', '#b6cbf6', '#dbe8fe', '#ffffff'];
-const LEG = ['#22273c', '#363d56', '#515a75', '#737d99', '#9da7bf'];
-const BROW = ['#2a1f2c', '#46363f', '#69535c', '#8d747c', '#b8a0a4'];
+const WHITE = ['#7a78b0', '#a9a8d6', '#d0d0ee', '#eeeefb', '#ffffff'];
+const FAR = ['#54528a', '#7a78b0', '#9c9bcb', '#bab9de', '#d2d1ec'];
+const FACE = ['#9a98cc', '#c4c3e6', '#e4e4f6', '#f8f8ff', '#ffffff'];
+const HORN = ['#6d6aa6', '#9c9ad0', '#cfceee', '#f0f0fc', '#ffffff'];
+const BEAK = ['#e8b34a', '#b8741c', '#7a4a12'];
 const ICE = ['#0f7f8c', '#1fb5bd', '#45dfe0', '#8ff5ee', '#e0fffb'];
 const GOLD = ['#9a5a14', '#d08a22', '#ffc845', '#ffe48a', '#fffbe0'];
-const OUTLINE = '#060b26';
-const SOFT = '#0d1f5c';
-const DARK = '#12091c';
+const OUTLINE = '#1c1840';
+const SOFT = '#8c8ac0';
 
-const HEAD: P = [19, 45];
+/** Meio do rosto. */
+const HEAD: P = [23, 46];
+/** Meia largura do rosto, de baixo para cima. */
+const MASK = [2, 4, 5, 6, 7, 8, 8, 9, 9, 9, 9, 9, 9, 9, 9, 8, 7, 5];
+/** Um chifre, do pé à ponta, já curvo; o outro é o espelho dele. */
+const CURL = curve([[-5, 5, 2.2], [-14, 10, 3], [-18.5, 19, 3.2], [-17.5, 30, 2.6], [-11, 38, 1.6], [-3, 41, 0.5]]);
+/** Altura do astro sobre o rosto, e a do meio do relógio. */
+const STAR = 26;
+const CLOCK = 16;
 const SHOULDER = { near: [-1, 39], far: [13, 39] } as const;
 const BONE = 19;
+
+type Knot = readonly [u: number, v: number, r: number];
+/** Curva suave que passa por todos os nós. */
+function curve(knots: readonly Knot[], steps = 5): Knot[] {
+  const points: Knot[] = [];
+  for (let i = 0; i < knots.length - 1; i++) {
+    const [a, b, c, d] = [knots[Math.max(0, i - 1)]!, knots[i]!, knots[i + 1]!, knots[Math.min(knots.length - 1, i + 2)]!];
+    for (let k = 0; k < steps; k++) {
+      const t = k / steps;
+      const mid = (j: 0 | 1 | 2) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3);
+      points.push([mid(0), mid(1), Math.max(0.4, mid(2))]);
+    }
+  }
+  return [...points, knots[knots.length - 1]!];
+}
 
 /** Leva um ponto do corpo reto para o corpo na pose. */
 const frame = ({ dip, lean }: SkraevPose, breath = 0) => (u: number, v: number): P => [u + (lean * v) / 40, v - dip * Math.min(1, v / 26) + breath * (v > 28 ? 1 : 0.3)];
@@ -87,7 +108,9 @@ function feather(cells: Cells, [x, y]: P, angle: number, long: number, wide: num
     const t = k / long;
     const half = wide * Math.sin(Math.min(1, t * 1.6 + 0.35) * Math.PI * 0.5) * (t > 0.7 ? (1 - t) / 0.3 : 1);
     for (let o = -half; o <= half; o += 0.5) {
-      const color = tip && t > 0.72 ? tip : tones[o * c > half * 0.3 ? 4 : o * c > -half * 0.4 ? 3 : 1]!;
+      // Quase em pé, a luz vem do lado.
+      const shade = Math.abs(c) < 0.5 ? (-o > half * 0.35 ? 4 : -o > -half * 0.25 ? 3 : -o > -half * 0.65 ? 2 : 1) : o * c > half * 0.3 ? 4 : o * c > -half * 0.4 ? 3 : 1;
+      const color = tip && t > 0.72 ? tip : tones[shade]!;
       put(cells, x + c * k - s * o, y + s * k + c * o, color);
     }
   }
@@ -105,9 +128,10 @@ function claws(cells: Cells, [x, y]: P, angle: number, tones: readonly string[])
 }
 
 function compose(look: SkraevLook): Cells {
-  const { time, stride, tuck, glow } = look;
+  const { time, tuck, glow, dazed } = look;
   const out: Cells = new Map();
-  const at = frame(look, stride === null ? Math.sin(time * 4) * 0.6 : Math.abs(Math.sin(stride)) * 1.4 - 0.7);
+  const breath = Math.sin(time * 2.6);
+  const at = frame(look, breath);
   const layer = (cells: Cells, soft: boolean) => stack(out, cells, OUTLINE, soft ? SOFT : null);
   // Os dois tempos juntos acendem um chifre de cada cor.
   const lit = (far: boolean) => (glow === 'future' || (glow === 'both' && far) ? GOLD : ICE);
@@ -136,85 +160,89 @@ function compose(look: SkraevLook): Cells {
     return { plumes, nails, limb };
   };
 
-  const leg = (x: number, tones: readonly string[], phase: number) => {
-    const cells: Cells = new Map();
-    const du = stride === null ? 0 : Math.cos(stride + phase) * 5;
-    const dv = (stride === null ? 0 : Math.max(0, -Math.sin(stride + phase)) * 4) + tuck * 9;
-    const hip = at(x, 20);
-    const foot: P = [x + 1 + du - tuck * 5, 4 + dv];
-    part(cells, [[...hip, 8, (hip[0] + foot[0]) / 2 + 2, (hip[1] + foot[1]) / 2 + 1, 5.4], [(hip[0] + foot[0]) / 2 + 2, (hip[1] + foot[1]) / 2 + 1, 5.4, ...foot, 2.8]], tones, 2.2);
-    for (let i = 0; i < 3; i++) for (let k = 0; k < 6; k++) put(cells, foot[0] + k * 0.8 + i * 2.6 - 2, foot[1] - 1 - k * (tuck ? 1 : 0.6), ICE[k < 2 ? 0 : k < 4 ? 2 : 4]!);
-    return cells;
-  };
-
   const far = wing(SHOULDER.far, look.far, FAR, true);
-  const near = wing(SHOULDER.near, look.near, BLUE, false);
+  const near = wing(SHOULDER.near, look.near, WHITE, false);
 
-  // Do fundo para a frente.
+  const [hu, hv] = skraevHead(look);
+  const h = (u: number, v: number): P => [hu + u, hv + breath + v];
+
+  // Do fundo para a frente. Atordoado, o relógio se apaga.
+  if (!dazed) drawClock(out, h, time, lit);
   layer(far.plumes, false);
   layer(far.nails, false);
   layer(far.limb, false);
   const tail: Cells = new Map();
   for (let i = 0; i < 4; i++) feather(tail, at(-15 + i, 19 + i * 2.5), 3.65 - i * 0.18, 17 + i, 2.8, FAR, i % 2 ? ICE[1]! : null);
   layer(tail, false);
-  layer(leg(9, LEG.map((_, i) => LEG[Math.max(0, i - 1)]!), Math.PI), false);
 
   const body: Cells = new Map();
   // Penas arrepiadas na corcova.
-  for (let i = 0; i < 7; i++) feather(body, at(-17 + i * 4.2, 31 + Math.sin(i / 2.2) * 10), 2.75 - i * 0.16, 9 + hash(i, 3) * 4, 2.3, BLUE, null);
-  part(body, [[...at(-6, 25), 14.5], [...at(-1, 34), 15], [...at(8, 38), 12]], BLUE, 3);
+  for (let i = 0; i < 7; i++) feather(body, at(-17 + i * 4.2, 31 + Math.sin(i / 2.2) * 10), 2.75 - i * 0.16, 9 + hash(i, 3) * 4, 2.3, WHITE, null);
+  part(body, [[...at(-6, 25), 14.5], [...at(-1, 34), 15], [...at(8, 38), 12]], WHITE, 3);
   layer(body, false);
   // Escamas de pena, em fileiras.
   for (let r = 0; r < 4; r++) for (let i = 0; i < 5; i++) {
     const [u, v] = at(-15 + i * 5.4 + (r % 2) * 2.7, 17 + r * 6.5);
-    for (const [a, b] of [[-1, 1], [0, 0], [1, 0], [2, 1]] as const) put(out, u + a, v + b, BLUE[r > 1 ? 2 : 1]!);
+    for (const [a, b] of [[-1, 1], [0, 0], [1, 0], [2, 1]] as const) put(out, u + a, v + b, WHITE[r > 1 ? 2 : 1]!);
   }
-  layer(leg(-6, LEG, 0), true);
+  drawTrain(out, at, time, tuck, lit);
 
-  const [hu, hv] = skraevHead(look).map((n, i) => n + (i ? at(0, 40)[1] - frame(look)(0, 40)[1] : 0)) as [number, number];
-  const h = (u: number, v: number): P => [hu + u, hv + v];
-  const horn = (points: readonly (readonly [number, number, number])[], isFar: boolean) => {
+  const horn = (isFar: boolean) => {
+    const caps = CURL.slice(1).map(([X, Y, R], i): Cap => {
+      const [x, y, r] = CURL[i]!;
+      const side = isFar ? -1 : 1;
+      return [...h(x * side, y), r, ...h(X * side, Y), R];
+    });
     const base: Cells = new Map();
-    const caps: Cap[] = points.slice(1).map(([X, Y, R], i) => [...h(points[i]![0], points[i]![1]), points[i]![2], ...h(X, Y), R] as Cap);
-    part(base, caps.slice(0, 2), BROW, 0);
-    const blade: Cells = new Map();
-    part(blade, caps.slice(2), lit(isFar), 0);
-    // Lascas atrás da curva, como na ponta de uma pena.
-    const [cu, cv] = points[3]!;
-    const side = isFar ? 1 : -1;
-    for (let k = 0; k < 7; k++) for (let w = 0; w < 3 - k * 0.35; w++) put(blade, ...h(cu + side * (2.5 + w * 0.8 + Math.sin(k / 3) * 1.6), cv - 2 + k), lit(isFar)[w ? 1 : 2]!);
-    layer(blade, isFar ? false : true);
+    const tip: Cells = new Map();
+    part(tip, caps.slice(10), lit(isFar), 0);
+    layer(tip, !isFar);
+    part(base, caps.slice(0, 10), HORN, 0);
     layer(base, true);
   };
-  horn([[8, 5, 2.2], [12, 9, 2.5], [15.5, 14, 2.5], [17, 21, 2.2], [15.5, 29, 1.5], [11, 36, 0.5]], true);
+  horn(true);
 
   const skull: Cells = new Map();
   // Topete.
-  for (let i = 0; i < 6; i++) feather(skull, h(-8 + i * 2.6, 5 + Math.sin(i / 1.7) * 3), 2.7 - i * 0.27, 7 + hash(i, 5) * 3, 1.9, FACE, null);
-  part(skull, [[...h(-3, 0), 9.5], [...h(3, 0.5), 8.6]], FACE, 2);
+  for (let i = 0; i < 6; i++) feather(skull, h(-12 + i * 2.6, 4 + Math.sin(i / 1.7) * 3), 2.7 - i * 0.27, 7 + hash(i, 5) * 3, 1.9, FACE, null);
+  part(skull, [[...h(-7, -1), 9.5], [...h(-1, -0.5), 8.6]], FACE, 2);
   layer(skull, true);
-  // Bigodes de pena, um de cada lado do bico.
-  const beard: Cells = new Map();
-  for (const [u, a, long] of [[8, -1.25, 15], [6, -1.4, 13], [-4, -2.05, 14], [-1, -1.85, 18], [1, -1.72, 15]] as const) {
-    feather(beard, h(u, -4), a + Math.sin(time * 3 + u) * 0.05, long, 2.1, FACE, null);
-  }
-  layer(beard, true);
-  horn([[0, 4, 2.2], [-6, 9, 2.8], [-10.5, 14, 2.9], [-13, 21, 2.5], [-12, 29.5, 1.7], [-7, 37, 0.5]], false);
 
-  // Rosto: sobrancelhas em V, olhos acesos e o bico.
-  const q = (u: number, v: number, color: string) => put(out, ...h(u, v), color);
-  for (let i = 0; i < 6; i++) for (const w of [0, 1]) q(-3 + i, 5 - i * 0.75 + w, BROW[w ? 2 : 0]!);
-  for (let i = 0; i < 4; i++) for (const w of [0, 1]) q(9 - i, 4.5 - i * 0.85 + w, BROW[w ? 2 : 0]!);
+  // O astro entre os chifres, com as crateras.
   const eye = lit(false);
-  if (look.dazed) for (const [a, b] of [[-1, 1], [0, 0], [1, 0], [7, 1], [8, 0]] as const) q(a, b, DARK);
-  else {
-    for (const [a, b] of [[-2, 2], [-2, 1], [-1, 0], [0, -1], [1, -1], [2, 0], [3, 1], [6, 1], [6, 0], [7, -1], [8, 0], [9, 1], [9, 2]] as const) q(a, b, BLUE[0]!);
-    for (const [a, b] of [[-1, 2], [0, 2], [1, 1], [2, 1], [-1, 1], [0, 1], [0, 0], [1, 0], [7, 1], [8, 1], [8, 2], [7, 0]] as const) q(a, b, eye[2]!);
-    q(1, 1, eye[4]!);
-    q(8, 1, eye[4]!);
+  const star: Cells = new Map();
+  part(star, [[...h(0, STAR), 5.2]], dazed ? HORN : glow === 'both' ? [...ICE.slice(0, 2), ...GOLD.slice(2)] : eye, 0);
+  layer(star, false);
+  for (const [a, b] of [[-1, 2], [1, -1], [2, 1]] as const) put(out, ...h(a, STAR + b), dazed ? HORN[1]! : eye[1]!);
+
+  // Juba em leque, embaixo do rosto.
+  const ruff: Cells = new Map();
+  for (let i = 0; i < 11; i++) {
+    const a = Math.PI + (i / 10) * Math.PI;
+    feather(ruff, h(Math.cos(a) * 8, Math.sin(a) * 6), a, 8 + Math.sin((i / 10) * Math.PI) * 9, 2, FACE, null);
+  }
+  layer(ruff, true);
+  horn(false);
+
+  // O rosto é montado em pixels inteiros, igual dos dois lados do eixo.
+  const [ax, ay] = h(0, 0).map(Math.round) as [number, number];
+  const mask: Cells = new Map();
+  MASK.forEach((w, i) => {
+    const rim = i === 0 || i === MASK.length - 1;
+    for (let u = -w; u <= w; u++) put(mask, ax + u, ay - 10 + i, rim || Math.abs(u) === w ? FACE[1]! : u > w - 3 ? HORN[3]! : FACE[4]!);
+  });
+  layer(mask, false);
+  // Quatro olhos, os de cima menores, com a borda sem os cantos.
+  for (const [u, v, w, t] of [[3, 0, 3, 2], [5, 4, 2, 1]] as const) {
+    for (let i = -1; i <= w; i++) for (let j = -1; j <= t; j++) {
+      const [sideways, upright] = [i < 0 || i === w, j < 0 || j === t];
+      if (sideways && upright) continue;
+      const color = sideways || upright ? OUTLINE : dazed ? HORN[0]! : eye[t === 2 && j === 0 ? 4 : 2]!;
+      for (const side of [1, -1]) put(out, ax + (u + i) * side, ay + v + j, color);
+    }
   }
   const beak: Cells = new Map();
-  for (let k = 0; k < 9; k++) for (let w = -Math.round(1.9 - k * 0.22); w <= Math.round(1.9 - k * 0.22); w++) put(beak, ...h(4.6 + w + k * 0.1, -0.5 - k), w < 0 ? '#5a5262' : w > 0 ? '#1f1826' : '#3a3244');
+  for (let k = 0; k < 6; k++) for (let u = k < 4 ? -1 : 0; u <= (k < 4 ? 1 : 0); u++) put(beak, ax + u, ay - 3 - k, BEAK[u + 1]!);
   layer(beak, false);
 
   layer(near.plumes, true);
@@ -222,6 +250,35 @@ function compose(look: SkraevLook): Cells {
   layer(near.limb, true);
   if (look.sweep !== null) drawSweep(out, at(...SHOULDER.near), look.sweep);
   return out;
+}
+
+type Lit = (far: boolean) => readonly string[];
+type Place = (u: number, v: number) => P;
+
+/** Relógio de luz atrás da cabeça: aro, marcas das horas e dois ponteiros, que correm em sentidos opostos. */
+function drawClock(out: Cells, h: Place, time: number, lit: Lit) {
+  const dot = (a: number, r: number, color: string) => put(out, ...h(Math.cos(a) * r, CLOCK + Math.sin(a) * r), color);
+  const half = (a: number) => lit(Math.cos(a) > 0);
+  for (const [r, gap, tone] of [[35, 0.03, 2], [29, 0.07, 1]] as const) for (let a = 0; a < Math.PI * 2; a += gap) dot(a, r, half(a)[tone]!);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    for (let k = 30; k < (i % 3 ? 33 : 38); k += 0.5) dot(a, k, half(a)[i % 3 ? 2 : 4]!);
+  }
+  for (const [a, long] of [[time * 0.6, 26], [1.2 - time * 0.3, 19]] as const) for (let k = 0; k < long; k += 0.5) dot(a, k, lit(false)[2]!);
+}
+
+/** Em vez de pernas, penas compridas que se desfazem em névoa perto do chão. */
+function drawTrain(out: Cells, at: Place, time: number, tuck: number, lit: Lit) {
+  const train: Cells = new Map();
+  for (let i = 0; i < 11; i++) {
+    const [u, v] = at(-19 + i * 3.1, 21 - Math.abs(i - 5) * 0.6);
+    const long = Math.max(3, Math.min(v - 1, 15 + hash(i, 2) * 5) + tuck * 5);
+    const angle = -Math.PI / 2 - (5 - i) * 0.07 - tuck * 0.4 + Math.sin(time * 2.4 + i) * 0.07;
+    feather(train, [u, v], angle, long, 2.6, WHITE, null);
+    const [tu, tv] = [u + Math.cos(angle) * long, v + Math.sin(angle) * long];
+    for (let j = 0; j < 4; j++) put(out, tu + (hash(i, j) - 0.5) * 9, Math.max(0, tv + hash(j, i) * 7 - 2), lit(i > 5)[j % 2 ? 3 : 1]!);
+  }
+  for (const [k, color] of train) if (vOf(k) >= 9 || hash(uOf(k), vOf(k)) <= vOf(k) / 9) out.set(k, color);
 }
 
 /** Riscos em arco que acompanham as garras. */
@@ -255,7 +312,7 @@ export function drawSkraev(plot: Plot, x: number, groundY: number, facing: 1 | -
     const v = vOf(k);
     let shown = tint ? tint(color) : color;
     if (gone > 0) {
-      const left = hash(u, v) * 0.6 + (1 - v / 75) * 0.4 - gone * 1.1;
+      const left = hash(u, v) * 0.6 + (1 - v / 100) * 0.4 - gone * 1.1;
       if (left < 0) continue;
       if (left < 0.12) shown = ICE[3]!;
     }
