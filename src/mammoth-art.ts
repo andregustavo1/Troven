@@ -288,12 +288,11 @@ function drawEye(out: Cells, H: (u: number, v: number) => P, { mask, dazed }: Ma
     return;
   }
   if (!mask) for (let i = 0; i < 9; i++) if (i < 3 || i > 5) for (const w of [0, 1]) put(out, x - 2 + i * 0.5 + w, y + 6 - i * 1.4, w ? '#d99a84' : '#8f2036');
-  // Pálpebra escura, branco do olho e a pupila voltada para a frente, com um brilho.
-  EYE.forEach((row, b) => [...row].forEach((c, a) => c !== '.' && put(out, x - 2 + a, y + 2 - b, EYE_TONES[c]!)));
+  EYE.forEach((row, b) => [...row].forEach((c, a) => c === '#' && put(out, x - 2 + a, y + 2 - b, '#0d0609')));
 }
 
-const EYE = ['.###.', '#wgk#', '#wkk#', '.###.'];
-const EYE_TONES: Record<string, string> = { '#': '#1d0911', w: '#e8dcc0', g: '#ffffff', k: '#2a1410' };
+/** Todo preto. */
+const EYE = ['.###.', '#####', '#####', '.###.'];
 
 /** Lanças quebradas de quem tentou antes. */
 function drawWounds(out: Cells, B: (u: number, v: number) => P) {
