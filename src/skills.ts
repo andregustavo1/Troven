@@ -1,18 +1,16 @@
 export type SkillName = 'chronos' | 'ally';
 
 export interface Skill {
-  /** Qual defesa ativa a habilidade. */
-  trigger: 'parry' | 'perfect';
   colors: Record<string, string>;
   icon: string[];
   /** Números mostrados na janela, cada um com o seu símbolo. */
   stats: { icon: 'clock' | 'slow' | 'heart' | 'flake'; value: string }[];
 }
 
+/** Todas se ativam só com o parry perfeito. */
 export const SKILLS: Record<SkillName, Skill> = {
   /** Tudo que não é o pinguim fica duas vezes mais lento por 3 s. */
   chronos: {
-    trigger: 'parry',
     colors: { G: '#e0a83a', Y: '#ffd98a', W: '#f6f4ef', B: '#7fb4e6' },
     icon: [
       '.GGGGGGGGGGG.',
@@ -35,7 +33,6 @@ export const SKILLS: Record<SkillName, Skill> = {
   },
   /** Um boneco de neve aliado, cujas bolas empurram e deixam o inimigo mais lento. */
   ally: {
-    trigger: 'perfect',
     colors: { K: '#2a2338', R: '#d8434e', W: '#f6f4ef', S: '#b9c6e0', E: '#1b1a2c', O: '#f39a2d' },
     icon: [
       '....KKKKK....',
@@ -57,5 +54,7 @@ export const SKILLS: Record<SkillName, Skill> = {
     stats: [{ icon: 'heart', value: '1' }, { icon: 'flake', value: '5' }, { icon: 'slow', value: '25%' }],
   },
 };
+
+export const CHRONOS = { time: 3, speed: 0.5 };
 
 export const SKILL_NAMES = Object.keys(SKILLS) as SkillName[];

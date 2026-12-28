@@ -45,10 +45,27 @@ const GLYPHS: Record<string, string[]> = {
 /** Uma habilidade ativa: `left` (1 a 0) para as de tempo, `stacks` para as de acúmulo. */
 export interface Status { skill: SkillName; left?: number; stacks?: number }
 
+const STORAGE = 'troven-skill';
+
+function savedSkill(): SkillName | null {
+  try {
+    const saved = localStorage.getItem(STORAGE);
+    return SKILL_NAMES.find((name) => name === saved) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Status lado a lado, centrados acima de uma entidade; `y` é a base dos círculos. */
+export function drawStatuses(ctx: CanvasRenderingContext2D, statuses: Status[], x: number, y: number) {
+  const gap = STATUS_RADIUS * 2 + 4;
+  statuses.forEach((s, i) => drawStatus(ctx, s, Math.round(x + (i - (statuses.length - 1) / 2) * gap), y - STATUS_RADIUS));
+}
+
 /** Espaço da habilidade, botão de pausa e a janela que os dois abrem. */
 export class Menu {
   open = false;
-  skill: SkillName | null = null;
+  skill: SkillName | null = savedSkill();
   /** Fundo desfocado da janela; com o jogo parado, basta calcular uma vez. */
   private glass: { canvas: HTMLCanvasElement; key: string } | null = null;
 
@@ -80,6 +97,9 @@ export class Menu {
     if (!hit) return 'none';
     // Só cabe uma: escolher outra troca, tocar na escolhida esvazia o espaço.
     this.skill = this.skill === hit ? null : hit;
+    try {
+      localStorage.setItem(STORAGE, this.skill ?? '');
+    } catch { /* Sem armazenamento, vale só até fechar o jogo. */ }
     return 'skill';
   }
 
@@ -101,10 +121,9 @@ export class Menu {
     return { x: left + PAD + i * (CARD.width + CARD.gap), y: top + HEADER };
   }
 
-  draw(ctx: CanvasRenderingContext2D, statuses: Status[]) {
+  draw(ctx: CanvasRenderingContext2D) {
     if (this.open) this.drawWindow(ctx);
     this.drawCorners(ctx);
-    if (!this.open) statuses.forEach((s, i) => drawStatus(ctx, s, this.slotHome.x + SLOT + 8 + STATUS_RADIUS + i * (STATUS_RADIUS * 2 + 7), this.slotHome.y + STATUS_RADIUS));
   }
 
   private drawCorners(ctx: CanvasRenderingContext2D) {
@@ -177,10 +196,9 @@ export class Menu {
     ctx.fillRect(x + 8, y + 40, width - 16, 1);
     ctx.globalAlpha = 1;
 
-    // À esquerda, a defesa que ativa: dourada e com brilho no parry perfeito.
-    const perfect = skill.trigger === 'perfect';
-    icon(ctx, ICONS.parry, x + 18, y + 61, perfect ? GOLD : LIGHT);
-    if (perfect) for (const [dx, dy] of [[30, 50], [7, 72]] as const) sparkle(ctx, x + dx, y + dy);
+    // À esquerda, o que ativa: o parry perfeito, dourado e com brilho.
+    icon(ctx, ICONS.parry, x + 18, y + 61, GOLD);
+    for (const [dx, dy] of [[30, 50], [7, 72]] as const) sparkle(ctx, x + dx, y + dy);
 
     const rows = skill.stats.length;
     skill.stats.forEach((stat, i) => {
@@ -192,7 +210,7 @@ export class Menu {
 }
 
 /** Círculo da habilidade ativa: a borda se esvazia com o tempo, ou o acúmulo aparece embaixo à esquerda. */
-export function drawStatus(ctx: CanvasRenderingContext2D, status: Status, x: number, y: number) {
+function drawStatus(ctx: CanvasRenderingContext2D, status: Status, x: number, y: number) {
   const color = status.skill === 'chronos' ? GOLD : SYMBOL_COLORS.flake;
   ctx.globalAlpha = 0.6;
   disc(ctx, x, y, STATUS_RADIUS, DARK);

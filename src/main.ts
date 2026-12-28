@@ -2,10 +2,11 @@ import { COMBAT, Combat, handOf, type CombatEvent } from './combat';
 import { Dust } from './dust';
 import { drawHud } from './hud';
 import { Input, type View } from './input';
-import { Menu, type Status } from './menu';
+import { Menu, drawStatuses, type Status } from './menu';
 import { Penguin, type Plot } from './penguin';
 import { Player, jumpKind } from './player';
-import { Snowman, type Ball } from './snowman';
+import { CHRONOS } from './skills';
+import { Ally, Snowman, type Ball } from './snowman';
 import { Sound, type SoundName, type SoundOptions } from './sound';
 import { SpearView } from './spear';
 
@@ -23,12 +24,18 @@ const view: View = { width: 0, height: 0, scale: 1, safe: { left: 0, right: 0, t
 let groundY = 0;
 
 const menu = new Menu(view);
-/** Habilidades ativas, mostradas ao lado do espaço. */
-const statuses: Status[] = [];
+/** Segundos que restam do tempo lento. */
+let chronos = 0;
+let ally: Ally | null = null;
 const input = new Input(canvas, view, (x, y) => {
   const action = menu.tap(x, y);
   if (action === 'toggle') onPause();
-  if (action === 'skill') sfx('pickup');
+  if (action === 'skill') {
+    // Trocar encerra o que estava ativo: só vale uma por vez.
+    chronos = 0;
+    ally = null;
+    sfx('pickup');
+  }
   return action !== null;
 });
 const player = new Player();
@@ -89,6 +96,10 @@ function layout() {
   snowman.home = width * 0.78;
   snowman.x = old ? (snowman.x / old) * width : snowman.home;
   snowman.balls = [];
+  if (ally) {
+    ally.x = old ? (ally.x / old) * width : ally.x;
+    ally.balls = [];
+  }
 }
 for (const type of ['resize', 'orientationchange', 'pageshow']) addEventListener(type, layout);
 layout();
@@ -170,7 +181,12 @@ function step() {
     if (respawn <= 0) restart();
   }
 
-  const { hitPlayer, hitSelf, broken, tossed, rebuilding } = snowman.step(STEP, player, view.width);
+  // No tempo lento, inimigos e projéteis andam menos a cada passo; o pinguim, não.
+  const pace = chronos > 0 ? CHRONOS.speed : 1;
+  chronos = Math.max(0, chronos - STEP);
+  const { hitPlayer, hitSelf, hitAlly, broken, tossed, rebuilding } = snowman.step(STEP * pace, player, view.width, ally);
+  if (hitAlly) breakAlly();
+  if (ally) stepAlly(ally);
   if (tossed) sfx('toss', snowman.x);
   if (rebuilding) sfx('rebuild', snowman.x);
   if (hitPlayer) onBall(hitPlayer);
@@ -248,11 +264,53 @@ function strike(direction: number, power: number, x: number, y: number) {
   }
 }
 
+/** O parry perfeito ativa a habilidade equipada. */
+function useSkill() {
+  if (menu.skill === 'chronos') {
+    chronos = CHRONOS.time;
+    sfx('dash', player.x, { rate: 0.5 });
+    dust.ring(player.x, player.y - 11);
+    dust.ring(player.x, player.y - 11, 0.1);
+  }
+  if (menu.skill === 'ally') {
+    // Só um por vez: o novo toma o lugar do antigo, que se desmancha.
+    breakAlly();
+    // Atrás do pinguim, longe do inimigo; sem espaço ali, na frente.
+    const side = snowman.x > player.x ? -1 : 1;
+    const behind = player.x + side * 28;
+    ally = new Ally(behind > 12 && behind < view.width - 12 ? behind : player.x - side * 28);
+    sfx('rebuild', ally.x);
+    dust.burst(ally.x, 14, 80);
+    dust.spark(ally.x, -12, 14, 90, -Math.PI / 2, 1.6, '#8fd0f5');
+  }
+}
+
+function stepAlly(friend: Ally) {
+  const { hitEnemy, broken, tossed } = friend.step(STEP, snowman, view.width);
+  if (tossed) sfx('toss', friend.x);
+  for (const ball of hitEnemy) {
+    snowman.freeze(Math.sign(ball.vx));
+    dust.spark(ball.x, ball.y, 9, 90, ball.vx > 0 ? Math.PI : 0, 1.2, '#8fd0f5');
+    sfx('splat', ball.x);
+  }
+  for (const ball of broken) if (ball.y > -2) dust.spark(ball.x, -2, 5, 50, -Math.PI / 2, 1);
+}
+
+function breakAlly() {
+  if (!ally) return;
+  sfx('crumble', ally.x);
+  dust.spark(ally.x, -12, 26, 130, -Math.PI / 2, 1.6, '#f6f4ef');
+  dust.burst(ally.x, 12, 80);
+  ally = null;
+}
+
 /** Depois de cair, tudo volta ao começo da luta. */
 function restart() {
   player.revive(view.width * 0.3);
   combat.reset();
   snowman.reset();
+  chronos = 0;
+  ally = null;
   sfx('revive');
   dust.burst(player.x, 14, 80);
   dust.spark(player.x, -11, 14, 90);
@@ -265,6 +323,7 @@ function onBall(ball: Ball) {
   const defense = combat.defend(player.facing, from);
   if (defense === 'perfect') {
     snowman.reflect(ball);
+    useSkill();
     sfx('perfect');
     dust.star(ball.x, ball.y, 17, '#ffe9a8');
     dust.ring(ball.x, ball.y);
@@ -307,11 +366,19 @@ function draw() {
   if (shake > 0 && !menu.open) ctx.translate(Math.round(Math.random() * 2 - 1), Math.round(Math.random() * 2 - 1));
   penguin.drawGhosts(plot);
   snowman.draw(plot, groundY);
+  ally?.draw(plot, groundY);
   // Mirando, a lança passa por trás para não cobrir o rosto.
   if (combat.aiming) spearView.draw(plot, groundY, player, penguin, combat);
   penguin.draw(plot, player.x, groundY + player.y, player);
   if (!combat.aiming) spearView.draw(plot, groundY, player, penguin, combat);
   dust.draw(plot, groundY);
+  if (snowman.alive) {
+    const statuses: Status[] = [];
+    if (chronos > 0) statuses.push({ skill: 'chronos', left: chronos / CHRONOS.time });
+    if (snowman.chill > 0) statuses.push({ skill: 'ally', stacks: snowman.chill });
+    // Logo acima da barra de vida.
+    drawStatuses(ctx, statuses, snowman.x, groundY + snowman.box.y0 - 16);
+  }
   ctx.restore();
 
   const { x: aimX, y: aimY } = input.aim;
@@ -324,7 +391,7 @@ function draw() {
     ready: { jump: !player.dead && (jump === 'duck' || player.jumpReady), attack: !player.dead && (combat.armed ? combat.stabReady : combat.canPick), parry: !player.dead && combat.armed && combat.parryReady },
     pickup: combat.canPick,
   });
-  menu.draw(ctx, statuses);
+  menu.draw(ctx);
 }
 
 function frame(now: number) {

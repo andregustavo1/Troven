@@ -31,7 +31,11 @@ Adicionar à Tela de Início.
 - O pinguim tem 1 de vida: qualquer golpe não aparado derruba, e a luta recomeça.
 - Entre o início de um pulo e o do próximo passam pelo menos 0,75 s; abaixar não espera.
 - O boneco mira onde o pinguim está ao jogar, inclusive abaixado; abaixar depois do arremesso desvia.
-- O slot (canto superior esquerdo) e a pausa (direito; `Esc` ou `P`) param o jogo e abrem a janela de habilidades. Só cabe uma; por enquanto é só o visual, elas ainda não têm efeito.
+- O slot (canto superior esquerdo) e a pausa (direito; `Esc` ou `P`) param o jogo e abrem a janela de habilidades. Só cabe uma.
+- As habilidades só se ativam no parry perfeito.
+- Cronus: inimigos e projéteis ficam 2x mais lentos por 3 s.
+- Boneco aliado: tem 1 de vida e fica até ser destruído; outro parry perfeito desmancha o antigo e invoca um novo. Cada bola empurra e congela o inimigo em 5% (até 5 vezes), sem tirar vida; o congelamento some quando o inimigo cai. O inimigo ataca quem estiver mais perto.
+- O status ativo aparece acima da entidade que o sofre.
 - O parry só vale de frente para o ataque.
 - Golpes no corpo tiram 1; na cabeça são críticos e tiram 2.
 - Crítico e parry perfeito atordoam o inimigo por 0,2 s e zeram o ataque que ele preparava.
@@ -48,6 +52,7 @@ Adicionar à Tela de Início.
 - `src/sound.ts`, `src/sfx/`: efeitos sonoros (CC0; fontes em `src/sfx/CREDITOS.md`), montados
   por `tools/sfx.py`, onde ficam as camadas e o volume de cada um
 - `src/input.ts`: toque e teclado
+- `src/skills.ts`, `src/menu.ts`: habilidades especiais, pausa, janela e status
 - `src/hud.ts`, `src/dust.ts`: controles na tela e poeira
 - `src/main.ts`: tela, escala inteira de pixels e laço do jogo
 

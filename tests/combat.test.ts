@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { COMBAT, Combat, stabDirection, type CombatControls, type CombatEvent } from '../src/combat';
 import { stickAxis } from '../src/input';
 import { Player, TUNING, type Box } from '../src/player';
-import { Snowman } from '../src/snowman';
+import { CHRONOS } from '../src/skills';
+import { Ally, CHILL, Snowman } from '../src/snowman';
 
 const DT = 1 / 120;
 const none: CombatControls = {
@@ -418,5 +419,77 @@ describe('corpos sólidos', () => {
       expect(p.grounded).toBe(true);
       expect(p.x + TUNING.halfWidth <= body.x0 || p.x - TUNING.halfWidth >= body.x1).toBe(true);
     }
+  });
+});
+
+describe('habilidades', () => {
+  const duel = () => {
+    const player = new Player();
+    player.x = 60;
+    const snowman = new Snowman();
+    snowman.x = snowman.home = 300;
+    return { player, snowman };
+  };
+  /** Segundos até o inimigo jogar a primeira bola. */
+  const firstToss = (chill: number, pace = 1) => {
+    const { player, snowman } = duel();
+    snowman.chill = chill;
+    for (let i = 1; i < 10 / DT; i++) if (snowman.step(DT * pace, player, 390).tossed) return i * DT;
+    return Infinity;
+  };
+
+  it('Cronus deixa o inimigo na metade da velocidade e cada congelamento tira 5%', () => {
+    const normal = firstToss(0);
+    expect(firstToss(0, CHRONOS.speed) / normal).toBeCloseTo(2, 1);
+    expect(normal / firstToss(1)).toBeCloseTo(0.95, 2);
+    expect(normal / firstToss(CHILL.max)).toBeCloseTo(0.75, 2);
+  });
+
+  it('as bolas do aliado empurram e congelam até 5 vezes, sem tirar vida', () => {
+    for (const x of [30, 150, 270, 360]) {
+      const { snowman } = duel();
+      const ally = new Ally(x);
+      const start = snowman.x;
+      let hits = 0;
+      for (let i = 0; i < 14 / DT; i++) {
+        for (const b of ally.step(DT, snowman, 390).hitEnemy) {
+          snowman.freeze(Math.sign(b.vx));
+          hits++;
+        }
+        // Só a física do inimigo: longe do pinguim, sem atacar o aliado.
+        snowman.daze();
+        snowman.step(DT, new Player(), 390);
+      }
+      expect(hits).toBeGreaterThan(5);
+      expect(snowman.chill).toBe(CHILL.max);
+      expect(snowman.health.current).toBe(3);
+      expect(Math.sign(snowman.x - start)).toBe(x < 300 ? 1 : -1);
+    }
+  });
+
+  it('o inimigo ataca quem está mais perto', () => {
+    for (const [allyX, hitsAlly] of [[150, true], [20, false]] as const) {
+      const { player, snowman } = duel();
+      const ally = new Ally(allyX);
+      let hit = '';
+      for (let i = 0; i < 5 / DT && !hit; i++) {
+        const { hitPlayer, hitAlly } = snowman.step(DT, player, 390, ally);
+        if (hitPlayer) hit = 'player';
+        if (hitAlly) hit = 'ally';
+      }
+      expect(hit).toBe(hitsAlly ? 'ally' : 'player');
+    }
+  });
+
+  it('o congelamento some quando o inimigo cai ou a luta recomeça', () => {
+    const { snowman } = duel();
+    snowman.freeze(1);
+    snowman.hit(1, 50, -20);
+    expect(snowman.chill).toBe(1);
+    snowman.hit(1, 50, -20);
+    expect([snowman.alive, snowman.chill]).toEqual([false, 0]);
+    snowman.freeze(1);
+    snowman.reset();
+    expect(snowman.chill).toBe(0);
   });
 });

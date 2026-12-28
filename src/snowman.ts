@@ -51,6 +51,12 @@ const MELT = 0.3;
 const STUN_TIME = 0.2;
 /** Intervalo entre os ataques. */
 const ATTACK_EVERY = 2.6;
+/** Congelamento: acúmulos no máximo e quanto cada um atrasa o inimigo. */
+export const CHILL = { max: 5, slow: 0.05 };
+/** Intervalo entre as bolas do aliado. */
+const ALLY_EVERY = 1.8;
+/** Quanto cada acúmulo puxa a cor para o azul. */
+const CHILL_TINT = 0.13;
 
 export interface Ball { x: number; y: number; vx: number; vy: number; reflected: boolean; dead: boolean }
 
@@ -60,6 +66,8 @@ export class Snowman {
   /** Para onde volta ao se remontar. */
   home = 0;
   health = new Health(3);
+  /** Acúmulos de congelamento; somem quando ele se desmancha. */
+  chill = 0;
   private vx = 0;
   /** Segundos desde que se desmanchou; negativo enquanto está de pé. */
   private down = -1;
@@ -89,8 +97,15 @@ export class Snowman {
     this.tiltSpeed += direction * power;
     this.vx = direction * power * 0.9;
     const destroyed = this.health.current === 0;
-    if (destroyed) this.down = 0;
+    if (destroyed) this.down = this.chill = 0;
     return { critical, destroyed };
+  }
+
+  /** Bola do aliado: empurra de leve e congela um pouco mais, sem tirar vida. */
+  freeze(direction: number) {
+    this.chill = Math.min(CHILL.max, this.chill + 1);
+    this.vx = direction * 40;
+    this.tiltSpeed += direction * 45;
   }
 
   /** Volta inteiro para o lugar de origem. */
@@ -101,6 +116,7 @@ export class Snowman {
     this.balls = [];
     this.vx = this.tilt = this.tiltSpeed = this.stun = this.swing = 0;
     this.wait = 2.5;
+    this.chill = 0;
   }
 
   /** Atordoado ao levar um crítico ou o contragolpe de um parry perfeito, sempre junto com o dano: perde o ataque que preparava e recomeça a contagem. */
@@ -110,7 +126,7 @@ export class Snowman {
     this.swing = 0;
   }
 
-  step(dt: number, player: Player, width: number): { hitPlayer: Ball | null; hitSelf: Ball | null; broken: Ball[]; tossed: boolean; rebuilding: boolean } {
+  step(dt: number, player: Player, width: number, ally: Ally | null = null): { hitPlayer: Ball | null; hitAlly: Ball | null; hitSelf: Ball | null; broken: Ball[]; tossed: boolean; rebuilding: boolean } {
     let tossed = false;
     let rebuilding = false;
     this.flash -= dt;
@@ -136,24 +152,30 @@ export class Snowman {
         this.stun = 0;
       }
     }
-    this.swing = Math.max(0, this.swing - dt);
+    // O congelamento atrasa os movimentos dele, não as bolas que já jogou.
+    const own = dt * (1 - this.chill * CHILL.slow);
+    this.swing = Math.max(0, this.swing - own);
     this.tiltSpeed += (-this.tilt * 260 - this.tiltSpeed * 9) * dt;
     this.tilt = Math.max(-7, Math.min(7, this.tilt + this.tiltSpeed * dt));
 
     if (this.stun > 0) this.stun -= dt;
     else if (this.alive && !player.dead) {
-      this.facing = player.x > this.x ? 1 : -1;
-      this.wait -= dt;
+      // Ataca quem estiver mais perto.
+      const target = ally && Math.abs(ally.x - this.x) < Math.abs(player.x - this.x) ? ally : player;
+      this.facing = target.x > this.x ? 1 : -1;
+      this.wait -= own;
       if (this.wait <= 0) {
         this.wait = ATTACK_EVERY;
         this.swing = 0.15;
-        this.balls.push(this.toss(player));
+        const aim = target === player ? player.y - (player.ducking ? AIM_DUCKING : AIM_STANDING) : -12;
+        this.balls.push(lob(this.x, this.facing, target.x, aim));
         tossed = true;
       }
     }
 
     let hitPlayer: Ball | null = null;
     let hitSelf: Ball | null = null;
+    let hitAlly: Ball | null = null;
     const broken: Ball[] = [];
     // Quem recebeu a bola no passo anterior pode tê-la destruído (parry ou golpe).
     this.balls = this.balls.filter((b) => !b.dead);
@@ -167,12 +189,13 @@ export class Snowman {
         this.daze();
       }
       else if (!b.reflected && !player.dead && Math.abs(b.x - player.x) < 9 && b.y > player.y - player.height - 2 && b.y < player.y + 1) hitPlayer = b;
+      else if (!b.reflected && ally && !hitAlly && inside(b, ally.box)) hitAlly = b;
       else if (b.y > -2 || b.x < -10 || b.x > width + 10 || b.y < -600) broken.push(b);
       else continue;
       if (b !== hitPlayer) b.dead = true;
     }
     this.balls = this.balls.filter((b) => !b.dead);
-    return { hitPlayer, hitSelf, broken, tossed, rebuilding };
+    return { hitPlayer, hitSelf, hitAlly, broken, tossed, rebuilding };
   }
 
   /** Parry perfeito: a bola volta em linha reta para o boneco. */
@@ -185,64 +208,148 @@ export class Snowman {
     ball.reflected = true;
   }
 
-  private toss(player: Player): Ball {
-    const x = this.x + this.facing * 8;
-    const y = -20;
-    const dx = player.x - x;
-    const dy = player.y - (player.ducking ? AIM_DUCKING : AIM_STANDING) - y;
-    const time = Math.max(0.1, Math.hypot(dx, dy) / 200);
-    return { x, y, vx: dx / time, vy: dy / time - (BALL_GRAVITY * time) / 2, reflected: false, dead: false };
+  draw(plot: Plot, groundY: number) {
+    const melt = this.alive ? 0 : Math.min(1, this.down / MELT, Math.max(0, DOWN_TIME + MELT - this.down) / MELT);
+    drawSnowman(plot, groundY, {
+      x: this.x, facing: this.facing, tilt: this.tilt, melt, swing: this.swing, flash: this.flash > 0, stun: this.stun, chill: this.chill, ally: false,
+      winding: this.alive && this.stun <= 0 && this.wait < WINDUP ? 1 - this.wait / WINDUP : 0,
+    });
+    for (const b of this.balls) drawBall(plot, Math.round(b.x), groundY + Math.round(b.y));
+    if (!melt) this.health.draw(plot, this.x, groundY - HEIGHT - 12);
+  }
+}
+
+/** Boneco aliado: 1 de vida; joga bolas que empurram e congelam o inimigo. */
+export class Ally {
+  balls: Ball[] = [];
+  private wait = 1;
+  private swing = 0;
+  private age = 0;
+  private facing: 1 | -1 = 1;
+
+  constructor(public x: number) {}
+
+  get box(): Box {
+    return { x0: this.x - 7, x1: this.x + 7, y0: -HEIGHT, y1: 0 };
+  }
+
+  step(dt: number, enemy: Snowman, width: number): { hitEnemy: Ball[]; broken: Ball[]; tossed: boolean } {
+    let tossed = false;
+    this.age += dt;
+    this.swing = Math.max(0, this.swing - dt);
+    this.facing = enemy.x > this.x ? 1 : -1;
+    // Sem inimigo de pé, espera com a próxima bola quase pronta.
+    if (enemy.alive || this.wait > WINDUP) this.wait -= dt;
+    if (this.wait <= 0) {
+      this.wait = ALLY_EVERY;
+      this.swing = 0.15;
+      this.balls.push(lob(this.x, this.facing, enemy.x, -12));
+      tossed = true;
+    }
+    const hitEnemy: Ball[] = [];
+    const broken: Ball[] = [];
+    this.balls = this.balls.filter((b) => {
+      b.vy += BALL_GRAVITY * dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      if (enemy.alive && inside(b, enemy.box)) hitEnemy.push(b);
+      else if (b.y > -2 || b.x < -10 || b.x > width + 10) broken.push(b);
+      else return true;
+      return false;
+    });
+    return { hitEnemy, broken, tossed };
   }
 
   draw(plot: Plot, groundY: number) {
-    const f = this.facing;
-    const ox = Math.round(this.x);
-    // Desmanchado: o corpo vira um montinho, com o chapéu por cima.
-    const melt = this.alive ? 0 : Math.min(1, this.down / MELT, Math.max(0, DOWN_TIME + MELT - this.down) / MELT);
-    const trunk = Math.round((HEIGHT - HAT_ROWS) * (1 - melt * 0.78));
-    const winding = this.alive && this.stun <= 0 && this.wait < WINDUP ? 1 - this.wait / WINDUP : 0;
-    const bend = this.tilt - winding * 1.5 * f;
-    const shear = (up: number) => Math.round((bend * up) / HEIGHT);
-    const put: Plot = (x, y, color) => plot(ox + x, groundY + y, this.flash > 0 ? '#e0525a' : color);
-
-    for (let up = 0; up < trunk + HAT_ROWS; up++) {
-      const row = up < trunk
-        ? HEIGHT - 1 - Math.floor(((up + 0.5) / trunk) * (HEIGHT - HAT_ROWS))
-        : HAT_ROWS - 1 - (up - trunk);
-      for (let c = 0; c < 16; c++) {
-        let cell = BODY[row]![c]!;
-        if (cell === '.') continue;
-        if (melt > 0.3 && up < trunk) cell = up ? 'W' : 'G';
-        // Atordoado, os olhos viram dois riscos.
-        if (this.stun > 0 && cell === 'E' && row === 6) cell = 'W';
-        put((f > 0 ? c - 8 : 7 - c) + shear(up), -1 - up, PALETTE[cell]!);
-      }
-    }
-
+    drawSnowman(plot, groundY, {
+      x: this.x, facing: this.facing, tilt: 0, melt: Math.max(0, 1 - this.age / MELT), swing: this.swing, flash: false, stun: 0, chill: 0, ally: true,
+      winding: this.wait < WINDUP ? 1 - Math.max(0, this.wait) / WINDUP : 0,
+    });
     for (const b of this.balls) drawBall(plot, Math.round(b.x), groundY + Math.round(b.y));
-    if (melt) return;
-    this.health.draw(plot, this.x, groundY - HEIGHT - 12);
-    if (this.stun > 0) {
-      // Estrelinhas girando em volta da cabeça.
-      for (let i = 0; i < 3; i++) {
-        const a = this.stun * 22 + (i * Math.PI * 2) / 3;
-        const x = ox + shear(20) + Math.round(Math.cos(a) * 10);
-        const y = groundY - 20 + Math.round(Math.sin(a) * 3);
-        for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) plot(x + dx, y + dy, dx || dy ? '#ffd25a' : '#ffffff');
-      }
-    }
-
-    // Braço de galho: recua ao preparar e vem para a frente ao jogar.
-    const angle = this.swing > 0 ? 0.3 : -0.35 - winding * 2;
-    let hx = 0;
-    let hy = 0;
-    for (let i = 0; i <= 9; i++) {
-      hx = Math.round(f * (3 + Math.cos(angle) * i)) + shear(12);
-      hy = Math.round(-12 + Math.sin(angle) * i);
-      put(hx, hy, '#5b3a2e');
-    }
-    if (winding > 0.15) drawBall((x, y, c) => put(x, y, c), hx, hy - 2);
   }
+}
+
+const inside = (b: Ball, { x0, x1, y0, y1 }: Box) => b.x > x0 && b.x < x1 && b.y > y0 && b.y < y1;
+
+/** Bola jogada da altura do braço para chegar no ponto pedido. */
+function lob(from: number, facing: number, tx: number, ty: number): Ball {
+  const x = from + facing * 8;
+  const y = -20;
+  const dx = tx - x;
+  const dy = ty - y;
+  const time = Math.max(0.1, Math.hypot(dx, dy) / 200);
+  return { x, y, vx: dx / time, vy: dy / time - (BALL_GRAVITY * time) / 2, reflected: false, dead: false };
+}
+
+interface Pose {
+  x: number;
+  facing: 1 | -1;
+  tilt: number;
+  /** 0 inteiro, 1 desmanchado num montinho com o chapéu por cima. */
+  melt: number;
+  /** 0 a 1 enquanto prepara o arremesso. */
+  winding: number;
+  swing: number;
+  flash: boolean;
+  stun: number;
+  chill: number;
+  /** O aliado usa cachecol e fita vermelhos, para não confundir com o inimigo. */
+  ally: boolean;
+}
+
+const RED = '#d8434e';
+
+/** Aproxima uma cor do azul de gelo. */
+function frost(color: string, amount: number): string {
+  if (!amount) return color;
+  const ice = [70, 150, 240];
+  const mixed = ice.map((c, i) => Math.round(parseInt(color.slice(1 + i * 2, 3 + i * 2), 16) * (1 - amount) + c * amount));
+  return `rgb(${mixed.join()})`;
+}
+
+function drawSnowman(plot: Plot, groundY: number, pose: Pose) {
+  const { facing: f, melt, winding, stun, ally } = pose;
+  const ox = Math.round(pose.x);
+  const trunk = Math.round((HEIGHT - HAT_ROWS) * (1 - melt * 0.78));
+  const bend = pose.tilt - winding * 1.5 * f;
+  const shear = (up: number) => Math.round((bend * up) / HEIGHT);
+  const put: Plot = (x, y, color) => plot(ox + x, groundY + y, pose.flash ? '#e0525a' : frost(color, pose.chill * CHILL_TINT));
+
+  for (let up = 0; up < trunk + HAT_ROWS; up++) {
+    const row = up < trunk
+      ? HEIGHT - 1 - Math.floor(((up + 0.5) / trunk) * (HEIGHT - HAT_ROWS))
+      : HAT_ROWS - 1 - (up - trunk);
+    for (let c = 0; c < 16; c++) {
+      let cell = BODY[row]![c]!;
+      if (cell === '.') continue;
+      if (melt > 0.3 && up < trunk) cell = up ? 'W' : 'G';
+      // Atordoado, os olhos viram dois riscos.
+      if (stun > 0 && cell === 'E' && row === 6) cell = 'W';
+      const red = ally && (cell === 'R' || (melt <= 0.3 && (row === 10 || row === 11 || (row > 11 && row < 15 && (c === 9 || c === 10)))));
+      put((f > 0 ? c - 8 : 7 - c) + shear(up), -1 - up, red ? RED : PALETTE[cell]!);
+    }
+  }
+  if (melt) return;
+  if (stun > 0) {
+    // Estrelinhas girando em volta da cabeça.
+    for (let i = 0; i < 3; i++) {
+      const a = stun * 22 + (i * Math.PI * 2) / 3;
+      const x = ox + shear(20) + Math.round(Math.cos(a) * 10);
+      const y = groundY - 20 + Math.round(Math.sin(a) * 3);
+      for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) plot(x + dx, y + dy, dx || dy ? '#ffd25a' : '#ffffff');
+    }
+  }
+
+  // Braço de galho: recua ao preparar e vem para a frente ao jogar.
+  const angle = pose.swing > 0 ? 0.3 : -0.35 - winding * 2;
+  let hx = 0;
+  let hy = 0;
+  for (let i = 0; i <= 9; i++) {
+    hx = Math.round(f * (3 + Math.cos(angle) * i)) + shear(12);
+    hy = Math.round(-12 + Math.sin(angle) * i);
+    put(hx, hy, '#5b3a2e');
+  }
+  if (winding > 0.15) drawBall((x, y, c) => put(x, y, c), hx, hy - 2);
 }
 
 function drawBall(plot: Plot, x: number, y: number) {
