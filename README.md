@@ -36,11 +36,13 @@ Adicionar à Tela de Início.
 - O deslize rasteiro vai uns 70 pixels sentado na neve, de pés para a frente, com o corpo baixo como ao abaixar: passa por baixo do que passa por cima de quem está abaixado. Espera e reinicia os mesmos 0,75 s, esbarra nos inimigos e, segurando o botão, termina abaixado. O clone não usa.
 - O pulo alto atravessa o corpo dos inimigos, para buscar uma lança que caiu atrás deles; os golpes deles continuam acertando. Os outros pulos esbarram.
 - Escorado na parede no ar, o botão de pulo dá um segundo pulo, que joga para longe dela. Vale um por vez até voltar ao chão e não espera os 0,75 s, mas reinicia a contagem. O clone também usa.
-- A aventura tem quatro fases: boneco de neve, lobo das sombras, urso polar e mamute, todos com barra de chefe. Quem cai em qualquer uma volta à primeira.
-- Vencer as quatro sem cair começa outra volta: cada inimigo ganha 1 de vida e fica 1,1x mais rápido (ataques e movimento, acumulando). A primeira volta completa abre o segundo espaço de cajado, que é o máximo. Quem cai volta à primeira volta, com um espaço só; a escolha do segundo fica guardada.
+- A aventura tem seis fases: boneco de neve, os lobos das sombras, caçador e espírito, urso polar e mamute, todos com barra de chefe. Quem cai em qualquer uma volta à primeira.
+- Vencer as seis sem cair começa outra volta: cada inimigo ganha 1 de vida e fica 1,1x mais rápido (ataques e movimento, acumulando). A primeira volta completa abre o segundo espaço de cajado, que é o máximo. Quem cai volta à primeira volta, com um espaço só; a escolha do segundo fica guardada.
 - As habilidades são dos cajados. O jogo começa com o espeto de madeira, sem habilidade; cada inimigo larga o seu ao cair pela primeira vez, e ele é do jogador para sempre:
   - boneco de neve: cajado de galho e cenoura, que invoca o boneco aliado;
-  - lobo: a lança, com o teleporte;
+  - lobo das sombras: a lança, com o teleporte;
+  - lobo caçador: a mandíbula, com a lealdade (cada uso soma 1, até 3);
+  - lobo espírito: a lua, com o Spectrum (a espera só corre depois que ele some);
   - urso: a lança da rosa gélida, ainda sem habilidade.
 - O botão de habilidade usa a do cajado que está na mão, com 5 s de espera. O parry perfeito não a ativa: zera a espera. Cada habilidade tem a sua contagem, que corre também com o cajado nas costas.
 - Com dois cajados, um fica na mão e o outro nas costas. Só dá para trocar com o da mão em punho, sem golpe nem parry no meio. A troca não encerra o efeito ativo; tirar o cajado do espaço, sim.
@@ -49,6 +51,11 @@ Adicionar à Tela de Início.
   - teleporte: some, e a aura avisa por 0,38 s onde ele surge, já com as garras no alto: 7 em cada 10 vezes nas costas do alvo, senão na frente. Sumido, nada o acerta;
   - bote: encolhe-se por 0,42 s e salta de boca aberta. O pulo alto passa por cima, e o deslize, por baixo.
   - Parry perfeito nos dois fere e atordoa na hora.
+- O lobo caçador, de aura verde, tem 9 de vida. De longe arremessa três garras e presas (quatro com metade da vida), cada uma numa altura:
+  a de cima passa sobre quem se abaixa, e a de baixo, sob quem pula. Elas voltam em arco por cima, ferindo quem estiver no caminho, e até recolher todas ele só se afasta.
+  Parry perfeito numa delas a devolve ao lobo. De perto, golpeia com a pata ou dá o bote.
+- O lobo espírito, branco de aura roxa, tem 9 de vida e um bote mais longo. Cada bote deixa no ponto de partida uma cópia, que o repete 0,5 s depois; com metade da vida são duas.
+  O parry perfeito desfaz a cópia, mas só fere o lobo se for no golpe dele mesmo.
 - O urso polar tem 10 de vida (2 por golpe na cabeça).
   De perto ele ergue a pata e golpeia com a garra; de longe se ergue, bate no chão, e espinhos de gelo sobem um a um até onde o alvo estava.
   Parry perfeito na garra fere e atordoa o urso na hora; nos espinhos, eles voltam até ele. O bloqueio também para os dois.
@@ -57,7 +64,7 @@ Adicionar à Tela de Início.
 - Ele desvia num pulinho rápido de quem chega perto e da lança que vem voando, no máximo uma vez a cada 3 s. Quando o motivo é a aproximação, deixa no lugar uma névoa gélida, baixa e larga (38 pixels para cada lado), por 1,3 s. Quem encosta nela fica 25% mais lento por 3 s, do movimento aos golpes e à lança no ar, como o inimigo atingido pelo boneco aliado; só a janela do parry e a espera da habilidade seguem no tempo normal. Dá para recuar ou pular por cima; o parry não a para. Preparando o arremesso ou atordoado, não desvia; encurralado, pula por cima do jogador.
 - O boneco mira onde o pinguim está ao jogar, inclusive abaixado; abaixar depois do arremesso desvia.
 - O espaço do cajado (canto superior esquerdo) para o jogo e abre a janela de cajados, cada um com a sua habilidade; o que falta ganhar é uma silhueta. Com dois espaços, a janela preenche o que foi tocado: escolher um que está no outro troca os dois de lugar, e tocar no escolhido esvazia o segundo.
-- No combate contra o clone nada disso vale: um espaço de habilidade e um de lança (só o visual), e a habilidade se ativa no parry perfeito. As seis abaixo existem lá; na aventura, por enquanto, só o boneco aliado e o teleporte.
+- No combate contra o clone nada disso vale: um espaço de habilidade e um de lança (só o visual), e a habilidade se ativa no parry perfeito. As seis abaixo existem lá; na aventura faltam o Cronus e o irmão gêmeo.
 - A pausa (canto superior direito; `Esc` ou `P`) abre a janela de opções: reiniciar a luta, voltar ao jogo e ligar ou desligar o som. A casa, ao lado dela, volta à tela inicial.
 - Cronus: inimigos e projéteis ficam 2x mais lentos por 4 s.
   Enquanto dura, uma bolha tinge o cenário de azul-violeta e os sons ficam lentos, graves e abafados.
@@ -100,7 +107,7 @@ Adicionar à Tela de Início.
 - `src/cells.ts`: peças comuns do desenho dos chefes
 - `src/flame.ts`: fogo azul, das garras do urso e da lança da rosa gélida
 - `src/run.ts`: o que muda a cada volta (vida, velocidade e espaços)
-- `src/wolf.ts`, `src/wolf-art.ts`: o lobo (regras, em `WOLF`, e desenho). Dos três desenhos, a aventura usa `shadow`; `spirit` (branco e roxo) e `hunter` (cinza e verde) estão guardados
+- `src/wolf.ts`, `src/wolf-art.ts`: os três lobos (regras, em `WOLF`, `SHARDS` e `ECHO`, e desenho)
 - `src/skins.ts`, `src/drop.ts`: os cajados, com a habilidade de cada um, e o que os inimigos largam
 - `src/spectrum.ts`: o espectro, que guarda e repete os últimos instantes do jogador
 - `src/health.ts`: vida e barras (`normal` para os pinguins no combate, `boss` para os inimigos)

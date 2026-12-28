@@ -78,7 +78,7 @@ interface WolfDesign {
   marks: 'embers' | 'paint' | 'bone';
 }
 
-/** O lobo da aventura é o `shadow`; os outros dois estão guardados para o futuro. */
+/** Os três lobos da aventura. */
 export const WOLF_DESIGNS = {
   /** Sombra: preto, com rachaduras em brasa e aura vermelha. */
   shadow: {
@@ -310,17 +310,20 @@ function dissolve(cells: Cells, aura: readonly string[], fade: number) {
   }
 }
 
-/** O último desenho, reaproveitado até a próxima pose: 30 por segundo bastam. */
-let last: { kind: WolfKind; look: WolfLook; cells: Cells } | null = null;
+/** O último desenho de cada lobo ou cópia, reaproveitado até a próxima pose: 30 por segundo bastam. */
+export interface WolfSprite { look: WolfLook; cells: Cells }
 
-/** Desenha o lobo em `x`, a `up` pixels do chão; `tint` muda a cor de cada ponto e `gone`, de 0 a 1, o desfaz. */
-export function drawWolf(plot: Plot, x: number, groundY: number, facing: 1 | -1, kind: WolfKind, look: WolfLook, tint: ((color: string) => string) | null, up = 0, gone = 0) {
-  const same = last && last.kind === kind && look.time >= last.look.time && look.time - last.look.time < 1 / 31
+/**
+ * Desenha o lobo em `x`, a `up` pixels do chão; `tint` muda a cor de cada ponto e `gone`, de 0 a 1, o desfaz.
+ * Devolve o desenho, para ser passado de novo em `last` no quadro seguinte.
+ */
+export function drawWolf(plot: Plot, x: number, groundY: number, facing: 1 | -1, kind: WolfKind, look: WolfLook, tint: ((color: string) => string) | null, last: WolfSprite | null, up = 0, gone = 0): WolfSprite {
+  const same = last && look.time >= last.look.time && look.time - last.look.time < 1 / 31
     && look.dazed === last.look.dazed && Math.abs(look.fade - last.look.fade) < 0.1;
-  if (!same) last = { kind, look, cells: compose(kind, look) };
+  const sprite = same ? last : { look, cells: compose(kind, look) };
   const { aura } = WOLF_DESIGNS[kind];
   const ox = Math.round(x);
-  for (const [k, color] of last!.cells) {
+  for (const [k, color] of sprite.cells) {
     const u = uOf(k);
     const v = vOf(k);
     let shown = tint ? tint(color) : color;
@@ -330,5 +333,23 @@ export function drawWolf(plot: Plot, x: number, groundY: number, facing: 1 | -1,
       if (left < 0.15) shown = aura[2]!;
     }
     plot(ox + (facing > 0 ? u : -u - 1), groundY - 1 - v - Math.round(up), shown);
+  }
+  return sprite;
+}
+
+/** Garra ou presa solta, apontada para `angle`, com um rastro de aura. */
+export function drawShard(plot: Plot, x: number, y: number, angle: number, fang: boolean, time: number, aura: readonly string[]) {
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  for (let k = 0; k < 13; k++) {
+    const far = 6 + k * 1.6;
+    const wave = Math.sin(k * 0.8 - time * 20) * 1.2;
+    plot(Math.round(x - c * far - s * wave), Math.round(y - s * far + c * wave), aura[2 - Math.floor(k / 4.4)]!);
+  }
+  for (let u = -5; u <= 5; u += 0.5) {
+    const r = (fang ? 2.6 : 1.9) * (1 - (u + 5) / 10.5);
+    for (let o = -r; o <= r; o += 0.5) {
+      const bend = o + u * u * 0.05;
+      plot(Math.round(x + c * u - s * bend), Math.round(y + s * u + c * bend), o > r * 0.3 ? '#8d7a68' : '#fffaf0');
+    }
   }
 }

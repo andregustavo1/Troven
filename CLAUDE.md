@@ -28,7 +28,7 @@ Projeto pessoal e privado. Responda em português do Brasil.
 
 - Fora do combate contra o clone, a habilidade é do cajado: botão próprio, 5 s de espera, e o parry perfeito só zera a espera.
 - No máximo dois cajados (o segundo depois da primeira volta completa). Trocar durante a luta não encerra o efeito; tirar do espaço, sim.
-- Cronus, lealdade, irmão gêmeo e Spectrum estão fora da aventura por enquanto; o código fica.
+- Cronus e irmão gêmeo estão fora da aventura por enquanto; o código fica. A espera do Spectrum só corre depois que ele some.
 
 ## Estilo
 

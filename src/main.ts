@@ -21,6 +21,7 @@ import { STAFF_SKILL, type SkinName } from './skins';
 import { CLONE_BINDING, SpearView, TWIN_BINDING, drawSpear, mix } from './spear';
 import { Mammoth, type MammothHit } from './mammoth';
 import { WOLF_MELT, Wolf, type Bite } from './wolf';
+import { WOLF_DESIGNS } from './wolf-art';
 
 const SKY = '#adb1bc';
 const GROUND = '#1f1626';
@@ -103,7 +104,10 @@ function wield() {
   if (me.shade) me.shade.spear.skin = menu.skin;
   if (mode === 'clone') return;
   // Na troca durante a luta o efeito continua; ele só acaba quando o cajado sai do espaço.
-  if (!menu.carried.some((staff) => STAFF_SKILL[staff] === 'ally')) breakAlly();
+  const kept = menu.carried.map((staff) => STAFF_SKILL[staff]);
+  if (!kept.includes('ally')) breakAlly();
+  if (!kept.includes('loyalty')) combat.loyalty = 0;
+  if (!kept.includes('spectrum') && spectrum.active) fadeSpectrum(me);
   me.fighter.skill = STAFF_SKILL[menu.skin];
 }
 /** Contra quem é a luta. */
@@ -114,10 +118,13 @@ const dust = new Dust();
 const snowman = new Snowman();
 const bear = new Bear();
 const mammoth = new Mammoth();
-const wolf = new Wolf();
+/** Os três lobos, na ordem em que aparecem. */
+const WOLVES = { wolf: new Wolf('shadow'), hunter: new Wolf('hunter'), spirit: new Wolf('spirit') };
+/** O que está ou esteve em cena por último. */
+let wolf = WOLVES.wolf;
 type Foe = Snowman | Bear | Wolf | Mammoth;
 /** Quem está em cena na luta contra os inimigos. */
-type Stage = 'snowman' | 'wolf' | 'bear' | 'mammoth';
+type Stage = 'snowman' | keyof typeof WOLVES | 'bear' | 'mammoth';
 let stage: Stage = 'snowman';
 /** Quantas vezes todas as fases já foram vencidas sem cair. */
 let level = 0;
@@ -126,9 +133,11 @@ let advance = 0;
 /** A arma que o chefe derrotado largou. */
 let drop: Drop | null = null;
 
+const onWolves = () => stage in WOLVES;
+
 /** Os inimigos da etapa atual, de pé ou não. */
 function enemies(): Foe[] {
-  if (stage === 'wolf') return [wolf];
+  if (onWolves()) return [wolf];
   if (stage === 'mammoth') return [mammoth];
   return stage === 'bear' ? [bear] : [snowman];
 }
@@ -211,6 +220,8 @@ function layout() {
   mammoth.quakes = [];
   mammoth.rocks = [];
   if (old) wolf.x *= width / old;
+  wolf.shards = [];
+  wolf.echoes = [];
 }
 for (const type of ['resize', 'orientationchange', 'pageshow']) addEventListener(type, layout);
 layout();
@@ -430,7 +441,7 @@ function stepEnemies() {
   const blows = strikeEnemies(me, controls, own);
   // O parry corre no tempo normal: mais lento, a janela dele ficaria maior.
   combat.parryAge += STEP - own;
-  if (fighter.skills.includes('spectrum')) spectrum.record(player, combat, moves, blows, STEP);
+  if (spectrum.active || fighter.skills.includes('spectrum')) spectrum.record(player, combat, moves, blows, STEP);
   if (spectrum.active) stepSpectrum();
   // No tempo lento, inimigos e projéteis andam menos a cada passo; o pinguim, não.
   const pace = fighter.chronos > 0 ? CHRONOS.speed : 1;
@@ -459,7 +470,7 @@ function stepEnemies() {
   for (const ally of fighter.throwers) stepAlly(ally);
   if (stage === 'bear') stepBear(STEP * pace);
   if (stage === 'mammoth') stepMammoth(STEP * pace);
-  if (stage === 'wolf') stepWolf(STEP * pace);
+  if (onWolves()) stepWolf(STEP * pace);
   if (drop) stepDrop(drop, STEP * pace);
   if (tossed) sfx('toss', snowman.x);
   if (rebuilding) sfx('rebuild', snowman.x);
@@ -482,8 +493,8 @@ function stepEnemies() {
     if (advance <= 0) {
       if (stage === 'mammoth') restart(level + 1);
       else if (stage === 'bear') startMammoth();
-      else if (stage === 'wolf') startBear();
-      else startWolf();
+      else if (stage === 'spirit') startBear();
+      else startWolf(stage === 'snowman' ? 'wolf' : stage === 'wolf' ? 'hunter' : 'spirit');
     }
   }
 }
@@ -528,9 +539,10 @@ function collect() {
   advance = 1.8;
 }
 
-/** O lobo entra correndo pela direita. */
-function startWolf() {
-  stage = 'wolf';
+/** Um lobo entra correndo pela direita. */
+function startWolf(which: keyof typeof WOLVES) {
+  stage = which;
+  wolf = WOLVES[which];
   snowman.hide();
   wolf.enter(1, view.width, 0.7);
 }
@@ -541,11 +553,12 @@ function prey(): (Fighter | Ally)[] {
   return [me.fighter, ...(ally ? [ally] : []), ...(twin ? [twin.fighter] : [])];
 }
 
-const WOLF_AURA = '#ff4a50';
+/** Cor da aura do lobo em cena. */
+const wolfAura = () => WOLF_DESIGNS[wolf.kind].aura[2]!;
 
 function stepWolf(dt: number) {
   const { hits, events } = wolf.step(dt, prey(), view.width);
-  for (const { type, x } of events) {
+  for (const { type, x, y } of events) {
     if (type === 'step') sfx('step', x, { rate: 0.65, volume: 0.8 });
     if (type === 'windup') {
       sfx('duck', x, { rate: 0.7 });
@@ -557,11 +570,27 @@ function stepWolf(dt: number) {
     }
     if (type === 'vanish') {
       sfx('recall', x, { rate: 0.7 });
-      dust.spark(x, -20, 22, 110, 0, Math.PI, WOLF_AURA);
+      dust.spark(x, -20, 22, 110, 0, Math.PI, wolfAura());
     }
     if (type === 'appear') {
       sfx('revive', x, { rate: 0.6, volume: 0.8 });
-      dust.spark(x, -3, 16, 120, -Math.PI / 2, 1.2, WOLF_AURA);
+      dust.spark(x, -3, 16, 120, -Math.PI / 2, 1.2, wolfAura());
+    }
+    if (type === 'hurl') {
+      sfx('throw', x, { rate: 1.1 });
+      dust.spark(x, y, 7, 90, wolf.facing > 0 ? 0 : Math.PI, 1, wolfAura());
+    }
+    if (type === 'catch') {
+      sfx('pickup', x, { rate: 0.8, volume: 0.6 });
+      dust.spark(x, y, 6, 70, 0, Math.PI, wolfAura());
+    }
+    if (type === 'echo') {
+      sfx('dash', x, { rate: 1, volume: 0.7 });
+      dust.spark(x, -14, 14, 110, 0, Math.PI, wolfAura());
+    }
+    if (type === 'returned') {
+      dust.spark(x, y, 16, 140, 0, Math.PI, '#fffaf0');
+      showStrike(wolf, wolf.punish(Math.sign(wolf.x - player.x) || 1), x, y);
     }
     if (type === 'swipe') {
       sfx('throw', x, { rate: 0.75 });
@@ -578,7 +607,7 @@ function die() {
 }
 
 /** A mordida chegou em alguém. */
-function onBite({ victim, from, x, y }: Bite<Fighter | Ally>) {
+function onBite({ victim, from, x, y, shard, echo }: Bite<Fighter | Ally>) {
   if (victim instanceof Ally) {
     breakAlly();
     return;
@@ -593,7 +622,13 @@ function onBite({ victim, from, x, y }: Bite<Fighter | Ally>) {
     if (actor === me) die();
   }
   showClash(actor, defense, from, x, y);
-  if (defense === 'perfect') showStrike(wolf, wolf.punish(from), wolf.x - from * 14, -26);
+  if (defense !== 'perfect') return;
+  if (shard) wolf.returnShard(shard);
+  else if (echo) {
+    // A cópia se desfaz; ferir, só devolvendo o golpe do próprio lobo.
+    echo.broken = true;
+    dust.spark(echo.x, -20, 34, 130, 0, Math.PI, wolfAura());
+  } else showStrike(wolf, wolf.punish(from), wolf.x - from * 14, -26);
 }
 
 /** O urso entra; quem o enfrenta continua de onde está. */
@@ -891,7 +926,7 @@ function onCombat({ fighter: { player, combat } }: Actor, event: CombatEvent) {
 }
 
 /** O cajado que cada um larga ao cair pela primeira vez. */
-const PRIZES: Record<Stage, SkinName | null> = { snowman: 'snow', wolf: 'common', bear: 'rose', mammoth: null };
+const PRIZES: Record<Stage, SkinName | null> = { snowman: 'snow', wolf: 'common', hunter: 'jaw', spirit: 'moon', bear: 'rose', mammoth: null };
 
 /** Destaque para golpes no ponto fraco e para o último. */
 function showStrike(foe: Foe, { critical, destroyed, blocked }: { critical: boolean; destroyed: boolean; blocked?: boolean }, x: number, y: number) {
@@ -911,7 +946,7 @@ function showStrike(foe: Foe, { critical, destroyed, blocked }: { critical: bool
   }
   if (!destroyed) return;
   sfx('crumble', foe.x);
-  dust.spark(foe.x, -12, 34, 150, -Math.PI / 2, 1.6, foe === wolf ? WOLF_AURA : '#f6f4ef');
+  dust.spark(foe.x, -12, 34, 150, -Math.PI / 2, 1.6, foe === wolf ? wolfAura() : '#f6f4ef');
   dust.burst(foe.x, 16, 90);
   freeze = Math.max(freeze, 0.12);
   shake = 0.18;
@@ -927,8 +962,8 @@ function showStrike(foe: Foe, { critical, destroyed, blocked }: { critical: bool
   if (mode === 'practice') return;
   // Quem ainda não tem o cajado dele precisa pegá-lo para seguir.
   const prize = PRIZES[stage];
-  if (!prize || menu.owns(prize)) advance = { snowman: 1.4, wolf: 2.8, bear: 4, mammoth: 4 }[stage];
-  else drop = new Drop(Math.max(24, Math.min(view.width - 24, foe.x)), prize, () => (foe instanceof Mammoth ? [] : foe.ashes()), stage === 'bear' ? undefined : stage === 'wolf' ? WOLF_MELT : { from: 0.9, time: 0.5 });
+  if (!prize || menu.owns(prize)) advance = { snowman: 1.4, wolf: 2.8, hunter: 2.8, spirit: 2.8, bear: 4, mammoth: 4 }[stage];
+  else drop = new Drop(Math.max(24, Math.min(view.width - 24, foe.x)), prize, () => (foe instanceof Mammoth ? [] : foe.ashes()), stage === 'bear' ? undefined : foe === wolf ? WOLF_MELT : { from: 0.9, time: 0.5 });
 }
 
 /** Mostra a habilidade que acabou de ser ativada. */
@@ -1044,8 +1079,8 @@ function restart(next = 0) {
   const more = mode === 'clone' ? 1 : mode === 'practice' ? MAX_STAFFS : slotsAt(level);
   if (level && more > slotsAt(level - 1)) sfx('full', view.width * 0.1);
   menu.setSlots(more, level > 0);
-  for (const foe of [snowman, bear, wolf, mammoth]) foe.level = level;
-  wolf.hide();
+  for (const foe of [snowman, bear, ...Object.values(WOLVES), mammoth]) foe.level = level;
+  for (const one of Object.values(WOLVES)) one.hide();
   mammoth.hide();
   respawn = advance = 0;
   drop = null;
@@ -1228,6 +1263,7 @@ function drawFight() {
     if (!combat.aiming) spear.draw(plot, groundY, player, penguin, combat);
   }
   if (mode !== 'clone') snowman.drawMist(plot, groundY);
+  if (mode !== 'clone' && onWolves()) wolf.drawShards(plot, groundY);
   dust.draw(plot, groundY);
 
   // Cada status aparece em cima de quem o sofre.

@@ -4,10 +4,11 @@ import type { Plot } from './penguin';
 import { TUNING, type Box } from './player';
 import { hasteAt, lifeAt } from './run';
 import { CHILL, drawStars, frost } from './snowman';
-import { WOLF_DESIGNS, WOLF_POSES, drawWolf, wolfHead, type WolfKind, type WolfPose } from './wolf-art';
+import { mix } from './spear';
+import { WOLF_DESIGNS, WOLF_POSES, drawShard, drawWolf, wolfHead, type WolfKind, type WolfPose, type WolfSprite } from './wolf-art';
 
 export const WOLF = {
-  health: 8,
+  health: { shadow: 8, hunter: 9, spirit: 9 },
   run: 130,
   trot: 66,
   /** Distância que mantém do alvo enquanto espera a hora. */
@@ -17,6 +18,8 @@ export const WOLF = {
   windup: 0.42,
   dash: 330,
   dashTime: 0.32,
+  /** O do lobo espírito atravessa mais. */
+  longDash: 0.42,
   /** Teleporte: desfaz-se em aura, some, e a aura avisa onde ele vai surgir, já com as garras no alto. */
   vanish: 0.16,
   away: 0.12,
@@ -34,6 +37,21 @@ export const WOLF = {
   stun: 0.2,
 };
 
+/** Garras e presas que o lobo caçador arremessa: elas voltam em arco por cima, e só então ele ataca de novo. */
+export const SHARDS = {
+  /** Preparação, intervalo entre elas, quantas são e quantas a mais com metade da vida. */
+  windup: 0.5, every: 0.22, count: 3, more: 1,
+  speed: 250,
+  /** Alturas: a de cima passa sobre quem se abaixa; a de baixo, sob quem pula. */
+  high: -18, low: -6,
+  /** Volta: tempo mínimo e velocidade, altura do arco e velocidade quando devolvida por um parry perfeito. */
+  back: 0.45, backSpeed: 250, arc: 78, returned: 330,
+  /** Descanso depois de recolher todas. */
+  rest: 0.4,
+};
+/** Cópias do lobo espírito: cada uma repete o bote do ponto de partida, com este atraso. Com metade da vida são duas. */
+export const ECHO = { delay: 0.5, again: 0.45, fade: 0.25 };
+
 const HALF = 20;
 const HEIGHT = 36;
 const FALL_TIME = 1.7;
@@ -42,15 +60,28 @@ export const WOLF_MELT = { from: 0.8, time: 0.9 };
 /** Fora da tela: enquanto está sumido, nada o alcança. */
 const NOWHERE: Box = { x0: -1e4, x1: -1e4 + 1, y0: 0, y1: 1 };
 
-export interface Bite<T> { victim: T; from: 1 | -1; x: number; y: number }
-export type WolfEvent = { type: 'step' | 'windup' | 'dash' | 'vanish' | 'appear' | 'swipe'; x: number };
-type State = 'enter' | 'prowl' | 'windup' | 'dash' | 'vanish' | 'away' | 'arrive' | 'strike' | 'recover' | 'stun' | 'dead';
+export interface Shard {
+  x: number; y: number; vx: number; vy: number; fang: boolean;
+  /** `returned`: devolvida, vai ferir o próprio lobo. */
+  phase: 'out' | 'back' | 'returned' | 'done';
+  /** Volta: de onde saiu, quanto leva e quanto já passou. */
+  fromX: number; fromY: number; time: number; age: number;
+  struck: Set<unknown>;
+}
+export interface Echo { x: number; facing: 1 | -1; delay: number; age: number; broken: boolean; struck: Set<unknown>; sprite: WolfSprite | null }
+/** `shard` ou `echo` quando não foi o próprio lobo que acertou. */
+export interface Bite<T> { victim: T; from: 1 | -1; x: number; y: number; shard?: Shard; echo?: Echo }
+export interface WolfEvent { type: 'step' | 'windup' | 'dash' | 'vanish' | 'appear' | 'swipe' | 'hurl' | 'catch' | 'returned' | 'echo'; x: number; y: number }
+type State = 'enter' | 'prowl' | 'raise' | 'load' | 'hurl' | 'windup' | 'dash' | 'vanish' | 'away' | 'arrive' | 'strike' | 'recover' | 'stun' | 'dead';
 
-/** Lobo das sombras: ronda, dá o bote e se teletransporta, de preferência para as costas do alvo. */
+/**
+ * Os três lobos rondam e dão o bote. O das sombras se teletransporta, de preferência para as costas do alvo;
+ * o caçador arremessa garras e presas, que voltam; o espírito deixa uma cópia que repete cada bote.
+ */
 export class Wolf {
   x = 0;
   level = 0;
-  health = new Health(WOLF.health);
+  health: Health;
   chill = 0;
   facing: 1 | -1 = 1;
   private state: State = 'dead';
@@ -62,11 +93,27 @@ export class Wolf {
   private stride = 0;
   private pace = 0;
   private clock = 0;
-  private struck = new Set<unknown>();
+  struck = new Set<unknown>();
   private inside = false;
   private pose: WolfPose = WOLF_POSES.rest;
+  private sprite: WolfSprite | null = null;
+  shards: Shard[] = [];
+  echoes: Echo[] = [];
+  /** Quantas garras e presas ainda faltam arremessar. */
+  private left = 0;
 
-  constructor(readonly kind: WolfKind = 'shadow', private random: () => number = Math.random) {}
+  constructor(readonly kind: WolfKind = 'shadow', private random: () => number = Math.random) {
+    this.health = new Health(WOLF.health[kind]);
+  }
+
+  /** Com metade da vida ou menos, o caçador e o espírito fazem mais. */
+  private get enraged() {
+    return this.health.current * 2 <= this.health.max;
+  }
+
+  private get dashTime() {
+    return this.kind === 'spirit' ? WOLF.longDash : WOLF.dashTime;
+  }
 
   get alive() {
     return this.state !== 'dead';
@@ -89,28 +136,32 @@ export class Wolf {
 
   /** Altura do bote. */
   private get up() {
-    return this.state === 'dash' ? Math.sin(Math.min(1, this.time / WOLF.dashTime) * Math.PI) * 8 : 0;
+    return this.state === 'dash' ? Math.sin(Math.min(1, this.time / this.dashTime) * Math.PI) * 8 : 0;
   }
 
   /** Com um golpe a caminho. */
   get clawing() {
     return this.state === 'dash' || this.state === 'strike' || (this.state === 'windup' && this.time > WOLF.windup * 0.4)
-      || (this.state === 'arrive' && this.time > WOLF.arrive * 0.4);
+      || ((this.state === 'arrive' || this.state === 'raise') && this.time > WOLF.arrive * 0.4);
   }
 
   /** Entra correndo pelo lado `side`; `wait` é quanto espera até o primeiro ataque. */
   enter(side: 1 | -1, width: number, wait: number) {
     this.x = side < 0 ? -HALF - 26 : width + HALF + 26;
     this.facing = -side as 1 | -1;
-    this.health = new Health(lifeAt(WOLF.health, this.level));
+    this.health = new Health(lifeAt(WOLF.health[this.kind], this.level));
     this.chill = this.vx = this.flash = this.stride = 0;
     this.pose = WOLF_POSES.rest;
     this.wait = wait;
+    this.shards = [];
+    this.echoes = [];
     this.inside = false;
     this.become('enter');
   }
 
   hide() {
+    this.shards = [];
+    this.echoes = [];
     this.state = 'dead';
     this.time = FALL_TIME;
   }
@@ -126,6 +177,8 @@ export class Wolf {
     if (destroyed) {
       this.become('dead');
       this.chill = 0;
+      this.shards = [];
+      this.echoes = [];
     }
     return { critical, destroyed };
   }
@@ -145,6 +198,11 @@ export class Wolf {
     return result;
   }
 
+  /** Parry perfeito numa garra ou presa: ela volta reta e fere o próprio lobo. */
+  returnShard(shard: Shard) {
+    shard.phase = 'returned';
+  }
+
   private become(state: State) {
     this.state = state;
     this.time = 0;
@@ -154,7 +212,7 @@ export class Wolf {
   step<T extends Prey & { looking?: 1 | -1 }>(dt: number, prey: readonly T[], width: number): { hits: Bite<T>[]; events: WolfEvent[] } {
     const hits: Bite<T>[] = [];
     const events: WolfEvent[] = [];
-    const say = (type: WolfEvent['type']) => events.push({ type, x: this.x });
+    const say = (type: WolfEvent['type'], x = this.x, y = -20) => events.push({ type, x, y });
     this.flash -= dt;
     this.health.update(dt);
     const own = dt * (this.chill > 0 ? 1 - CHILL.slow : 1) * hasteAt(this.level);
@@ -171,6 +229,8 @@ export class Wolf {
     const target = alive.length ? alive.reduce((a, b) => (Math.abs(b.x - this.x) < Math.abs(a.x - this.x) ? b : a)) : null;
     const edge = margin(width);
     const { state } = this;
+    this.stepShards(own, alive, width, hits, say);
+    this.stepEchoes(own, alive, width, hits, say);
     if (state === 'enter') {
       this.walk(this.facing * WOLF.run * own, say);
       if (this.x > edge && this.x < width - edge) {
@@ -185,12 +245,13 @@ export class Wolf {
       if (this.time >= WOLF.windup) {
         this.become('dash');
         say('dash');
+        if (this.kind === 'spirit') this.split();
       }
     } else if (state === 'dash') {
       this.x += this.facing * WOLF.dash * own;
       // De pé ou abaixado perto dele leva a mordida; bem rente ao chão, no meio do voo, passa por baixo.
       this.maul(alive, 34, -HEIGHT - this.up, -7 - this.up, hits);
-      if (this.time >= WOLF.dashTime) this.become('recover');
+      if (this.time >= this.dashTime) this.become('recover');
     } else if (state === 'vanish') {
       if (this.time >= WOLF.vanish) this.become('away');
     } else if (state === 'away') {
@@ -199,7 +260,19 @@ export class Wolf {
         this.become('arrive');
         say('appear');
       }
-    } else if (state === 'arrive') {
+    } else if (state === 'load') {
+      if (this.time >= SHARDS.windup) {
+        this.left = SHARDS.count + (this.enraged ? SHARDS.more : 0);
+        this.become('hurl');
+        this.hurl(say);
+      }
+    } else if (state === 'hurl') {
+      if (this.time >= SHARDS.every) {
+        this.time = 0;
+        if (this.left) this.hurl(say);
+        else this.become('recover');
+      }
+    } else if (state === 'arrive' || state === 'raise') {
       if (this.time >= WOLF.arrive) {
         this.become('strike');
         this.vx = this.facing * 60;
@@ -218,19 +291,116 @@ export class Wolf {
 
   private prowl(own: number, target: (Prey & { looking?: 1 | -1 }) | null, say: (type: WolfEvent['type']) => void) {
     if (!target) return;
+    // Sem as garras e as presas, ele só se afasta: é a hora de atacá-lo.
+    const bare = this.shards.length > 0;
+    if (bare) this.wait = SHARDS.rest;
     this.wait -= own;
     this.facing = target.x > this.x ? 1 : -1;
     const gap = Math.abs(target.x - this.x);
     if (this.wait <= 0) {
-      const leap = gap < WOLF.far + 14 && this.random() < 0.4;
+      const move = this.choose(gap);
       this.wait = WOLF.rest;
       this.range = WOLF.near + this.random() * (WOLF.far - WOLF.near);
-      this.become(leap ? 'windup' : 'vanish');
-      say(leap ? 'windup' : 'vanish');
+      this.become(move);
+      say(move === 'vanish' ? 'vanish' : 'windup');
       return;
     }
-    const off = gap - this.range;
+    const off = gap - (bare ? WOLF.far + 30 : this.range);
     if (Math.abs(off) > 3) this.walk(this.facing * Math.sign(off) * WOLF.trot * own, say);
+  }
+
+  private choose(gap: number): 'windup' | 'vanish' | 'raise' | 'load' {
+    const roll = this.random();
+    const reach = gap < WOLF.far + 14;
+    if (this.kind === 'shadow') return reach && roll < 0.4 ? 'windup' : 'vanish';
+    if (gap < WOLF.reach + 8 && roll < 0.5) return 'raise';
+    if (this.kind === 'spirit') return 'windup';
+    return reach && roll > 0.7 ? 'windup' : 'load';
+  }
+
+  /** Arremessa a próxima garra ou presa, numa das duas alturas. */
+  private hurl(say: (type: WolfEvent['type'], x?: number, y?: number) => void) {
+    this.left--;
+    const [x, y] = [this.x + this.facing * 30, this.random() < 0.5 ? SHARDS.high : SHARDS.low];
+    this.shards.push({ x, y, vx: this.facing * SHARDS.speed, vy: 0, fang: y === SHARDS.high, phase: 'out', fromX: x, fromY: y, time: 0, age: 0, struck: new Set() });
+    say('hurl', x, y);
+  }
+
+  private stepShards<T extends Prey>(own: number, prey: T[], width: number, hits: Bite<T>[], say: (type: WolfEvent['type'], x?: number, y?: number) => void) {
+    const [u, v] = wolfHead(this.pose);
+    const mouth = { x: this.x + this.facing * u, y: -v + 4 };
+    const turn = (s: Shard) => {
+      const time = Math.max(SHARDS.back, Math.abs(s.x - mouth.x) / SHARDS.backSpeed);
+      Object.assign(s, { phase: 'back', fromX: s.x, fromY: s.y, time, age: 0 });
+    };
+    for (const s of this.shards) {
+      const before = { x: s.x, y: s.y };
+      if (s.phase === 'out') {
+        s.x += s.vx * own;
+        if (s.x < 5 || s.x > width - 5) turn(s);
+      } else if (s.phase === 'back') {
+        s.age += own;
+        const t = Math.min(1, s.age / s.time);
+        // Curva que passa por cima e desce até a boca, onde quer que ele esteja agora.
+        const top = Math.min(s.fromY, mouth.y) - SHARDS.arc;
+        const at = (a: number, c: number, b: number) => a * (1 - t) ** 2 + 2 * c * t * (1 - t) + b * t * t;
+        s.x = at(s.fromX, (s.fromX + mouth.x) / 2, mouth.x);
+        s.y = at(s.fromY, top, mouth.y);
+        if (t >= 1) {
+          s.phase = 'done';
+          say('catch', s.x, s.y);
+        }
+      } else if (s.phase === 'returned') {
+        const [dx, dy] = [this.x - s.x, -20 - s.y];
+        const far = Math.hypot(dx, dy);
+        const go = Math.min(far, SHARDS.returned * own);
+        s.x += (dx / (far || 1)) * go;
+        s.y += (dy / (far || 1)) * go;
+        if (far < 16) {
+          s.phase = 'done';
+          say('returned', s.x, s.y);
+        }
+      }
+      [s.vx, s.vy] = [(s.x - before.x) / (own || 1), (s.y - before.y) / (own || 1)];
+      if (s.phase !== 'out' && s.phase !== 'back') continue;
+      for (const victim of prey) {
+        const { box } = victim;
+        if (s.struck.has(victim) || s.x + 5 < box.x0 || s.x - 5 > box.x1 || s.y + 3 < box.y0 || s.y - 3 > box.y1) continue;
+        s.struck.add(victim);
+        hits.push({ victim, from: s.vx > 0 ? -1 : 1, x: s.x, y: s.y, shard: s });
+        // Acertou: já começa a voltar. O parry perfeito muda isso logo em seguida.
+        if (s.phase === 'out') turn(s);
+        break;
+      }
+    }
+    this.shards = this.shards.filter((s) => s.phase !== 'done');
+  }
+
+  /** O bote do espírito deixa cópias no ponto de partida. */
+  private split() {
+    for (let i = 0; i < (this.enraged ? 2 : 1); i++) {
+      this.echoes.push({ x: this.x, facing: this.facing, delay: ECHO.delay + i * ECHO.again, age: 0, broken: false, struck: new Set(), sprite: null });
+    }
+  }
+
+  /** Cada cópia espera encolhida, repete o bote e se desfaz. */
+  private stepEchoes<T extends Prey>(own: number, prey: T[], width: number, hits: Bite<T>[], say: (type: WolfEvent['type'], x?: number, y?: number) => void) {
+    const edge = margin(width);
+    for (const e of this.echoes) {
+      const before = e.age - e.delay;
+      e.age += own;
+      const now = e.age - e.delay;
+      if (before < 0 && now >= 0) say('echo', e.x);
+      if (now < 0 || now > this.dashTime || e.broken) continue;
+      e.x = Math.max(edge, Math.min(width - edge, e.x + e.facing * WOLF.dash * own));
+      const up = this.echoUp(e);
+      this.maul(prey, 34, -HEIGHT - up, -7 - up, hits, e);
+    }
+    this.echoes = this.echoes.filter((e) => !e.broken && e.age < e.delay + this.dashTime + ECHO.fade);
+  }
+
+  private echoUp({ age, delay }: Echo) {
+    return Math.sin(Math.max(0, Math.min(1, (age - delay) / this.dashTime)) * Math.PI) * 8;
   }
 
   /** Escolhe onde surgir: quase sempre nas costas do alvo. Sem espaço de um lado, vai para o outro. */
@@ -255,14 +425,16 @@ export class Wolf {
   }
 
   /** Fere quem estiver entre o meio do corpo e `reach`, nestas alturas, uma vez por ataque. */
-  private maul<T extends Prey>(prey: T[], reach: number, top: number, bottom: number, hits: Bite<T>[]) {
-    const front = this.x + this.facing * reach;
-    const [x0, x1] = [Math.min(this.x, front), Math.max(this.x, front)];
+  private maul<T extends Prey>(prey: T[], reach: number, top: number, bottom: number, hits: Bite<T>[], echo?: Echo) {
+    const { x, facing } = echo ?? this;
+    const { struck } = echo ?? this;
+    const front = x + facing * reach;
+    const [x0, x1] = [Math.min(x, front), Math.max(x, front)];
     for (const victim of prey) {
       const { box } = victim;
-      if (this.struck.has(victim) || x0 >= box.x1 || x1 <= box.x0 || top >= box.y1 || bottom <= box.y0) continue;
-      this.struck.add(victim);
-      hits.push({ victim, from: -this.facing as 1 | -1, x: victim.x - this.facing * 6, y: (box.y0 + box.y1) / 2 });
+      if (struck.has(victim) || x0 >= box.x1 || x1 <= box.x0 || top >= box.y1 || bottom <= box.y0) continue;
+      struck.add(victim);
+      hits.push({ victim, from: -facing as 1 | -1, x: victim.x - facing * 6, y: (box.y0 + box.y1) / 2, echo });
     }
   }
 
@@ -286,7 +458,9 @@ export class Wolf {
     if (state === 'windup') return [WOLF_POSES.low, 14];
     if (state === 'dash') return [WOLF_POSES.leap, 26];
     if (state === 'vanish') return [WOLF_POSES.low, 12];
-    if (state === 'arrive') return [WOLF_POSES.rear, 20];
+    if (state === 'arrive' || state === 'raise' || state === 'load') return [WOLF_POSES.rear, 20];
+    // Cada arremesso é uma patada.
+    if (state === 'hurl') return [time < SHARDS.every * 0.55 ? WOLF_POSES.swipe : WOLF_POSES.rear, 40];
     if (state === 'strike' || (state === 'recover' && time < 0.16)) return [WOLF_POSES.swipe, 45];
     return [WOLF_POSES.rest, 10];
   }
@@ -303,16 +477,34 @@ export class Wolf {
     const gone = this.alive ? 0 : (this.time - WOLF_MELT.from) / WOLF_MELT.time;
     if (gone >= 1) return;
     const { state, time } = this;
-    drawWolf(plot, this.x, groundY, this.facing, this.kind, {
+    for (const e of this.echoes) this.drawEcho(plot, groundY, e);
+    this.sprite = drawWolf(plot, this.x, groundY, this.facing, this.kind, {
       ...this.pose,
       time: this.clock + (this.alive ? 0 : time),
       stride: this.pace > 0 ? this.stride : null,
       dazed: state === 'stun' || state === 'dead',
       fade: this.fade,
-    }, this.flash > 0 ? () => '#e0525a' : this.chill > 0 ? (color) => frost(color, 0.45) : null, this.up, Math.max(0, gone));
+    }, this.flash > 0 ? () => '#e0525a' : this.chill > 0 ? (color) => frost(color, 0.45) : null, this.sprite, this.up, Math.max(0, gone));
     if (state === 'arrive') this.drawRift(plot, groundY);
     if (state === 'strike' || (state === 'recover' && time < 0.1)) this.drawClaws(plot, groundY, state === 'strike' ? time / 0.22 : (WOLF.strike + time) / 0.22);
     if (state === 'stun') drawStars(plot, Math.round(this.x) + this.facing * 24, groundY - 50, WOLF.stun - time);
+  }
+
+  /** A cópia, toda em tons de roxo: junta-se da aura, repete o bote e volta a ser aura. */
+  private drawEcho(plot: Plot, groundY: number, e: Echo) {
+    const now = e.age - e.delay;
+    const out = now - this.dashTime;
+    const leaping = now >= 0;
+    e.sprite = drawWolf(plot, e.x, groundY, e.facing, this.kind, {
+      ...(leaping ? WOLF_POSES.leap : WOLF_POSES.low),
+      time: this.clock, stride: null, dazed: false,
+      fade: out > 0 ? (out / ECHO.fade) * 2 : Math.max(0, 1.7 - (e.age / ECHO.delay) * 2.2),
+    }, violet, e.sprite, this.echoUp(e));
+  }
+
+  /** Garras e presas no ar, na frente de todos. */
+  drawShards(plot: Plot, groundY: number) {
+    for (const s of this.shards) drawShard(plot, s.x, groundY + s.y, Math.atan2(s.vy, s.vx), s.fang, this.clock, WOLF_DESIGNS[this.kind].aura);
   }
 
   /** Aura que se junta no lugar em que ele surge. */
@@ -361,6 +553,18 @@ export class Wolf {
     // Sumido, a barra some com ele: ela entregaria onde ele vai surgir.
     if (this.alive ? !this.gone : this.time < 0.6) this.health.draw(plot, this.barX(width), groundY + this.barTop, 'boss');
   }
+}
+
+const VIOLET = new Map<string, string>();
+/** Uma cor do lobo na cópia dele. */
+function violet(color: string): string {
+  let tone = VIOLET.get(color);
+  if (!tone) {
+    const light = parseInt(color.slice(3, 5), 16) / 255;
+    tone = mix(mix('#3a1688', '#e2b4ff', light), '#b45cff', 0.25);
+    VIOLET.set(color, tone);
+  }
+  return tone;
 }
 
 /** Sempre sobra espaço para o pinguim entre ele e a parede. */

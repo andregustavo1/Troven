@@ -5,15 +5,15 @@ import { Menu } from '../src/menu';
 import { Player } from '../src/player';
 import { slotsAt } from '../src/run';
 import { Snowman } from '../src/snowman';
-import { SKILL_COOLDOWN } from '../src/skills';
+import { SKILL_COOLDOWN, type SkillName } from '../src/skills';
 import { WOLF_DESIGNS, type WolfKind } from '../src/wolf-art';
-import { WOLF, WOLF_MELT, Wolf, type Bite } from '../src/wolf';
+import { ECHO, SHARDS, WOLF, WOLF_MELT, Wolf, type Bite } from '../src/wolf';
 
 const DT = 1 / 120;
 const WIDTH = 363;
 
-function hunt(level = 0, x = 180, width = WIDTH, random: () => number = Math.random) {
-  const wolf = new Wolf('shadow', random);
+function hunt(level = 0, x = 180, width = WIDTH, random: () => number = Math.random, kind: WolfKind = 'shadow') {
+  const wolf = new Wolf(kind, random);
   const player = new Player();
   player.x = x;
   const prey = { get x() { return player.x; }, get looking() { return player.facing; }, get alive() { return !player.dead; }, get box() { return player.hurtbox; } };
@@ -36,7 +36,7 @@ describe('lobo', () => {
   it('entra pela direita, com a vida de chefe, e acerta quem fica parado', () => {
     const g = hunt();
     expect(g.wolf.x).toBeGreaterThan(WIDTH);
-    expect(g.wolf.health.current).toBe(WOLF.health);
+    expect(g.wolf.health.current).toBe(WOLF.health.shadow);
     g.step(20);
     expect(g.bites.length).toBeGreaterThan(5);
     expect(g.count.windup).toBeGreaterThan(0);
@@ -92,7 +92,7 @@ describe('lobo', () => {
       const { wolf } = g;
       if (parry) wolf.punish(-wolf.facing);
       else expect(wolf.hit(-wolf.facing, 0, -38, wolf.x + wolf.facing * 28).critical).toBe(true);
-      expect(wolf.health.current).toBe(WOLF.health - (parry ? 1 : 2));
+      expect(wolf.health.current).toBe(WOLF.health.shadow - (parry ? 1 : 2));
       g.step(WOLF.windup * 0.8);
       expect(wolf.clawing).toBe(!parry);
     }
@@ -106,6 +106,94 @@ describe('lobo', () => {
       while (wolf.alive) wolf.hit(1, 0, 0);
       for (let t = 0; t < WOLF_MELT.from + WOLF_MELT.time + 0.1; t += DT) wolf.step(DT, [], WIDTH);
       expect(wolf.ashes()).toHaveLength(0);
+    }
+  });
+});
+
+describe('lobo caçador', () => {
+  /** Roda até ele largar todas as garras e presas. */
+  const hurled = (roll: number, wounded = false) => {
+    const g = hunt(0, 100, WIDTH, () => roll, 'hunter');
+    if (wounded) while (g.wolf.health.current * 2 > g.wolf.health.max) g.wolf.hit(1, 0, 0);
+    let most = 0;
+    g.step(12, () => { most = Math.max(most, g.wolf.shards.length); });
+    return { g, most };
+  };
+
+  it('arremessa três garras e presas, quatro com metade da vida', () => {
+    expect(hurled(0.6).most).toBe(SHARDS.count);
+    expect(hurled(0.6, true).most).toBe(SHARDS.count + SHARDS.more);
+  });
+
+  it('elas voltam em arco, e ele não ataca enquanto não as recolhe', () => {
+    const g = hunt(0, 100, WIDTH, () => 0.6, 'hunter');
+    while (!g.wolf.shards.length) g.step(DT);
+    let [peak, away] = [0, 0];
+    g.step(0.9);
+    while (g.wolf.shards.length) {
+      const attacks = g.count.windup;
+      g.step(DT);
+      away += DT;
+      expect(g.count.windup).toBe(attacks);
+      for (const s of g.wolf.shards) if (s.phase === 'back') peak = Math.max(peak, -s.y);
+    }
+    expect(peak).toBeGreaterThan(40);
+    expect(away).toBeGreaterThan(0.3);
+    expect(away).toBeLessThan(4);
+  });
+
+  it('a presa passa por cima de quem se abaixa, e a garra, por baixo de quem pula', () => {
+    for (const [roll, y, height, hits] of [[0.4, 0, 22, true], [0.4, 0, 10, false], [0.6, 0, 22, true], [0.6, -20, 22, false]] as const) {
+      const wolf = new Wolf('hunter', () => roll);
+      wolf.enter(1, WIDTH, 0);
+      const prey = { x: 100, box: { x0: 93, x1: 107, y0: y - height, y1: y } };
+      let hit = false;
+      // Só a ida: na volta elas vêm por cima.
+      for (let i = 0; i < 8 / DT; i++) {
+        const out = wolf.step(DT, [prey], WIDTH);
+        if (out.hits.some((h) => h.shard && Math.abs(h.y - (roll < 0.5 ? SHARDS.high : SHARDS.low)) < 1)) hit = true;
+      }
+      expect([roll, y, height, hit]).toEqual([roll, y, height, hits]);
+    }
+  });
+
+  it('o parry perfeito devolve a garra, que fere o lobo', () => {
+    const g = hunt(0, 100, WIDTH, () => 0.6, 'hunter');
+    let returned = 0;
+    for (let i = 0; i < 10 / DT; i++) {
+      const out = g.wolf.step(DT, [{ x: 100, box: g.player.hurtbox }].map((p) => ({ ...p, box: { x0: 93, x1: 107, y0: -22, y1: 0 } })), WIDTH);
+      for (const { shard } of out.hits) if (shard) g.wolf.returnShard(shard);
+      returned += out.events.filter((e) => e.type === 'returned').length;
+    }
+    expect(returned).toBeGreaterThan(2);
+  });
+});
+
+describe('lobo espírito', () => {
+  it('cada bote deixa uma cópia que o repete do ponto de partida; duas com metade da vida', () => {
+    for (const wounded of [false, true]) {
+      const g = hunt(0, 100, WIDTH, () => 0.9, 'spirit');
+      if (wounded) while (g.wolf.health.current * 2 > g.wolf.health.max) g.wolf.hit(1, 0, 0);
+      while (!g.wolf.echoes.length) g.step(DT);
+      const start = g.wolf.echoes[0]!.x;
+      expect(g.wolf.echoes).toHaveLength(wounded ? 2 : 1);
+      g.step(ECHO.delay - 0.05);
+      expect(g.wolf.echoes[0]!.x).toBe(start);
+      g.bites.length = 0;
+      g.step(WOLF.longDash + 0.05);
+      expect(Math.abs(g.wolf.echoes[0]!.x - start)).toBeGreaterThan(100);
+      expect(g.bites.some((b) => b.echo)).toBe(true);
+      g.step(ECHO.again + ECHO.fade + 0.1);
+      expect(g.wolf.echoes).toHaveLength(0);
+    }
+  });
+
+  it('caído ou fora de cena, não sobra cópia nem garra', () => {
+    for (const kind of ['hunter', 'spirit'] as const) {
+      const g = hunt(0, 100, WIDTH, () => 0.6, kind);
+      while (!g.wolf.shards.length && !g.wolf.echoes.length) g.step(DT);
+      while (g.wolf.alive) g.wolf.hit(1, 0, 0);
+      expect([g.wolf.shards.length, g.wolf.echoes.length]).toEqual([0, 0]);
     }
   });
 });
@@ -153,7 +241,7 @@ describe('voltas', () => {
     bear.level = snowman.level = 2;
     bear.enter(60, WIDTH);
     snowman.reset();
-    expect([snowman.health.max, hunt(2).wolf.health.max, bear.health.max]).toEqual([5, WOLF.health + 2, BEAR.health + 2]);
+    expect([snowman.health.max, hunt(2).wolf.health.max, bear.health.max]).toEqual([5, WOLF.health.shadow + 2, BEAR.health + 2]);
   });
 
   it('e deixa os ataques 1,1x mais rápidos, acumulando', () => {
@@ -184,7 +272,7 @@ describe('voltas', () => {
 });
 
 describe('botão de habilidade', () => {
-  const ready = (skill: 'ally' | 'ninja') => {
+  const ready = (skill: SkillName) => {
     const f = new Fighter();
     f.reset(150, 1);
     f.skill = skill;
@@ -212,6 +300,23 @@ describe('botão de habilidade', () => {
     expect([f.ally !== null, f.wait]).toEqual([true, 0]);
     f.skill = 'ally';
     expect(f.wait).toBe(SKILL_COOLDOWN);
+  });
+
+  it('a lealdade soma até três; a espera do espectro só corre depois que ele some', () => {
+    const f = ready('loyalty');
+    for (let i = 0; i < 3; i++) {
+      expect(f.castReady).toBe(true);
+      f.cast(250, WIDTH);
+      f.refresh();
+    }
+    expect([f.combat.loyalty, f.castReady]).toEqual([3, false]);
+    const g = ready('spectrum');
+    g.cast(250, WIDTH);
+    g.cool(10);
+    expect([g.spectrum.active, g.wait]).toEqual([true, SKILL_COOLDOWN]);
+    g.spectrum.clear();
+    g.cool(10);
+    expect(g.castReady).toBe(true);
   });
 
   it('o teleporte só sai com a lança fora da mão, e leva até ela', () => {
@@ -255,7 +360,7 @@ describe('espaços na tela', () => {
       const t = touch(menu, view);
       expect([menu.skin, menu.stowed, menu.owns('common')]).toEqual(['wood', null, false]);
       expect(t.slot(0)).toBe('toggle');
-      for (const i of [0, 1, 2, 3]) expect(t.card(i)).toBe('none');
+      for (const i of [0, 1, 2, 3, 4, 5]) expect(t.card(i)).toBe('none');
     }
   });
 

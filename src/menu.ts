@@ -19,7 +19,7 @@ const CARD = { width: 68, narrow: 45, height: 82, gap: 5 };
 /** Cartão da janela de lanças do combate, só com o desenho. */
 const WEAPON_HEIGHT = 60;
 /** Cartão de cajado: o desenho e, embaixo, a habilidade. */
-const STAFF_CARD = { narrow: 60, height: 92 };
+const STAFF_CARD = { height: 92 };
 /** Botões da janela de opções, da esquerda para a direita. */
 const OPTIONS = ['restart', 'resume', 'sound'] as const;
 type Option = (typeof OPTIONS)[number];
@@ -352,7 +352,7 @@ export class Menu {
 
   /** Com a tela em pé só cabem duas cartas lado a lado. */
   private get columns() {
-    return Math.max(1, Math.min(this.count, Math.floor(this.room / ((this.panel === 'staffs' ? STAFF_CARD.narrow : CARD.narrow) + CARD.gap))));
+    return Math.max(1, Math.min(this.count, Math.floor(this.room / (CARD.narrow + CARD.gap))));
   }
 
   private get room() {
@@ -561,8 +561,9 @@ export class Menu {
     ctx.globalAlpha = 1;
     const cx = x + (width - 1) / 2;
     const cy = this.duel ? y + (height - 1) / 2 : y + 25;
-    disc(ctx, cx, cy, 21, owned ? '#5f5a69' : DARK);
-    disc(ctx, cx, cy, 21, chosen ? GOLD : '#8d8aa3', 1);
+    const r = Math.min(21, Math.floor(width / 2) - 4);
+    disc(ctx, cx, cy, r, owned ? '#5f5a69' : DARK);
+    disc(ctx, cx, cy, r, chosen ? GOLD : '#8d8aa3', 1);
     drawWeapon(ctx, name, cx, cy, owned ? undefined : '#5b566e');
     if (place >= 0 && this.slots > 1) number(ctx, String(place + 1), x + width - 7, y + 5, chosen ? GOLD : LIGHT);
     else if (chosen) icon(ctx, SYMBOLS.check, x + width - 9, y + 8, GOLD);
@@ -577,12 +578,12 @@ export class Menu {
     if (!skill) return;
     const { stats } = SKILLS[skill];
     const longest = Math.max(...stats.map((stat) => stat.value.length));
-    const left = Math.round(cx - (13 + 8 + 11 + longest * 4 - 1) / 2);
+    const left = Math.round(cx - (13 + 3 + 11 + longest * 4 - 1) / 2);
     drawSkill(ctx, skill, left + 6, y + 70);
     stats.forEach((stat, i) => {
       const line = y + 70 + Math.round((i - (stats.length - 1) / 2) * 9);
-      icon(ctx, SYMBOLS[stat.icon], left + 24, line, SYMBOL_COLORS[stat.icon]);
-      number(ctx, stat.value, left + 32, line - 2, LIGHT);
+      icon(ctx, SYMBOLS[stat.icon], left + 19, line, SYMBOL_COLORS[stat.icon]);
+      number(ctx, stat.value, left + 27, line - 2, LIGHT);
     });
   }
 

@@ -1,6 +1,6 @@
 import type { SkillName } from './skills';
 
-export type SkinName = 'wood' | 'snow' | 'common' | 'rose';
+export type SkinName = 'wood' | 'snow' | 'common' | 'jaw' | 'moon' | 'rose';
 
 /** Desenho de uma lança deitada, com a ponta para a direita, um caractere por pixel. */
 export interface SkinArt {
@@ -42,6 +42,42 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
   },
   /** Lança do lobo, desenhada em `src/spear.ts`; é também a do clone. */
   common: null,
+  /** Mandíbula do lobo verde, presa a um cabo de ferro com um resto de corrente. */
+  jaw: {
+    colors: {
+      b: '#fffaf0', B: '#dccdb0', n: '#8d7a68', g: '#2fd6a0', e: '#0e8a72', i: '#c9cddb', I: '#747a96', t: '#9c6650', T: '#4a3038',
+    },
+    rows: [
+      '..............bb............',
+      '.............bbb............',
+      '............bbB..b..b..b....',
+      '............bbbbbbbbbbbbbb..',
+      'iIiiiiIiiiitbBbbgbbgbbgbbbbb',
+      'IIIIIIIIIIIITBBBeBBeBBeBBBB.',
+      '............nnnnnnnnnnnB....',
+      '.............ii.............',
+      '..............I.............',
+      '.............i..............',
+    ],
+    fire: false,
+  },
+  /** Lua do lobo roxo, com a lâmina atravessada. */
+  moon: {
+    colors: { w: '#ffffff', s: '#c3cae4', S: '#98a0c4', k: '#5a5f8a', p: '#b45cff', P: '#7a2fe0', V: '#3a1688', L: '#e2b4ff' },
+    rows: [
+      '...............wwwwww.......',
+      '.............wwwsSS.www.....',
+      '............wwsS......ww....',
+      '...........wwsS..p.....w....',
+      'VpVVVpVVVVVwwsSPpLppppppppp.',
+      'VPVVVPVVVVVsssSPPLPPPPPPPPPP',
+      '...........ssSk..P.....S....',
+      '............ssSk......SS....',
+      '.............sSSkkk.SSS.....',
+      '...............SSSSSS.......',
+    ],
+    fire: false,
+  },
   /** Lança da rosa gélida: largada pelo urso polar. */
   rose: {
     colors: { w: '#ffffff', a: '#c9f0ff', b: '#7cccf4', c: '#3d8fd6', d: '#1b3a78', s: '#5a4f86', S: '#231c44', v: '#7cccf4', V: '#3d8fd6' },
@@ -65,6 +101,6 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
 export const SKIN_NAMES = Object.keys(SKINS) as SkinName[];
 
 /** O que cada um faz com o botão de habilidade; nulo, ainda nada. */
-export const STAFF_SKILL: Record<SkinName, SkillName | null> = { wood: null, snow: 'ally', common: 'ninja', rose: null };
+export const STAFF_SKILL: Record<SkinName, SkillName | null> = { wood: null, snow: 'ally', common: 'ninja', jaw: 'loyalty', moon: 'spectrum', rose: null };
 /** Cor da luz de cada um ao ser largado por um chefe. */
-export const STAFF_GLOW: Record<SkinName, string> = { wood: '#f0d2a0', snow: '#ffcf8a', common: '#ff8a8f', rose: '#a5e2ff' };
+export const STAFF_GLOW: Record<SkinName, string> = { wood: '#f0d2a0', snow: '#ffcf8a', common: '#ff8a8f', jaw: '#a8ffd8', moon: '#e2b4ff', rose: '#a5e2ff' };

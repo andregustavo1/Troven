@@ -1,5 +1,5 @@
 import { Brain } from './brain';
-import { Combat, type CombatEvent, type Defense } from './combat';
+import { COMBAT, Combat, type CombatEvent, type Defense } from './combat';
 import { Health } from './health';
 import { Player } from './player';
 import { CHRONOS, SKILL_COOLDOWN, TWIN_TIME, type SkillName } from './skills';
@@ -125,7 +125,8 @@ export class Fighter {
   }
 
   cool(dt: number) {
-    for (const [name, left] of this.waits) this.waits.set(name, Math.max(0, left - dt));
+    // O espectro dura tanto quanto a espera: ela só corre depois que ele some.
+    for (const [name, left] of this.waits) if (name !== 'spectrum' || !this.spectrum.active) this.waits.set(name, Math.max(0, left - dt));
   }
 
   /** O parry perfeito zera a espera de todas. */
@@ -133,9 +134,10 @@ export class Fighter {
     this.waits.clear();
   }
 
-  /** O botão faria algo agora? O teleporte precisa da lança fora da mão. */
+  /** O botão faria algo agora? O teleporte precisa da lança fora da mão, e a lealdade, de lugar para mais um acúmulo. */
   get castReady() {
     const { skill } = this;
+    if (skill === 'loyalty' && this.combat.loyalty >= COMBAT.loyaltyMax) return false;
     return skill !== null && this.alive && this.player.stun <= 0 && this.wait <= 0 && (skill !== 'ninja' || this.combat.canLeap);
   }
 
