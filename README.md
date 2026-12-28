@@ -90,7 +90,7 @@ Adicionar à Tela de Início.
 - A lança da rosa gélida tem uma aura de fogo azul, que cresce ao carregar e arremessar.
 - O status ativo aparece acima da entidade que o sofre.
 - Os golpes saem na última direção apontada, mesmo com o direcional solto.
-- O parry só vale de frente para o ataque.
+- O parry só vale de frente para o ataque. Errar custa 0,5 s; acertar, no perfeito, no normal ou pelo Spectrum, libera outro na hora.
 - Contra os inimigos, golpes no corpo tiram 1; na cabeça são críticos e tiram 2.
 - Crítico e parry perfeito atordoam o boneco de neve por 0,2 s e zeram o ataque que ele preparava; os outros só param com o parry perfeito.
 - No combate, o jogador e o clone têm 3 de vida. Cada golpe não aparado tira 1, joga para trás e atordoa por 0,2 s; o terceiro derruba. Cada um usa uma habilidade só.

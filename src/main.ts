@@ -912,7 +912,11 @@ function flashEcho({ spectrum: { player } }: Fighter) {
 /** Um ataque dos inimigos chegou no jogador. */
 function defendMe(from: 1 | -1) {
   const result = me.fighter.defend(from);
-  if (result.echoed) flashEcho(me.fighter);
+  if (result.echoed) {
+    flashEcho(me.fighter);
+    // Aparado pelo espectro também conta: libera outro parry na hora.
+    if (!combat.parrying) combat.parryAge = Infinity;
+  }
   return result;
 }
 
