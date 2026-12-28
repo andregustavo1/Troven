@@ -70,7 +70,7 @@ export class SpearView {
     let target = -Math.PI / 2 - 0.42 * f;
     if (!player.grounded) target = -Math.PI / 2 + 0.9 * f;
     else if (Math.abs(player.vx) > 20) target = -Math.PI / 2 + 1.35 * f;
-    if (player.ducking) target = -Math.PI / 2 + (player.sliding ? 1.5 : 1.35) * f;
+    if (player.ducking) target = -Math.PI / 2 + (player.sliding ? -0.85 : 1.35) * f;
     const delta = Math.atan2(Math.sin(target - this.rest), Math.cos(target - this.rest));
     this.rest += delta * (1 - Math.exp(-(player.sliding ? 45 : 18) * dt));
     // Terminado o parry, a lança volta ao descanso a partir de onde parou.

@@ -347,7 +347,7 @@ function updateActor(actor: Actor, dt: number) {
   }
   pose(penguin, player, combat);
   penguin.update(dt, player);
-  // A barriga espirra neve para trás.
+  // O deslize espirra neve para trás.
   if (player.sliding && Math.random() < 0.3) dust.burst(player.x - player.facing * 6, 1, 70, -player.facing);
   if (penguin.stepped) sfx('step', player.x, { rate: combat.aiming ? 0.92 : 1 });
   spear.update(dt, player, combat);

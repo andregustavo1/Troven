@@ -163,7 +163,7 @@ export class Player {
     return this.dash > 0;
   }
 
-  /** Deslizando de barriga; conta como abaixado. */
+  /** Deslizando; conta como abaixado. */
   get sliding() {
     return this.slide > 0;
   }

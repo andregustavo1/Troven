@@ -56,22 +56,23 @@ const BODY = [
   '..KKKKKGGGGGGK..',
   '....KKKKKKKK....',
 ];
-/** Deslizando de barriga na neve, de cabeça erguida e nadadeira para trás. */
+/** Deslizando sentado, jogado para trás e com os pés na frente. */
 const SLIDE = [
-  '..............KKKKK....',
-  '.............KNKKKKK...',
-  '.............KKKWWWKK..',
-  '....KKKKKK..SKKWWEWWOO.',
-  '..KKKKKKKKKKSRKWWEWWOOO',
-  '.KNNNNNNNKKKRRKWWWWDD..',
-  'KKKNNNNNNNNKRRRKWWWK...',
-  'OKKKKKKKNNKKKRRRSKK....',
-  'OOKKKKKKWWWWWWSSWG.....',
-  'DOKGGWWWWWWWWWWWWG.....',
-  '.DD.GGGGGGGGGGGGG......',
+  '...KKKKKK..............',
+  '..KNNKKKKK.............',
+  '..KNKKWWWWK............',
+  '..KKKKWWEWWOO..........',
+  '..KKKKWWEWWOOO.........',
+  '..KKKKKWWWDD.....OO....',
+  '.SRRRRRRRRKK.....OOO...',
+  '.SSRRRRRWWWWKK..DOOO...',
+  '.KNNKKWWWWWWWWKKDOO....',
+  'KKNNNKWWWWWWWWWKKOOOO..',
+  '.KKNNKKGWWWWWWGGKOOOO..',
+  '..KKKKKGGGGGGGGKDDDD...',
 ];
 /** A nuca, onde a capa se prende, a partir do meio do desenho. */
-const SLIDE_NAPE = { x: 1, y: -7 };
+const SLIDE_NAPE = { x: -9, y: -6 };
 const BODY_W = 16;
 const BODY_H = BODY.length;
 const FEET_H = 2;
@@ -315,7 +316,7 @@ export class Penguin {
         if (cell === '.') return;
         put(dx - 11, dy - SLIDE.length, this.palette[(blink && cell === 'E' && dy === 3 ? 'W' : cell) as keyof Palette]);
       }));
-      if (this.arm !== null) this.drawFlipper((px, py, color) => py < 0 && put(px, py, color), 0, -5);
+      if (this.arm !== null) this.drawFlipper((px, py, color) => py < 0 && put(px, py, color), -4, -5);
     } else this.drawFeet(put, player, moving);
 
     for (let up = 0; !sliding && up < torso + head; up++) {
@@ -348,8 +349,8 @@ export class Penguin {
   /** Onde a lança em repouso é segurada, `ahead` pixels à frente do corpo, e o giro atual. */
   grip(player: Player, ahead: number) {
     const angle = this.spin(player);
-    // No deslize, deitada nas costas, sem cobrir o rosto.
-    if (player.sliding && !angle) return { x: player.x - 12 * player.facing, y: player.y - 6, angle };
+    // No deslize, inclinada nas costas, sem cobrir o rosto nem os pés.
+    if (player.sliding && !angle) return { x: player.x - 9 * player.facing, y: player.y - 7, angle };
     const pivot = this.pivot();
     const x = ahead * player.facing;
     const y = -FEET_H - this.torso(1) * 0.8 - pivot;
