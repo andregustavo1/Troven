@@ -1,6 +1,6 @@
 import type { SkillName } from './skills';
 
-export type SkinName = 'wood' | 'snow' | 'common' | 'jaw' | 'moon' | 'rose';
+export type SkinName = 'wood' | 'snow' | 'common' | 'jaw' | 'moon' | 'rose' | 'horn';
 
 /** Desenho de uma lança deitada, com a ponta para a direita, um caractere por pixel. */
 export interface SkinArt {
@@ -96,11 +96,31 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
     },
     fire: true,
   },
+  /** Chifres do Skraev em volta de um ponteiro de relógio, com um mostrador dourado na base. */
+  horn: {
+    colors: {
+      w: '#e0fffb', c: '#8ff5ee', C: '#45dfe0', d: '#1fb5bd', D: '#0f7f8c', b: '#8d747c', B: '#46363f',
+      g: '#ffd25a', G: '#c98a2e', s: '#3a70cf', S: '#15317f', f: '#dbe8fe',
+    },
+    rows: [
+      '................dCCccw......',
+      '..............bdCC..........',
+      '.............bbd............',
+      '...........fbbggg...........',
+      'sSssssSssssfbgwGgcCcccccccw.',
+      'SSSSSSSSSSSfBgGGGdCCCCCCCccw',
+      '...........fBBGGG...........',
+      '.............BBD............',
+      '..............BDdd..........',
+      '................DddCCc......',
+    ],
+    fire: false,
+  },
 };
 
 export const SKIN_NAMES = Object.keys(SKINS) as SkinName[];
 
 /** O que cada um faz com o botão de habilidade; nulo, ainda nada. */
-export const STAFF_SKILL: Record<SkinName, SkillName | null> = { wood: null, snow: 'ally', common: 'ninja', jaw: 'loyalty', moon: 'spectrum', rose: null };
+export const STAFF_SKILL: Record<SkinName, SkillName | null> = { wood: null, snow: 'ally', common: 'ninja', jaw: 'loyalty', moon: 'spectrum', rose: null, horn: 'chronos' };
 /** Cor da luz de cada um ao ser largado por um chefe. */
-export const STAFF_GLOW: Record<SkinName, string> = { wood: '#f0d2a0', snow: '#ffcf8a', common: '#ff8a8f', jaw: '#a8ffd8', moon: '#e2b4ff', rose: '#a5e2ff' };
+export const STAFF_GLOW: Record<SkinName, string> = { wood: '#f0d2a0', snow: '#ffcf8a', common: '#ff8a8f', jaw: '#a8ffd8', moon: '#e2b4ff', rose: '#a5e2ff', horn: '#8ff5ee' };

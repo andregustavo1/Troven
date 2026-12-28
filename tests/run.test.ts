@@ -373,7 +373,7 @@ describe('espaços na tela', () => {
       const t = touch(menu, view);
       expect([menu.skin, menu.stowed, menu.owns('common')]).toEqual(['wood', null, false]);
       expect(t.slot(0)).toBe('toggle');
-      for (const i of [0, 1, 2, 3, 4, 5]) expect(t.card(i)).toBe('none');
+      for (const i of [0, 1, 2, 3, 4, 5, 6]) expect(t.card(i)).toBe('none');
     }
   });
 

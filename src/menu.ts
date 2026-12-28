@@ -19,7 +19,7 @@ const CARD = { width: 68, narrow: 45, height: 82, gap: 5 };
 /** Cartão da janela de lanças do combate, só com o desenho. */
 const WEAPON_HEIGHT = 60;
 /** Cartão de cajado: o desenho e, embaixo, a habilidade. */
-const STAFF_CARD = { height: 78 };
+const STAFF_CARD = { narrow: 37, height: 78 };
 /** Botões da janela de opções, da esquerda para a direita. */
 const OPTIONS = ['restart', 'resume', 'sound'] as const;
 type Option = (typeof OPTIONS)[number];
@@ -352,7 +352,7 @@ export class Menu {
 
   /** Com a tela em pé só cabem duas cartas lado a lado. */
   private get columns() {
-    return Math.max(1, Math.min(this.count, Math.floor(this.room / (CARD.narrow + CARD.gap))));
+    return Math.max(1, Math.min(this.count, Math.floor(this.room / ((this.panel === 'staffs' ? STAFF_CARD.narrow : CARD.narrow) + CARD.gap))));
   }
 
   private get room() {

@@ -36,14 +36,16 @@ Adicionar à Tela de Início.
 - O deslize rasteiro vai uns 70 pixels sentado na neve, de pés para a frente, com o corpo baixo como ao abaixar: passa por baixo do que passa por cima de quem está abaixado. Espera e reinicia os mesmos 0,75 s, esbarra nos inimigos e, segurando o botão, termina abaixado. O clone não usa.
 - O pulo alto atravessa o corpo dos inimigos, para buscar uma lança que caiu atrás deles; os golpes deles continuam acertando. Os outros pulos esbarram.
 - Escorado na parede no ar, o botão de pulo dá um segundo pulo, que joga para longe dela. Vale um por vez até voltar ao chão e não espera os 0,75 s, mas reinicia a contagem. O clone também usa.
-- A aventura tem seis fases: boneco de neve, os lobos das sombras, caçador e espírito, urso polar e mamute, todos com barra de chefe. Quem cai em qualquer uma volta à primeira.
-- Vencer as seis sem cair começa outra volta: cada inimigo ganha 1 de vida e fica 1,1x mais rápido (ataques e movimento, acumulando). A primeira volta completa abre o segundo espaço de cajado, que é o máximo. Quem cai volta à primeira volta, com um espaço só; a escolha do segundo fica guardada.
+- A aventura tem sete fases: boneco de neve, os lobos das sombras, caçador e espírito, urso polar, mamute e Skraev, todos com barra de chefe. Quem cai em qualquer uma volta à primeira.
+- Vencer as sete sem cair começa outra volta: cada inimigo ganha 1 de vida e fica 1,1x mais rápido (ataques e movimento, acumulando). A primeira volta completa abre o segundo espaço de cajado, que é o máximo. Quem cai volta à primeira volta, com um espaço só; a escolha do segundo fica guardada.
 - As habilidades são dos cajados. O jogo começa com o espeto de madeira, sem habilidade; cada inimigo larga o seu ao cair pela primeira vez, e ele é do jogador para sempre:
   - boneco de neve: cajado de galho e cenoura, que invoca o boneco aliado;
   - lobo das sombras: a lança, com o teleporte;
   - lobo caçador: a mandíbula, com a lealdade (cada uso soma 1, até 3);
   - lobo espírito: a lua, com o Spectrum (sem espera: some, já dá para chamar de novo);
-  - urso: a lança da rosa gélida, ainda sem habilidade.
+  - urso: a lança da rosa gélida, ainda sem habilidade;
+  - mamute: ainda não larga nada;
+  - Skraev: a lança dos chifres, com o Cronus (a espera de 5 s só corre depois que o tempo volta ao normal).
 - O botão de habilidade usa a do cajado que está na mão, com 5 s de espera. O parry perfeito não a ativa: zera a espera. Cada habilidade tem a sua contagem, que corre também com o cajado nas costas.
 - Com dois cajados, um fica na mão e o outro nas costas. Só dá para trocar com o da mão em punho, sem golpe nem parry no meio. A troca não encerra o efeito ativo; tirar o cajado do espaço, sim.
 - A prática tem só o boneco de neve da primeira volta, que se remonta sempre que cai. Os dois espaços de cajado ficam abertos, para os que o jogador já ganhou, e cair ali não conta como morte.
@@ -64,13 +66,20 @@ Adicionar à Tela de Início.
 - Ele desvia num pulinho rápido de quem chega perto e da lança que vem voando, no máximo uma vez a cada 3 s. Quando o motivo é a aproximação, deixa no lugar uma névoa gélida, baixa e larga (38 pixels para cada lado), por 1,3 s. Quem encosta nela fica 25% mais lento por 3 s, do movimento aos golpes e à lança no ar, como o inimigo atingido pelo boneco aliado; só a janela do parry e a espera da habilidade seguem no tempo normal. Dá para recuar ou pular por cima; o parry não a para. Preparando o arremesso ou atordoado, não desvia; encurralado, pula por cima do jogador.
 - O boneco mira onde o pinguim está ao jogar, inclusive abaixado; abaixar depois do arremesso desvia.
 - O espaço do cajado (canto superior esquerdo) para o jogo e abre a janela de cajados, cada um com a sua habilidade; o que falta ganhar é uma silhueta. Com dois espaços, a janela preenche o que foi tocado: escolher um que está no outro troca os dois de lugar, e tocar no escolhido esvazia o segundo.
-- No combate contra o clone nada disso vale: um espaço de habilidade e um de lança (só o visual), e a habilidade se ativa no parry perfeito. As seis abaixo existem lá; na aventura faltam o Cronus e o irmão gêmeo.
+- No combate contra o clone nada disso vale: um espaço de habilidade e um de lança (só o visual), e a habilidade se ativa no parry perfeito. As seis abaixo existem lá; na aventura falta o irmão gêmeo.
 - A pausa (canto superior direito; `Esc` ou `P`) abre a janela de opções: reiniciar a luta, voltar ao jogo e ligar ou desligar o som. A casa, ao lado dela, volta à tela inicial.
 - Cronus: inimigos e projéteis ficam 2x mais lentos por 4 s.
   Enquanto dura, uma bolha tinge o cenário de azul-violeta e os sons ficam lentos, graves e abafados.
 - Boneco aliado: tem 1 de vida e fica até ser destruído; invocar outro desmancha o antigo. As bolas que ele já jogou seguem até o alvo, mesmo que ele se desmanche. Cada bola tira 1 de vida, empurra e deixa o inimigo 25% mais lento de uma vez, dos ataques aos projéteis, por 3 s; cada bola recomeça a contagem, e a lentidão some quando o inimigo cai. O inimigo ataca quem estiver mais perto.
 - Lealdade: cada parry perfeito soma 1 (até 3) e cada arremesso gasta 1; a lança desse arremesso cai no chão e volta sozinha para a mão. Voltando, ela não causa dano.
 - Irmão gêmeo: o irmão entra na luta por 3 s, com a própria lança, 1 de vida e o mesmo cérebro do clone. Outro parry perfeito chama um novo; o parry dele não ativa habilidades.
+- O Skraev, coruja de chifres, tem 14 de vida (2 por golpe na cabeça) e ataca o passado e o futuro. Uma silhueta do pinguim mostra onde o corte vai abrir, e o ponteiro em cima dela, quando:
+  - passado (azul): 5 rasgos, cada um onde o jogador estava 0,55 s antes, na mesma altura. Pede para não parar nem voltar pelo mesmo caminho;
+  - futuro (dourado): 4 rasgos onde o jogador vai estar se seguir no mesmo ritmo. Pede para mudar de direção a cada marca;
+  - mergulho: some no alto e cai onde o jogador vai estar. Caído, fica exposto por 0,8 s;
+  - garra, de perto; com metade da vida, ela abre também um rasgo no futuro;
+  - com metade da vida, os dois tempos de uma vez, alternados.
+  - Nunca repete o ataque anterior. O parry perfeito em qualquer um deles o fere e atordoa; o bloqueio também para todos.
 - O mamute tem 12 de vida e é lento. A cabeça e as presas o protegem: golpes ali não tiram nada. O ponto fraco é a garganta (2 por golpe), que só abre quando ele se ergue para pisar.
   - Ataques: golpe de presas, investida curta e pisada, cujo tremor corre pelo chão para os dois lados (dá para pular).
   - Com metade da vida a máscara cai, as presas crescem e alcançam mais, e de longe ele crava as presas no chão e arremessa uma pedra em quem estiver na mira.
@@ -104,6 +113,7 @@ Adicionar à Tela de Início.
 - `src/bear.ts`: urso polar (regras, espinhos e poses); ajustes em `BEAR` e `SPIKES`
 - `src/bear-art.ts`: desenho do urso, montado sobre um esqueleto, com a aura de fogo azul da segunda fase
 - `src/mammoth.ts`, `src/mammoth-art.ts`: mamute (regras, em `MAMMOTH`, `QUAKE` e `ROCK`, e desenho)
+- `src/skraev.ts`, `src/skraev-art.ts`: o Skraev (regras, em `SKRAEV` e `REND`, e desenho)
 - `src/cells.ts`: peças comuns do desenho dos chefes
 - `src/flame.ts`: fogo azul, das garras do urso e da lança da rosa gélida
 - `src/run.ts`: o que muda a cada volta (vida, velocidade e espaços)

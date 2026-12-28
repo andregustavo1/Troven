@@ -20,6 +20,8 @@ import { Sound, type SoundName, type SoundOptions } from './sound';
 import { STAFF_SKILL, type SkinName } from './skins';
 import { CLONE_BINDING, SpearView, TWIN_BINDING, drawSpear, mix } from './spear';
 import { Mammoth, type MammothHit } from './mammoth';
+import { Skraev, type SkraevHit } from './skraev';
+import { TENSE, type Tense } from './skraev-art';
 import { WOLF_MELT, Wolf, type Bite } from './wolf';
 import { WOLF_DESIGNS } from './wolf-art';
 
@@ -106,6 +108,7 @@ function wield() {
   // Na troca durante a luta o efeito continua; ele só acaba quando o cajado sai do espaço.
   const kept = menu.carried.map((staff) => STAFF_SKILL[staff]);
   if (!kept.includes('ally')) breakAlly();
+  if (!kept.includes('chronos')) me.fighter.chronos = 0;
   if (!kept.includes('loyalty')) combat.loyalty = 0;
   if (!kept.includes('spectrum') && spectrum.active) fadeSpectrum(me);
   me.fighter.skill = STAFF_SKILL[menu.skin];
@@ -118,13 +121,14 @@ const dust = new Dust();
 const snowman = new Snowman();
 const bear = new Bear();
 const mammoth = new Mammoth();
+const skraev = new Skraev();
 /** Os três lobos, na ordem em que aparecem. */
 const WOLVES = { wolf: new Wolf('shadow'), hunter: new Wolf('hunter'), spirit: new Wolf('spirit') };
 /** O que está ou esteve em cena por último. */
 let wolf = WOLVES.wolf;
-type Foe = Snowman | Bear | Wolf | Mammoth;
+type Foe = Snowman | Bear | Wolf | Mammoth | Skraev;
 /** Quem está em cena na luta contra os inimigos. */
-type Stage = 'snowman' | keyof typeof WOLVES | 'bear' | 'mammoth';
+type Stage = 'snowman' | keyof typeof WOLVES | 'bear' | 'mammoth' | 'skraev';
 let stage: Stage = 'snowman';
 /** Quantas vezes todas as fases já foram vencidas sem cair. */
 let level = 0;
@@ -139,6 +143,7 @@ const onWolves = () => stage in WOLVES;
 function enemies(): Foe[] {
   if (onWolves()) return [wolf];
   if (stage === 'mammoth') return [mammoth];
+  if (stage === 'skraev') return [skraev];
   return stage === 'bear' ? [bear] : [snowman];
 }
 
@@ -216,6 +221,8 @@ function layout() {
   if (old) bear.x *= width / old;
   if (old && drop) drop.x *= width / old;
   bear.waves = [];
+  if (old) skraev.x *= width / old;
+  skraev.rends = [];
   if (old) mammoth.x *= width / old;
   mammoth.quakes = [];
   mammoth.rocks = [];
@@ -470,6 +477,7 @@ function stepEnemies() {
   for (const ally of fighter.throwers) stepAlly(ally);
   if (stage === 'bear') stepBear(STEP * pace);
   if (stage === 'mammoth') stepMammoth(STEP * pace);
+  if (stage === 'skraev') stepSkraev(STEP * pace);
   if (onWolves()) stepWolf(STEP * pace);
   if (drop) stepDrop(drop, STEP * pace);
   if (tossed) sfx('toss', snowman.x);
@@ -491,7 +499,8 @@ function stepEnemies() {
   if (advance > 0 && !player.dead) {
     advance -= STEP;
     if (advance <= 0) {
-      if (stage === 'mammoth') restart(level + 1);
+      if (stage === 'skraev') restart(level + 1);
+      else if (stage === 'mammoth') startSkraev();
       else if (stage === 'bear') startMammoth();
       else if (stage === 'spirit') startBear();
       else startWolf(stage === 'snowman' ? 'wolf' : stage === 'wolf' ? 'hunter' : 'spirit');
@@ -734,6 +743,104 @@ function onMammothHit({ kind, victim, from, x, y, quake, rock }: MammothHit<Figh
   if (defense === 'perfect' && kind === 'tusk') showStrike(mammoth, mammoth.punish(-from), mammoth.x - from * -24, -16);
 }
 
+/** O Skraev vem depois do mamute. */
+function startSkraev() {
+  stage = 'skraev';
+  snowman.hide();
+  mammoth.hide();
+  skraev.enter(player.x, view.width);
+}
+
+function stepSkraev(dt: number) {
+  skraev.rot(dt);
+  if (!skraev.alive) return;
+  const { hits, events } = skraev.step(dt, prey(), view.width);
+  for (const event of events) {
+    const { type, x, y } = event;
+    if (type === 'step') sfx('step', x, { rate: 0.55, volume: 0.8 });
+    if (type === 'roar') {
+      sfx('revive', x, { rate: 0.5 });
+      dust.ring(x, -40, 0, TENSE.past.color);
+      dust.ring(x, -40, 0.14, TENSE.future.color);
+      shake = 0.35;
+    }
+    if (type === 'claw') sfx('throw', x, { rate: 0.7 });
+    if (type === 'crouch') sfx('duck', x, { rate: 0.6 });
+    if (type === 'rise') {
+      sfx('jump', x, { rate: 0.55 });
+      dust.burst(x, 26, 150);
+    }
+    if (type === 'lock') sfx('aim', x, { rate: 1.3 });
+    if (type === 'land') {
+      sfx('landHard', x, { rate: 0.6 });
+      dust.burst(x, 30, 170);
+      dust.spark(x, -3, 20, 150, -Math.PI / 2, 2.4, TENSE.future.color);
+      shake = 0.3;
+    }
+    // O passado soa grave; o futuro, agudo.
+    if (type === 'call') {
+      sfx('recall', x, { rate: event.tense === 'past' ? 0.55 : 1.25 });
+      dust.ring(x, y, 0, TENSE[event.tense].color);
+    }
+    if (type === 'mark') {
+      sfx('turn', x, { rate: event.tense === 'past' ? 0.7 : 1.5 });
+      dust.spark(x, y - 11, 5, 50, 0, Math.PI, TENSE[event.tense].color);
+    }
+    if (type === 'rend') {
+      sfx('throw', x, { rate: event.tense === 'past' ? 0.8 : 1.3, volume: 0.8 });
+      dust.spark(x, y - 12, 10, 130, -Math.PI / 2, 2, TENSE[event.tense].color);
+    }
+  }
+  for (const hit of hits) onSkraevHit(hit);
+}
+
+/** A garra, o mergulho ou um rasgo no tempo chegaram em alguém. */
+function onSkraevHit({ kind, victim, from: side, x, y, rend }: SkraevHit<Fighter | Ally>) {
+  if (victim instanceof Ally) {
+    breakAlly();
+    return;
+  }
+  const actor = actorOf(victim);
+  // Em cima do corpo não há lado: vale para onde ele olha.
+  const source = rend ? rend.x : skraev.x;
+  const from = kind !== 'claw' && Math.abs(source - victim.x) < 10 ? victim.player.facing : side;
+  const { defense, echoed } = actor === me ? defendMe(from) : { defense: victim.combat.defend(victim.player.facing, from), echoed: false };
+  if (defense && rend) rend.spent = true;
+  if (defense === 'perfect') {
+    if (actor === me && !echoed) refreshSkill();
+  } else if (defense === 'block') victim.player.vx = -from * (rend ? 70 : 140);
+  else {
+    victim.fall(from);
+    if (actor === me) die();
+  }
+  showClash(actor, defense, from, x, y);
+  // A garra que atravessa o tempo é a dele mesmo: devolvida, fere e atordoa de longe.
+  if (defense === 'perfect') {
+    if (rend) dust.spark(rend.x, rend.y - 14, 18, 150, 0, Math.PI, TENSE[rend.tense].color);
+    showStrike(skraev, skraev.punish(Math.sign(skraev.x - victim.x) || 1), skraev.x, -30 - skraev.up);
+  }
+}
+
+/** Silhueta do jogador no passado ou no futuro: pontilhada, fecha até o instante do corte. */
+function drawTense(x: number, y: number, tense: Tense, near: number) {
+  const { color, light, dark } = TENSE[tense];
+  const cells = new Map<number, string>();
+  const [cx, cy] = [Math.round(x), Math.round(groundY + y)];
+  me.penguin.draw((px, py, c) => cells.set((px + 512) * 4096 + py + 1024, c), cx, cy, player);
+  for (const [key, c] of cells) {
+    const [px, py] = [Math.floor(key / 4096) - 512, (key % 4096) - 1024];
+    const edge = [key + 1, key - 1, key + 4096, key - 4096].some((k) => !cells.has(k));
+    if (!edge && (px + py) % 2 && near < 0.75) continue;
+    plot(px, py, edge ? (near > 0.75 ? light : color) : c === '#ffffff' || c === '#f6f4ef' ? light : dark);
+  }
+  // Ponteiro que dá uma volta: chega ao alto na hora do corte.
+  for (let i = 0; i < 20; i++) {
+    if (i / 20 > near) break;
+    const a = -Math.PI / 2 + (i / 20) * Math.PI * 2 * (tense === 'past' ? -1 : 1);
+    plot(Math.round(cx + Math.cos(a) * 5), Math.round(cy - 34 + Math.sin(a) * 5), near > 0.75 ? light : color);
+  }
+}
+
 /** Não deixa atravessar os inimigos. */
 function touchEnemies(actor: Actor) {
   for (const e of enemies()) {
@@ -926,7 +1033,7 @@ function onCombat({ fighter: { player, combat } }: Actor, event: CombatEvent) {
 }
 
 /** O cajado que cada um larga ao cair pela primeira vez. */
-const PRIZES: Record<Stage, SkinName | null> = { snowman: 'snow', wolf: 'common', hunter: 'jaw', spirit: 'moon', bear: 'rose', mammoth: null };
+const PRIZES: Record<Stage, SkinName | null> = { snowman: 'snow', wolf: 'common', hunter: 'jaw', spirit: 'moon', bear: 'rose', mammoth: null, skraev: 'horn' };
 
 /** Destaque para golpes no ponto fraco e para o último. */
 function showStrike(foe: Foe, { critical, destroyed, blocked }: { critical: boolean; destroyed: boolean; blocked?: boolean }, x: number, y: number) {
@@ -946,7 +1053,7 @@ function showStrike(foe: Foe, { critical, destroyed, blocked }: { critical: bool
   }
   if (!destroyed) return;
   sfx('crumble', foe.x);
-  dust.spark(foe.x, -12, 34, 150, -Math.PI / 2, 1.6, foe === wolf ? wolfAura() : '#f6f4ef');
+  dust.spark(foe.x, -12, 34, 150, -Math.PI / 2, 1.6, foe === wolf ? wolfAura() : foe === skraev ? TENSE.past.color : '#f6f4ef');
   dust.burst(foe.x, 16, 90);
   freeze = Math.max(freeze, 0.12);
   shake = 0.18;
@@ -962,8 +1069,8 @@ function showStrike(foe: Foe, { critical, destroyed, blocked }: { critical: bool
   if (mode === 'practice') return;
   // Quem ainda não tem o cajado dele precisa pegá-lo para seguir.
   const prize = PRIZES[stage];
-  if (!prize || menu.owns(prize)) advance = { snowman: 1.4, wolf: 2.8, hunter: 2.8, spirit: 2.8, bear: 4, mammoth: 4 }[stage];
-  else drop = new Drop(Math.max(24, Math.min(view.width - 24, foe.x)), prize, () => (foe instanceof Mammoth ? [] : foe.ashes()), stage === 'bear' ? undefined : foe === wolf ? WOLF_MELT : { from: 0.9, time: 0.5 });
+  if (!prize || menu.owns(prize)) advance = { snowman: 1.4, wolf: 2.8, hunter: 2.8, spirit: 2.8, bear: 4, mammoth: 4, skraev: 4 }[stage];
+  else drop = new Drop(Math.max(24, Math.min(view.width - 24, foe.x)), prize, () => (foe instanceof Mammoth ? [] : foe.ashes()), stage === 'bear' || foe === skraev ? undefined : foe === wolf ? WOLF_MELT : { from: 0.9, time: 0.5 });
 }
 
 /** Mostra a habilidade que acabou de ser ativada. */
@@ -1011,7 +1118,7 @@ function stepTwin(twin: Twin) {
   const seen = enemies().map((e, i) => {
     const { fighter: decoy, balls } = decoys[i]!;
     // Dos chefes, vale a borda mais próxima; com um golpe a caminho, ele é tratado como quem vai espetar.
-    const inset = e === bear ? 9 : e === mammoth ? 22 : 0;
+    const inset = e === bear ? 9 : e === mammoth ? 22 : e === skraev ? 14 : 0;
     decoy.player.x = balls.x = e.x + Math.sign(fighter.x - e.x) * inset;
     decoy.player.dead = !e.alive;
     decoy.combat.spear.state = !(e instanceof Snowman) && e.clawing ? 'held' : 'grounded';
@@ -1079,9 +1186,10 @@ function restart(next = 0) {
   const more = mode === 'clone' ? 1 : mode === 'practice' ? MAX_STAFFS : slotsAt(level);
   if (level && more > slotsAt(level - 1)) sfx('full', view.width * 0.1);
   menu.setSlots(more, level > 0);
-  for (const foe of [snowman, bear, ...Object.values(WOLVES), mammoth]) foe.level = level;
+  for (const foe of [snowman, bear, ...Object.values(WOLVES), mammoth, skraev]) foe.level = level;
   for (const one of Object.values(WOLVES)) one.hide();
   mammoth.hide();
+  skraev.hide();
   respawn = advance = 0;
   drop = null;
   stage = 'snowman';
@@ -1239,13 +1347,14 @@ function drawFight() {
     if (stage === 'bear') bear.draw(plot, groundY);
     snowman.draw(plot, groundY);
     // Erguidos, eles passam na frente da própria barra de vida.
-    for (const foe of [wolf, mammoth]) {
+    for (const foe of [wolf, mammoth, skraev]) {
       if (!enemies().includes(foe)) continue;
       foe.drawBar(plot, groundY, view.width);
       foe.draw(plot, groundY);
     }
     if (stage === 'bear') bear.drawSpikes(plot, groundY);
     if (stage === 'mammoth') mammoth.drawThreats(plot, groundY);
+    if (stage === 'skraev') skraev.drawThreats(plot, groundY, drawTense);
     drop?.draw(plot, groundY, dropNear());
   }
   for (const { fighter } of actors) for (const ally of fighter.throwers) ally.draw(plot, groundY);
