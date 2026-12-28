@@ -22,6 +22,7 @@ npm run preview  # serve dist/, com service worker
 | Pular, conforme o direcional: solto, médio; para cima, alto com mortal; para baixo, abaixa (segure para continuar abaixado); na diagonal para baixo, deslize rasteiro; para os lados, médio com impulso | botão da seta | espaço |
 | Espetar (16 direções): toque; arremessar (360°, mais força até 1 s): segurar e soltar; pegar a lança caída: toque perto dela | botão da lança | J / F |
 | Parry, com a lança na mão (0,2 s; perfeito nos primeiros 0,1 s) | botão da lança girando | K / G |
+| Habilidade do cajado, fora do combate contra o clone | botão ao lado do ataque | L / E |
 | Trocar o cajado da mão pelo das costas | botão pequeno das setas | I / Q |
 
 O service worker exige HTTPS. Com `dist/` servido por HTTPS, use Compartilhar →
@@ -40,15 +41,10 @@ Adicionar à Tela de Início.
 - As habilidades são dos cajados. O jogo começa com o espeto de madeira, sem habilidade; cada inimigo larga o seu ao cair pela primeira vez, e ele é do jogador para sempre:
   - boneco de neve: cajado de galho e cenoura, que invoca o boneco aliado;
   - lobo das sombras: a lança, com o teleporte;
-  - lobo caçador: a mandíbula, com a lealdade;
-  - lobo espírito: a lua, com o Spectrum;
+  - lobo caçador: a mandíbula, com a lealdade (cada uso soma 1, até 3);
+  - lobo espírito: a lua, com o Spectrum (sem espera: some, já dá para chamar de novo);
   - urso: a lança da rosa gélida, ainda sem habilidade.
-- As habilidades dos cajados são passivas, sem botão, e agem com o cajado na mão:
-  - boneco aliado: aparece sozinho e volta 1 s depois de destruído;
-  - teleporte: com a lança longe, o botão de ataque leva o pinguim até ela, sem limite de vezes;
-  - lealdade: todo arremesso volta sozinho 1 s depois de bater no chão ou no alvo;
-  - Spectrum: aparece sozinho e fica, sem espera; trocando de cajado, dura mais 5 s.
-- O parry perfeito zera a espera do aliado, que corre também com o cajado nas costas; mas ele só volta com o cajado na mão.
+- O botão de habilidade usa a do cajado que está na mão, com 5 s de espera. O parry perfeito não a ativa: zera a espera. Cada habilidade tem a sua contagem, que corre também com o cajado nas costas.
 - Com dois cajados, um fica na mão e o outro nas costas. Só dá para trocar com o da mão em punho, sem golpe nem parry no meio. A troca não encerra o efeito ativo; tirar o cajado do espaço, sim.
 - A prática tem só o boneco de neve da primeira volta, que se remonta sempre que cai. Os dois espaços de cajado ficam abertos, para os que o jogador já ganhou, e cair ali não conta como morte.
 - O lobo das sombras tem 5 de vida (2 por golpe na cabeça). Ronda e escolhe entre dois ataques:
@@ -65,7 +61,7 @@ Adicionar à Tela de Início.
   Parry perfeito na garra fere e atordoa o urso na hora; nos espinhos, eles voltam até ele. O bloqueio também para os dois.
   Com metade da vida ou menos ele ataca 1,5x mais rápido e a garra vira um golpe duplo.
 - O boneco de neve anda para manter distância e ataca a cada 2,1 s com duas bolas, uma em cada braço: em sequência (0,34 s entre elas) ou juntas, com a segunda mais alta e lenta. Para arremessar, fica parado.
-- Ele desvia num pulinho rápido de quem chega perto e da lança que vem voando, no máximo uma vez a cada 3 s. Quando o motivo é a aproximação, deixa no lugar uma névoa gélida, baixa e larga (38 pixels para cada lado), por 1,3 s. Quem encosta nela fica 25% mais lento por 3 s, do movimento aos golpes e à lança no ar, como o inimigo atingido pelo boneco aliado; só a janela do parry e as esperas das habilidades seguem no tempo normal. Dá para recuar ou pular por cima; o parry não a para. Preparando o arremesso ou atordoado, não desvia; encurralado, pula por cima do jogador.
+- Ele desvia num pulinho rápido de quem chega perto e da lança que vem voando, no máximo uma vez a cada 3 s. Quando o motivo é a aproximação, deixa no lugar uma névoa gélida, baixa e larga (38 pixels para cada lado), por 1,3 s. Quem encosta nela fica 25% mais lento por 3 s, do movimento aos golpes e à lança no ar, como o inimigo atingido pelo boneco aliado; só a janela do parry e a espera da habilidade seguem no tempo normal. Dá para recuar ou pular por cima; o parry não a para. Preparando o arremesso ou atordoado, não desvia; encurralado, pula por cima do jogador.
 - O boneco mira onde o pinguim está ao jogar, inclusive abaixado; abaixar depois do arremesso desvia.
 - O espaço do cajado (canto superior esquerdo) para o jogo e abre a janela de cajados, cada um com a sua habilidade; o que falta ganhar é uma silhueta. Com dois espaços, a janela preenche o que foi tocado: escolher um que está no outro troca os dois de lugar, e tocar no escolhido esvazia o segundo.
 - No combate contra o clone nada disso vale: um espaço de habilidade e um de lança (só o visual), e a habilidade se ativa no parry perfeito. As seis abaixo existem lá; na aventura faltam o Cronus e o irmão gêmeo.
@@ -79,8 +75,8 @@ Adicionar à Tela de Início.
   - Ataques: golpe de presas, investida curta e pisada, cujo tremor corre pelo chão para os dois lados (dá para pular).
   - Com metade da vida a máscara cai, as presas crescem e alcançam mais, e de longe ele crava as presas no chão e arremessa uma pedra em quem estiver na mira.
   - Parry perfeito nas presas fere e atordoa na hora; o tremor e a pedra voltam até ele.
-- Teleporte Ninja: com a lança fora da mão, no ar ou no chão, leva o pinguim até ela, já armado. O botão de ataque faz isso: na aventura, sempre; no combate, gastando a carga que o parry perfeito dá, que não acumula. O boneco de neve que preparava o arremesso e o urso que se erguia para bater no chão e o mamute que preparava a investida ou a pedra recomeçam a preparação.
-- Spectrum: por 5 s (na aventura, enquanto o cajado está na mão), um espectro roxo repete o jogador com 0,1 s de atraso. Os golpes dele também ferem, e o parry dele (com o perfeito) protege o jogador, o que dobra a janela. Só o parry perfeito do próprio jogador recomeça o tempo.
+- Teleporte Ninja: com a lança fora da mão, no ar ou no chão, leva o pinguim até ela, já armado. Na aventura é o próprio botão de habilidade que faz isso; no combate, o parry perfeito dá uma carga, que não acumula, e o botão de ataque a usa. O boneco de neve que preparava o arremesso e o urso que se erguia para bater no chão e o mamute que preparava a investida ou a pedra recomeçam a preparação.
+- Spectrum: por 5 s, um espectro roxo repete o jogador com 0,1 s de atraso. Os golpes dele também ferem, e o parry dele (com o perfeito) protege o jogador, o que dobra a janela. Só o parry perfeito do próprio jogador recomeça o tempo.
 - O cajado largado se forma com as partículas do corpo de quem caiu e espera até ser pego, com o botão de ataque ao chegar perto; já vem equipado, e o jogo segue.
 - A lança da rosa gélida tem uma aura de fogo azul, que cresce ao carregar e arremessar.
 - O status ativo aparece acima da entidade que o sofre.
