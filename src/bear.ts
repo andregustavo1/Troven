@@ -45,7 +45,7 @@ const HEIGHT = 62;
 const ENTER_SPEED = 95;
 const ROAR = 0.8;
 
-export const BEAR_BAR = BEAR.health * 10 + 5;
+const BEAR_BAR = BEAR.health * 10 + 5;
 
 interface Spike { x: number; age: number; height: number }
 

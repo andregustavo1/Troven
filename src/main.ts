@@ -1,5 +1,5 @@
 import { TimeBubble } from './bubble';
-import { BEAR_BAR, Bear, type BearHit } from './bear';
+import { Bear, type BearHit } from './bear';
 import { Brain } from './brain';
 import { COMBAT, handOf, type Combat, type Defense, type CombatEvent } from './combat';
 import { Spectrum } from './spectrum';
@@ -916,12 +916,8 @@ function drawFight() {
     if (chronos > 0) statuses.push({ skill: 'chronos', left: chronos / CHRONOS.time });
     if (foe.chill > 0) statuses.push({ skill: 'ally', left: foe.chill / CHILL.time });
     // Logo acima da barra de vida.
-    if (foe instanceof Bear) {
-      // Ao lado da barra: em cima dela encostaria no botão de pausa.
-      const reach = BEAR_BAR / 2 + 6 + statuses.length * 7;
-      const x = foe.barX(view.width);
-      drawStatuses(ctx, statuses, x - reach > 8 ? x - reach : x + reach, groundY + foe.barTop + 9);
-    } else drawStatuses(ctx, statuses, foe.x, groundY + foe.box.y0 - 16);
+    if (foe instanceof Bear) drawStatuses(ctx, statuses, foe.barX(view.width), groundY + foe.barTop - 3);
+    else drawStatuses(ctx, statuses, foe.x, groundY + foe.box.y0 - 16);
   }
 }
 
