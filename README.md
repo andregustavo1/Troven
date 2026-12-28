@@ -31,7 +31,8 @@ Adicionar à Tela de Início.
 - O pinguim tem 1 de vida: qualquer golpe não aparado derruba, e a luta recomeça.
 - Entre o início de um pulo e o do próximo passam pelo menos 0,75 s; abaixar não espera.
 - O boneco mira onde o pinguim está ao jogar, inclusive abaixado; abaixar depois do arremesso desvia.
-- O slot (canto superior esquerdo) e a pausa (direito; `Esc` ou `P`) param o jogo e abrem a janela de habilidades. Só cabe uma.
+- O slot (canto superior esquerdo) para o jogo e abre a janela de habilidades; só cabe uma.
+- A pausa (canto superior direito; `Esc` ou `P`) abre a janela de opções, com o botão de mudo.
 - As habilidades só se ativam no parry perfeito.
 - Cronus: inimigos e projéteis ficam 2x mais lentos por 3 s.
   Enquanto dura, uma bolha tinge o cenário de azul-violeta e os sons ficam lentos, graves e abafados.

@@ -31,6 +31,7 @@ const OPEN_CUT = 20000;
 export class Sound {
   private ctx: AudioContext | null = null;
   private out: AudioNode | null = null;
+  private master: GainNode | null = null;
   private muffle: BiquadFilterNode | null = null;
   private slowed = false;
   /** Sons tocando agora, com a velocidade normal de cada um. */
@@ -38,7 +39,7 @@ export class Sound {
   private buffers = new Map<string, AudioBuffer[]>();
   private lastPick = new Map<string, number>();
 
-  constructor() {
+  constructor(private muted = false) {
     if (typeof AudioContext === 'undefined') return;
     // Respeita a chave de silencioso do iPhone e convive com a música de outro app.
     const session = (navigator as { audioSession?: { type: string } }).audioSession;
@@ -50,7 +51,9 @@ export class Sound {
     limiter.ratio.value = 8;
     limiter.attack.value = 0.002;
     limiter.release.value = 0.12;
-    limiter.connect(ctx.destination);
+    const master = (this.master = ctx.createGain());
+    master.gain.value = this.muted ? 0 : 1;
+    limiter.connect(master).connect(ctx.destination);
     this.out = limiter;
     const muffle = (this.muffle = ctx.createBiquadFilter());
     muffle.type = 'lowpass';
@@ -81,6 +84,11 @@ export class Sound {
         // Um som que não carregou só fica mudo.
       }
     }));
+  }
+
+  setMuted(muted: boolean) {
+    this.muted = muted;
+    if (this.ctx) this.master?.gain.setTargetAtTime(muted ? 0 : 1, this.ctx.currentTime, 0.01);
   }
 
   /** Entra ou sai da câmera lenta; o que já está tocando desacelera ou acelera junto. */

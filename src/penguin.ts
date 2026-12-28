@@ -97,6 +97,15 @@ export class Penguin {
   private blinkAt = 2;
   private scarf: Knot[] = [];
 
+  /** A tela mudou de tamanho e o pinguim com ela: a capa vai junto, sem esvoaçar. */
+  shift(dx: number) {
+    for (const k of this.scarf) {
+      k.x += dx;
+      k.px += dx;
+    }
+    this.ghosts = [];
+  }
+
   react(event: PlayerEvent, player: Player) {
     if (event === 'jump') this.squashSpeed = 5;
     // O impulso alonga o corpo na horizontal.

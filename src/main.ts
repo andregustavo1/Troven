@@ -35,6 +35,11 @@ let ally: Ally | null = null;
 const input = new Input(canvas, view, (x, y) => {
   const action = menu.tap(x, y);
   if (action === 'toggle') onPause();
+  if (action === 'mute') {
+    sound.setMuted(menu.muted);
+    // Só se ouve ao religar.
+    sfx('pickup');
+  }
   if (action === 'skill') {
     // Trocar encerra o que estava ativo: só vale uma por vez.
     chronos = 0;
@@ -50,7 +55,7 @@ const dust = new Dust();
 const combat = new Combat();
 const spearView = new SpearView();
 const snowman = new Snowman();
-const sound = new Sound();
+const sound = new Sound(menu.muted);
 /** Interrompe o rangido da lança sendo puxada, se estiver tocando. */
 let stopAim: (() => void) | null = null;
 
@@ -97,7 +102,9 @@ function layout() {
   view.height = canvas.height = height;
   groundY = Math.round(height * 0.66);
   // Girar o aparelho mantém todos na mesma posição relativa.
+  const from = player.x;
   player.x = old ? (player.x / old) * width : width * 0.3;
+  penguin.shift(player.x - from);
   if (old) combat.resize(width / old, width);
   snowman.home = width * 0.78;
   snowman.x = old ? (snowman.x / old) * width : snowman.home;
@@ -130,7 +137,7 @@ function onPause() {
 }
 addEventListener('keydown', (e) => {
   if (e.repeat || (e.code !== 'Escape' && e.code !== 'KeyP')) return;
-  menu.toggle();
+  menu.togglePause();
   onPause();
 });
 

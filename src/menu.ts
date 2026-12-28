@@ -9,6 +9,8 @@ const GOLD = '#ffd25a';
 /** Lado do espaço da habilidade e do botão de pausa, em pixels do jogo. */
 const SLOT = 23;
 const CARD = { width: 73, height: 82, gap: 6 };
+/** Botão da janela de opções. */
+const OPTION = { width: 64, height: 44 };
 const PAD = 6;
 const HEADER = 17;
 const STATUS_RADIUS = 6;
@@ -16,6 +18,14 @@ const STATUS_RADIUS = 6;
 const SYMBOLS = {
   pause: ['##..##', '##..##', '##..##', '##..##', '##..##', '##..##', '##..##', '##..##'],
   play: ['##.....', '####...', '######.', '#######', '#######', '######.', '####...', '##.....'],
+  sound: [
+    '.....#.....#..', '....##......#.', '...###..#...#.', '######...#...#', '######...#...#', '######...#...#',
+    '######...#...#', '######...#...#', '...###..#...#.', '....##......#.', '.....#.....#..',
+  ],
+  muted: [
+    '.....#........', '....##........', '...###........', '######.#.....#', '######..#...#.', '######...#.#..',
+    '######....#...', '######...#.#..', '...###..#...#.', '....##.#.....#', '.....#........',
+  ],
   close: ['#.....#', '##...##', '.##.##.', '..###..', '.##.##.', '##...##', '#.....#'],
   plus: ['...#...', '...#...', '...#...', '#######', '...#...', '...#...', '...#...'],
   check: ['......#', '.....##', '#...##.', '##.##..', '.###...', '..#....'],
@@ -45,15 +55,20 @@ const GLYPHS: Record<string, string[]> = {
 /** Uma habilidade ativa: `left` (1 a 0) para as de tempo, `stacks` para as de acúmulo. */
 export interface Status { skill: SkillName; left?: number; stacks?: number }
 
-const STORAGE = 'troven-skill';
+const STORAGE = { skill: 'troven-skill', muted: 'troven-muted' };
 
-function savedSkill(): SkillName | null {
+function load(key: string): string | null {
   try {
-    const saved = localStorage.getItem(STORAGE);
-    return SKILL_NAMES.find((name) => name === saved) ?? null;
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
+}
+
+function save(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch { /* Sem armazenamento, vale só até fechar o jogo. */ }
 }
 
 /** Status lado a lado, centrados acima de uma entidade; `y` é a base dos círculos. */
@@ -62,33 +77,57 @@ export function drawStatuses(ctx: CanvasRenderingContext2D, statuses: Status[], 
   statuses.forEach((s, i) => drawStatus(ctx, s, Math.round(x + (i - (statuses.length - 1) / 2) * gap), y - STATUS_RADIUS));
 }
 
-/** Espaço da habilidade, botão de pausa e a janela que os dois abrem. */
+type Panel = 'skills' | 'options';
+
+/** Espaço da habilidade, que abre a janela de habilidades, e botão de pausa, que abre a de opções. */
 export class Menu {
-  open = false;
-  skill: SkillName | null = savedSkill();
+  /** Janela aberta; com qualquer uma, o jogo para. */
+  private panel: Panel | null = null;
+  skill: SkillName | null = SKILL_NAMES.find((name) => name === load(STORAGE.skill)) ?? null;
+  muted = load(STORAGE.muted) === '1';
   /** Fundo desfocado da janela; com o jogo parado, basta calcular uma vez. */
   private glass: { canvas: HTMLCanvasElement; key: string } | null = null;
 
   constructor(private view: View) {}
 
-  toggle() {
-    this.open = !this.open;
+  get open() {
+    return this.panel !== null;
+  }
+
+  private show(panel: Panel | null) {
+    this.panel = panel;
     this.glass = null;
   }
 
+  /** Botão de pausa: abre as opções ou, com qualquer janela aberta, volta ao jogo. */
+  togglePause() {
+    this.show(this.open ? null : 'options');
+  }
+
   /** Trata um toque; devolve o que aconteceu, ou nulo se ele é do jogo. */
-  tap(x: number, y: number): 'toggle' | 'skill' | 'none' | null {
+  tap(x: number, y: number): 'toggle' | 'skill' | 'mute' | 'none' | null {
     const near = (box: { x: number; y: number }) => Math.abs(x - box.x - SLOT / 2) < 19 && Math.abs(y - box.y - SLOT / 2) < 19;
-    if (near(this.slotHome) || near(this.pauseHome)) {
-      this.toggle();
+    if (near(this.slotHome)) {
+      this.show(this.panel === 'skills' ? null : 'skills');
+      return 'toggle';
+    }
+    if (near(this.pauseHome)) {
+      this.togglePause();
       return 'toggle';
     }
     if (!this.open) return null;
     const { left, top, width, height } = this.windowHome;
     const outside = x < left || y < top || x >= left + width || y >= top + height;
     if (outside || (x > left + width - 26 && y < top + HEADER)) {
-      this.toggle();
+      this.show(null);
       return 'toggle';
+    }
+    if (this.panel === 'options') {
+      const { x: ox, y: oy } = this.optionHome;
+      if (x < ox || y < oy || x >= ox + OPTION.width || y >= oy + OPTION.height) return 'none';
+      this.muted = !this.muted;
+      save(STORAGE.muted, this.muted ? '1' : '');
+      return 'mute';
     }
     const hit = SKILL_NAMES.find((_, i) => {
       const card = this.cardHome(i);
@@ -97,9 +136,7 @@ export class Menu {
     if (!hit) return 'none';
     // Só cabe uma: escolher outra troca, tocar na escolhida esvazia o espaço.
     this.skill = this.skill === hit ? null : hit;
-    try {
-      localStorage.setItem(STORAGE, this.skill ?? '');
-    } catch { /* Sem armazenamento, vale só até fechar o jogo. */ }
+    save(STORAGE.skill, this.skill ?? '');
     return 'skill';
   }
 
@@ -121,9 +158,15 @@ export class Menu {
   private get windowHome() {
     const { view, columns } = this;
     const rows = Math.ceil(SKILL_NAMES.length / columns);
-    const width = columns * (CARD.width + CARD.gap) - CARD.gap + PAD * 2;
-    const height = HEADER + rows * (CARD.height + CARD.gap) - CARD.gap + PAD;
+    const options = this.panel === 'options';
+    const width = PAD * 2 + (options ? OPTION.width : columns * (CARD.width + CARD.gap) - CARD.gap);
+    const height = HEADER + PAD + (options ? OPTION.height : rows * (CARD.height + CARD.gap) - CARD.gap);
     return { left: Math.round((view.width - width) / 2), top: Math.round((view.height - height) / 2), width, height };
+  }
+
+  private get optionHome() {
+    const { left, top } = this.windowHome;
+    return { x: left + PAD, y: top + HEADER };
   }
 
   private cardHome(i: number) {
@@ -186,7 +229,23 @@ export class Menu {
     ctx.globalAlpha = 0.85;
     icon(ctx, SYMBOLS.close, left + width - PAD - 4, top + 8, LIGHT);
     ctx.globalAlpha = 1;
-    SKILL_NAMES.forEach((name, i) => this.drawCard(ctx, name, this.cardHome(i)));
+    if (this.panel === 'options') this.drawSoundOption(ctx);
+    else SKILL_NAMES.forEach((name, i) => this.drawCard(ctx, name, this.cardHome(i)));
+  }
+
+  /** Alto-falante: dourado com som, vermelho e riscado sem. */
+  private drawSoundOption(ctx: CanvasRenderingContext2D) {
+    const { x, y } = this.optionHome;
+    const { width, height } = OPTION;
+    const color = this.muted ? SYMBOL_COLORS.heart : GOLD;
+    ctx.globalAlpha = this.muted ? 0.09 : 0.2;
+    panel(ctx, x, y, width, height, LIGHT);
+    ctx.globalAlpha = 1;
+    frame(ctx, x, y, width, height, color);
+    const middle = { x: x + width / 2, y: y + height / 2 };
+    disc(ctx, middle.x, middle.y, 15, DARK);
+    disc(ctx, middle.x, middle.y, 15, color, 1);
+    icon(ctx, this.muted ? SYMBOLS.muted : SYMBOLS.sound, middle.x, middle.y, this.muted ? color : LIGHT);
   }
 
   private drawCard(ctx: CanvasRenderingContext2D, name: SkillName, { x, y }: { x: number; y: number }) {
