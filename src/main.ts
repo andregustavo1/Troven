@@ -38,33 +38,50 @@ let shake = 0;
 /** Tempo até recomeçar depois de ser derrubado. */
 let respawn = 0;
 
-/** Cada pixel do jogo ocupa um número inteiro de pixels físicos, então nada fica borrado. */
-function resize() {
+/** Medidas usadas no último layout, para só refazê-lo quando algo mudar. */
+let measured = '';
+
+/**
+ * Cada pixel do jogo ocupa um número inteiro de pixels físicos, então nada fica borrado.
+ * Ao girar, o iPhone avisa antes de atualizar o tamanho e as margens seguras; por isso o laço
+ * do jogo também chama esta função, e o layout se acerta assim que as medidas certas chegam.
+ */
+function layout() {
   const dpr = devicePixelRatio || 1;
   const w = innerWidth * dpr;
   const h = innerHeight * dpr;
   if (!w || !h) return;
-  const old = view.width;
+  const { paddingLeft, paddingRight, paddingBottom } = getComputedStyle(document.body);
+  const now = [w, h, dpr, paddingLeft, paddingRight, paddingBottom].join();
+  if (now === measured) return;
+  measured = now;
+  // Girar pode deixar a página rolada, o que deslocaria tudo.
+  scrollTo(0, 0);
+
   const zoom = Math.max(1, Math.round(Math.min(w, h) / TARGET_SIZE));
-  view.width = canvas.width = Math.ceil(w / zoom);
-  view.height = canvas.height = Math.ceil(h / zoom);
+  const old = view.width;
+  const width = Math.ceil(w / zoom);
+  const height = Math.ceil(h / zoom);
   view.scale = zoom / dpr;
-  canvas.style.width = `${view.width * view.scale}px`;
-  canvas.style.height = `${view.height * view.scale}px`;
-  const pad = getComputedStyle(document.body);
-  view.safe.left = parseFloat(pad.paddingLeft) / view.scale;
-  view.safe.right = parseFloat(pad.paddingRight) / view.scale;
-  view.safe.bottom = parseFloat(pad.paddingBottom) / view.scale;
-  groundY = Math.round(view.height * 0.66);
-  // Girar o aparelho mantém o pinguim na mesma posição relativa.
-  player.x = old ? (player.x / old) * view.width : view.width * 0.3;
-  if (old) combat.resize(view.width / old, view.width);
-  snowman.home = view.width * 0.78;
-  snowman.x = old ? (snowman.x / old) * view.width : snowman.home;
+  view.safe.left = parseFloat(paddingLeft) / view.scale;
+  view.safe.right = parseFloat(paddingRight) / view.scale;
+  view.safe.bottom = parseFloat(paddingBottom) / view.scale;
+  canvas.style.width = `${width * view.scale}px`;
+  canvas.style.height = `${height * view.scale}px`;
+  if (width === old && height === view.height) return;
+
+  view.width = canvas.width = width;
+  view.height = canvas.height = height;
+  groundY = Math.round(height * 0.66);
+  // Girar o aparelho mantém todos na mesma posição relativa.
+  player.x = old ? (player.x / old) * width : width * 0.3;
+  if (old) combat.resize(width / old, width);
+  snowman.home = width * 0.78;
+  snowman.x = old ? (snowman.x / old) * width : snowman.home;
   snowman.balls = [];
 }
-addEventListener('resize', resize);
-resize();
+for (const type of ['resize', 'orientationchange', 'pageshow']) addEventListener(type, layout);
+layout();
 
 const plot: Plot = (x, y, color) => {
   ctx.fillStyle = color;
@@ -289,6 +306,7 @@ function frame(now: number) {
   // Depois de uma pausa longa, retoma de onde parou em vez de simular tudo.
   pending += Math.min(0.1, (now - last) / 1000);
   last = now;
+  layout();
   while (pending >= STEP) {
     step();
     pending -= STEP;
