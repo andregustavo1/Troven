@@ -135,9 +135,9 @@ type Stage = 'snowman' | keyof typeof WOLVES | 'bear' | 'mammoth' | 'skraev';
 let stage: Stage = 'snowman';
 /** Quantas vezes todas as fases já foram vencidas sem cair. */
 let level = 0;
-/** Tempo até a saída da esquerda se abrir, depois de vencer a etapa. */
+/** Tempo até a saída da direita se abrir, depois de vencer a etapa. */
 let advance = 0;
-/** A saída está aberta: dá para sair andando pela esquerda. */
+/** A saída está aberta: dá para sair andando pela direita. */
 let gate = false;
 /** Segundos com a saída aberta, para a seta. */
 let gateAge = 0;
@@ -479,7 +479,7 @@ function stepEnemies() {
   const pressed = { ...input.read(), slow: combat.aiming };
   // Entre uma tela e outra ele anda sozinho.
   const travelling = walkIn || (veil !== null && !player.dead && gate);
-  const controls = travelling ? { ...pressed, ...WALK_LEFT } : pressed;
+  const controls = travelling ? { ...pressed, ...WALK_ON } : pressed;
   if (controls.attackPressed && dropNear()) {
     collect();
     // O toque foi para pegar, não para golpear.
@@ -490,9 +490,9 @@ function stepEnemies() {
   // Na névoa, corpo, golpes e lança andam menos a cada passo.
   const own = STEP * (fighter.chill > 0 ? 1 - CHILL.slow : 1);
   fighter.chill = Math.max(0, fighter.chill - STEP);
-  const moves = player.step(own, controls, gate ? -40 : 0, view.width + (walkIn ? 40 : 0));
-  if (walkIn && player.x < view.width - 34) walkIn = false;
-  if (gate && !veil && player.x < -6) leaveScreen();
+  const moves = player.step(own, controls, walkIn ? -40 : 0, view.width + (gate ? 40 : 0));
+  if (walkIn && player.x > 34) walkIn = false;
+  if (gate && !veil && player.x > view.width + 6) leaveScreen();
   for (const event of moves) onBody(me, event);
   touchEnemies(me);
   const blows = strikeEnemies(me, controls, own);
@@ -552,7 +552,7 @@ function stepEnemies() {
     if (advance <= 0) {
       gate = true;
       gateAge = 0;
-      sfx('full', 0, { rate: 1.3, volume: 0.6 });
+      sfx('full', view.width, { rate: 1.3, volume: 0.6 });
     }
   }
   if (gate) gateAge += STEP;
@@ -562,10 +562,10 @@ function stepEnemies() {
   }
 }
 
-const WALK_LEFT = { axis: -1, aimX: 0, aimY: 0, jumpPressed: false, jumpHeld: false, attackPressed: false, attackHeld: false, attackReleased: false, parryPressed: false, skillPressed: false, swapPressed: false };
+const WALK_ON = { axis: 1, aimX: 0, aimY: 0, jumpPressed: false, jumpHeld: false, attackPressed: false, attackHeld: false, attackReleased: false, parryPressed: false, skillPressed: false, swapPressed: false };
 const ORDER: readonly Stage[] = ['snowman', 'wolf', 'hunter', 'spirit', 'bear', 'mammoth', 'skraev'];
 
-/** Saiu pela esquerda: a cortina cobre e ele surge pela direita do lugar do próximo chefe. */
+/** Saiu pela direita: a cortina cobre e ele surge pela esquerda do lugar do próximo chefe. */
 function leaveScreen() {
   lower(() => {
     const next = ORDER[ORDER.indexOf(stage) + 1];
@@ -578,12 +578,12 @@ function leaveScreen() {
     walkIn = true;
     summon = SUMMON.arrive;
     const from = player.x;
-    player.x = view.width + 14;
-    player.facing = -1;
+    player.x = -14;
+    player.facing = 1;
     me.penguin.shift(player.x - from);
     // O cajado vem junto; o aliado o espera do outro lado.
     combat.equip();
-    if (me.fighter.ally) me.fighter.ally.x = view.width - 14;
+    if (me.fighter.ally) me.fighter.ally.x = 14;
     if (spectrum.active) fadeSpectrum(me);
   });
 }
@@ -597,15 +597,15 @@ function hideFoes() {
   for (const one of Object.values(WOLVES)) one.hide();
 }
 
-/** O chefe do lugar começa a entrar, sempre pela esquerda: a aventura anda da direita para a esquerda. */
+/** O chefe do lugar começa a entrar, sempre pela direita: a aventura anda da esquerda para a direita. */
 function callBoss() {
   if (stage === 'snowman') {
-    snowman.home = view.width * 0.22;
-    snowman.arrive(-1);
-  } else if (stage === 'bear') bear.enter(view.width, view.width);
-  else if (stage === 'mammoth') mammoth.enter(view.width, view.width);
-  else if (stage === 'skraev') skraev.enter(view.width, view.width);
-  else wolf.enter(-1, view.width, 0.7);
+    snowman.home = view.width * 0.78;
+    snowman.arrive(1);
+  } else if (stage === 'bear') bear.enter(0, view.width);
+  else if (stage === 'mammoth') mammoth.enter(0, view.width);
+  else if (stage === 'skraev') skraev.enter(0, view.width);
+  else wolf.enter(1, view.width, 0.7);
   shown = 0;
   cued = -1;
 }
@@ -1388,8 +1388,7 @@ function restart(next = 0) {
     actor.shade = null;
     actor.fighter.health = new Health(mode === 'clone' ? DUEL_LIFE : 1);
   }
-  // Contra os inimigos, o jogador vem da direita.
-  me.fighter.reset(view.width * (mode === 'clone' ? 0.3 : 0.78), mode === 'clone' ? 1 : -1);
+  me.fighter.reset(view.width * (mode === 'clone' ? 0.3 : 0.22), 1);
   bubble.reset();
   scenery.gust = scenery.gloom = 0;
   if (mode === 'clone') {
@@ -1400,7 +1399,7 @@ function restart(next = 0) {
   } else {
     // Só na prática ele volta depois de cair; na aventura, dá lugar à próxima fase.
     snowman.returns = mode === 'practice';
-    snowman.home = view.width * 0.22;
+    snowman.home = view.width * 0.78;
     if (mode === 'practice') snowman.reset();
     else {
       snowman.hide();
@@ -1540,15 +1539,15 @@ function barPlot(foe: Foe): Plot {
   return (x, y, color) => Math.abs(x - middle) < (shown / 0.4) * 90 && plot(x, y, color);
 }
 
-/** Setas que correm para a esquerda: o caminho está aberto. */
+/** Setas que correm para a direita: o caminho está aberto. */
 function drawGate() {
-  const left = Math.round(Math.max(8, view.safe.left + 6));
+  const right = Math.round(view.width - Math.max(8, view.safe.right + 6));
   for (let i = 0; i < 3; i++) {
     const lit = (3 - i + Math.floor(gateAge * 6)) % 4 === 0;
-    const x = left + i * 8 - Math.round(Math.sin(gateAge * 5));
+    const x = right - i * 8 + Math.round(Math.sin(gateAge * 5));
     for (let v = -5; v <= 5; v++) for (let u = 0; u < 5; u++) {
       const edge = u === 0 || u === 4 || Math.abs(v) === 5;
-      plot(x + Math.abs(v) + u, groundY - 34 + v, edge ? '#1b1a2c' : lit ? '#ffffff' : '#ffd25a');
+      plot(x - Math.abs(v) - u, groundY - 34 + v, edge ? '#1b1a2c' : lit ? '#ffffff' : '#ffd25a');
     }
   }
 }

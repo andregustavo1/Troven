@@ -1108,12 +1108,12 @@ export class Scenery {
   }
 }
 
-/** Cortina de quadradinhos que cresce da esquerda para a direita e depois se abre: `t` de 0 a 1 cobre, de 1 a 2 descobre. */
+/** Cortina de quadradinhos que cresce da direita, por onde ele saiu, e depois se abre: `t` de 0 a 1 cobre, de 1 a 2 descobre. */
 export function drawVeil(ctx: CanvasRenderingContext2D, width: number, height: number, t: number, color: string) {
   const cell = 12;
   ctx.fillStyle = color;
   for (let y = 0; y < height; y += cell) for (let x = 0; x < width; x += cell) {
-    const at = (x / width) * 0.55 + luck(x / cell + (y / cell) * 7, 3) * 0.12;
+    const at = (1 - x / width) * 0.55 + luck(x / cell + (y / cell) * 7, 3) * 0.12;
     const grown = t <= 1 ? (t - at) / 0.33 : 1 - (t - 1 - at) / 0.33;
     const size = Math.round(Math.max(0, Math.min(1, grown)) * cell);
     if (size > 0) ctx.fillRect(x + ((cell - size) >> 1), y + ((cell - size) >> 1), size, size);
