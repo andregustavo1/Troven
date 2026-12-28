@@ -28,16 +28,16 @@ def L(f, gain=0, delay=0, speed=1, length=1.2): return (f, gain, delay, speed, l
 
 SFX = {
     # Movimento
-    'step': (-27, [[L(WET % n, 0, 0, 1.15, .2), L(K + f'footstep0{m}.ogg', -8)] for n, m in ((1, 0), (3, 1), (4, 7), (7, 8))]),
-    'turn': (-26, [[L(WET % 6, 0, 0, 1.2, .25)], [L(WET % 2, 0, 0, 1.1, .25)]]),
-    'jump': (-22, [[L(K + 'cloth4.ogg', 0, 0, 1.3, .25), L(WET % n, -5, 0, 1.3, .15), L(R + f'battle/swing{s}.wav', -4)] for n, s in ((4, 2), (7, 3))]),
-    'charge': (-26, [[L(K + 'handleSmallLeather2.ogg', 0, 0, 1.1), L(B + 'item_gem_02.ogg', -9, .03, 1.3)]]),
-    'flip': (-19, [[L(MEGA % n, 0, 0, 1.1), L(SWOSH % s, -4, .17, 1.1), L(K + 'cloth4.ogg', -7, .05, 1.2), L(WET % 4, -7, 0, 1.1, .2)] for n, s in ((1, 17), (2, 16))]),
-    'land': (-23, [[L(WET % n, 0, 0, .95, .3), L(K + f'footstep0{m}.ogg', -2, 0, .8)] for n, m in ((4, 5), (7, 6))]),
-    'landHard': (-19, [[L(WET % 9, 0, 0, 1, .35), L('metalimp/thud2.wav', -2, 0, .8), L(DRY % 3, -4, .02)]]),
+    'step': (-36, [[L(WET % n, 0, 0, 1.15, .2), L(K + f'footstep0{m}.ogg', -14)] for n, m in ((1, 0), (3, 1), (4, 7), (7, 8))]),
+    'turn': (-35, [[L(WET % 6, 0, 0, 1.2, .25)], [L(WET % 2, 0, 0, 1.1, .25)]]),
+    'jump': (-32, [[L(K + 'cloth4.ogg', 0, 0, 1.3, .25), L(WET % n, -5, 0, 1.3, .15), L(R + f'battle/swing{s}.wav', -4)] for n, s in ((4, 2), (7, 3))]),
+    'charge': (-32, [[L(K + 'handleSmallLeather2.ogg', 0, 0, 1.1), L(B + 'item_gem_02.ogg', -9, .03, 1.3)]]),
+    'flip': (-25, [[L(MEGA % n, 0, 0, 1.1), L(SWOSH % s, -4, .17, 1.1), L(K + 'cloth4.ogg', -7, .05, 1.2), L(WET % 4, -7, 0, 1.1, .2)] for n, s in ((1, 17), (2, 16))]),
+    'land': (-33, [[L(WET % n, 0, 0, .95, .3), L(K + f'footstep0{m}.ogg', -10, 0, .8)] for n, m in ((4, 5), (7, 6))]),
+    'landHard': (-28, [[L(WET % 9, 0, 0, 1, .35), L('metalimp/thud2.wav', -7, 0, .8), L(DRY % 3, -4, .02)]]),
     # Lança
     'stab': (-20, [[L(SWOSH % s, 0, 0, 1.25), L(B + f'blade_0{b}.ogg', -7, 0, 1.1, .25)] for s, b in ((15, 1), (17, 3), (20, 1))]),
-    'aim': (-29, [[L(K + 'creak2.ogg', 0, 0, .85), L(K + 'drawKnife2.ogg', -5, 0, .9)]]),
+    'aim': (-36, [[L('timehit/qubodup-slomo1.wav', 0, 0, .9), L(SWOSH % 32, -2, 0, 1.1)]]),
     'full': (-23, [[L('metalimp/clink3.wav', 0, 0, 1.2), L('ding/ding.4.ogg', -5, 0, 1.4, .4)]]),
     'throw': (-18, [[L(MEGA % n, 0, 0, 1.2), L(SWORD % s, -9, 0, 1.1, .35)] for n, s in ((1, 6), (2, 8))]),
     'stick': (-19, [[L(K + 'chop.ogg', 0), L(C + 'wood_hit_03.ogg', -3), L(WET % n, -6, .01, 1.1, .2)] for n in (4, 7)]),
