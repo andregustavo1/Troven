@@ -1,3 +1,4 @@
+import { ENTRY, between } from './entrance';
 import { noise } from './flame';
 import { Health } from './health';
 import type { Plot } from './penguin';
@@ -120,6 +121,24 @@ export class Snowman {
 
   constructor(private random: () => number = Math.random) {}
 
+  /** Segundos desde que começou a se montar em cena; negativo se já luta. */
+  private birth = -1;
+
+  /** Como nos outros chefes: nulo se já luta. Entrando, ninguém o acerta. */
+  get entry() {
+    return this.birth < 0 ? null : this.birth;
+  }
+
+  /** Entra em cena: uma bola rola até o lugar dele, a cabeça cai em cima e o chapéu por último. */
+  arrive(side: 1 | -1) {
+    this.reset();
+    this.away = side;
+    this.facing = -this.away as 1 | -1;
+    this.birth = 0;
+  }
+  /** Lado de onde a bola vem: a parede mais perto. */
+  private away: 1 | -1 = 1;
+
   /** Altura do pulinho do desvio. */
   private get up() {
     return this.dodge > 0 ? Math.sin((1 - this.dodge / DODGE.time) * Math.PI) * DODGE.height : 0;
@@ -127,7 +146,7 @@ export class Snowman {
 
   /** No desvio, passa por cima dos outros. */
   get solid() {
-    return this.alive && this.dodge <= 0;
+    return this.alive && this.birth < 0 && this.dodge <= 0;
   }
 
   get box(): Box {
@@ -176,6 +195,7 @@ export class Snowman {
     this.second = this.swingBack = this.dodge = this.dodgeWait = 0;
     this.chill = 0;
     this.mist = null;
+    this.birth = -1;
   }
 
   /** Fora da luta. */
@@ -213,6 +233,19 @@ export class Snowman {
     let rebuilding = false;
     this.flash -= dt;
     this.health.update(dt);
+    if (this.birth >= 0) {
+      this.birth += dt;
+      this.tiltSpeed += (-this.tilt * 260 - this.tiltSpeed * 9) * dt;
+      this.tilt += this.tiltSpeed * dt;
+      const { head, hat, end } = ENTRY.snowman;
+      // Cada peça que pousa balança o corpo.
+      for (const at of [head, hat]) if (this.birth >= at && this.birth - dt < at) this.tiltSpeed += at === head ? 75 : -45;
+      if (this.birth >= end) {
+        this.birth = -1;
+        this.wait = 1.4;
+      }
+      return { hitPlayer: null, hitAlly: null, hitSelf: null, broken: [], tossed: false, rebuilding: false, dodged: false, misted: false, chilled: false };
+    }
     // Sempre sobra espaço para o pinguim entre ele e a parede.
     const margin = 7 + TUNING.halfWidth * 2 + 2;
     this.vx *= Math.exp(-7 * dt);
@@ -388,7 +421,36 @@ export class Snowman {
     if (!this.balls.includes(ball)) this.balls.push(ball);
   }
 
+  private drawEntry(plot: Plot, groundY: number) {
+    const { birth: t, away } = this;
+    const { roll, head, hat, arms } = ENTRY.snowman;
+    if (t < roll) {
+      // Vem rolando e engordando, com um risco que mostra o giro.
+      const k = t / roll;
+      const x = this.home + away * 92 * (1 - k) ** 1.4;
+      const r = 3 + k * 5;
+      const y = groundY - r - Math.abs(Math.sin(k * Math.PI * 3)) * 7 * (1 - k);
+      const spin = (x / r) * 1;
+      for (let dy = -Math.ceil(r); dy <= r; dy++) for (let dx = -Math.ceil(r); dx <= r; dx++) {
+        if (dx * dx + dy * dy > r * r + 1) continue;
+        const [a, b] = [dx * Math.cos(spin) + dy * Math.sin(spin), dy * Math.cos(spin) - dx * Math.sin(spin)];
+        plot(Math.round(x + dx), Math.round(y + dy), (Math.abs(a) < 1 && b < -r * 0.2) || (a > r * 0.3 && Math.abs(b) < 1) ? PALETTE.G! : dx + dy < r * 0.7 ? PALETTE.W! : PALETTE.G!);
+      }
+      return;
+    }
+    const drop = (from: number, to: number, high: number) => Math.round(high * (1 - between(t, from, to) ** 2));
+    drawSnowman(plot, groundY, {
+      x: this.x, facing: this.facing, tilt: this.tilt, melt: 0, swing: 0, flash: false, stun: 0, chill: false, ally: false,
+      winding: between(t, arms, arms + 0.12) * (1 - between(t, arms + 0.3, arms + 0.45)),
+      built: { head: t < roll + 0.05 ? null : drop(roll + 0.05, head, 190), hat: t < head ? null : drop(head, hat, 150), arms: t >= arms, sway: Math.round(Math.sin((t - head) * 13) * 5 * (1 - between(t, head, hat))) },
+    });
+  }
+
   draw(plot: Plot, groundY: number) {
+    if (this.birth >= 0) {
+      this.drawEntry(plot, groundY);
+      return;
+    }
     const melt = this.alive ? 0 : Math.min(1, this.down / MELT, Math.max(0, DOWN_TIME + MELT - this.down) / MELT);
     // Um pulinho por passo, balançando para um lado e para o outro.
     const hop = this.alive ? Math.sin((this.stride % 1) * Math.PI) : 0;
@@ -411,7 +473,7 @@ export class Snowman {
   }
 
   drawBar(plot: Plot, groundY: number, width: number) {
-    if (this.alive) this.health.draw(plot, this.barX(width), groundY + this.barTop, 'boss');
+    if (this.alive && this.birth < 0) this.health.draw(plot, this.barX(width), groundY + this.barTop, 'boss');
   }
 
   /** Os pontos do corpo agora, com o chão em y = 0. */
@@ -423,7 +485,9 @@ export class Snowman {
 }
 
 /** Quem o aliado ataca. */
-export interface Target { x: number; alive: boolean; box: Box }
+export interface Target { x: number; alive: boolean; box: Box; entry?: number | null }
+/** De pé e já lutando. */
+const ready = (e: Target) => e.alive && (e.entry ?? null) === null;
 
 /** Boneco aliado: 1 de vida; joga bolas que empurram e congelam o inimigo. */
 export class Ally {
@@ -458,11 +522,11 @@ export class Ally {
     let tossed = false;
     this.age += dt;
     this.swing = Math.max(0, this.swing - dt);
-    const far = (e: Target) => (e.alive ? 0 : 1e6) + Math.abs(e.x - this.x);
+    const far = (e: Target) => (ready(e) ? 0 : 1e6) + Math.abs(e.x - this.x);
     const enemy = enemies.reduce((a, b) => (far(b) < far(a) ? b : a));
     this.facing = enemy.x > this.x ? 1 : -1;
     // Sem inimigo de pé, espera com a próxima bola quase pronta.
-    if (enemy.alive || this.wait > WINDUP) this.wait -= dt;
+    if (ready(enemy) || this.wait > WINDUP) this.wait -= dt;
     if (this.wait <= 0 && !this.gone) {
       this.wait = ALLY_EVERY;
       this.swing = 0.15;
@@ -476,7 +540,7 @@ export class Ally {
       b.vy += (b.reflected ? 0 : BALL_GRAVITY) * dt;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
-      const target = b.reflected ? undefined : enemies.find((e) => e.alive && inside(b, e.box));
+      const target = b.reflected ? undefined : enemies.find((e) => ready(e) && inside(b, e.box));
       if (b.reflected && inside(b, this.box)) hitSelf = b;
       else if (target) hitEnemy.push({ ball: b, target });
       else if (b.y > -2 || b.x < -10 || b.x > width + 10) broken.push(b);
@@ -528,6 +592,8 @@ interface Pose {
   flash: boolean;
   stun: number;
   chill: boolean;
+  /** Ainda se montando: a que altura estão a cabeça e o chapéu (nulo: ainda não vieram), e se já tem braços. */
+  built?: { head: number | null; hat: number | null; arms: boolean; sway: number };
   /** O outro braço: acabou de jogar, ou ainda segura a segunda bola. Só o inimigo tem os dois. */
   swingBack?: number;
   ready?: boolean;
@@ -556,7 +622,7 @@ export function drawStars(plot: Plot, cx: number, cy: number, stun: number) {
 }
 
 export function drawSnowman(plot: Plot, groundY: number, pose: Pose) {
-  const { facing: f, melt, winding, stun, ally } = pose;
+  const { facing: f, melt, winding, stun, ally, built } = pose;
   const ox = Math.round(pose.x);
   const trunk = Math.round((HEIGHT - HAT_ROWS) * (1 - melt * 0.78));
   const bend = pose.tilt - winding * 1.5 * f;
@@ -570,14 +636,22 @@ export function drawSnowman(plot: Plot, groundY: number, pose: Pose) {
     for (let c = 0; c < 16; c++) {
       let cell = BODY[row]![c]!;
       if (cell === '.') continue;
+      let [lift, sway] = [0, 0];
+      if (built && row < 12) {
+        const high = row < HAT_ROWS ? built.hat : built.head;
+        if (high === null) continue;
+        lift = high;
+        if (row < HAT_ROWS) sway = built.sway;
+        else if (cell === 'E' || cell === 'O') if (!built.arms) cell = 'W';
+      }
       if (melt > 0.3 && up < trunk) cell = up ? 'W' : 'G';
       // Atordoado, os olhos viram dois riscos.
       if (stun > 0 && cell === 'E' && row === 6) cell = 'W';
       const red = ally && (cell === 'R' || (melt <= 0.3 && (row === 10 || row === 11 || (row > 11 && row < 15 && (c === 9 || c === 10)))));
-      put((f > 0 ? c - 8 : 7 - c) + shear(up), -1 - up, red ? RED : PALETTE[cell]!);
+      put((f > 0 ? c - 8 : 7 - c) + shear(up) + sway, -1 - up - lift, red ? RED : PALETTE[cell]!);
     }
   }
-  if (melt) return;
+  if (melt || (built && !built.arms)) return;
   if (stun > 0) {
     drawStars(plot, ox + shear(20), groundY - 20, stun);
   }

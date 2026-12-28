@@ -30,6 +30,12 @@ Projeto pessoal e privado. Responda em português do Brasil.
 - No máximo dois cajados (o segundo depois da primeira volta completa). Trocar durante a luta não encerra o efeito; tirar do espaço, sim.
 - O irmão gêmeo está fora da aventura por enquanto; o código fica. O Spectrum não tem espera; a do Cronus só corre depois que ele acaba.
 
+## Cenários
+
+- Um cenário vivo por chefe (`src/scenery.ts`); os chefes não se emendam: o jogador sai pela esquerda e o próximo entra depois, com animação própria.
+- Atrás da luta, tons médios: pinguim, chefes e golpes precisam se destacar. Na frente de todos, só poucos pontos.
+- A aldeia do boneco de neve tem iglus e tochas medievais, sem casas nem postes de luz.
+
 ## Estilo
 
 - Pixel art de verdade: tudo na mesma grade de pixels, em escala inteira, sem suavização.

@@ -1,3 +1,4 @@
+import { ENTRY, between, drawCracks, drawIce, veiled } from './entrance';
 import { HEAD, REST, SHOULDER, drawBear, type BearPose } from './bear-art';
 import { Health } from './health';
 import type { Plot } from './penguin';
@@ -43,8 +44,10 @@ export const SPIKES = {
 /** Metade da largura do corpo e altura, em pé. As garras e os espinhos das costas passam disso. */
 const HALF = 15;
 const HEIGHT = 62;
-const ENTER_SPEED = 95;
 const ROAR = 0.8;
+
+/** Visto através do gelo. */
+const frozen = veiled('#3f8fb8', 0.62);
 
 interface Spike { x: number; age: number; height: number }
 
@@ -84,7 +87,6 @@ export class Bear {
   private state: State = 'enter';
   private time = 0;
   private wait = 0;
-  private spot = 0;
   private vx = 0;
   private flash = 0;
   private stride = 0;
@@ -99,8 +101,13 @@ export class Bear {
   private swiped = new Set<unknown>();
   private slammed = false;
 
+  /** Segundos desde que começou a entrar em cena, ou nulo se já luta. Entrando, ninguém o acerta. */
+  get entry() {
+    return this.state === 'enter' ? this.time : null;
+  }
+
   get solid() {
-    return this.alive;
+    return this.alive && this.state !== 'enter';
   }
 
   get alive() {
@@ -123,11 +130,16 @@ export class Bear {
     return { x: this.x + this.facing * (HEAD[0] + 3 + this.pose.lean), y: this.pose.drop - HEAD[1] };
   }
 
-  /** Surge do lado da tela mais longe do alvo. */
+  hide() {
+    this.state = 'dead';
+    this.time = 99;
+    this.waves = [];
+  }
+
+  /** Surge preso no gelo, do lado da tela mais longe do alvo. */
   enter(target: number, width: number) {
     this.facing = target < width / 2 ? -1 : 1;
-    this.x = this.facing < 0 ? width + HALF + 8 : -HALF - 8;
-    this.spot = this.facing < 0 ? width - margin(width) - 6 : margin(width) + 6;
+    this.x = this.facing < 0 ? width - margin(width) - 6 : margin(width) + 6;
     this.health = new Health(lifeAt(BEAR.health, this.level));
     this.waves = [];
     this.chill = this.vx = this.flash = this.stride = 0;
@@ -191,7 +203,7 @@ export class Bear {
     this.stepWaves(dt, own, prey, hits, events);
 
     this.pace -= dt;
-    if (this.state !== 'walk' && this.state !== 'enter') this.pace = 0;
+    if (this.state !== 'walk') this.pace = 0;
     this.vx *= Math.exp(-7 * dt);
     if (this.state !== 'enter') {
       const edge = margin(width);
@@ -199,16 +211,14 @@ export class Bear {
     }
     // A segunda fase acelera os ataques, não os passos.
     const attack = own * (this.raging ? BEAR.rageSpeed : 1);
-    this.time += this.state === 'claw' || this.state === 'slam' ? attack : this.state === 'stun' ? dt : own;
+    this.time += this.state === 'claw' || this.state === 'slam' ? attack : this.state === 'stun' || this.state === 'enter' ? dt : own;
     this.animate(own);
 
     const alive = prey.filter((p) => p.alive !== false);
     const target = alive.length ? alive.reduce((a, b) => (Math.abs(b.x - this.x) < Math.abs(a.x - this.x) ? b : a)) : null;
 
     if (this.state === 'enter') {
-      const left = this.spot - this.x;
-      this.move(Math.sign(left) * Math.min(Math.abs(left), ENTER_SPEED * own), events);
-      if (Math.abs(left) < 0.5) this.become('roar', events);
+      if (this.time >= ENTRY.bear.burst) this.become('roar', events);
     } else if (this.state === 'roar') {
       if (this.time >= ROAR) this.become('walk');
     } else if (this.state === 'stun') {
@@ -380,7 +390,7 @@ export class Bear {
     }
     if (state === 'claw') return this.aimClaw();
     // Andando, os braços balançam contra as pernas.
-    if (state === 'walk' || state === 'enter') {
+    if (state === 'walk') {
       const swing = this.moving ? Math.cos(this.stride) * 3 : 0;
       const { near, far } = REST;
       return [{ ...REST, lean: this.moving ? 2 : 0, near: [near[0] - swing, near[1], near[2]], far: [far[0] + swing, far[1], far[2]] }, 12];
@@ -422,6 +432,12 @@ export class Bear {
     const { state, time } = this;
     const since = this.swipes ? (time - this.swipeAt(this.swipes - 1)) / 0.22 : Infinity;
     const tint = this.flash > 0 ? () => '#e0525a' : this.chill > 0 ? (color: string) => frost(color, 0.45) : null;
+    const { bear } = ENTRY;
+    const inside = state === 'enter';
+    if (inside) {
+      drawIce(plot, this.x, groundY, between(time, 0, bear.grown), false);
+      if (time < bear.grown) return;
+    }
     drawBear(plot, this.x, groundY, this.facing, {
       ...this.pose,
       time: this.clock,
@@ -430,7 +446,10 @@ export class Bear {
       rage: this.raging && !dead,
       dazed: dead || state === 'stun',
       swipe: state === 'claw' && since < 1 ? { at: since, far: this.swipes === 2 } : null,
-    }, tint, Math.max(0, gone));
+    }, inside ? frozen : tint, Math.max(0, gone));
+    if (!inside) return;
+    drawIce(plot, this.x, groundY, 1, true);
+    drawCracks(plot, this.x, groundY, bear.cracks.filter((at) => time >= at).length);
   }
 
   /** Os pontos do corpo agora, com o chão em y = 0. */
@@ -456,6 +475,7 @@ export class Bear {
   }
 
   drawBar(plot: Plot, groundY: number, width: number) {
+    if (this.entry !== null) return;
     if (!this.alive && this.time > 0.6) return;
     this.health.draw(plot, this.barX(width), groundY + this.barTop, 'boss');
   }

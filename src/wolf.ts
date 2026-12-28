@@ -1,4 +1,5 @@
 import type { Prey } from './bear';
+import { ENTRY, between, drawEyes, drawShade, drawSmoke, veiled } from './entrance';
 import { Health } from './health';
 import type { Plot } from './penguin';
 import { TUNING, touches, type Box, type Target } from './player';
@@ -95,6 +96,9 @@ export class Wolf {
   private clock = 0;
   struck = new Set<unknown>();
   private inside = false;
+  /** Largura da tela ao entrar e os vultos da entrada. */
+  private room = 0;
+  private ghosts: WolfSprite[] = [];
   private pose: WolfPose = WOLF_POSES.rest;
   private sprite: WolfSprite | null = null;
   shards: Shard[] = [];
@@ -119,9 +123,14 @@ export class Wolf {
     return this.state !== 'dead';
   }
 
-  /** Sumido no meio de um teleporte. */
+  /** Segundos desde que começou a entrar em cena, ou nulo se já luta. Entrando, ninguém o acerta. */
+  get entry() {
+    return this.state === 'enter' ? this.time : null;
+  }
+
+  /** Sumido no meio de um teleporte, ou ainda chegando. */
   get gone() {
-    return this.state === 'away' || (this.state === 'arrive' && this.time < WOLF.arrive * 0.35);
+    return this.state === 'enter' || this.state === 'away' || (this.state === 'arrive' && this.time < WOLF.arrive * 0.35);
   }
 
   /** No bote ele passa por cima dos outros; sumido, não há em que esbarrar. */
@@ -151,6 +160,7 @@ export class Wolf {
 
   /** Altura do bote. */
   private get up() {
+    if (this.state === 'enter' && this.kind === 'hunter') return HIGH * (1 - between(this.time, ENTRY.hunter.fall, ENTRY.hunter.land) ** 2);
     return this.state === 'dash' ? Math.sin(Math.min(1, this.time / this.dashTime) * Math.PI) * 8 : 0;
   }
 
@@ -160,9 +170,11 @@ export class Wolf {
       || ((this.state === 'arrive' || this.state === 'raise') && this.time > WOLF.arrive * 0.4);
   }
 
-  /** Entra correndo pelo lado `side`; `wait` é quanto espera até o primeiro ataque. */
+  /** Surge do lado `side`, cada um à sua maneira; `wait` é quanto espera até o primeiro ataque. */
   enter(side: 1 | -1, width: number, wait: number) {
-    this.x = side < 0 ? -HALF - 26 : width + HALF + 26;
+    this.x = side < 0 ? margin(width) + 10 : width - margin(width) - 10;
+    this.room = width;
+    this.ghosts = [];
     this.facing = -side as 1 | -1;
     this.health = new Health(lifeAt(WOLF.health, this.level));
     this.chill = this.vx = this.flash = this.stride = 0;
@@ -232,7 +244,7 @@ export class Wolf {
     const own = dt * (this.chill > 0 ? 1 - CHILL.slow : 1) * hasteAt(this.level);
     this.chill = Math.max(0, this.chill - dt);
     // O atordoamento dura o mesmo em qualquer volta.
-    this.time += this.state === 'stun' || this.state === 'dead' ? dt : own;
+    this.time += this.state === 'stun' || this.state === 'dead' || this.state === 'enter' ? dt : own;
     this.clock += own;
     this.pace -= dt;
     this.vx *= Math.exp(-7 * dt);
@@ -246,8 +258,7 @@ export class Wolf {
     this.stepShards(own, alive, width, hits, say);
     this.stepEchoes(own, alive, width, hits, say);
     if (state === 'enter') {
-      this.walk(this.facing * WOLF.run * own, say);
-      if (this.x > edge && this.x < width - edge) {
+      if (this.time >= ENTRY[this.kind].end) {
         this.inside = true;
         this.become('prowl');
       }
@@ -469,6 +480,12 @@ export class Wolf {
     const { state, time } = this;
     if (state === 'dead') return time < 0.2 ? [WOLF_POSES.stun, 18] : [WOLF_POSES.fallen, 9];
     if (state === 'stun') return [WOLF_POSES.stun, 30];
+    if (state === 'enter') {
+      // Na última parte, todos se erguem e uivam para o céu.
+      if (time >= ENTRY[this.kind].howl) return [HOWL, 9];
+      if (this.kind !== 'hunter') return [WOLF_POSES.low, 12];
+      return time < ENTRY.hunter.land ? [WOLF_POSES.leap, 20] : [WOLF_POSES.low, 45];
+    }
     if (state === 'windup') return [WOLF_POSES.low, 14];
     if (state === 'dash') return [WOLF_POSES.leap, 26];
     if (state === 'vanish') return [WOLF_POSES.low, 12];
@@ -484,6 +501,7 @@ export class Wolf {
     const { state, time } = this;
     if (state === 'vanish') return (time / WOLF.vanish) * 2;
     if (state === 'away') return 2;
+    if (state === 'enter' && this.kind !== 'hunter') return 2 - between(time, ENTRY[this.kind].form, ENTRY[this.kind].howl) * 2;
     return state === 'arrive' ? Math.max(0, 2 - (time / WOLF.arrive) * 2.3) : 0;
   }
 
@@ -492,6 +510,10 @@ export class Wolf {
     if (gone >= 1) return;
     const { state, time } = this;
     for (const e of this.echoes) this.drawEcho(plot, groundY, e);
+    if (state === 'enter') {
+      this.drawEntry(plot, groundY);
+      if (time < (this.kind === 'hunter' ? ENTRY.hunter.fall : ENTRY[this.kind].form)) return;
+    }
     this.sprite = drawWolf(plot, this.x, groundY, this.facing, this.kind, {
       ...this.pose,
       time: this.clock + (this.alive ? 0 : time),
@@ -502,6 +524,37 @@ export class Wolf {
     if (state === 'arrive') this.drawRift(plot, groundY);
     if (state === 'strike' || (state === 'recover' && time < 0.1)) this.drawClaws(plot, groundY, state === 'strike' ? time / 0.22 : (WOLF.strike + time) / 0.22);
     if (state === 'stun') drawStars(plot, Math.round(this.x) + this.facing * 24, groundY - 50, WOLF.stun - time);
+  }
+
+  /** O que se vê antes do corpo: fumaça e olhos, o vulto nos troncos ou os ecos correndo. */
+  private drawEntry(plot: Plot, groundY: number) {
+    const { time, kind, facing, room } = this;
+    if (kind === 'shadow') {
+      const { form, howl } = ENTRY.shadow;
+      drawSmoke(plot, this.x, groundY, time, between(time, 0, 0.5) * (1 - between(time, howl, howl + 0.5)), SMOKE);
+      const [u, v] = wolfHead(this.pose);
+      // Piscam uma vez antes de o corpo aparecer.
+      const open = between(time, 0.3, 0.5) * (Math.abs(time - 0.72) < 0.05 ? 0 : 1);
+      if (time < form + 0.5) drawEyes(plot, this.x + facing * (u - 1), groundY - v - 2, open, 5, 4, '#ff5a3c', '#8a1420');
+    } else if (kind === 'hunter') {
+      const { hops, fall, land } = ENTRY.hunter;
+      if (time < hops) {
+        // Vem do lado de quem o espera, pulando entre os troncos do fundo.
+        const k = time / hops;
+        const [from, to] = facing < 0 ? [-40, room + 44] : [room + 40, -44];
+        const hop = (k * 3) % 1;
+        this.ghosts[0] = drawWolf(plot, from + (to - from) * k, groundY, -facing as 1 | -1, kind, { ...(hop < 0.72 ? WOLF_POSES.leap : WOLF_POSES.low), time: this.clock, stride: null, dazed: false, fade: 0 }, distant, null, 34 + Math.sin(hop * Math.PI) * 26);
+      } else if (time < land) drawShade(plot, this.x, groundY, 26 * between(time, hops, fall + 0.1), '#143129');
+    } else {
+      const { gap, run } = ENTRY.spirit;
+      for (let i = 0; i < 3; i++) {
+        const k = between(time, i * gap, i * gap + run);
+        if (k <= 0 || k >= 1) continue;
+        const side = i % 2 ? 1 : -1;
+        const x = this.x + side * (room * 0.7 + 30) * (1 - k ** 1.5);
+        this.ghosts[i] = drawWolf(plot, x, groundY, -side as 1 | -1, kind, { ...WOLF_POSES.leap, time: this.clock, stride: null, dazed: false, fade: 0.35 + k * 0.5 }, violet, this.ghosts[i] ?? null, Math.sin(k * Math.PI) * (12 + i * 12));
+      }
+    }
   }
 
   /** A cópia, toda em tons de roxo: junta-se da aura, repete o bote e volta a ser aura. */
@@ -568,6 +621,13 @@ export class Wolf {
     if (this.alive ? !this.gone : this.time < 0.6) this.health.draw(plot, this.barX(width), groundY + this.barTop, 'boss');
   }
 }
+
+/** De onde o caçador despenca: fora da tela, mesmo com ela em pé. */
+const HIGH = 300;
+const HOWL: WolfPose = { ...WOLF_POSES.rear, pitch: 0.2, drop: 0, head: [-5, 7], open: 1, foreNear: WOLF_POSES.rest.foreNear, foreFar: WOLF_POSES.rest.foreFar, hindNear: WOLF_POSES.rest.hindNear, hindFar: WOLF_POSES.rest.hindFar };
+const SMOKE = ['#120610', '#220a16', '#3a101e', '#64202c'];
+/** Longe, no meio da névoa. */
+const distant = veiled('#1f4c40', 0.72);
 
 const VIOLET = new Map<string, string>();
 /** Uma cor do lobo na cópia dele. */

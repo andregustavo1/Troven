@@ -1,4 +1,5 @@
 import type { Prey } from './bear';
+import { ENTRY, between, veiled } from './entrance';
 import { Health } from './health';
 import { POSES, drawMammoth, drawMask, maskOf, throatOf, tuskOf, type MammothPose } from './mammoth-art';
 import type { Plot } from './penguin';
@@ -50,10 +51,14 @@ const GUARD = { u: 4, v: 29 };
 const ENTER_SPEED = 78;
 const ROAR = 0.9;
 
+/** Vulto que ganha cor ao sair da nevasca. */
+const storm = [0.8, 0.66, 0.5, 0.34, 0.18, 0].map((amount) => veiled('#c39c8c', amount));
+
 export interface Quake { x: number; side: 1 | -1; ran: number; reflected: boolean; spent: boolean; struck: Set<unknown> }
 export interface Rock { x: number; y: number; vx: number; vy: number; spin: number; reflected: boolean; dead: boolean }
 export interface MammothHit<T> { kind: 'tusk' | 'quake' | 'rock'; victim: T; from: 1 | -1; x: number; y: number; quake?: Quake; rock?: Rock }
 export type MammothEvent =
+  | { type: 'arrive'; x: number }
   | { type: 'step' | 'slash' | 'charge' | 'dig' | 'roar' | 'shed' }
   | { type: 'stomp' | 'heave' | 'quake' | 'returned' | 'shatter' | 'maskland'; x: number; y: number };
 
@@ -91,8 +96,13 @@ export class Mammoth {
 
   constructor(private random: () => number = Math.random) {}
 
+  /** Segundos desde que começou a entrar em cena, ou nulo se já luta. Entrando, ninguém o acerta. */
+  get entry() {
+    return this.state === 'enter' ? this.time : null;
+  }
+
   get solid() {
-    return this.alive;
+    return this.alive && this.state !== 'enter';
   }
 
   get alive() {
@@ -133,7 +143,7 @@ export class Mammoth {
     this.mask = null;
   }
 
-  /** Surge do lado da tela mais longe do alvo. */
+  /** Sai da nevasca do lado da tela mais longe do alvo. */
   enter(target: number, width: number) {
     this.facing = target < width / 2 ? -1 : 1;
     this.x = this.facing < 0 ? width + 66 : -66;
@@ -225,14 +235,19 @@ export class Mammoth {
     if (this.state !== 'walk' && this.state !== 'enter') this.pace = 0;
     this.vx *= Math.exp(-7 * dt);
     if (this.state !== 'enter') this.x = this.within(this.x + this.vx * dt, width);
-    this.time += this.state === 'stun' ? dt : own;
+    this.time += this.state === 'stun' || this.state === 'enter' ? dt : own;
     this.animate(own);
 
     const target = alive.length ? alive.reduce((a, b) => (Math.abs(b.x - this.x) < Math.abs(a.x - this.x) ? b : a)) : null;
     if (this.state === 'enter') {
       const left = this.spot - this.x;
-      this.move(Math.sign(left) * Math.min(Math.abs(left), ENTER_SPEED * own), events);
-      if (Math.abs(left) < 0.5) {
+      const { walk, stomp, end } = ENTRY.mammoth;
+      if (this.time >= walk && left) this.move(Math.sign(left) * Math.min(Math.abs(left), ENTER_SPEED * dt), events);
+      if (this.time >= stomp && !this.done) {
+        this.done = true;
+        events.push({ type: 'arrive', x: this.x + this.facing * 16 });
+      }
+      if (this.time >= end) {
         this.become('roar');
         events.push({ type: 'roar' });
       }
@@ -497,6 +512,7 @@ export class Mammoth {
     const { state, time, done } = this;
     if (state === 'dead') return time < 0.35 ? [POSES.stun, 14] : [POSES.fallen, 7];
     if (state === 'stun') return [POSES.stun, 30];
+    if (state === 'enter' && time >= ENTRY.mammoth.rear) return time < ENTRY.mammoth.stomp ? [POSES.stomp, 7] : [POSES.landed, 40];
     if (state === 'roar' || state === 'shed') {
       const shiver = Math.sin(time * 55) * 0.03;
       return [{ ...POSES.roar, tilt: POSES.roar.tilt + shiver }, 10];
@@ -547,7 +563,7 @@ export class Mammoth {
       tusks: this.tusks,
       dazed: dead || this.state === 'stun',
       sweep: since >= 0 && since < 0.24 ? since / 0.24 : null,
-    }, tint, Math.max(0, gone));
+    }, this.entry !== null && this.entry < ENTRY.mammoth.rear ? storm[Math.floor(between(this.entry, ENTRY.mammoth.walk, ENTRY.mammoth.rear) * 5.99)]! : tint, Math.max(0, gone));
   }
 
   /** O tremor e as pedras, na frente de todos. */
@@ -599,6 +615,7 @@ export class Mammoth {
   }
 
   drawBar(plot: Plot, groundY: number, width: number) {
+    if (this.entry !== null) return;
     if (!this.alive && this.time > 0.6) return;
     this.health.draw(plot, this.barX(width), groundY + this.barTop, 'boss');
   }

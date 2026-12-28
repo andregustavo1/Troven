@@ -15,12 +15,14 @@ function boss(kind: 'wolf' | 'bear' | 'skraev') {
   if (kind === 'wolf') {
     const wolf = new Wolf('shadow', () => 0.5);
     wolf.enter(1, WIDTH, 99);
-    for (let i = 0; i < 240; i++) wolf.step(DT, [far], WIDTH);
+    do wolf.step(DT, [far], WIDTH); while (wolf.entry !== null);
+    for (let i = 0; i < 60; i++) wolf.step(DT, [far], WIDTH);
     return wolf;
   }
   const foe = kind === 'bear' ? new Bear() : new Skraev(() => 0.5);
   foe.enter(60, WIDTH);
-  for (let i = 0; i < 260; i++) foe.step(DT, [far], WIDTH);
+  do foe.step(DT, [far], WIDTH); while (foe.entry !== null);
+  for (let i = 0; i < 90; i++) foe.step(DT, [far], WIDTH);
   return foe;
 }
 

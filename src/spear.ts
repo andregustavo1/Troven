@@ -15,7 +15,8 @@ type Binding = readonly [string, string];
 /** A do irmão do jogador, da cor do cachecol dele. */
 export const TWIN_BINDING: Binding = ['#3f9be8', '#2361a8'];
 export const CLONE_BINDING: Binding = ['#4a83dc', '#1d3f94'];
-const SKY = '#adb1bc';
+/** Cor do ar atrás dos rastros, que somem nela; cada cenário tem a sua. */
+export const AIR = { color: '#adb1bc' };
 const WHITE = '#ffffff';
 /** Brilho da lealdade. */
 const LOYAL = '#35d9c0';
@@ -92,14 +93,14 @@ export class SpearView {
       // Fantasmas azul-esverdeados que se apagam para trás.
       for (let i = this.trail.length - 1; i > 0; i -= 2) {
         const ghost = this.trail[i]!;
-        const color = mix(SKY, LOYAL, 0.75 * (1 - i / TRAIL));
+        const color = mix(AIR.color, LOYAL, 0.75 * (1 - i / TRAIL));
         drawSpear((x, y) => above(x, y, color), ghost.x, groundY + ghost.y, ghost.angle, undefined, this.binding, this.skin);
       }
     }
     // No ar, o vento sopra o fogo para trás.
     const back = spear.state === 'flying' ? 0.75 : 0;
     this.burn(above, spear.x, groundY + spear.y, spear.angle, -Math.cos(spear.angle) * back, -Math.sin(spear.angle) * back - 1 + back * 0.35);
-    drawSpear(above, spear.x, groundY + spear.y, spear.angle, spear.loyal || (combat.blink && !spear.reflected) ? this.glow(combat) : combat.canPick ? mix(SKY, WHITE, 0.6 + Math.sin(this.time * 4) * 0.2) : undefined, this.binding, this.skin);
+    drawSpear(above, spear.x, groundY + spear.y, spear.angle, spear.loyal || (combat.blink && !spear.reflected) ? this.glow(combat) : combat.canPick ? mix(AIR.color, WHITE, 0.6 + Math.sin(this.time * 4) * 0.2) : undefined, this.binding, this.skin);
   }
 
   private burn(plot: Plot, x: number, y: number, angle: number, rx = 0, ry = -1) {
@@ -177,7 +178,7 @@ export class SpearView {
     const length = 30 + combat.power * 115;
     for (const p of combat.preview(player, this.flow % DOT_GAP, DOT_GAP, length)) {
       const fade = Math.min(1, p.along / 14, (length - p.along) / 30);
-      if (fade > 0.05) plot(Math.round(p.x), groundY + Math.round(p.y), mix(SKY, WHITE, fade));
+      if (fade > 0.05) plot(Math.round(p.x), groundY + Math.round(p.y), mix(AIR.color, WHITE, fade));
     }
   }
 
@@ -216,7 +217,7 @@ function drawArc(plot: Plot, cx: number, cy: number, end: number, sweep: number,
       const behind = (((end - Math.atan2(y, x * facing)) % full) + full) % full;
       const fresh = 1 - behind / sweep;
       if (fresh <= 0 || radius - d > thick * Math.min(1, fresh * 1.6)) continue;
-      plot(Math.round(cx) + x, Math.round(cy) + y, mix(SKY, WHITE, strength * (fresh > 0.6 ? 1 : fresh > 0.3 ? 0.7 : 0.4)));
+      plot(Math.round(cx) + x, Math.round(cy) + y, mix(AIR.color, WHITE, strength * (fresh > 0.6 ? 1 : fresh > 0.3 ? 0.7 : 0.4)));
     }
   }
 }
@@ -247,7 +248,7 @@ function drawWind(plot: Plot, x: number, y: number, angle: number, t: number) {
     for (let u = tail; u < head; u += 0.5) {
       // Finos e apagados atrás, cheios perto da ponta.
       const near = (u - tail) / Math.max(1, to - from);
-      const color = mix(SKY, WHITE, Math.min(1, 0.25 + near * 1.3) * (1 - own * 0.35));
+      const color = mix(AIR.color, WHITE, Math.min(1, 0.25 + near * 1.3) * (1 - own * 0.35));
       for (let k = 0; k < (near > 0.4 ? thick : 1); k++) {
         const v = side + Math.sign(side) * ((to - u) * open + k);
         plot(Math.round(x + dx * u - dy * v), Math.round(y + dy * u + dx * v), color);

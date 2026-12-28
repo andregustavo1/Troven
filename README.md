@@ -37,6 +37,8 @@ Adicionar à Tela de Início.
 - O pulo alto atravessa o corpo dos inimigos, para buscar uma lança que caiu atrás deles; os golpes deles continuam acertando. Os outros pulos esbarram.
 - Escorado na parede no ar, o botão de pulo dá um segundo pulo, que joga para longe dela. Vale um por vez até voltar ao chão e não espera os 0,75 s, mas reinicia a contagem. O clone também usa.
 - A aventura tem sete fases: boneco de neve, os lobos das sombras, caçador e espírito, urso polar, mamute e Skraev, todos com barra de chefe. Quem cai em qualquer uma volta à primeira. Caído, os botões se apagam na hora e não respondem até a luta recomeçar.
+- Cada fase tem o seu lugar: aldeia de iglus, mata morta, bosque de ossos, santuário ao luar, gruta de gelo, cemitério de mamutes e ruínas do tempo. Vencido o chefe (e pego o cajado, se ele largar um), setas mostram a saída: o pinguim sai andando pela esquerda e surge pela direita da tela seguinte.
+- Pouco depois o chefe entra em cena. Durante a entrada ninguém o fere nem é ferido, e ela dura o mesmo em qualquer volta.
 - Vencer as sete sem cair começa outra volta: cada inimigo ganha 1 de vida e fica 1,1x mais rápido (ataques e movimento, acumulando). A primeira volta completa abre o segundo espaço de cajado, que é o máximo. Quem cai volta à primeira volta, com um espaço só; a escolha do segundo fica guardada.
 - As habilidades são dos cajados. O jogo começa com o espeto de madeira, sem habilidade; cada inimigo larga o seu ao cair pela primeira vez, e ele é do jogador para sempre:
   - boneco de neve: cajado de galho e cenoura, que invoca o boneco aliado;
@@ -126,6 +128,8 @@ Adicionar à Tela de Início.
 - `src/sound.ts`, `src/sfx/`: efeitos sonoros (CC0; fontes em `src/sfx/CREDITOS.md`), montados
   por `tools/sfx.py`, onde ficam as camadas e o volume de cada um
 - `src/input.ts`: toque e teclado
+- `src/scenery.ts`: os cenários em camadas, com tudo o que se mexe neles, e a cortina entre as telas; as ferramentas de pintura ficam em `src/paint.ts`
+- `src/entrance.ts`: tempos (`ENTRY`) e efeitos das entradas dos chefes; os sons e tremores de cada uma ficam em `CUES`, em `src/main.ts`
 - `src/bubble.ts`: ambiente do tempo lento
 - `src/skills.ts`, `src/menu.ts`: habilidades especiais, pausa, janela e status
 - `src/hud.ts`, `src/dust.ts`: controles na tela e poeira

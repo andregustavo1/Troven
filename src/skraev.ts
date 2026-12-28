@@ -1,9 +1,10 @@
 import type { Prey } from './bear';
+import { ENTRY, between, drawDial, drawEyes } from './entrance';
 import { Health } from './health';
 import type { Plot } from './penguin';
 import { TUNING, type Box, type Target } from './player';
 import { hasteAt, lifeAt } from './run';
-import { SKRAEV_POSES as POSES, TENSE, drawRend, drawSkraev, skraevHead, type SkraevPose, type Tense } from './skraev-art';
+import { SKRAEV_POSES as POSES, TENSE, drawRend, drawSkraev, skraevHead, SKRAEV_CLOCK, type SkraevPose, type Tense } from './skraev-art';
 import { CHILL, drawStars, frost } from './snowman';
 
 export const SKRAEV = {
@@ -51,7 +52,8 @@ const HALF = 20;
 const HEIGHT = 58;
 /** Fora da tela, mesmo com ela em pé. */
 const HIGH = 320;
-const ENTER_SPEED = 90;
+/** Altura em que o corpo se junta, ao entrar. */
+const HOVER = 12;
 const ROAR = 1;
 /** Um passo maior que isto é teletransporte, e não velocidade. */
 const JUMP = 9;
@@ -82,7 +84,6 @@ export class Skraev {
   private time = 0;
   private wait = 0;
   private vx = 0;
-  private home = 0;
   private flash = 0;
   private stride = 0;
   private clock = 0;
@@ -106,8 +107,13 @@ export class Skraev {
     return this.up > 26;
   }
 
+  /** Segundos desde que começou a entrar em cena, ou nulo se já luta. Entrando, ninguém o acerta. */
+  get entry() {
+    return this.state === 'enter' ? this.time : null;
+  }
+
   get solid() {
-    return this.alive && this.up < 4;
+    return this.alive && this.state !== 'enter' && this.up < 4;
   }
 
   /** Um golpe do próprio corpo está a caminho. */
@@ -135,12 +141,11 @@ export class Skraev {
     this.rends = [];
   }
 
-  /** Desce do alto, do lado da tela mais longe do alvo. */
+  /** O tempo se abre do lado da tela mais longe do alvo, e ele sai de dentro. */
   enter(target: number, width: number) {
     this.facing = target < width / 2 ? -1 : 1;
-    this.home = this.facing < 0 ? width - margin(width) - 6 : margin(width) + 6;
-    this.x = this.home - this.facing * 60;
-    this.up = HIGH;
+    this.x = this.facing < 0 ? width - margin(width) - 6 : margin(width) + 6;
+    this.up = HOVER;
     this.health = new Health(lifeAt(SKRAEV.health, this.level));
     this.rends = [];
     this.chill = this.vx = this.flash = this.stride = this.speed = 0;
@@ -193,17 +198,15 @@ export class Skraev {
 
     this.vx *= Math.exp(-7 * dt);
     if (this.state !== 'enter') this.x = within(this.x + this.vx * dt, width);
-    this.time += this.state === 'stun' ? dt : own;
+    this.time += this.state === 'stun' || this.state === 'enter' ? dt : own;
     this.animate(own);
     const say = (type: 'step' | 'roar' | 'claw' | 'crouch' | 'rise' | 'lock' | 'land', x = this.x) => events.push({ type, x, y: 0 });
 
     const { state } = this;
     if (state === 'enter') {
-      this.up = Math.max(0, this.up - ENTER_SPEED * 3.4 * own);
-      const left = this.home - this.x;
-      this.x += Math.sign(left) * Math.min(Math.abs(left), ENTER_SPEED * own);
+      const { formed, land } = ENTRY.skraev;
+      this.up = HOVER * (1 - between(this.time, formed, land) ** 2);
       if (!this.up) {
-        this.x = this.home;
         this.become('roar');
         say('land');
         say('roar');
@@ -425,6 +428,10 @@ export class Skraev {
     const gone = dead ? (this.time - 1.6) / 0.9 : 0;
     if (gone >= 1) return;
     const { state } = this;
+    if (state === 'enter') {
+      this.drawEntry(plot, groundY);
+      return;
+    }
     const since = state === 'claw' ? this.time - SKRAEV.clawWindup : -1;
     const tint = this.flash > 0 ? () => '#e0525a' : this.chill > 0 ? (color: string) => frost(color, 0.45) : null;
     const dazed = dead || state === 'stun';
@@ -439,6 +446,20 @@ export class Skraev {
       const [u, v] = skraevHead(this.pose);
       drawStars(plot, this.x + this.facing * u, groundY - this.up - v - 18, SKRAEV.stun - this.time);
     }
+  }
+
+  private drawEntry(plot: Plot, groundY: number) {
+    const { time, clock } = this;
+    const { dial, eyes, eyes2, form, formed } = ENTRY.skraev;
+    const [u, v] = skraevHead(this.pose);
+    const [x, y] = [this.x + this.facing * u, groundY - this.up - v];
+    const [a, b] = [TENSE.future, TENSE.past].map(({ dark, color, light }) => [dark, color, light] as const) as [readonly [string, string, string], readonly [string, string, string]];
+    if (time < formed) drawDial(plot, x, y - SKRAEV_CLOCK, between(time, 0, dial), time, a, b);
+    if (time >= form) drawSkraev(plot, this.x, groundY, this.facing, { ...this.pose, time: clock, glow: null, dazed: false, sweep: null }, null, this.up, 1 - between(time, form, formed));
+    // Os olhos chegam antes do corpo: primeiro os grandes, depois os pequenos.
+    if (time >= formed) return;
+    drawEyes(plot, x, y - 1, between(time, eyes, eyes + 0.2), 5, 4, TENSE.past.light, TENSE.past.dark);
+    drawEyes(plot, x, y - 7, between(time, eyes2, eyes2 + 0.2), 9, 3, TENSE.past.light, TENSE.past.dark);
   }
 
   /**
@@ -489,6 +510,7 @@ export class Skraev {
   }
 
   drawBar(plot: Plot, groundY: number, width: number) {
+    if (this.entry !== null) return;
     if (!this.alive && this.time > 0.6) return;
     this.health.draw(plot, this.barX(width), groundY + this.barTop, 'boss');
   }

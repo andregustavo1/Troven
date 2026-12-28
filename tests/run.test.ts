@@ -41,9 +41,9 @@ function hunt(level = 0, x = 180, width = WIDTH, random: () => number = seeded()
 }
 
 describe('lobo', () => {
-  it('entra pela direita, com a vida de chefe, e acerta quem fica parado', () => {
+  it('surge à direita, com a vida de chefe, e acerta quem fica parado', () => {
     const g = hunt();
-    expect(g.wolf.x).toBeGreaterThan(WIDTH);
+    expect(g.wolf.x).toBeGreaterThan(WIDTH * 0.7);
     expect(g.wolf.health.current).toBe(WOLF.health);
     g.step(20);
     expect(g.bites.length).toBeGreaterThan(5);
@@ -110,6 +110,7 @@ describe('lobo', () => {
     for (const kind of Object.keys(WOLF_DESIGNS) as WolfKind[]) {
       const wolf = new Wolf(kind);
       wolf.enter(1, WIDTH, 1);
+      while (wolf.entry !== null) wolf.step(DT, [], WIDTH);
       expect(wolf.ashes().length).toBeGreaterThan(900);
       while (wolf.alive) wolf.hit(1, 0, 0);
       for (let t = 0; t < WOLF_MELT.from + WOLF_MELT.time + 0.1; t += DT) wolf.step(DT, [], WIDTH);
@@ -258,6 +259,8 @@ describe('voltas', () => {
       bear.level = level;
       bear.enter(60, WIDTH);
       const prey = { x: 60, box: { x0: 54, x1: 66, y0: -20, y1: 0 } };
+      // A entrada dura o mesmo em qualquer volta.
+      while (bear.entry !== null) bear.step(DT, [prey], WIDTH);
       let time = 0;
       while (!bear.step(DT, [prey], WIDTH).events.some((e) => e.type === 'slam' || e.type === 'swipe')) time += DT;
       return time;

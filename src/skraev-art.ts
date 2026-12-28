@@ -73,7 +73,9 @@ const MASK = [2, 4, 5, 6, 7, 8, 8, 9, 9, 9, 9, 9, 9, 9, 9, 8, 7, 5];
 const CURL = curve([[-5, 5, 2.2], [-14, 10, 3], [-18.5, 19, 3.2], [-17.5, 30, 2.6], [-11, 38, 1.6], [-3, 41, 0.5]]);
 /** Altura do astro sobre o rosto, e a do meio do relógio. */
 const STAR = 26;
+/** Do meio da cabeça ao meio do relógio de luz. */
 const CLOCK = 16;
+export { CLOCK as SKRAEV_CLOCK };
 const SHOULDER = { near: [-1, 39], far: [13, 39] } as const;
 const BONE = 19;
 

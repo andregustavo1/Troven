@@ -18,7 +18,9 @@ import { OFFERED_SKILLS, BLUE_TWIN, CHRONOS, SKILLS, SPECTRUM, TWIN_TIME, type S
 import { Ally, CHILL, CHILL_TINT, Snowman, frost, type Ball } from './snowman';
 import { Sound, type SoundName, type SoundOptions } from './sound';
 import { STAFF_SKILL, type SkinName } from './skins';
-import { CLONE_BINDING, SpearView, TWIN_BINDING, drawSpear, mix } from './spear';
+import { Scenery, drawVeil } from './scenery';
+import { ENTRY } from './entrance';
+import { AIR, CLONE_BINDING, SpearView, TWIN_BINDING, drawSpear, mix } from './spear';
 import { Mammoth, type MammothHit } from './mammoth';
 import { Skraev, type SkraevHit } from './skraev';
 import { TENSE, type Tense } from './skraev-art';
@@ -51,6 +53,7 @@ const input = new Input(canvas, view, (x, y) => {
   if (action === 'restart') {
     onPause();
     freeze = shake = 0;
+    veil = null;
     restart();
   }
   if (action === 'mute') {
@@ -132,12 +135,30 @@ type Stage = 'snowman' | keyof typeof WOLVES | 'bear' | 'mammoth' | 'skraev';
 let stage: Stage = 'snowman';
 /** Quantas vezes todas as fases já foram vencidas sem cair. */
 let level = 0;
-/** Tempo até a próxima etapa, depois de vencer a atual. */
+/** Tempo até a saída da esquerda se abrir, depois de vencer a etapa. */
 let advance = 0;
+/** A saída está aberta: dá para sair andando pela esquerda. */
+let gate = false;
+/** Segundos com a saída aberta, para a seta. */
+let gateAge = 0;
+/** O jogador anda sozinho para dentro da tela nova. */
+let walkIn = false;
+/** Tempo até o chefe começar a entrada, contado com o jogador já em cena. */
+let summon = 0;
+/** Segundos desde que o chefe terminou de entrar: a barra de vida se abre. */
+let shown = 9;
+/** Cortina entre dois lugares: cobre, troca no escuro (`swap`) e descobre. */
+let veil: { t: number; color: string; swap: (() => void) | null } | null = null;
+const VEIL = { cover: 0.42, open: 0.5 };
+/** Espera antes da entrada do chefe: chegando a um lugar novo e recomeçando a luta. */
+const SUMMON = { arrive: 1.3, again: 0.7 };
+const scenery = new Scenery();
 /** A arma que o chefe derrotado largou. */
 let drop: Drop | null = null;
 
 const onWolves = () => stage in WOLVES;
+/** De pé e já lutando: dá para acertar e esbarrar. */
+const fighting = (e: Foe) => e.alive && e.entry === null;
 
 /** Os inimigos da etapa atual, de pé ou não. */
 function enemies(): Foe[] {
@@ -149,7 +170,7 @@ function enemies(): Foe[] {
 
 /** O inimigo de pé mais perto de `x`. */
 function nearestEnemy(x: number): Foe {
-  const far = (e: Foe) => (e.alive ? 0 : 1e6) + Math.abs(e.x - x);
+  const far = (e: Foe) => (fighting(e) ? 0 : 1e6) + Math.abs(e.x - x);
   return enemies().reduce((a, b) => (far(b) < far(a) ? b : a));
 }
 
@@ -215,7 +236,7 @@ function layout() {
       ally.balls = [];
     }
   }
-  snowman.home = width * 0.78;
+  snowman.home = old ? (snowman.home / old) * width : width * 0.78;
   snowman.x = old ? (snowman.x / old) * width : snowman.home;
   snowman.balls = [];
   if (old) bear.x *= width / old;
@@ -271,17 +292,41 @@ function step() {
     freeze -= STEP;
     return;
   }
+  const before = shake;
   shake = Math.max(0, shake - STEP);
   if (mode === 'clone') stepClone();
   else stepEnemies();
   if (respawn > 0) {
     respawn -= STEP;
-    if (respawn <= 0) restart();
+    if (respawn <= 0) {
+      if (mode === 'snowman') lower(() => restart());
+      else restart();
+    }
   }
+  if (veil) stepVeil(veil);
+  // Todo tremor mexe com o cenário.
+  if (shake > before) scenery.jolt(shake);
+  if (mode !== 'clone') scenery.update(STEP * (slowOwner() ? CHRONOS.speed : 1), player.x / view.width);
   dust.update(STEP * (slowOwner() ? CHRONOS.speed : 1));
   const owner = slowOwner() ?? bubbleOwner;
   bubbleOwner = owner;
   bubble.update(STEP, slowOwner() !== null, owner.fighter.x, owner.fighter.player.y - 11);
+}
+
+/** Fecha a cortina, faz a troca no escuro e abre de novo. */
+function lower(swap: () => void) {
+  veil = { t: 0, color: scenery.veil, swap };
+}
+
+function stepVeil(now: NonNullable<typeof veil>) {
+  now.t += STEP / (now.t < 1 ? VEIL.cover : VEIL.open);
+  if (now.t >= 1 && now.swap) {
+    const { swap } = now;
+    now.swap = null;
+    swap();
+    scenery.set(stage, view.width, groundY, view.height);
+  }
+  if (now.t >= 2) veil = null;
 }
 
 /** Quem ativou o tempo lento, se alguém. */
@@ -431,7 +476,10 @@ function onBody({ fighter: { player }, penguin }: Actor, event: PlayerEvent) {
 function stepEnemies() {
   const { fighter } = me;
   fighter.cool(STEP);
-  const controls = { ...input.read(), slow: combat.aiming };
+  const pressed = { ...input.read(), slow: combat.aiming };
+  // Entre uma tela e outra ele anda sozinho.
+  const travelling = walkIn || (veil !== null && !player.dead && gate);
+  const controls = travelling ? { ...pressed, ...WALK_LEFT } : pressed;
   if (controls.attackPressed && dropNear()) {
     collect();
     // O toque foi para pegar, não para golpear.
@@ -442,7 +490,9 @@ function stepEnemies() {
   // Na névoa, corpo, golpes e lança andam menos a cada passo.
   const own = STEP * (fighter.chill > 0 ? 1 - CHILL.slow : 1);
   fighter.chill = Math.max(0, fighter.chill - STEP);
-  const moves = player.step(own, controls, 0, view.width);
+  const moves = player.step(own, controls, gate ? -40 : 0, view.width + (walkIn ? 40 : 0));
+  if (walkIn && player.x < view.width - 34) walkIn = false;
+  if (gate && !veil && player.x < -6) leaveScreen();
   for (const event of moves) onBody(me, event);
   touchEnemies(me);
   const blows = strikeEnemies(me, controls, own);
@@ -479,6 +529,7 @@ function stepEnemies() {
   if (stage === 'mammoth') stepMammoth(STEP * pace);
   if (stage === 'skraev') stepSkraev(STEP * pace);
   if (onWolves()) stepWolf(STEP * pace);
+  stepEntry();
   if (drop) stepDrop(drop, STEP * pace);
   if (tossed) sfx('toss', snowman.x);
   if (rebuilding) sfx('rebuild', snowman.x);
@@ -499,13 +550,164 @@ function stepEnemies() {
   if (advance > 0 && !player.dead) {
     advance -= STEP;
     if (advance <= 0) {
-      if (stage === 'skraev') restart(level + 1);
-      else if (stage === 'mammoth') startSkraev();
-      else if (stage === 'bear') startMammoth();
-      else if (stage === 'spirit') startBear();
-      else startWolf(stage === 'snowman' ? 'wolf' : stage === 'wolf' ? 'hunter' : 'spirit');
+      gate = true;
+      gateAge = 0;
+      sfx('full', 0, { rate: 1.3, volume: 0.6 });
     }
   }
+  if (gate) gateAge += STEP;
+  if (summon > 0 && !walkIn && !veil && !player.dead) {
+    summon -= STEP;
+    if (summon <= 0) callBoss();
+  }
+}
+
+const WALK_LEFT = { axis: -1, aimX: 0, aimY: 0, jumpPressed: false, jumpHeld: false, attackPressed: false, attackHeld: false, attackReleased: false, parryPressed: false, skillPressed: false, swapPressed: false };
+const ORDER: readonly Stage[] = ['snowman', 'wolf', 'hunter', 'spirit', 'bear', 'mammoth', 'skraev'];
+
+/** Saiu pela esquerda: a cortina cobre e ele surge pela direita do lugar do próximo chefe. */
+function leaveScreen() {
+  lower(() => {
+    const next = ORDER[ORDER.indexOf(stage) + 1];
+    if (next) {
+      stage = next;
+      if (stage in WOLVES) wolf = WOLVES[stage as keyof typeof WOLVES];
+      hideFoes();
+    } else restart(level + 1);
+    gate = false;
+    walkIn = true;
+    summon = SUMMON.arrive;
+    const from = player.x;
+    player.x = view.width + 14;
+    player.facing = -1;
+    me.penguin.shift(player.x - from);
+    // O cajado vem junto; o aliado o espera do outro lado.
+    combat.equip();
+    if (me.fighter.ally) me.fighter.ally.x = view.width - 14;
+    if (spectrum.active) fadeSpectrum(me);
+  });
+}
+
+/** Tira de cena todos os inimigos e o que eles deixaram. */
+function hideFoes() {
+  snowman.hide();
+  bear.hide();
+  mammoth.hide();
+  skraev.hide();
+  for (const one of Object.values(WOLVES)) one.hide();
+}
+
+/** O chefe do lugar começa a entrar, do lado mais longe do jogador. */
+function callBoss() {
+  const side = player.x > view.width / 2 ? -1 : 1;
+  if (stage === 'snowman') {
+    snowman.home = view.width * (side > 0 ? 0.78 : 0.22);
+    snowman.arrive(side);
+  } else if (stage === 'bear') bear.enter(player.x, view.width);
+  else if (stage === 'mammoth') mammoth.enter(player.x, view.width);
+  else if (stage === 'skraev') skraev.enter(player.x, view.width);
+  else wolf.enter(side, view.width, 0.7);
+  shown = 0;
+  cued = -1;
+}
+
+/** Um instante da entrada: som, poeira e tremor. */
+type Cue = readonly [at: number, play: (x: number) => void];
+const thud = (power: number, count: number) => (x: number) => {
+  sfx('landHard', x, { rate: 0.5 });
+  dust.burst(x, count, 150);
+  shake = power;
+};
+const howl = (x: number) => {
+  sfx('revive', x, { rate: 0.45 });
+  dust.ring(x, -40, 0, wolfAura());
+  dust.ring(x, -40, 0.12, wolfAura());
+  dust.ring(x, -40, 0.24, '#ffffff');
+  shake = 0.22;
+};
+const CUES: Record<Stage, readonly Cue[]> = {
+  snowman: [
+    ...[0, 0.32, 0.63].map((at): Cue => [at, (x) => sfx('step', x, { rate: 0.7 })]),
+    [ENTRY.snowman.roll, (x) => { sfx('land', x); dust.burst(x, 12, 90); }],
+    [ENTRY.snowman.head, (x) => { sfx('splat', x, { rate: 0.8 }); dust.spark(x, -13, 14, 100, 0, Math.PI, '#f6f8ff'); }],
+    [ENTRY.snowman.hat, (x) => { sfx('duck', x); dust.spark(x, -21, 7, 70, 0, Math.PI, '#dfe7fb'); }],
+    [ENTRY.snowman.arms, (x) => { sfx('guard', x, { rate: 1.2 }); dust.burst(x, 10, 80); shake = 0.08; }],
+  ],
+  wolf: [
+    [0, (x) => sfx('recall', x, { rate: 0.4, volume: 0.8 })],
+    [0.3, (x) => sfx('aim', x, { rate: 0.6, volume: 0.6 })],
+    [ENTRY.shadow.form, (x) => sfx('revive', x, { rate: 0.6, volume: 0.8 })],
+    [ENTRY.shadow.howl, howl],
+  ],
+  hunter: [
+    ...[0, 0.43, 0.86].map((at): Cue => [at, (x) => { sfx('dash', view.width - x, { rate: 0.7, volume: 0.5 }); scenery.jolt(0.1); }]),
+    [ENTRY.hunter.fall, (x) => sfx('throw', x, { rate: 0.6 })],
+    [ENTRY.hunter.land, (x) => { thud(0.35, 30)(x); dust.spark(x, -3, 18, 150, -Math.PI / 2, 1.3, '#7fb56f'); }],
+    [ENTRY.hunter.howl, howl],
+  ],
+  spirit: [
+    ...[0, 1, 2].map((i): Cue => [i * ENTRY.spirit.gap, (x) => sfx('dash', x, { rate: 0.9 + i * 0.12, volume: 0.6 })]),
+    ...[0, 1, 2].map((i): Cue => [i * ENTRY.spirit.gap + ENTRY.spirit.run, (x) => {
+      sfx('recall', x, { rate: 0.8 + i * 0.25 });
+      dust.ring(x, -20, 0, wolfAura());
+      dust.spark(x, -20, 14, 120, 0, Math.PI, wolfAura());
+    }]),
+    [ENTRY.spirit.form, (x) => { dust.star(x, -20, 21, '#ecd6ff'); sfx('revive', x, { rate: 0.7 }); }],
+    [ENTRY.spirit.howl, howl],
+  ],
+  bear: [
+    [0, (x) => { sfx('crumble', x, { rate: 0.6 }); dust.burst(x, 20, 90); shake = 0.12; }],
+    [0.4, (x) => { sfx('stick', x, { rate: 0.8 }); dust.spark(x, -2, 14, 130, -Math.PI / 2, 1, '#bfe4fa'); }],
+    ...ENTRY.bear.cracks.map((at, i): Cue => [at, (x) => {
+      sfx('stick', x, { rate: 1.3 - i * 0.15 });
+      dust.spark(x, -36, 8 + i * 4, 90 + i * 30, 0, Math.PI, '#eafcff');
+      shake = 0.06 + i * 0.05;
+    }]),
+    [ENTRY.bear.burst, (x) => {
+      sfx('crumble', x, { rate: 1.1 });
+      sfx('critical', x, { rate: 0.6 });
+      dust.star(x, -36, 27, '#eafcff');
+      for (const tone of ['#eafcff', '#a6e0ec', '#5aabc8']) dust.spark(x, -36, 30, 260, -Math.PI / 2, 2.6, tone);
+      freeze = 0.1;
+      shake = 0.4;
+    }],
+  ],
+  mammoth: [
+    ...ENTRY.mammoth.tremors.map((at, i): Cue => [at, (x) => {
+      sfx('landHard', x, { rate: 0.4 + i * 0.04, volume: 0.45 + i * 0.25 });
+      shake = 0.12 + i * 0.09;
+    }]),
+    [ENTRY.mammoth.rear, (x) => sfx('aim', x, { rate: 0.5 })],
+  ],
+  skraev: [
+    [0, (x) => sfx('aim', x, { rate: 0.4 })],
+    ...[0.35, 0.6, 0.85, 1.1].map((at, i): Cue => [at, (x) => sfx('perfect', x, { rate: 0.5 + i * 0.1, volume: 0.35 })]),
+    [ENTRY.skraev.eyes, (x) => sfx('full', x, { rate: 0.6 })],
+    [ENTRY.skraev.eyes2, (x) => sfx('full', x, { rate: 0.75 })],
+    [ENTRY.skraev.form, (x) => sfx('revive', x, { rate: 0.4 })],
+    [ENTRY.skraev.formed, (x) => {
+      sfx('recall', x, { rate: 0.5 });
+      dust.star(x, -66, 27, TENSE.past.light);
+      dust.ring(x, -66, 0, TENSE.past.color);
+      dust.ring(x, -66, 0.12, TENSE.future.color);
+      shake = 0.15;
+    }],
+  ],
+};
+
+/** Até que instante da entrada as deixas já tocaram. */
+let cued = Infinity;
+
+/** Toca o que aconteceu na entrada; o cenário acompanha. */
+function stepEntry() {
+  const [foe] = enemies() as [Foe];
+  const { entry } = foe;
+  if (entry === null) shown += STEP;
+  const now = entry ?? Infinity;
+  if (cued < now) for (const [at, play] of CUES[stage]) if (at > cued && at <= now) play(foe.x);
+  cued = Math.max(cued, now);
+  scenery.gust = stage === 'mammoth' && (entry !== null || summon > 0) ? 1 : 0;
+  scenery.gloom = entry !== null && (stage === 'skraev' || stage === 'wolf') ? 1 : 0;
 }
 
 /** As partículas do chefe se juntam na arma, que espera o tempo que for. */
@@ -545,15 +747,7 @@ function collect() {
   sfx('revive', player.x, { rate: 1.2 });
   freeze = 0.08;
   drop = null;
-  advance = 1.8;
-}
-
-/** Um lobo entra correndo pela direita. */
-function startWolf(which: keyof typeof WOLVES) {
-  stage = which;
-  wolf = WOLVES[which];
-  snowman.hide();
-  wolf.enter(1, view.width, 0.7);
+  advance = 0.7;
 }
 
 /** Quem os inimigos podem atacar. */
@@ -640,20 +834,6 @@ function onBite({ victim, from, x, y, shard, echo }: Bite<Fighter | Ally>) {
   } else showStrike(wolf, wolf.punish(from), wolf.x - from * 14, -26);
 }
 
-/** O urso entra; quem o enfrenta continua de onde está. */
-function startBear() {
-  stage = 'bear';
-  snowman.hide();
-  bear.enter(player.x, view.width);
-}
-
-/** O mamute vem depois do urso. */
-function startMammoth() {
-  stage = 'mammoth';
-  snowman.hide();
-  mammoth.enter(player.x, view.width);
-}
-
 function stepMammoth(dt: number) {
   mammoth.rot(dt);
   if (!mammoth.alive) return;
@@ -680,6 +860,13 @@ function stepMammoth(dt: number) {
       sfx('crumble', event.x, { rate: 0.7, volume: 0.8 });
       dust.burst(event.x, 34, 170);
       shake = 0.35;
+    }
+    if (event.type === 'arrive') {
+      sfx('landHard', event.x, { rate: 0.45 });
+      sfx('crumble', event.x, { rate: 0.6 });
+      dust.burst(event.x, 46, 210);
+      dust.spark(event.x, -3, 30, 170, -Math.PI / 2, 1.1, '#fff4e2');
+      shake = 0.5;
     }
     if (event.type === 'quake') dust.spark(event.x, -2, 2, 80, -Math.PI / 2, 0.8, '#8a7288');
     if (event.type === 'dig') sfx('stick', x + facing * 40, { rate: 0.6 });
@@ -741,14 +928,6 @@ function onMammothHit({ kind, victim, from, x, y, quake, rock }: MammothHit<Figh
   }
   showClash(actor, defense, from, x, y);
   if (defense === 'perfect' && kind === 'tusk') showStrike(mammoth, mammoth.punish(-from), mammoth.x - from * -24, -16);
-}
-
-/** O Skraev vem depois do mamute. */
-function startSkraev() {
-  stage = 'skraev';
-  snowman.hide();
-  mammoth.hide();
-  skraev.enter(player.x, view.width);
 }
 
 function stepSkraev(dt: number) {
@@ -845,13 +1024,13 @@ function drawTense(x: number, y: number, tense: Tense, near: number) {
 /** Não deixa atravessar os inimigos. */
 function touchEnemies(actor: Actor) {
   for (const e of enemies()) {
-    if (e.solid && actor.fighter.alive && actor.fighter.player.collide(e.box) === 'top') onBounce(actor);
+    if (fighting(e) && e.solid && actor.fighter.alive && actor.fighter.player.collide(e.box) === 'top') onBounce(actor);
   }
 }
 
 /** A lança de alguém do time contra os inimigos de pé. */
 function strikeEnemies(actor: Actor, controls: Buttons, dt = STEP): CombatEvent[] {
-  const targets = enemies().filter((e) => e.alive);
+  const targets = enemies().filter(fighting);
   const { player, combat } = actor.fighter;
   const events = combat.step(dt, controls, player, view.width, targets.map((e) => e.box));
   for (const event of events) {
@@ -866,7 +1045,7 @@ function strikeEnemies(actor: Actor, controls: Buttons, dt = STEP): CombatEvent[
 
 /** O espectro repete o jogador e fere quem estiver no caminho. */
 function stepSpectrum() {
-  const targets = enemies().filter((e) => e.alive);
+  const targets = enemies().filter(fighting);
   const { alive, body, hit } = spectrum.step(STEP, targets.map((e) => e.box));
   if (!alive || !me.fighter.alive) {
     fadeSpectrum(me);
@@ -1125,7 +1304,7 @@ function stepTwin(twin: Twin) {
     // Dos chefes, vale a borda mais próxima; com um golpe a caminho, ele é tratado como quem vai espetar.
     const inset = e === bear ? 9 : e === mammoth ? 22 : e === skraev ? 14 : 0;
     decoy.player.x = balls.x = e.x + Math.sign(fighter.x - e.x) * inset;
-    decoy.player.dead = !e.alive;
+    decoy.player.dead = !fighting(e);
     decoy.combat.spear.state = !(e instanceof Snowman) && e.clawing ? 'held' : 'grounded';
     balls.balls = e instanceof Snowman ? e.balls : [];
     return decoy;
@@ -1177,6 +1356,8 @@ function crumble(x: number) {
 function clearFight() {
   freeze = shake = respawn = 0;
   drop = null;
+  veil = null;
+  summon = 0;
   menu.setSlots(1);
   hushAims();
   twins.clear();
@@ -1192,10 +1373,11 @@ function restart(next = 0) {
   if (level && more > slotsAt(level - 1)) sfx('full', view.width * 0.1);
   menu.setSlots(more, level > 0);
   for (const foe of [snowman, bear, ...Object.values(WOLVES), mammoth, skraev]) foe.level = level;
-  for (const one of Object.values(WOLVES)) one.hide();
-  mammoth.hide();
-  skraev.hide();
+  hideFoes();
   respawn = advance = 0;
+  gate = walkIn = false;
+  shown = 9;
+  cued = Infinity;
   drop = null;
   stage = 'snowman';
   hushAims();
@@ -1209,6 +1391,7 @@ function restart(next = 0) {
   }
   me.fighter.reset(view.width * 0.3, 1);
   bubble.reset();
+  scenery.gust = scenery.gloom = 0;
   if (mode === 'clone') {
     clone.fighter.skill = OFFERED_SKILLS[Math.floor(Math.random() * OFFERED_SKILLS.length)]!;
     clone.fighter.reset(view.width * 0.78, -1);
@@ -1217,7 +1400,12 @@ function restart(next = 0) {
   } else {
     // Só na prática ele volta depois de cair; na aventura, dá lugar à próxima fase.
     snowman.returns = mode === 'practice';
-    snowman.reset();
+    snowman.home = view.width * 0.78;
+    if (mode === 'practice') snowman.reset();
+    else {
+      snowman.hide();
+      summon = SUMMON.again;
+    }
   }
   sfx('revive');
   for (const { fighter: { player } } of mode === 'clone' ? [me, clone] : [me]) {
@@ -1345,6 +1533,36 @@ function drawSpectrum({ fighter: { spectrum }, shade }: Actor) {
   for (const [key, color] of cells) paint(key, color);
 }
 
+/** Ao fim da entrada, a barra de vida se abre do meio para os lados. */
+function barPlot(foe: Foe): Plot {
+  if (shown > 0.4) return plot;
+  const middle = foe.barX(view.width);
+  return (x, y, color) => Math.abs(x - middle) < (shown / 0.4) * 90 && plot(x, y, color);
+}
+
+/** Setas que correm para a esquerda: o caminho está aberto. */
+function drawGate() {
+  const left = Math.round(Math.max(8, view.safe.left + 6));
+  for (let i = 0; i < 3; i++) {
+    const lit = (3 - i + Math.floor(gateAge * 6)) % 4 === 0;
+    const x = left + i * 8 - Math.round(Math.sin(gateAge * 5));
+    for (let v = -5; v <= 5; v++) for (let u = 0; u < 5; u++) {
+      const edge = u === 0 || u === 4 || Math.abs(v) === 5;
+      plot(x + Math.abs(v) + u, groundY - 34 + v, edge ? '#1b1a2c' : lit ? '#ffffff' : '#ffd25a');
+    }
+  }
+}
+
+/** Sombra de contato, que encolhe quando ele sobe. */
+function drawShadow(x: number, up: number, half: number) {
+  const r = Math.round(half * Math.max(0.35, 1 - up / 90));
+  ctx.globalAlpha = 0.32;
+  ctx.fillStyle = '#0b0a1a';
+  ctx.fillRect(Math.round(x) - r, groundY, r * 2 + 1, 1);
+  ctx.fillRect(Math.round(x) - r + 2, groundY + 1, Math.max(1, r * 2 - 3), 1);
+  ctx.globalAlpha = 1;
+}
+
 function drawFight() {
   const actors = [...twins.values(), ...(mode === 'clone' ? [clone, me] : [me])];
   for (const { penguin } of actors) penguin.drawGhosts(plot);
@@ -1354,7 +1572,7 @@ function drawFight() {
     // Erguidos, eles passam na frente da própria barra de vida.
     for (const foe of [wolf, mammoth, skraev]) {
       if (!enemies().includes(foe)) continue;
-      foe.drawBar(plot, groundY, view.width);
+      foe.drawBar(barPlot(foe), groundY, view.width);
       foe.draw(plot, groundY);
     }
     if (stage === 'bear') bear.drawSpikes(plot, groundY);
@@ -1401,10 +1619,10 @@ function drawFight() {
     else drawStatuses(ctx, statuses, fighter.x, top);
   }
   if (mode === 'clone') return;
-  if (stage === 'bear') bear.drawBar(plot, groundY, view.width);
-  if (stage === 'snowman') snowman.drawBar(plot, groundY, view.width);
+  if (stage === 'bear') bear.drawBar(barPlot(bear), groundY, view.width);
+  if (stage === 'snowman') snowman.drawBar(barPlot(snowman), groundY, view.width);
   for (const foe of enemies()) {
-    if (!foe.alive || foe === wolf && wolf.gone) continue;
+    if (!fighting(foe) || foe === wolf && wolf.gone) continue;
     const { chronos } = me.fighter;
     const statuses: Status[] = [];
     if (chronos > 0) statuses.push({ skill: 'chronos', left: chronos / CHRONOS.time });
@@ -1415,19 +1633,36 @@ function drawFight() {
 }
 
 function draw() {
-  ctx.fillStyle = SKY;
-  ctx.fillRect(0, 0, view.width, groundY);
-  ctx.fillStyle = GROUND;
-  ctx.fillRect(0, groundY, view.width, view.height - groundY);
-  ctx.fillStyle = GROUND_EDGE;
-  ctx.fillRect(0, groundY + 2, view.width, 1);
+  // O combate contra o clone continua no campo liso.
+  const scenic = menu.home || mode !== 'clone';
+  AIR.color = scenic ? scenery.haze : SKY;
 
   ctx.save();
   if (shake > 0 && !menu.open) ctx.translate(Math.round(Math.random() * 2 - 1), Math.round(Math.random() * 2 - 1));
+  if (scenic) {
+    scenery.set(menu.home ? 'snowman' : stage, view.width, groundY, view.height);
+    scenery.draw(ctx);
+  } else {
+    ctx.fillStyle = SKY;
+    ctx.fillRect(-1, -1, view.width + 2, groundY + 1);
+    ctx.fillStyle = GROUND;
+    ctx.fillRect(-1, groundY, view.width + 2, view.height - groundY + 1);
+    ctx.fillStyle = GROUND_EDGE;
+    ctx.fillRect(-1, groundY + 2, view.width + 2, 1);
+  }
   // Só o cenário muda de cor: personagens e projéteis vêm por cima.
   bubble.draw(ctx, view, groundY);
-  if (!menu.home) drawFight();
+  if (!menu.home) {
+    if (scenic) {
+      drawShadow(player.x, -player.y, 8);
+      for (const foe of enemies()) if (fighting(foe) && !(foe === wolf && wolf.gone)) drawShadow(foe.x, Math.max(0, -foe.box.y1), foe === snowman ? 8 : foe === wolf ? 22 : foe === mammoth ? 30 : 20);
+    }
+    if (gate && !veil) drawGate();
+    drawFight();
+  }
+  if (scenic) scenery.drawFront(ctx);
   ctx.restore();
+  if (veil && !menu.home) drawVeil(ctx, view.width, view.height, veil.t, veil.color);
 
   input.off = player.dead;
   const { x: aimX, y: aimY } = input.aim;
@@ -1457,6 +1692,8 @@ function frame(now: number) {
     step();
     pending -= STEP;
   }
+  // Na tela de início só o cenário se mexe.
+  if (menu.home) scenery.update(passed, 0.5);
   updateSlowmo();
   draw();
   requestAnimationFrame(frame);
