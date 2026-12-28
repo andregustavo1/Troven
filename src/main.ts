@@ -390,19 +390,6 @@ function updateSlowmo() {
   }
 }
 
-/** No tempo lento, as bolas deixam no ar as posições por onde passaram. */
-function drawEchoes() {
-  if (chronos <= 0) return;
-  ctx.fillStyle = '#ffffff';
-  for (const b of [...snowman.balls, ...(ally?.balls ?? [])]) {
-    for (let k = 4; k > 0; k--) {
-      ctx.globalAlpha = 0.4 - k * 0.08;
-      ctx.fillRect(Math.round(b.x - b.vx * k * 0.035) - 1, groundY + Math.round(b.y - b.vy * k * 0.035) - 1, 3, 3);
-    }
-  }
-  ctx.globalAlpha = 1;
-}
-
 function draw() {
   ctx.fillStyle = SKY;
   ctx.fillRect(0, 0, view.width, groundY);
@@ -413,11 +400,11 @@ function draw() {
 
   ctx.save();
   if (shake > 0 && !menu.open) ctx.translate(Math.round(Math.random() * 2 - 1), Math.round(Math.random() * 2 - 1));
+  // Só o cenário muda de cor: personagens e projéteis vêm por cima.
+  bubble.draw(ctx, view, groundY);
   penguin.drawGhosts(plot);
   snowman.draw(plot, groundY);
   ally?.draw(plot, groundY);
-  bubble.draw(ctx, view, groundY);
-  drawEchoes();
   // Mirando, a lança passa por trás para não cobrir o rosto.
   if (combat.aiming) spearView.draw(plot, groundY, player, penguin, combat);
   penguin.draw(plot, player.x, groundY + player.y, player);

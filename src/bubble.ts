@@ -1,6 +1,6 @@
 import type { View } from './input';
 
-const TINT = '#8c96dc';
+const TINT = '#bcc2fa';
 const EDGE = '#ffd25a';
 const MOTE = '#e6e9ff';
 /** Segundos para a bolha cobrir a tela e para se recolher. */
@@ -9,7 +9,7 @@ const CLOSE_TIME = 0.45;
 const MOTES = 30;
 
 /**
- * Ambiente do tempo lento: uma bolha que se abre a partir do pinguim, escurece o mundo para o
+ * Ambiente do tempo lento: uma bolha que se abre a partir do pinguim, tinge o cenário de
  * azul-violeta e deixa ciscos de luz quase parados no ar. No fim, ela se recolhe nele.
  */
 export class TimeBubble {

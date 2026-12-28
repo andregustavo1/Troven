@@ -34,7 +34,7 @@ Adicionar à Tela de Início.
 - O slot (canto superior esquerdo) e a pausa (direito; `Esc` ou `P`) param o jogo e abrem a janela de habilidades. Só cabe uma.
 - As habilidades só se ativam no parry perfeito.
 - Cronus: inimigos e projéteis ficam 2x mais lentos por 3 s.
-  Enquanto dura, uma bolha escurece o ambiente e os sons ficam lentos, graves e abafados.
+  Enquanto dura, uma bolha tinge o cenário de azul-violeta e os sons ficam lentos, graves e abafados.
 - Boneco aliado: tem 1 de vida e fica até ser destruído; outro parry perfeito desmancha o antigo e invoca um novo. Cada bola empurra e congela o inimigo em 5% (até 5 vezes), sem tirar vida; o congelamento some quando o inimigo cai. O inimigo ataca quem estiver mais perto.
 - Lealdade: cada parry perfeito soma 1 (até 3) e cada arremesso gasta 1; a lança desse arremesso cai no chão e volta sozinha para a mão. Voltando, ela não causa dano.
 - O status ativo aparece acima da entidade que o sofre.
