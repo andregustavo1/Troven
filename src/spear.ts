@@ -2,8 +2,17 @@ import { COMBAT, handOf, type Combat } from './combat';
 import type { Penguin, Plot } from './penguin';
 import type { Player } from './player';
 
-const SHAFT = '#15121d';
-const GLOW = '#ffffff';
+const DARK = '#15121d';
+const COLORS = {
+  /** Lado iluminado e lado na sombra de cada parte. */
+  shaft: ['#453f58', DARK],
+  binding: ['#d8343c', '#9c2036'],
+  steel: ['#747a96', '#3b3d58'],
+} as const;
+const SKY = '#adb1bc';
+const WHITE = '#ffffff';
+/** Pontos da mira: distância entre eles e velocidade com que correm pela trajetória. */
+const DOT_GAP = 9;
 const HALF = COMBAT.spearLength / 2;
 
 /** Desenha a lança na mão, no ar e no chão. */
@@ -11,9 +20,11 @@ export class SpearView {
   /** Inclinação de descanso, suavizada; o giro dos mortais é somado por cima. */
   private rest = -2;
   private time = 0;
+  private flow = 0;
 
   update(dt: number, player: Player, combat: Combat) {
     this.time += dt;
+    this.flow = combat.aiming ? this.flow + (14 + combat.power * 40) * dt : 0;
     const f = player.facing;
     let target = -Math.PI / 2 - 0.42 * f;
     if (!player.grounded) target = -Math.PI / 2 + 0.9 * f;
@@ -34,18 +45,17 @@ export class SpearView {
       return;
     }
     if (spear.state === 'flying') this.drawStreak(plot, groundY, combat);
-    drawSpear(above, spear.x, groundY + spear.y, spear.angle, combat.canPick);
+    drawSpear(above, spear.x, groundY + spear.y, spear.angle, combat.canPick ? mix(SKY, WHITE, 0.6 + Math.sin(this.time * 4) * 0.2) : undefined);
   }
 
   private drawHeld(plot: Plot, groundY: number, player: Player, penguin: Penguin, combat: Combat) {
     const hand = handOf(player);
     if (combat.aiming) {
-      const { aim, level } = combat;
-      const shake = level === 3 && Math.sin(this.time * 70) > 0 ? 1 : 0;
-      const back = 10 - level * 3;
+      const { aim, power } = combat;
+      const shake = power === 1 && Math.sin(this.time * 70) > 0 ? 1 : 0;
+      const back = 7 - power * 6;
+      this.drawDots(plot, groundY, player, combat);
       drawSpear(plot, hand.x + Math.cos(aim) * back, groundY + hand.y - 2 + shake + Math.sin(aim) * back, aim);
-      const dots = combat.preview(player, 0.3, 8);
-      for (const p of dots) plot(Math.round(p.x), groundY + Math.round(p.y), '#ffffff');
     } else if (combat.stabbing) {
       const a = combat.stabAngle;
       const d = 4 + combat.stabReach;
@@ -67,9 +77,18 @@ export class SpearView {
     }
   }
 
+  /** Os pontos correm para a frente e a linha cresce com a força; as pontas somem aos poucos. */
+  private drawDots(plot: Plot, groundY: number, player: Player, combat: Combat) {
+    const length = 36 + combat.power * 130;
+    for (const p of combat.preview(player, this.flow % DOT_GAP, DOT_GAP, length)) {
+      const fade = Math.min(1, p.along / 14, (length - p.along) / 30);
+      if (fade > 0.05) plot(Math.round(p.x), groundY + Math.round(p.y), mix(SKY, WHITE, fade));
+    }
+  }
+
   private drawStreak(plot: Plot, groundY: number, combat: Combat) {
     const s = combat.spear;
-    const length = 6 + s.level * 9;
+    const length = 15 + s.power * 20;
     for (let i = 0; i < length; i++) {
       if (i > length / 2 && i % 2) continue;
       const d = HALF + 1 + i;
@@ -80,25 +99,57 @@ export class SpearView {
   }
 }
 
-/** Haste fina com a ponta em losango; `glow` põe um contorno branco. */
-export function drawSpear(plot: Plot, cx: number, cy: number, angle: number, glow = false) {
+/** Meia largura da lança a `t` pixels da ponta: lâmina em folha, amarração e haste. */
+function profile(t: number): number {
+  if (t < 0 || t > COMBAT.spearLength) return 0;
+  if (t < 3) return 1;
+  if (t < 7) return 2;
+  if (t < 10) return 1;
+  return 1;
+}
+
+/** `outline` é a cor de um contorno de um pixel; sem ela, não há contorno. */
+export function drawSpear(plot: Plot, cx: number, cy: number, angle: number, outline?: string) {
   const dx = Math.cos(angle);
   const dy = Math.sin(angle);
+  // O eixo passa sempre entre dois pixels: reta, a lança mantém os dois lados e a lâmina.
+  const ox = Math.round(cx);
+  const oy = Math.round(cy);
   const reach = HALF + 3;
-  const edge: [number, number][] = [];
-  for (let y = Math.floor(cy - reach); y <= cy + reach; y++) {
-    for (let x = Math.floor(cx - reach); x <= cx + reach; x++) {
-      const px = x + 0.5 - cx;
-      const py = y + 0.5 - cy;
-      const along = px * dx + py * dy;
-      const across = Math.abs(px * dy - py * dx);
-      const inside = Math.max(-HALF, Math.min(HALF, along));
-      const fromTip = HALF - inside;
-      const radius = fromTip < 7 ? 0.45 + Math.min(fromTip, 7 - fromTip) * 0.4 : 0.72;
-      const beyond = Math.abs(along - inside);
-      if (across <= radius && beyond < 0.5) plot(x, y, SHAFT);
-      else if (glow && across <= radius + 1.05 && beyond < 1.4) edge.push([x, y]);
+  const filled = new Set<number>();
+  const key = (x: number, y: number) => (y + 64) * 128 + x + 64;
+  for (let y = -reach; y <= reach; y++) {
+    for (let x = -reach; x <= reach; x++) {
+      const px = x + 0.5;
+      const py = y + 0.5;
+      const t = HALF - (px * dx + py * dy);
+      const side = py * dx - px * dy;
+      const across = Math.abs(side);
+      if (across >= profile(t)) continue;
+      filled.add(key(x, y));
+      // A luz vem de cima.
+      const shade = (dx >= 0 ? side : -side) < 0 ? 0 : 1;
+      const part = t < 8 ? COLORS.steel : t < 10 ? COLORS.binding : COLORS.shaft;
+      plot(ox + x, oy + y, part[shade]);
     }
   }
-  for (const [x, y] of edge) plot(x, y, GLOW);
+  if (!outline) return;
+  for (let y = -reach - 1; y <= reach + 1; y++) {
+    for (let x = -reach - 1; x <= reach + 1; x++) {
+      if (filled.has(key(x, y))) continue;
+      const touches = filled.has(key(x + 1, y)) || filled.has(key(x - 1, y))
+        || filled.has(key(x, y + 1)) || filled.has(key(x, y - 1));
+      if (touches) plot(ox + x, oy + y, outline);
+    }
+  }
+}
+
+/** Mistura duas cores #rrggbb. */
+function mix(a: string, b: string, amount: number): string {
+  const channel = (at: number) => {
+    const from = parseInt(a.slice(at, at + 2), 16);
+    const to = parseInt(b.slice(at, at + 2), 16);
+    return Math.round(from + (to - from) * amount).toString(16).padStart(2, '0');
+  };
+  return `#${channel(1)}${channel(3)}${channel(5)}`;
 }

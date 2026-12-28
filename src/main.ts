@@ -107,19 +107,19 @@ function step() {
 
 function onCombat(event: CombatEvent) {
   const hand = handOf(player);
-  if (event.type === 'level') dust.spark(hand.x, hand.y - 4, 2 + event.level * 2, 40 + event.level * 20);
+  if (event.type === 'full') dust.spark(hand.x, hand.y - 4, 9, 100);
   if (event.type === 'throw') {
-    dust.spark(hand.x, hand.y, 3 * event.level, 60 * event.level, combat.spear.angle + Math.PI, 0.5);
-    if (event.level === 3) shake = 0.08;
+    dust.spark(hand.x, hand.y, 3 + 6 * event.power, 60 + 120 * event.power, combat.spear.angle + Math.PI, 0.5);
+    if (event.power > 0.9) shake = 0.08;
   }
   if (event.type === 'stick') dust.burst(combat.spear.x, 5, 40);
   if (event.type === 'pickup') dust.spark(hand.x, hand.y, 6, 50);
   if (event.type === 'hit') {
-    const power = event.kind === 'stab' ? 70 : 60 + event.level * 45;
+    const power = event.kind === 'stab' ? 70 : 105 + event.power * 90;
     snowman.hit(Math.cos(event.angle) >= 0 ? 1 : -1, power);
-    dust.spark(event.x, event.y, 8 + event.level * 5, 90 + event.level * 25, event.angle + Math.PI, 1);
-    freeze = 0.035 + event.level * 0.015;
-    if (event.level > 1) shake = 0.1;
+    dust.spark(event.x, event.y, 8 + event.power * 14, 90 + event.power * 75, event.angle + Math.PI, 1);
+    freeze = 0.035 + event.power * 0.045;
+    if (event.power > 0.4) shake = 0.1;
   }
 }
 
@@ -182,8 +182,8 @@ function draw() {
   ctx.restore();
 
   drawHud(ctx, input, {
-    fill: { jump: Math.min(1, player.charge / TUNING.chargeTime), attack: combat.level / 3, parry: 1 },
-    ready: { jump: true, attack: combat.armed || combat.canPick, parry: combat.parryReady },
+    fill: { jump: Math.min(1, player.charge / TUNING.chargeTime), attack: combat.power, parry: 1 },
+    ready: { jump: true, attack: combat.armed || combat.canPick, parry: combat.armed && combat.parryReady },
     pickup: combat.canPick,
   });
 }

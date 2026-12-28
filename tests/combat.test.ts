@@ -33,13 +33,16 @@ describe('ataque', () => {
     expect(a.combat.armed).toBe(true);
   });
 
-  it('segurar arremessa em três velocidades', () => {
-    const speeds = [0.3, 0.7, 1.2].map((hold) => {
+  it('a velocidade do arremesso sobe sem degraus de 0,2 s a 1 s', () => {
+    const speeds = [0.2, 0.4, 0.6, 0.8, 1, 1.5].map((hold) => {
       const a = arena();
       a.attack(hold);
-      return Math.round(Math.hypot(a.combat.spear.vx, a.combat.spear.vy));
+      return Math.hypot(a.combat.spear.vx, a.combat.spear.vy);
     });
-    expect(speeds).toEqual(COMBAT.throwLevels.map((l) => l.speed));
+    const { throwMinSpeed: min, throwMaxSpeed: max } = COMBAT;
+    [0, 0.25, 0.5, 0.75, 1, 1].forEach((power, i) => {
+      expect(Math.abs(speeds[i]! - (min + (max - min) * power))).toBeLessThan(8);
+    });
   });
 
   it('soltar o direcional logo antes do botão mantém a mira', () => {
@@ -151,6 +154,14 @@ describe('parry', () => {
     landed.wait(0.15);
     expect(landed.combat.defend()).toBe('block');
     expect(landed.combat.parryReady).toBe(true);
+  });
+
+  it('só funciona com a lança na mão', () => {
+    const a = arena();
+    a.attack(0.3);
+    a.step({ parryPressed: true });
+    expect(a.combat.defend()).toBe(null);
+    expect(a.types()).not.toContain('parry');
   });
 
   it('cancela um arremesso que estava sendo carregado', () => {

@@ -8,12 +8,11 @@ export const COMBAT = {
   stabHitFrom: 0.03,
   stabHitTo: 0.13,
   stabReach: 15,
-  /** Os três níveis do arremesso: segundos segurando e velocidade. O primeiro separa toque de segurar. */
-  throwLevels: [
-    { hold: 0.2, speed: 260 },
-    { hold: 0.55, speed: 380 },
-    { hold: 0.95, speed: 520 },
-  ],
+  /** Segurar menos que `throwHold` é um toque; dali até `throwFull` a velocidade sobe sem degraus. */
+  throwHold: 0.2,
+  throwFull: 1,
+  throwMinSpeed: 240,
+  throwMaxSpeed: 560,
   /** Tempo que a mira resiste depois de soltar o direcional. */
   aimGrace: 0.15,
   /** Janela do parry e, dentro dela, o começo que conta como perfeito. */
@@ -37,9 +36,9 @@ export interface CombatControls {
 export interface Box { x0: number; x1: number; y0: number; y1: number }
 
 export type CombatEvent =
-  | { type: 'stab' | 'pickup' | 'parry' | 'stick' }
-  | { type: 'level' | 'throw'; level: number }
-  | { type: 'hit'; kind: 'stab' | 'throw'; level: number; x: number; y: number; angle: number };
+  | { type: 'stab' | 'pickup' | 'parry' | 'stick' | 'full' }
+  | { type: 'throw'; power: number }
+  | { type: 'hit'; kind: 'stab' | 'throw'; power: number; x: number; y: number; angle: number };
 
 export type SpearState = 'held' | 'flying' | 'falling' | 'grounded';
 
@@ -53,7 +52,8 @@ export interface Spear {
   angle: number;
   spin: number;
   age: number;
-  level: number;
+  /** Força do arremesso, de 0 a 1. */
+  power: number;
 }
 
 export type Defense = 'perfect' | 'block' | null;
@@ -64,7 +64,7 @@ const GROUND_REST = -2;
 const BURIED = 3;
 
 export class Combat {
-  spear: Spear = { state: 'held', x: 0, y: 0, vx: 0, vy: 0, angle: 0, spin: 0, age: 0, level: 0 };
+  spear: Spear = { state: 'held', x: 0, y: 0, vx: 0, vy: 0, angle: 0, spin: 0, age: 0, power: 0 };
   /** Direção da mira livre (arremesso). */
   aim = 0;
   stabAngle = 0;
@@ -88,13 +88,14 @@ export class Combat {
     return this.armed && this.stabAge < COMBAT.stabTime;
   }
 
-  /** 0 enquanto ainda pode ser um toque; 1 a 3 mirando o arremesso. */
-  get level() {
-    return COMBAT.throwLevels.filter((l) => this.hold >= l.hold).length;
+  /** Segurou o bastante para não ser um toque: está mirando o arremesso. */
+  get aiming() {
+    return this.hold >= COMBAT.throwHold;
   }
 
-  get aiming() {
-    return this.level > 0;
+  /** Força acumulada do arremesso, de 0 a 1. */
+  get power() {
+    return clamp((this.hold - COMBAT.throwHold) / (COMBAT.throwFull - COMBAT.throwHold), 0, 1);
   }
 
   get parrying() {
@@ -129,7 +130,7 @@ export class Combat {
       this.hold = -1;
       this.stabQueued = 0;
     }
-    if (input.parryPressed && this.parryReady && !stunned) {
+    if (input.parryPressed && this.armed && this.parryReady && !stunned) {
       this.parryAge = 0;
       this.hold = -1;
       events.push({ type: 'parry' });
@@ -146,14 +147,14 @@ export class Combat {
     }
 
     if (this.hold >= 0) {
-      const before = this.level;
+      const { aiming, power } = this;
       if (input.attackReleased) {
         this.hold = -1;
-        if (before > 0) this.throwSpear(player, before, events);
+        if (aiming) this.throwSpear(player, power, events);
         else this.stabQueued = 0.15;
       } else if (input.attackHeld) {
         this.hold += dt;
-        if (this.level > before) events.push({ type: 'level', level: this.level });
+        if (this.power === 1 && power < 1) events.push({ type: 'full' });
       } else {
         // Toque cancelado pelo sistema: desiste do arremesso.
         this.hold = -1;
@@ -189,20 +190,19 @@ export class Combat {
     return result;
   }
 
-  /** Trajetória de um arremesso solto agora, com um ponto a cada `every` pixels. */
-  preview(player: Player, seconds: number, every: number): { x: number; y: number }[] {
-    const ghost = launch(player, this.aim, this.level);
-    const dt = 1 / 120;
+  /** Trajetória de um arremesso solto agora: pontos a cada `every` pixels, a partir de `start`, até `length`. */
+  preview(player: Player, start: number, every: number, length: number): { x: number; y: number; along: number }[] {
+    const ghost = launch(player, this.aim, this.power);
+    const dt = 1 / 240;
     const points = [];
-    let next = every;
-    let travelled = 0;
-    for (let t = dt; t < seconds; t += dt) {
+    let next = start;
+    for (let along = 0; along < length;) {
       fly(ghost, dt);
+      along += Math.hypot(ghost.vx, ghost.vy) * dt;
       const tip = tipOf(ghost);
       if (tip.y > 0) break;
-      travelled += Math.hypot(ghost.vx, ghost.vy) * dt;
-      if (travelled >= next) {
-        points.push(tip);
+      if (along >= next) {
+        points.push({ ...tip, along: next });
         next += every;
       }
     }
@@ -214,9 +214,9 @@ export class Combat {
     this.spear.x = clamp(this.spear.x * ratio, HALF, width - HALF);
   }
 
-  private throwSpear(player: Player, level: number, events: CombatEvent[]) {
-    this.spear = launch(player, this.aim, level);
-    events.push({ type: 'throw', level });
+  private throwSpear(player: Player, power: number, events: CombatEvent[]) {
+    this.spear = launch(player, this.aim, power);
+    events.push({ type: 'throw', power });
   }
 
   private checkStab(player: Player, targets: Box[], events: CombatEvent[]) {
@@ -228,7 +228,7 @@ export class Combat {
       const y = hand.y + Math.sin(this.stabAngle) * d;
       if (!targets.some((b) => inside(b, x, y))) continue;
       this.stabLanded = true;
-      events.push({ type: 'hit', kind: 'stab', level: 0, x, y, angle: this.stabAngle });
+      events.push({ type: 'hit', kind: 'stab', power: 0, x, y, angle: this.stabAngle });
       return;
     }
   }
@@ -239,7 +239,7 @@ export class Combat {
       fly(s, dt);
       const tip = tipOf(s);
       if (targets.some((b) => inside(b, tip.x, tip.y))) {
-        events.push({ type: 'hit', kind: 'throw', level: s.level, x: tip.x, y: tip.y, angle: s.angle });
+        events.push({ type: 'hit', kind: 'throw', power: s.power, x: tip.x, y: tip.y, angle: s.angle });
         this.drop();
       } else if (tip.x < 0 || tip.x > width) {
         this.drop();
@@ -312,9 +312,9 @@ export function stabDirection(input: CombatControls, facing: number, grounded: b
   return (Math.abs(x) > 0.1 ? x : facing) > 0 ? 0 : Math.PI;
 }
 
-function launch(player: Player, angle: number, level: number): Spear {
+function launch(player: Player, angle: number, power: number): Spear {
   const hand = handOf(player);
-  const { speed } = COMBAT.throwLevels[Math.max(0, level - 1)]!;
+  const speed = COMBAT.throwMinSpeed + (COMBAT.throwMaxSpeed - COMBAT.throwMinSpeed) * power;
   return {
     state: 'flying',
     x: hand.x + Math.cos(angle) * 6,
@@ -324,7 +324,7 @@ function launch(player: Player, angle: number, level: number): Spear {
     angle,
     spin: 0,
     age: 0,
-    level,
+    power,
   };
 }
 
