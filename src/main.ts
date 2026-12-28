@@ -1,4 +1,4 @@
-import { Combat, handOf, type CombatEvent } from './combat';
+import { COMBAT, Combat, handOf, type CombatEvent } from './combat';
 import { Dust } from './dust';
 import { drawHud } from './hud';
 import { Input, type View } from './input';
@@ -277,6 +277,7 @@ function draw() {
   const { x: aimX, y: aimY } = input.aim;
   drawHud(ctx, input, {
     jump: jumpKind(aimX, aimY),
+    parryTurn: combat.parrying ? Math.floor((combat.parryAge / COMBAT.parryWindow) * 4) : 0,
     jumpSide: aimX < 0 ? -1 : 1,
     fill: { jump: 1, attack: combat.power, parry: 1 },
     ready: { jump: true, attack: !player.dead && (combat.armed ? combat.stabReady : combat.canPick), parry: !player.dead && combat.armed && combat.parryReady },

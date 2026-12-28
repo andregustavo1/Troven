@@ -21,7 +21,7 @@ npm run preview  # serve dist/, com service worker
 | Andar e mirar | direcional fixo à esquerda | A D W S / setas |
 | Pular, conforme o direcional: solto, médio; para cima, alto com mortal; para baixo, rápido; para os lados, médio com impulso | botão da seta | espaço |
 | Espetar (8 direções): toque; arremessar (360°, mais força até 1 s): segurar e soltar; pegar a lança caída: toque perto dela | botão da lança | J / F |
-| Parry, com a lança na mão (0,2 s; perfeito nos primeiros 0,1 s) | botão do escudo | K / G |
+| Parry, com a lança na mão (0,2 s; perfeito nos primeiros 0,1 s) | botão da lança girando | K / G |
 
 O service worker exige HTTPS. Com `dist/` servido por HTTPS, use Compartilhar →
 Adicionar à Tela de Início.
