@@ -28,6 +28,11 @@ export const CLONE_TWIN_PALETTE: Palette = { ...PALETTE, K: '#2a6fb0', N: '#74bd
 /** O irmão do jogador: igual a ele, de cachecol azul. */
 export const TWIN_PALETTE: Palette = { ...PALETTE, R: '#3f9be8', S: '#2361a8' };
 
+/** O espectro: todo roxo, de cachecol magenta. */
+export const SPECTRUM_PALETTE: Palette = {
+  K: '#4a1f9c', N: '#8a4fe0', W: '#d9b8ff', G: '#b58cf0', E: '#2a0f5c', O: '#e58bff', D: '#a95bd6', R: '#f04de0', S: '#a02ab8',
+};
+
 /** Pinguim de perfil, olhando para a direita. Pés, nadadeira e ponta do cachecol são à parte. */
 const BODY = [
   '.....KKKKK......',

@@ -193,6 +193,14 @@ export class Player {
     this.stun = stun;
   }
 
+  /** Reaparece em (x, y), quase parado no ar e atravessando corpos até pousar. */
+  blink(x: number, y: number, facing: 1 | -1) {
+    Object.assign(this, { x, y, facing, vx: 0, vy: y < 0 ? -70 : 0, grounded: y >= 0, kicked: false });
+    this.buffer = this.dash = this.kick = this.wallLeft = 0;
+    this.duck = -1;
+    this.through = TUNING.throughTime;
+  }
+
   /** Avança um passo fixo dentro de [minX, maxX] e devolve o que aconteceu. */
   step(dt: number, input: Controls, minX: number, maxX: number): PlayerEvent[] {
     const t = TUNING;

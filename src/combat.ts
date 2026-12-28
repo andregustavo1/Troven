@@ -1,4 +1,4 @@
-import type { Box, Player } from './player';
+import { TUNING, type Box, type Player } from './player';
 
 /** Regras do combate, sem desenho. Mesmas unidades do jogador; ângulos em radianos, 0 = direita. */
 export const COMBAT = {
@@ -43,6 +43,8 @@ export interface CombatControls {
 export type CombatEvent =
   | { type: 'stab' | 'pickup' | 'parry' | 'stick' | 'drop' | 'full' | 'recall' | 'catch' }
   | { type: 'throw'; power: number }
+  /** Teleportou até a lança; (x, y) é de onde saiu. */
+  | { type: 'blink'; x: number; y: number }
   /** `target` é a posição na lista de alvos. */
   | { type: 'hit'; kind: 'stab' | 'throw'; target: number; power: number; x: number; y: number; angle: number }
   /** A própria lança, devolvida por um parry perfeito, acertou quem a jogou. */
@@ -79,6 +81,12 @@ export class Combat {
   spear: Spear = { state: 'held', x: 0, y: 0, vx: 0, vy: 0, angle: 0, spin: 0, age: 0, power: 0 };
   /** Acúmulos de lealdade: quantos dos próximos arremessos voltam. */
   loyalty = 0;
+  /** Pode se teleportar até a lança, uma vez. */
+  blink = false;
+  /** Quantos golpes de cada tipo já deu: identificam cada um. */
+  stabs = 0;
+  throws = 0;
+  parries = 0;
   private recall = 0;
   /** Direção da mira livre (arremesso). */
   aim = 0;
@@ -159,6 +167,7 @@ export class Combat {
     }
     if (input.parryPressed && this.armed && this.parryReady && !stunned) {
       this.parryAge = 0;
+      this.parries++;
       this.defenseAge = Infinity;
       this.hold = -1;
       events.push({ type: 'parry' });
@@ -171,6 +180,13 @@ export class Combat {
         this.spear.state = 'held';
         this.canPick = false;
         events.push({ type: 'pickup' });
+      } else if (this.blink && !this.spear.reflected) {
+        const { x, y, vx } = this.spear;
+        events.push({ type: 'blink', x: player.x, y: player.y });
+        const half = TUNING.halfWidth;
+        player.blink(clamp(x, half, width - half), Math.min(0, y + 11), Math.abs(vx) > 20 ? (vx > 0 ? 1 : -1) : player.facing);
+        this.blink = false;
+        this.spear.state = 'held';
       }
     }
 
@@ -195,6 +211,7 @@ export class Combat {
       if (this.stabQueued > 0 && this.stabReady && !this.parrying) {
         this.stabQueued = 0;
         this.stabAge = 0;
+        this.stabs++;
         this.stabLanded = false;
         this.stabAngle = stabDirection(this.pointed, player.facing, player.grounded);
         if (Math.abs(Math.cos(this.stabAngle)) > 0.2) player.facing = Math.cos(this.stabAngle) > 0 ? 1 : -1;
@@ -266,6 +283,7 @@ export class Combat {
   reset() {
     this.spear.state = 'held';
     this.loyalty = 0;
+    this.blink = false;
     this.pointed = { aimX: 0, aimY: 0 };
     this.hold = -1;
     this.stabAge = this.parryAge = this.defenseAge = Infinity;
@@ -281,6 +299,7 @@ export class Combat {
   private throwSpear(player: Player, power: number, events: CombatEvent[]) {
     this.spear = launch(player, this.aim, power);
     this.recall = 0;
+    this.throws++;
     if (this.loyalty > 0) {
       this.loyalty--;
       this.spear.loyal = true;
@@ -289,18 +308,34 @@ export class Combat {
   }
 
   private checkStab(player: Player, targets: Box[], events: CombatEvent[]) {
-    if (this.stabLanded || this.stabAge < COMBAT.stabHitFrom || this.stabAge > COMBAT.stabHitTo) return;
+    if (this.stabLanded) return;
+    const hit = this.stabContact(player, targets);
+    if (!hit) return;
+    this.stabLanded = true;
+    events.push({ type: 'hit', ...hit });
+  }
+
+  /** O que a lança toca agora, na mão ou no ar, sem mudar nada. */
+  contact(player: Player, targets: Box[]) {
+    if (this.armed) return this.stabContact(player, targets);
+    const s = this.spear;
+    if (s.state !== 'flying' || s.reflected) return null;
+    const tip = tipOf(s);
+    const target = targets.findIndex((b) => inside(b, tip.x, tip.y));
+    return target < 0 ? null : { kind: 'throw' as const, target, power: s.power, x: tip.x, y: tip.y, angle: s.angle };
+  }
+
+  private stabContact(player: Player, targets: Box[]) {
+    if (this.stabAge < COMBAT.stabHitFrom || this.stabAge > COMBAT.stabHitTo) return null;
     const hand = handOf(player);
     const reach = HALF + 4 + this.stabReach;
     for (let d = 4; d <= reach; d += 2) {
       const x = hand.x + Math.cos(this.stabAngle) * d;
       const y = hand.y + Math.sin(this.stabAngle) * d;
       const target = targets.findIndex((b) => inside(b, x, y));
-      if (target < 0) continue;
-      this.stabLanded = true;
-      events.push({ type: 'hit', kind: 'stab', target, power: 0, x, y, angle: this.stabAngle });
-      return;
+      if (target >= 0) return { kind: 'stab' as const, target, power: 0, x, y, angle: this.stabAngle };
     }
+    return null;
   }
 
   private moveSpear(dt: number, width: number, targets: Box[], events: CombatEvent[], player: Player) {

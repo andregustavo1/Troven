@@ -46,6 +46,9 @@ Adicionar à Tela de Início.
 - Boneco aliado: tem 1 de vida e fica até ser destruído; outro parry perfeito desmancha o antigo e invoca um novo. As bolas que ele já jogou seguem até o alvo, mesmo que ele se desmanche. Cada bola tira 1 de vida, empurra e deixa o inimigo 25% mais lento de uma vez, dos ataques aos projéteis, por 3 s; cada bola recomeça a contagem, e a lentidão some quando o inimigo cai. O inimigo ataca quem estiver mais perto.
 - Lealdade: cada parry perfeito soma 1 (até 3) e cada arremesso gasta 1; a lança desse arremesso cai no chão e volta sozinha para a mão. Voltando, ela não causa dano.
 - Irmão gêmeo (só o clone pode recebê-lo; não aparece na janela): o irmão entra na luta por 3 s, com a própria lança, 1 de vida e o mesmo cérebro do clone. Outro parry perfeito chama um novo; o parry dele não ativa habilidades.
+- Só no modo aventura (contra o boneco de neve e os chefes), nunca para o clone:
+  - Teleporte Ninja: o parry perfeito dá uma carga, que não acumula. Com a lança fora da mão, no ar ou no chão, o botão de ataque leva o pinguim até ela, já armado.
+  - Spectrum: por 5 s, um espectro roxo repete o jogador com 0,1 s de atraso. Os golpes dele também ferem, e o parry dele (com o perfeito) protege o jogador, o que dobra a janela. Só o parry perfeito do próprio jogador recomeça o tempo.
 - O status ativo aparece acima da entidade que o sofre.
 - Os golpes saem na última direção apontada, mesmo com o direcional solto.
 - O parry só vale de frente para o ataque.
@@ -66,6 +69,7 @@ Adicionar à Tela de Início.
 - `src/spear.ts`, `src/snowman.ts`: desenho da lança e boneco de treino
 - `src/bear.ts`: urso polar (regras, espinhos e poses); ajustes em `BEAR` e `SPIKES`
 - `src/bear-art.ts`: desenho do urso, montado sobre um esqueleto, com a aura de fogo azul da segunda fase
+- `src/spectrum.ts`: o espectro, que guarda e repete os últimos instantes do jogador
 - `src/health.ts`: vida e barras (`normal` para inimigos comuns, `boss` para chefes)
 - `src/penguin.ts`: desenho do pinguim (em texto, um caractere por pixel) e animação
 - `src/layer.ts`: rotação do sprite em pixel art, usada nos mortais do pulo alto

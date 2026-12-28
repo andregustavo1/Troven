@@ -75,6 +75,7 @@ export class Fighter {
   useSkill(foeX: number, width: number): SkillName | null {
     if (this.skill === 'chronos') this.chronos = CHRONOS.time;
     if (this.skill === 'loyalty') this.combat.gainLoyalty();
+    if (this.skill === 'ninja') this.combat.blink = true;
     // Atrás dele, longe do inimigo; sem espaço ali, na frente.
     const side = foeX > this.x ? -1 : 1;
     const behind = this.x + side * 28;
@@ -101,6 +102,7 @@ export class Fighter {
     this.ally = this.twin = null;
     this.fallen = [];
     this.combat.loyalty = 0;
+    this.combat.blink = false;
   }
 
   reset(x: number, facing: 1 | -1) {

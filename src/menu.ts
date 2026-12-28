@@ -1,6 +1,6 @@
 import { disc, icon } from './hud';
 import type { View } from './input';
-import { SKILLS, OFFERED_SKILLS, type SkillName } from './skills';
+import { DUEL_SKILLS, OFFERED_SKILLS, SKILLS, type SkillName } from './skills';
 
 const LIGHT = '#f6f4ef';
 const DARK = '#1f1626';
@@ -8,7 +8,7 @@ const GOLD = '#ffd25a';
 
 /** Lado do espaço da habilidade e do botão de pausa, em pixels do jogo. */
 const SLOT = 23;
-const CARD = { width: 68, height: 82, gap: 5 };
+const CARD = { width: 68, narrow: 54, height: 82, gap: 5 };
 /** Botões da janela de opções, da esquerda para a direita. */
 const OPTIONS = ['restart', 'resume', 'sound'] as const;
 type Option = (typeof OPTIONS)[number];
@@ -53,10 +53,11 @@ const SYMBOLS = {
   slow: ['#.....#', '##...##', '.##.##.', '#.###.#', '##.#.##', '.##.##.', '..###..', '...#...'],
   heart: ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'],
   back: ['..#....', '.##....', '######.', '.##...#', '..#...#', '......#', '..####.'],
+  blink: ['....##.', '...##..', '..##...', '.#####.', '...##..', '..##...', '.##....'],
   hit: ['.....##', '....###', '#..###.', '#####..', '.###...', '####...', '#..#...'],
 };
 
-const SYMBOL_COLORS = { clock: GOLD, slow: '#a9b6d6', heart: '#e0525a', hit: '#f6f4ef', back: '#35d9c0' };
+const SYMBOL_COLORS = { clock: GOLD, slow: '#a9b6d6', heart: '#e0525a', hit: '#f6f4ef', back: '#35d9c0', blink: '#ff5a6a' };
 
 const GLYPHS: Record<string, string[]> = {
   '0': ['###', '#.#', '#.#', '#.#', '###'],
@@ -106,6 +107,8 @@ export class Menu {
   /** Na tela inicial, escolhendo o adversário. */
   home = true;
   skill: SkillName | null = OFFERED_SKILLS.find((name) => name === load(STORAGE.skill)) ?? null;
+  /** Na luta contra o clone, onde só valem as habilidades de `DUEL_SKILLS`. */
+  private duel = false;
   muted = load(STORAGE.muted) === '1';
   /** Fundo desfocado da janela; com o jogo parado, basta calcular uma vez. */
   private glass: { canvas: HTMLCanvasElement; key: string } | null = null;
@@ -114,6 +117,15 @@ export class Menu {
 
   get open() {
     return this.home || this.panel !== null;
+  }
+
+  private get offered() {
+    return this.duel ? DUEL_SKILLS : OFFERED_SKILLS;
+  }
+
+  /** A escolhida, se valer no modo atual. */
+  get active(): SkillName | null {
+    return this.skill && this.offered.includes(this.skill) ? this.skill : null;
   }
 
   private show(panel: Panel | null) {
@@ -137,6 +149,7 @@ export class Menu {
     if (this.panel === 'options' && near(this.exitHome)) {
       this.show(null);
       this.home = true;
+      this.duel = false;
       return 'home';
     }
     if (near(this.pauseHome)) {
@@ -151,6 +164,7 @@ export class Menu {
       });
       if (!mode) return 'none';
       this.home = false;
+      this.duel = mode === 'clone';
       return mode;
     }
     const { left, top, width, height } = this.windowHome;
@@ -171,13 +185,13 @@ export class Menu {
       }
       return this.toggleSound();
     }
-    const hit = OFFERED_SKILLS.find((_, i) => {
+    const hit = this.offered.find((_, i) => {
       const card = this.cardHome(i);
-      return x >= card.x && x < card.x + CARD.width && y >= card.y && y < card.y + CARD.height;
+      return x >= card.x && x < card.x + this.cardWidth && y >= card.y && y < card.y + CARD.height;
     });
     if (!hit) return 'none';
     // Só cabe uma: escolher outra troca, tocar na escolhida esvazia o espaço.
-    this.skill = this.skill === hit ? null : hit;
+    this.skill = this.active === hit ? null : hit;
     save(STORAGE.skill, this.skill ?? '');
     return 'skill';
   }
@@ -209,18 +223,29 @@ export class Menu {
 
   /** Com a tela em pé só cabem duas cartas lado a lado. */
   private get columns() {
+    return Math.max(1, Math.min(this.offered.length, Math.floor(this.room / (CARD.narrow + CARD.gap))));
+  }
+
+  private get room() {
     const { width, safe } = this.view;
-    const room = width - safe.left - safe.right - PAD * 2 + CARD.gap;
-    return Math.max(1, Math.min(OFFERED_SKILLS.length, Math.floor(room / (CARD.width + CARD.gap))));
+    return width - safe.left - safe.right - PAD * 2 + CARD.gap;
+  }
+
+  /** As cartas estreitam para caberem todas numa linha com a tela deitada. */
+  private get cardWidth() {
+    return Math.min(CARD.width, Math.floor(this.room / this.columns) - CARD.gap);
   }
 
   private get windowHome() {
     const { view, columns } = this;
-    const rows = Math.ceil(OFFERED_SKILLS.length / columns);
+    const rows = Math.ceil(this.offered.length / columns);
     const options = this.panel === 'options';
-    const width = PAD * 2 + (options ? OPTIONS.length * (OPTION.width + OPTION.gap) - OPTION.gap : columns * (CARD.width + CARD.gap) - CARD.gap);
+    const width = PAD * 2 + (options ? OPTIONS.length * (OPTION.width + OPTION.gap) - OPTION.gap : columns * (this.cardWidth + CARD.gap) - CARD.gap);
     const height = options ? OPTION.height + PAD * 2 : HEADER + PAD + rows * (CARD.height + CARD.gap) - CARD.gap;
-    return { left: Math.round((view.width - width) / 2), top: Math.round((view.height - height) / 2), width, height };
+    // No meio, mas sem cobrir os botões de cima quando houver espaço embaixo.
+    const middle = Math.round((view.height - height) / 2);
+    const top = Math.max(middle, Math.min(this.slotHome.y + SLOT + 4, view.height - height - 4));
+    return { left: Math.round((view.width - width) / 2), top, width, height };
   }
 
   private optionHome(i: number) {
@@ -233,9 +258,9 @@ export class Menu {
     const { left, top, width } = this.windowHome;
     const row = Math.floor(i / columns);
     // Uma linha incompleta fica no centro.
-    const inRow = Math.min(columns, OFFERED_SKILLS.length - row * columns);
-    const start = Math.round((width - inRow * (CARD.width + CARD.gap) + CARD.gap) / 2);
-    return { x: left + start + (i % columns) * (CARD.width + CARD.gap), y: top + HEADER + row * (CARD.height + CARD.gap) };
+    const inRow = Math.min(columns, this.offered.length - row * columns);
+    const start = Math.round((width - inRow * (this.cardWidth + CARD.gap) + CARD.gap) / 2);
+    return { x: left + start + (i % columns) * (this.cardWidth + CARD.gap), y: top + HEADER + row * (CARD.height + CARD.gap) };
   }
 
   /** `foe` desenha o adversário de um modo com os pés em (x, y). */
@@ -250,11 +275,11 @@ export class Menu {
     const middle = (SLOT - 1) / 2;
     ctx.globalAlpha = 0.45;
     panel(ctx, slot.x, slot.y, SLOT, SLOT, DARK);
-    ctx.globalAlpha = this.skill ? 0.95 : 0.55;
-    frame(ctx, slot.x, slot.y, SLOT, SLOT, this.skill ? GOLD : LIGHT);
-    if (this.skill) {
+    ctx.globalAlpha = this.active ? 0.95 : 0.55;
+    frame(ctx, slot.x, slot.y, SLOT, SLOT, this.active ? GOLD : LIGHT);
+    if (this.active) {
       ctx.globalAlpha = 1;
-      drawSkill(ctx, this.skill, slot.x + middle, slot.y + middle);
+      drawSkill(ctx, this.active, slot.x + middle, slot.y + middle);
     } else icon(ctx, SYMBOLS.plus, slot.x + middle, slot.y + middle, LIGHT);
 
     const round = (at: { x: number; y: number }, symbol: string[], color = LIGHT, nudge = 0) => {
@@ -317,7 +342,7 @@ export class Menu {
     ctx.globalAlpha = 0.85;
     icon(ctx, SYMBOLS.close, left + width - PAD - 4, top + 8, LIGHT);
     ctx.globalAlpha = 1;
-    OFFERED_SKILLS.forEach((name, i) => this.drawCard(ctx, name, this.cardHome(i)));
+    this.offered.forEach((name, i) => this.drawCard(ctx, name, this.cardHome(i)));
   }
 
   private drawOption(ctx: CanvasRenderingContext2D, option: Option, { x, y }: { x: number; y: number }) {
@@ -339,9 +364,10 @@ export class Menu {
   }
 
   private drawCard(ctx: CanvasRenderingContext2D, name: SkillName, { x, y }: { x: number; y: number }) {
-    const { width, height } = CARD;
+    const { height } = CARD;
+    const width = this.cardWidth;
     const skill = SKILLS[name];
-    const chosen = this.skill === name;
+    const chosen = this.active === name;
     ctx.globalAlpha = chosen ? 0.2 : 0.09;
     panel(ctx, x, y, width, height, LIGHT);
     ctx.globalAlpha = chosen ? 1 : 0.3;

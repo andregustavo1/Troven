@@ -18,6 +18,9 @@ const WHITE = '#ffffff';
 /** Brilho da lealdade. */
 const LOYAL = '#35d9c0';
 const LOYAL_LIGHT = '#a6fff0';
+/** Brilho de quem pode se teleportar até ela. */
+const NINJA = '#ff5a6a';
+const NINJA_LIGHT = '#ffc2c8';
 const TRAIL = 9;
 /** Pontos da mira: distância entre eles e velocidade com que correm pela trajetória. */
 const DOT_GAP = 9;
@@ -43,7 +46,7 @@ export class SpearView {
   private tick = 0;
 
   /** `binding` são as cores da amarração, que dizem de quem é a lança. */
-  constructor(private binding: Binding = COLORS.binding) {}
+  constructor(private binding: Binding = COLORS.binding, private dots = true) {}
 
   update(dt: number, player: Player, combat: Combat) {
     this.time += dt;
@@ -84,22 +87,22 @@ export class SpearView {
         drawSpear((x, y) => above(x, y, color), ghost.x, groundY + ghost.y, ghost.angle, undefined, this.binding);
       }
     }
-    drawSpear(above, spear.x, groundY + spear.y, spear.angle, spear.loyal ? this.glow() : combat.canPick ? mix(SKY, WHITE, 0.6 + Math.sin(this.time * 4) * 0.2) : undefined, this.binding);
+    drawSpear(above, spear.x, groundY + spear.y, spear.angle, spear.loyal || (combat.blink && !spear.reflected) ? this.glow(combat) : combat.canPick ? mix(SKY, WHITE, 0.6 + Math.sin(this.time * 4) * 0.2) : undefined, this.binding);
   }
 
   /** Contorno que pulsa entre os dois tons. */
-  private glow() {
-    return mix(LOYAL, LOYAL_LIGHT, 0.5 + Math.sin(this.time * 7) * 0.5);
+  private glow({ blink }: Combat) {
+    return mix(blink ? NINJA : LOYAL, blink ? NINJA_LIGHT : LOYAL_LIGHT, 0.5 + Math.sin(this.time * 7) * 0.5);
   }
 
   private drawHeld(plot: Plot, groundY: number, player: Player, penguin: Penguin, combat: Combat) {
     const hand = handOf(player);
-    const outline = combat.loyalty > 0 ? this.glow() : undefined;
+    const outline = combat.loyalty > 0 || combat.blink ? this.glow(combat) : undefined;
     if (combat.aiming) {
       const { aim, power } = combat;
       const shake = power === 1 && Math.sin(this.time * 70) > 0 ? 1 : 0;
       const back = 7 - power * 6;
-      this.drawDots(plot, groundY, player, combat);
+      if (this.dots) this.drawDots(plot, groundY, player, combat);
       drawSpear(plot, hand.x + Math.cos(aim) * back, groundY + hand.y - 2 + shake + Math.sin(aim) * back, aim, outline, this.binding);
     } else if (combat.stabbing) {
       const a = combat.stabAngle;
@@ -275,7 +278,7 @@ export function drawSpear(plot: Plot, cx: number, cy: number, angle: number, out
 }
 
 /** Mistura duas cores #rrggbb. */
-function mix(a: string, b: string, amount: number): string {
+export function mix(a: string, b: string, amount: number): string {
   const channel = (at: number) => {
     const from = parseInt(a.slice(at, at + 2), 16);
     const to = parseInt(b.slice(at, at + 2), 16);

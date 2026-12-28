@@ -1,4 +1,4 @@
-export type SkillName = 'chronos' | 'ally' | 'loyalty' | 'twin';
+export type SkillName = 'chronos' | 'ally' | 'loyalty' | 'twin' | 'ninja' | 'spectrum';
 
 export interface Skill {
   /** Borda do status. */
@@ -8,7 +8,7 @@ export interface Skill {
   /** Versão de 7 pixels, para o status em cima das entidades. */
   small: string[];
   /** Números mostrados na janela, cada um com o seu símbolo. */
-  stats: { icon: 'clock' | 'slow' | 'heart' | 'hit' | 'back'; value: string }[];
+  stats: { icon: 'clock' | 'slow' | 'heart' | 'hit' | 'back' | 'blink'; value: string }[];
 }
 
 /** O som `slowmo` (tools/sfx.py) tem a mesma duração. */
@@ -16,6 +16,9 @@ export const CHRONOS = { time: 4, speed: 0.5 };
 
 /** Segundos que o irmão gêmeo fica na luta. */
 export const TWIN_TIME = 3;
+
+/** Espectro: duração e atraso com que repete o jogador. */
+export const SPECTRUM = { time: 5, delay: 0.1 };
 
 /** Todas se ativam só com o parry perfeito. */
 export const SKILLS: Record<SkillName, Skill> = {
@@ -114,12 +117,59 @@ export const SKILLS: Record<SkillName, Skill> = {
     small: ['..DDD..', '.DNDDD.', '.DDWEW.', '.DDWWOO', '.BBBBB.', '.DWWWD.', '..O.O..'],
     stats: [{ icon: 'clock', value: String(TWIN_TIME) }, { icon: 'heart', value: '1' }],
   },
+  /** Com a lança fora da mão, o botão de ataque leva o pinguim até ela. */
+  ninja: {
+    color: '#ff5a6a',
+    colors: { K: '#4d4870', R: '#e23c4c', W: '#f6f4ef', E: '#1b1a2c', O: '#f39a2d' },
+    icon: [
+      '...KKKKKK....',
+      '..KKKKKKKK...',
+      '.KKKKKKKKKK..',
+      '.RRRRRRRRRRR.',
+      '.RRRRRRRRRRRR',
+      '.KWWWWWWWWK.R',
+      '.KWEEWWEEWK.R',
+      '.KWWEWWEWWK..',
+      '.KKKKOOKKKK..',
+      '.KKKKOOKKKK..',
+      '.KKKKKKKKKK..',
+      '..KKKKKKKK...',
+      '...KKKKKK....',
+    ],
+    small: ['.KKKKK.', 'RRRRRRR', 'KWWWWKR', 'KEWWEK.', 'KKOOKK.', 'KKKKKK.', '.KKKK..'],
+    stats: [{ icon: 'blink', value: '1' }],
+  },
+  /** Um espectro roxo repete o jogador, com golpes e parry próprios. */
+  spectrum: {
+    color: '#b45cff',
+    colors: { L: '#d9a8ff', P: '#7a3fd0', V: '#c79bf5', W: '#f3e6ff', E: '#2a0f5c', O: '#e58bff', M: '#f04de0' },
+    icon: [
+      '....LLLL.....',
+      '..LLPPPPLL...',
+      '.LPPPPPPPPL..',
+      '.LPPPWWPWWL..',
+      '.LPPPWEPWEL..',
+      '.LPPPPPPOOOO.',
+      '.LPPPPPPPPL..',
+      '.LMMMMMMMML..',
+      '.LPPPVVVVPL..',
+      'LPPPVVVVVPL..',
+      'LPPPVVVVVPL..',
+      'LPPPPVVVPPL..',
+      '.LPLPPLPPL...',
+      '..L.LL.LL....',
+    ],
+    small: ['..PPP..', '.PPPPP.', '.PWEPWE', '.PPPOOO', '.MMMMM.', '.PVVVP.', '.P.P.P.'],
+    stats: [{ icon: 'clock', value: String(SPECTRUM.time) }, { icon: 'hit', value: '1' }],
+  },
 };
 
 /** Cores do status do irmão do clone, todo azul e de capa dourada. */
 export const BLUE_TWIN = { ...SKILLS.twin.colors, D: '#2f7fc4', N: '#7cc4f4', B: '#f2bd42' };
 
-export const SKILL_NAMES = Object.keys(SKILLS) as SkillName[];
+/** As que o clone pode receber; o irmão gêmeo é forte demais e ficou só com ele. */
+export const CLONE_SKILLS: readonly SkillName[] = ['chronos', 'ally', 'loyalty', 'twin'];
 
-/** As que o jogador pode escolher; o irmão gêmeo é forte demais e ficou só com o clone. */
-export const OFFERED_SKILLS = SKILL_NAMES.filter((name) => name !== 'twin');
+/** As que o jogador pode escolher em cada modo: as novas só existem contra os inimigos. */
+export const DUEL_SKILLS: readonly SkillName[] = ['chronos', 'ally', 'loyalty'];
+export const OFFERED_SKILLS: readonly SkillName[] = [...DUEL_SKILLS, 'ninja', 'spectrum'];

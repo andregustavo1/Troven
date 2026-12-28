@@ -18,6 +18,11 @@ Projeto pessoal e privado. Responda em português do Brasil.
 - Quem morre contra os inimigos volta à fase 1. Crítico e parry perfeito atordoam por 0,2 s;
   nos chefes, só o parry perfeito: o crítico não interrompe o ataque deles.
 
+## Modos
+
+- Novidades entram só no modo aventura (boneco de neve e chefes). O clone não recebe habilidades novas
+  nem se mexe no cérebro dele (`src/brain.ts`), a não ser que o pedido diga isso.
+
 ## Estilo
 
 - Pixel art de verdade: tudo na mesma grade de pixels, em escala inteira, sem suavização.

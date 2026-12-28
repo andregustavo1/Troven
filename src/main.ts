@@ -1,19 +1,20 @@
 import { TimeBubble } from './bubble';
 import { BEAR_BAR, Bear, type BearHit } from './bear';
 import { Brain } from './brain';
-import { COMBAT, handOf, type Defense, type CombatEvent } from './combat';
+import { COMBAT, handOf, type Combat, type Defense, type CombatEvent } from './combat';
+import { Spectrum } from './spectrum';
 import { stepDuel, type Buttons } from './duel';
 import { Dust } from './dust';
 import { Fighter, type Twin } from './fighter';
 import { drawHud } from './hud';
 import { Input, type View } from './input';
 import { Menu, drawBadge, drawStatuses, type Mode, type Status } from './menu';
-import { CLONE_PALETTE, CLONE_TWIN_PALETTE, Penguin, TWIN_PALETTE, type Plot } from './penguin';
-import { jumpKind, type PlayerEvent } from './player';
-import { BLUE_TWIN, CHRONOS, SKILLS, SKILL_NAMES, TWIN_TIME, type SkillName } from './skills';
+import { CLONE_PALETTE, CLONE_TWIN_PALETTE, Penguin, SPECTRUM_PALETTE, TWIN_PALETTE, type Plot } from './penguin';
+import { jumpKind, type Player, type PlayerEvent } from './player';
+import { BLUE_TWIN, CHRONOS, CLONE_SKILLS, SKILLS, SPECTRUM, TWIN_TIME, type SkillName } from './skills';
 import { Ally, CHILL, Snowman, drawSnowman, type Ball } from './snowman';
 import { Sound, type SoundName, type SoundOptions } from './sound';
-import { CLONE_BINDING, SpearView, TWIN_BINDING } from './spear';
+import { CLONE_BINDING, SpearView, TWIN_BINDING, mix } from './spear';
 
 const SKY = '#adb1bc';
 const GROUND = '#1f1626';
@@ -50,7 +51,8 @@ const input = new Input(canvas, view, (x, y) => {
     // Trocar encerra o que estava ativo: só vale uma por vez.
     twins.clear();
     me.fighter.clearSkill();
-    me.fighter.skill = menu.skill;
+    spectrum.clear();
+    me.fighter.skill = menu.active;
     sfx('pickup');
   }
   if (action === 'home') {
@@ -79,8 +81,10 @@ const clone: Actor = { fighter: new Fighter(), penguin: new Penguin(CLONE_PALETT
 /** Os irmãos em cena; cada um ganha a sua aparência ao entrar. */
 const twins = new Map<Fighter, Actor>();
 const { player, combat } = me.fighter;
-me.fighter.skill = menu.skill;
 const brain = new Brain();
+/** O espectro do jogador e como ele aparece. */
+const spectrum = new Spectrum();
+let shade = { penguin: new Penguin(SPECTRUM_PALETTE), spear: new SpearView(undefined, false) };
 /** Contra quem é a luta. */
 let mode: Mode = 'snowman';
 /** Tempo restante mostrando a habilidade que o clone recebeu. */
@@ -294,6 +298,16 @@ function stepClone() {
   pair.forEach(({ twin }, i) => twin && updateActor(actorOf(twin.fighter), STEP * paces[i]!));
 }
 
+/** Braço e corpo acompanham a lança. */
+function pose(penguin: Penguin, player: Player, combat: Combat) {
+  penguin.arm = combat.stabbing ? combat.stabAngle
+    : combat.aiming ? combat.aim
+    : combat.guarding ? (player.facing > 0 ? 0 : Math.PI)
+    : null;
+  // No perfeito o corpo entra no contragolpe; no bloqueio, recua com a pancada.
+  penguin.brace = !combat.guarding ? null : !combat.recovering ? 0.5 : combat.defense === 'perfect' ? 4 : -3;
+}
+
 /** Som, pose e lança acompanham o que o lutador faz. */
 function updateActor(actor: Actor, dt: number) {
   const { penguin, spear, fighter: { player, combat } } = actor;
@@ -302,12 +316,7 @@ function updateActor(actor: Actor, dt: number) {
     actor.stopAim();
     actor.stopAim = null;
   }
-  penguin.arm = combat.stabbing ? combat.stabAngle
-    : combat.aiming ? combat.aim
-    : combat.guarding ? (player.facing > 0 ? 0 : Math.PI)
-    : null;
-  // No perfeito o corpo entra no contragolpe; no bloqueio, recua com a pancada.
-  penguin.brace = !combat.guarding ? null : !combat.recovering ? 0.5 : combat.defense === 'perfect' ? 4 : -3;
+  pose(penguin, player, combat);
   penguin.update(dt, player);
   if (penguin.stepped) sfx('step', player.x, { rate: combat.aiming ? 0.92 : 1 });
   spear.update(dt, player, combat);
@@ -357,9 +366,12 @@ function onBody({ fighter: { player }, penguin }: Actor, event: PlayerEvent) {
 function stepEnemies() {
   const { fighter } = me;
   const controls = { ...input.read(), slow: combat.aiming };
-  for (const event of player.step(STEP, controls, 0, view.width)) onBody(me, event);
+  const moves = player.step(STEP, controls, 0, view.width);
+  for (const event of moves) onBody(me, event);
   touchEnemies(me);
-  strikeEnemies(me, controls);
+  const blows = strikeEnemies(me, controls);
+  if (fighter.skill === 'spectrum') spectrum.record(player, combat, moves, blows, STEP);
+  if (spectrum.active) stepSpectrum();
   // No tempo lento, inimigos e projéteis andam menos a cada passo; o pinguim, não.
   const pace = fighter.chronos > 0 ? CHRONOS.speed : 1;
   fighter.chronos = Math.max(0, fighter.chronos - STEP);
@@ -409,16 +421,56 @@ function touchEnemies(actor: Actor) {
 }
 
 /** A lança de alguém do time contra os inimigos de pé. */
-function strikeEnemies(actor: Actor, controls: Buttons) {
+function strikeEnemies(actor: Actor, controls: Buttons): CombatEvent[] {
   const targets = enemies().filter((e) => e.alive);
   const { player, combat } = actor.fighter;
-  for (const event of combat.step(STEP, controls, player, view.width, targets.map((e) => e.box))) {
+  const events = combat.step(STEP, controls, player, view.width, targets.map((e) => e.box));
+  for (const event of events) {
     onCombat(actor, event);
     if (event.type !== 'hit') continue;
     const target = targets[event.target]!;
     const power = event.kind === 'stab' ? 70 : 105 + event.power * 90;
     showStrike(target, target.hit(Math.cos(event.angle) >= 0 ? 1 : -1, power, event.y, event.x), event.x, event.y);
   }
+  return events;
+}
+
+/** O espectro repete o jogador e fere quem estiver no caminho. */
+function stepSpectrum() {
+  const targets = enemies().filter((e) => e.alive);
+  const { alive, body, hit } = spectrum.step(STEP, targets.map((e) => e.box));
+  if (!alive || !me.fighter.alive) {
+    endSpectrum();
+    return;
+  }
+  const { penguin, spear } = shade;
+  for (const event of body) penguin.react(event, spectrum.player);
+  pose(penguin, spectrum.player, spectrum.combat);
+  penguin.update(STEP, spectrum.player);
+  spear.update(STEP, spectrum.player, spectrum.combat);
+  if (!hit) return;
+  const target = targets[hit.target]!;
+  dust.spark(hit.x, hit.y, 10 + hit.power * 10, 110, hit.angle + Math.PI, 1, SKILLS.spectrum.color);
+  freeze = Math.max(freeze, 0.03);
+  showStrike(target, target.hit(Math.cos(hit.angle) >= 0 ? 1 : -1, hit.kind === 'stab' ? 70 : 105 + hit.power * 90, hit.y, hit.x), hit.x, hit.y);
+}
+
+function endSpectrum() {
+  const { x, y } = spectrum.player;
+  spectrum.clear();
+  dust.spark(x, y - 11, 22, 100, 0, Math.PI, SKILLS.spectrum.color);
+  sfx('recall', x, { volume: 0.5, rate: 0.8 });
+}
+
+/** Um ataque chegou no jogador: vale o melhor entre o parry dele e o do espectro. */
+function defendMe(from: 1 | -1): { defense: Defense; echoed: boolean } {
+  const own = combat.defend(player.facing, from);
+  if (own === 'perfect') return { defense: own, echoed: false };
+  const echo = spectrum.defend(from);
+  if (!echo || (own && echo === 'block')) return { defense: own, echoed: false };
+  dust.ring(spectrum.player.x, spectrum.player.y - 11, 0, SKILLS.spectrum.color);
+  dust.spark(spectrum.player.x, spectrum.player.y - 11, 12, 120, 0, Math.PI, SKILLS.spectrum.color);
+  return { defense: echo, echoed: true };
 }
 
 function stepBear(dt: number) {
@@ -470,12 +522,13 @@ function onBearHit({ kind, victim, from, x, y, wave }: BearHit<Fighter | Ally>) 
     return;
   }
   const actor = actorOf(victim);
-  const defense = victim.combat.defend(victim.player.facing, from);
+  const { defense, echoed } = actor === me ? defendMe(from) : { defense: victim.combat.defend(victim.player.facing, from), echoed: false };
   if (defense && wave) wave.spent = true;
   if (kind === 'spike') dust.spark(x, y, 9, 100, -Math.PI / 2, 1.4, '#bfe4fa');
   if (defense === 'perfect') {
     if (wave) bear.reflect(wave, victim.x);
-    if (actor === me) useSkill();
+    // Só o parry do próprio jogador ativa a habilidade.
+    if (actor === me && !echoed) useSkill();
   } else if (defense === 'block') victim.player.vx = -from * (kind === 'claw' ? 120 : 70);
   else {
     victim.fall(from);
@@ -507,6 +560,22 @@ function onCombat({ fighter: { player, combat } }: Actor, event: CombatEvent) {
   if (event.type === 'pickup') {
     dust.spark(hand.x, hand.y, 6, 50);
     sfx('pickup', player.x);
+  }
+  if (event.type === 'blink') {
+    // Fumaça nas duas pontas e um risco entre elas.
+    const { color } = SKILLS.ninja;
+    for (const [x, y] of [[event.x, event.y - 11], [player.x, player.y - 11]] as const) {
+      dust.spark(x, y, 18, 90, 0, Math.PI, '#3b3650');
+      dust.spark(x, y, 8, 130, 0, Math.PI, color);
+    }
+    for (let i = 1; i < 9; i++) {
+      const t = i / 9;
+      dust.spark(event.x + (player.x - event.x) * t, event.y - 11 + (player.y - event.y) * t, 1, 20, 0, Math.PI, color);
+    }
+    dust.star(player.x, player.y - 11, 11, '#ffc2c8');
+    freeze = 0.04;
+    sfx('dash', event.x, { rate: 1.3 });
+    sfx('recall', player.x, { rate: 1.4, volume: 0.7 });
   }
   if (event.type === 'recall') {
     dust.ring(combat.spear.x, combat.spear.y, 0, LOYAL);
@@ -570,6 +639,17 @@ function showSkill(actor: Actor, skill: SkillName) {
   if (skill === 'loyalty') {
     dust.ring(player.x, player.y - 11, 0.12, LOYAL);
     dust.spark(player.x, player.y - 11, 14, 120, 0, Math.PI, LOYAL);
+  }
+  if (skill === 'ninja') {
+    dust.ring(player.x, player.y - 11, 0.12, SKILLS.ninja.color);
+    dust.spark(player.x, player.y - 11, 14, 120, 0, Math.PI, SKILLS.ninja.color);
+  }
+  if (skill === 'spectrum') {
+    if (!spectrum.active) shade = { penguin: new Penguin(SPECTRUM_PALETTE), spear: new SpearView(undefined, false) };
+    spectrum.start();
+    dust.ring(player.x, player.y - 11, 0.12, SKILLS.spectrum.color);
+    dust.spark(player.x, player.y - 11, 20, 130, 0, Math.PI, SKILLS.spectrum.color);
+    sfx('revive', player.x, { rate: 0.8, volume: 0.7 });
   }
   if (skill === 'ally' && ally) {
     sfx('rebuild', ally.x);
@@ -645,6 +725,7 @@ function clearFight() {
   freeze = shake = respawn = 0;
   hushAims();
   twins.clear();
+  spectrum.clear();
   for (const { fighter } of [me, clone]) fighter.clearSkill();
   bubble.reset();
 }
@@ -655,10 +736,12 @@ function restart() {
   stage = 'snowman';
   hushAims();
   twins.clear();
+  spectrum.clear();
+  me.fighter.skill = menu.active;
   me.fighter.reset(view.width * 0.3, 1);
   bubble.reset();
   if (mode === 'clone') {
-    clone.fighter.skill = SKILL_NAMES[Math.floor(Math.random() * SKILL_NAMES.length)]!;
+    clone.fighter.skill = CLONE_SKILLS[Math.floor(Math.random() * CLONE_SKILLS.length)]!;
     clone.fighter.reset(view.width * 0.78, -1);
     brain.reset();
     badge = 2;
@@ -683,10 +766,10 @@ function useSkill() {
 function onBall(ball: Ball) {
   // O lado de onde a bola veio, mesmo que ela já esteja passando do corpo.
   const from = ball.vx < 0 ? 1 : -1;
-  const defense = combat.defend(player.facing, from);
+  const { defense, echoed } = defendMe(from);
   if (defense === 'perfect') {
     snowman.reflect(ball);
-    useSkill();
+    if (!echoed) useSkill();
   } else {
     ball.dead = true;
     dust.spark(ball.x, ball.y, 9, 90, from > 0 ? 0 : Math.PI, 1.2);
@@ -757,6 +840,40 @@ function idleHome(dt: number) {
   spear.update(dt, fighter.player, fighter.combat);
 }
 
+/** A lança do espectro, com as mesmas luzes em tons de roxo. */
+const VIOLET = new Map<string, string>();
+function violet(color: string): string {
+  let tone = VIOLET.get(color);
+  if (!tone) {
+    const [r, g, b] = [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16)) as [number, number, number];
+    tone = mix('#4a1f9c', '#ecd6ff', Math.min(1, (r * 0.3 + g * 0.59 + b * 0.11) / 200));
+    VIOLET.set(color, tone);
+  }
+  return tone;
+}
+
+/** O espectro com uma aura em volta, que aparece mesmo quando ele está atrás do jogador. */
+function drawSpectrum() {
+  const { player: body, combat: arms, left } = spectrum;
+  // Pisca quando está para acabar.
+  if (left < 0.8 && Math.floor(left / 0.08) % 2) return;
+  const { penguin, spear } = shade;
+  penguin.drawGhosts((x, y) => plot(x, y, '#a58fd0'));
+  const cells = new Map<number, string>();
+  const at = (x: number, y: number) => (x + 512) * 4096 + y + 1024;
+  const keep: Plot = (x, y, color) => cells.set(at(x, y), color);
+  const weapon: Plot = (x, y, color) => keep(x, y, violet(color));
+  if (arms.aiming) spear.draw(weapon, groundY, body, penguin, arms);
+  penguin.draw(keep, body.x, groundY + body.y, body);
+  if (!arms.aiming) spear.draw(weapon, groundY, body, penguin, arms);
+  const aura = Math.sin(left * 14) > 0 ? '#c27bff' : '#9a45f0';
+  const paint = (key: number, color: string) => plot(Math.floor(key / 4096) - 512, (key % 4096) - 1024, color);
+  for (const key of cells.keys()) {
+    for (const beside of [key + 1, key - 1, key + 4096, key - 4096]) if (!cells.has(beside)) paint(beside, aura);
+  }
+  for (const [key, color] of cells) paint(key, color);
+}
+
 function drawFight() {
   const actors = [...twins.values(), ...(mode === 'clone' ? [clone, me] : [me])];
   for (const { penguin } of actors) penguin.drawGhosts(plot);
@@ -766,6 +883,7 @@ function drawFight() {
     if (stage === 'bear') bear.drawSpikes(plot, groundY);
   }
   for (const { fighter } of actors) for (const ally of fighter.throwers) ally.draw(plot, groundY);
+  if (spectrum.active && mode === 'snowman') drawSpectrum();
   for (const { fighter: { player, combat }, penguin, spear } of actors) {
     // Mirando, a lança passa por trás para não cobrir o rosto.
     if (combat.aiming) spear.draw(plot, groundY, player, penguin, combat);
@@ -782,6 +900,8 @@ function drawFight() {
     const statuses: Status[] = [];
     if (owner !== fighter && owner?.twin) statuses.push({ skill: 'twin', left: owner.twin.left / TWIN_TIME, colors: owner === clone.fighter ? BLUE_TWIN : undefined });
     if (fighter.combat.loyalty > 0) statuses.push({ skill: 'loyalty', stacks: fighter.combat.loyalty });
+    if (fighter.combat.blink) statuses.push({ skill: 'ninja' });
+    if (fighter === me.fighter && spectrum.active) statuses.push({ skill: 'spectrum', left: spectrum.left / SPECTRUM.time });
     if (mode === 'clone' && foe.chronos > 0) statuses.push({ skill: 'chronos', left: foe.chronos / CHRONOS.time });
     const top = Math.round(groundY + fighter.player.y) - 32;
     if (fighter === clone.fighter && badge > 0 && fighter.skill) drawBadge(ctx, fighter.skill, fighter.x, top + 2);
@@ -827,7 +947,7 @@ function draw() {
     parryTurn: combat.parrying ? Math.floor((combat.parryAge / COMBAT.parryWindow) * 4) : 0,
     jumpSide: aimX < 0 ? -1 : 1,
     fill: { jump: 1, attack: combat.power, parry: 1 },
-    ready: { jump: !player.dead && (jump === 'duck' || player.jumpReady || player.wallReady), attack: !player.dead && (combat.armed ? combat.stabReady : combat.canPick), parry: !player.dead && combat.armed && combat.parryReady },
+    ready: { jump: !player.dead && (jump === 'duck' || player.jumpReady || player.wallReady), attack: !player.dead && (combat.armed ? combat.stabReady : combat.canPick || combat.blink), parry: !player.dead && combat.armed && combat.parryReady },
     pickup: combat.canPick,
   });
   menu.draw(ctx, drawFoe);
