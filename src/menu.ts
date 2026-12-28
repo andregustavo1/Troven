@@ -9,8 +9,10 @@ const GOLD = '#ffd25a';
 /** Lado do espaço da habilidade e do botão de pausa, em pixels do jogo. */
 const SLOT = 23;
 const CARD = { width: 73, height: 82, gap: 6 };
-/** Botão da janela de opções. */
-const OPTION = { width: 64, height: 44 };
+/** Botões da janela de opções, da esquerda para a direita. */
+const OPTIONS = ['restart', 'resume', 'sound'] as const;
+type Option = (typeof OPTIONS)[number];
+const OPTION = { width: 45, height: 45, gap: 6 };
 const PAD = 6;
 const HEADER = 17;
 const STATUS_RADIUS = 6;
@@ -18,6 +20,13 @@ const STATUS_RADIUS = 6;
 const SYMBOLS = {
   pause: ['##..##', '##..##', '##..##', '##..##', '##..##', '##..##', '##..##', '##..##'],
   play: ['##.....', '####...', '######.', '#######', '#######', '######.', '####...', '##.....'],
+  restart: [
+    '....#####....', '..###...##.#.', '.##......###.', '.#......####.', '##...........', '#............', '#...........#',
+    '#...........#', '##.........##', '.#.........#.', '.##.......##.', '..###...###..', '....#####....',
+  ],
+  resume: [
+    '##.......', '####.....', '#####....', '#######..', '########.', '#########', '########.', '#######..', '#####....', '####.....', '##.......',
+  ],
   sound: [
     '.....#.....#..', '....##......#.', '...###..#...#.', '######...#...#', '######...#...#', '######...#...#',
     '######...#...#', '######...#...#', '...###..#...#.', '....##......#.', '.....#.....#..',
@@ -105,7 +114,7 @@ export class Menu {
   }
 
   /** Trata um toque; devolve o que aconteceu, ou nulo se ele é do jogo. */
-  tap(x: number, y: number): 'toggle' | 'skill' | 'mute' | 'none' | null {
+  tap(x: number, y: number): 'toggle' | 'skill' | 'mute' | 'restart' | 'none' | null {
     const near = (box: { x: number; y: number }) => Math.abs(x - box.x - SLOT / 2) < 19 && Math.abs(y - box.y - SLOT / 2) < 19;
     if (near(this.slotHome)) {
       this.show(this.panel === 'skills' ? null : 'skills');
@@ -118,13 +127,20 @@ export class Menu {
     if (!this.open) return null;
     const { left, top, width, height } = this.windowHome;
     const outside = x < left || y < top || x >= left + width || y >= top + height;
-    if (outside || (x > left + width - 26 && y < top + HEADER)) {
+    if (outside || (this.panel === 'skills' && x > left + width - 26 && y < top + HEADER)) {
       this.show(null);
       return 'toggle';
     }
     if (this.panel === 'options') {
-      const { x: ox, y: oy } = this.optionHome;
-      if (x < ox || y < oy || x >= ox + OPTION.width || y >= oy + OPTION.height) return 'none';
+      const option = OPTIONS.find((_, i) => {
+        const home = this.optionHome(i);
+        return x >= home.x && x < home.x + OPTION.width && y >= home.y && y < home.y + OPTION.height;
+      });
+      if (!option) return 'none';
+      if (option !== 'sound') {
+        this.show(null);
+        return option === 'resume' ? 'toggle' : 'restart';
+      }
       this.muted = !this.muted;
       save(STORAGE.muted, this.muted ? '1' : '');
       return 'mute';
@@ -159,14 +175,14 @@ export class Menu {
     const { view, columns } = this;
     const rows = Math.ceil(SKILL_NAMES.length / columns);
     const options = this.panel === 'options';
-    const width = PAD * 2 + (options ? OPTION.width : columns * (CARD.width + CARD.gap) - CARD.gap);
-    const height = HEADER + PAD + (options ? OPTION.height : rows * (CARD.height + CARD.gap) - CARD.gap);
+    const width = PAD * 2 + (options ? OPTIONS.length * (OPTION.width + OPTION.gap) - OPTION.gap : columns * (CARD.width + CARD.gap) - CARD.gap);
+    const height = options ? OPTION.height + PAD * 2 : HEADER + PAD + rows * (CARD.height + CARD.gap) - CARD.gap;
     return { left: Math.round((view.width - width) / 2), top: Math.round((view.height - height) / 2), width, height };
   }
 
-  private get optionHome() {
+  private optionHome(i: number) {
     const { left, top } = this.windowHome;
-    return { x: left + PAD, y: top + HEADER };
+    return { x: left + PAD + i * (OPTION.width + OPTION.gap), y: top + PAD };
   }
 
   private cardHome(i: number) {
@@ -226,26 +242,32 @@ export class Menu {
     ctx.restore();
     ctx.globalAlpha = 0.5;
     frame(ctx, left, top, width, height, LIGHT);
+    if (this.panel === 'options') {
+      OPTIONS.forEach((option, i) => this.drawOption(ctx, option, this.optionHome(i)));
+      return;
+    }
     ctx.globalAlpha = 0.85;
     icon(ctx, SYMBOLS.close, left + width - PAD - 4, top + 8, LIGHT);
     ctx.globalAlpha = 1;
-    if (this.panel === 'options') this.drawSoundOption(ctx);
-    else SKILL_NAMES.forEach((name, i) => this.drawCard(ctx, name, this.cardHome(i)));
+    SKILL_NAMES.forEach((name, i) => this.drawCard(ctx, name, this.cardHome(i)));
   }
 
-  /** Alto-falante: dourado com som, vermelho e riscado sem. */
-  private drawSoundOption(ctx: CanvasRenderingContext2D) {
-    const { x, y } = this.optionHome;
+  private drawOption(ctx: CanvasRenderingContext2D, option: Option, { x, y }: { x: number; y: number }) {
     const { width, height } = OPTION;
-    const color = this.muted ? SYMBOL_COLORS.heart : GOLD;
-    ctx.globalAlpha = this.muted ? 0.09 : 0.2;
+    const muted = option === 'sound' && this.muted;
+    // Voltar ao jogo é o principal; o som fica vermelho e riscado quando desligado.
+    const color = option === 'resume' ? GOLD : muted ? SYMBOL_COLORS.heart : LIGHT;
+    const main = option === 'resume';
+    ctx.globalAlpha = main ? 0.2 : 0.09;
     panel(ctx, x, y, width, height, LIGHT);
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = main || muted ? 1 : 0.3;
     frame(ctx, x, y, width, height, color);
-    const middle = { x: x + width / 2, y: y + height / 2 };
-    disc(ctx, middle.x, middle.y, 15, DARK);
-    disc(ctx, middle.x, middle.y, 15, color, 1);
-    icon(ctx, this.muted ? SYMBOLS.muted : SYMBOLS.sound, middle.x, middle.y, this.muted ? color : LIGHT);
+    ctx.globalAlpha = 1;
+    const cx = x + (width - 1) / 2;
+    const cy = y + (height - 1) / 2;
+    disc(ctx, cx, cy, 15, DARK);
+    disc(ctx, cx, cy, 15, main || muted ? color : '#8d8aa3', 1);
+    icon(ctx, muted ? SYMBOLS.muted : SYMBOLS[option], cx + (main ? 1 : 0), cy, color);
   }
 
   private drawCard(ctx: CanvasRenderingContext2D, name: SkillName, { x, y }: { x: number; y: number }) {

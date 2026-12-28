@@ -32,7 +32,7 @@ Adicionar à Tela de Início.
 - Entre o início de um pulo e o do próximo passam pelo menos 0,75 s; abaixar não espera.
 - O boneco mira onde o pinguim está ao jogar, inclusive abaixado; abaixar depois do arremesso desvia.
 - O slot (canto superior esquerdo) para o jogo e abre a janela de habilidades; só cabe uma.
-- A pausa (canto superior direito; `Esc` ou `P`) abre a janela de opções, com o botão de mudo.
+- A pausa (canto superior direito; `Esc` ou `P`) abre a janela de opções: reiniciar a luta, voltar ao jogo e ligar ou desligar o som.
 - As habilidades só se ativam no parry perfeito.
 - Cronus: inimigos e projéteis ficam 2x mais lentos por 5 s.
   Enquanto dura, uma bolha tinge o cenário de azul-violeta e os sons ficam lentos, graves e abafados.

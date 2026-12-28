@@ -35,6 +35,11 @@ let ally: Ally | null = null;
 const input = new Input(canvas, view, (x, y) => {
   const action = menu.tap(x, y);
   if (action === 'toggle') onPause();
+  if (action === 'restart') {
+    onPause();
+    freeze = shake = 0;
+    restart();
+  }
   if (action === 'mute') {
     sound.setMuted(menu.muted);
     // Só se ouve ao religar.
