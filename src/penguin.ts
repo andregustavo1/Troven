@@ -87,6 +87,8 @@ export class Penguin {
   private flourish = 0;
   /** Para onde a nadadeira aponta ao golpear, mirar ou aparar; nulo segue a animação. */
   arm: number | null = null;
+  /** Inclinação forçada do corpo (parry): positiva avança, negativa recua. */
+  brace: number | null = null;
   private layer = new Layer();
   /** Silhuetas recentes do giro, da mais nova para a mais velha. */
   private ghosts: { at: number; cells: number[] }[] = [];
@@ -162,6 +164,7 @@ export class Penguin {
     } else if (this.arm !== null) {
       const angle = Math.atan2(-Math.cos(this.arm) * player.facing, Math.sin(this.arm));
       flipper = angle > Math.PI / 2 ? angle - Math.PI * 2 : angle;
+      if (this.brace !== null) lean = this.brace;
     }
     this.lean = lerp(this.lean, lean, ease(24, dt));
     this.flipper = lerp(this.flipper, flipper, ease(20, dt));

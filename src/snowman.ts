@@ -144,6 +144,8 @@ export class Snowman {
     let hitPlayer: Ball | null = null;
     let hitSelf: Ball | null = null;
     const broken: Ball[] = [];
+    // Quem recebeu a bola no passo anterior pode tê-la destruído (parry ou golpe).
+    this.balls = this.balls.filter((b) => !b.dead);
     for (const b of this.balls) {
       b.vy += (b.reflected ? 0 : BALL_GRAVITY) * dt;
       b.x += b.vx * dt;

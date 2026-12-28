@@ -192,6 +192,30 @@ it('apontar para cima não faz andar', () => {
   expect(stickAxis(14, -14)).toBe(1);
 });
 
+describe('pose depois do parry', () => {
+  it('o contragolpe do perfeito dura mais que o tranco do bloqueio, e um novo parry a interrompe', () => {
+    for (const [delay, kind, stillAt] of [[0.04, 'perfect', true], [0.15, 'block', false]] as const) {
+      const c = new Combat();
+      const p = new Player();
+      const go = (seconds: number, parryPressed = false) => {
+        for (let t = 0; t < seconds - 1e-9; t += DT) {
+          c.step(DT, {
+            aimX: 0, aimY: 0, attackPressed: false, attackHeld: false, attackReleased: false,
+            parryPressed: parryPressed && t === 0,
+          }, p, 390, []);
+        }
+      };
+      go(delay, true);
+      expect(c.defend()).toBe(kind);
+      go(0.2);
+      expect(c.guarding).toBe(stillAt);
+      go(DT, true);
+      expect(c.parrying).toBe(true);
+      expect(c.recovering).toBe(false);
+    }
+  });
+});
+
 describe('inimigo', () => {
   const setup = () => {
     const snowman = new Snowman();
@@ -210,6 +234,19 @@ describe('inimigo', () => {
     expect(snowman.health.current).toBe(2);
     expect(snowman.hit(1, 70, -20)).toEqual({ critical: true, destroyed: true });
     expect(snowman.alive).toBe(false);
+  });
+
+  it('uma bola aparada não acerta de novo', () => {
+    const { snowman, player } = setup();
+    let hits = 0;
+    for (let i = 0; i < 4.5 / DT; i++) {
+      const { hitPlayer } = snowman.step(DT, player, 390);
+      if (hitPlayer) {
+        hits++;
+        hitPlayer.dead = true;
+      }
+    }
+    expect(hits).toBe(1);
   });
 
   it('se remonta inteiro no lugar depois de 3 s', () => {

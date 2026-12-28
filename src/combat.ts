@@ -71,7 +71,9 @@ export class Combat {
   parryAge = Infinity;
   /** Lança no chão e ao alcance da mão. */
   canPick = false;
-  private guard = 0;
+  /** Último parry certeiro e há quantos segundos; dá a pose que vem depois dele. */
+  defense: Defense = null;
+  defenseAge = Infinity;
   private hold = -1;
   private stabQueued = 0;
   private stabLanded = false;
@@ -104,7 +106,12 @@ export class Combat {
 
   /** Em pose de defesa: durante a janela e por um instante depois de acertar. */
   get guarding() {
-    return this.parrying || this.guard > 0;
+    return this.parrying || this.recovering;
+  }
+
+  /** Ainda na pose do parry que acertou: o contragolpe do perfeito dura mais. */
+  get recovering() {
+    return this.defenseAge < (this.defense === 'perfect' ? 0.3 : 0.16);
   }
 
   get parryReady() {
@@ -123,7 +130,7 @@ export class Combat {
     this.parryAge += dt;
     this.stabAge += dt;
     this.stabQueued -= dt;
-    this.guard -= dt;
+    this.defenseAge += dt;
     const stunned = player.stun > 0 || player.dead;
 
     if (stunned) {
@@ -132,6 +139,7 @@ export class Combat {
     }
     if (input.parryPressed && this.armed && this.parryReady && !stunned) {
       this.parryAge = 0;
+      this.defenseAge = Infinity;
       this.hold = -1;
       events.push({ type: 'parry' });
     }
@@ -185,7 +193,8 @@ export class Combat {
     if (!this.parrying) return null;
     const result = this.parryAge < COMBAT.perfectWindow ? 'perfect' : 'block';
     this.parryAge = Infinity;
-    this.guard = 0.15;
+    this.defense = result;
+    this.defenseAge = 0;
     return result;
   }
 
@@ -222,8 +231,8 @@ export class Combat {
   reset() {
     this.spear.state = 'held';
     this.hold = -1;
-    this.stabAge = this.parryAge = Infinity;
-    this.stabQueued = this.guard = 0;
+    this.stabAge = this.parryAge = this.defenseAge = Infinity;
+    this.stabQueued = 0;
     this.canPick = false;
   }
 

@@ -3,10 +3,12 @@ import type { Plot } from './penguin';
 interface Puff { x: number; y: number; vx: number; vy: number; age: number; life: number; gravity: number; color: string }
 
 const DUST = '#e4e6ec';
+const STAR_LIFE = 0.13;
 
 /** Partículas: poeira do chão, neve e faíscas dos golpes. */
 export class Dust {
   private puffs: Puff[] = [];
+  private stars: { x: number; y: number; size: number; color: string; age: number }[] = [];
   private rings: { x: number; y: number; age: number }[] = [];
 
   /** direction 0 espalha para os dois lados. */
@@ -37,8 +39,13 @@ export class Dust {
     }
   }
 
-  ring(x: number, y: number) {
-    this.rings.push({ x, y, age: 0 });
+  ring(x: number, y: number, delay = 0) {
+    this.rings.push({ x, y, age: -delay });
+  }
+
+  /** Clarão em estrela no ponto do impacto. */
+  star(x: number, y: number, size: number, color = '#ffffff') {
+    this.stars.push({ x, y, size, color, age: 0 });
   }
 
   update(dt: number) {
@@ -50,6 +57,8 @@ export class Dust {
       p.y = Math.min(-1, p.y + p.vy * dt);
     }
     this.puffs = this.puffs.filter((p) => p.age < p.life);
+    for (const s of this.stars) s.age += dt;
+    this.stars = this.stars.filter((s) => s.age < STAR_LIFE);
     for (const r of this.rings) r.age += dt;
     this.rings = this.rings.filter((r) => r.age < 0.25);
   }
@@ -62,12 +71,27 @@ export class Dust {
       }
     }
     for (const r of this.rings) {
+      if (r.age < 0) continue;
       const radius = 5 + Math.sqrt(r.age / 0.25) * 21;
       const steps = Math.ceil(radius * 7);
       for (let i = 0; i < steps; i++) {
         const a = (i / steps) * Math.PI * 2;
         const y = Math.round(r.y + Math.sin(a) * radius);
         if (y < 0) plot(Math.round(r.x + Math.cos(a) * radius), groundY + y, '#ffffff');
+      }
+    }
+    for (const s of this.stars) {
+      const reach = Math.round(s.size * (1 - s.age / STAR_LIFE));
+      const core = Math.round(reach * 0.4);
+      for (let y = -reach; y <= reach; y++) {
+        for (let x = -reach; x <= reach; x++) {
+          const a = Math.abs(x);
+          const b = Math.abs(y);
+          // Quatro pontas longas, quatro curtas na diagonal e o miolo.
+          const inside = Math.min(a, b) * 5 + Math.max(a, b) <= reach || (Math.abs(a - b) <= 0 && a <= core) || a + b <= core * 0.9;
+          const py = Math.round(s.y) + y;
+          if (inside && py < 0) plot(Math.round(s.x) + x, groundY + py, a + b <= core * 0.5 ? '#ffffff' : s.color);
+        }
       }
     }
   }

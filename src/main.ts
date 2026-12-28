@@ -1,4 +1,4 @@
-import { COMBAT, Combat, handOf, type CombatEvent } from './combat';
+import { Combat, handOf, type CombatEvent } from './combat';
 import { Dust } from './dust';
 import { drawHud } from './hud';
 import { Input, type View } from './input';
@@ -146,6 +146,8 @@ function step() {
     : combat.aiming ? combat.aim
     : combat.guarding ? (player.facing > 0 ? 0 : Math.PI)
     : null;
+  // No perfeito o corpo entra no contragolpe; no bloqueio, recua com a pancada.
+  penguin.brace = !combat.guarding ? null : !combat.recovering ? 0.5 : combat.defense === 'perfect' ? 4 : -3;
   penguin.update(STEP, player);
   if (penguin.stepped) sfx('step', player.x, { rate: combat.aiming ? 0.92 : 1 });
   spearView.update(STEP, player, combat);
@@ -219,8 +221,11 @@ function onBall(ball: Ball) {
   if (defense === 'perfect') {
     snowman.reflect(ball);
     sfx('perfect');
+    dust.star(ball.x, ball.y, 17, '#ffe9a8');
     dust.ring(ball.x, ball.y);
-    dust.spark(ball.x, ball.y, 14, 150);
+    dust.ring(ball.x, ball.y, 0.07);
+    dust.spark(ball.x, ball.y, 12, 170, from > 0 ? 0 : Math.PI, 1);
+    dust.spark(ball.x, ball.y, 10, 130, 0, Math.PI, '#ffd25a');
     freeze = 0.11;
     shake = 0.12;
     return;
@@ -229,6 +234,8 @@ function onBall(ball: Ball) {
   dust.spark(ball.x, ball.y, 9, 90, from > 0 ? 0 : Math.PI, 1.2);
   if (defense === 'block') {
     player.vx = -from * 70;
+    dust.star(ball.x, ball.y, 8);
+    if (player.grounded) dust.burst(player.x, 4, 60, -from);
     sfx('block');
     freeze = 0.04;
   } else {
@@ -240,21 +247,6 @@ function onBall(ball: Ball) {
     respawn = 1.5;
     shake = 0.2;
     freeze = 0.14;
-  }
-}
-
-/** Arco à frente do pinguim enquanto o parry vale; mais forte no trecho perfeito. */
-function drawParry() {
-  if (!combat.parrying) return;
-  const perfect = combat.parryAge < COMBAT.perfectWindow;
-  const { x, y } = handOf(player);
-  for (let i = -14; i <= 14; i++) {
-    if (!perfect && i % 2) continue;
-    const a = (i / 14) * 1.15;
-    for (const r of perfect ? [15, 16] : [15]) {
-      const py = Math.round(y + Math.sin(a) * r);
-      if (py < 0) plot(Math.round(x + player.facing * Math.cos(a) * r), groundY + py, perfect ? '#ffffff' : '#dfe2ea');
-    }
   }
 }
 
@@ -274,7 +266,6 @@ function draw() {
   if (combat.aiming) spearView.draw(plot, groundY, player, penguin, combat);
   penguin.draw(plot, player.x, groundY + player.y, player);
   if (!combat.aiming) spearView.draw(plot, groundY, player, penguin, combat);
-  drawParry();
   dust.draw(plot, groundY);
   ctx.restore();
 

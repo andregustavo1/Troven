@@ -14,6 +14,15 @@ const WHITE = '#ffffff';
 /** Pontos da mira: distância entre eles e velocidade com que correm pela trajetória. */
 const DOT_GAP = 9;
 const HALF = COMBAT.spearLength / 2;
+/** Parry: a lança dá uma volta completa; no perfeito, emenda num corte de cima para baixo. */
+const TWIRL_FROM = -1.9;
+const SLASH_FROM = -2.5;
+const SLASH_TO = 0.75;
+const SLASH_TIME = 0.1;
+
+/** Ângulo relativo ao lado para onde o pinguim olha: 0 é a frente, negativo é para cima. */
+const facingAngle = (angle: number, facing: 1 | -1) => (facing > 0 ? angle : Math.PI - angle);
+const easeOut = (t: number) => 1 - (1 - Math.min(1, t)) ** 2;
 
 /** Desenha a lança na mão, no ar e no chão. */
 export class SpearView {
@@ -29,9 +38,10 @@ export class SpearView {
     let target = -Math.PI / 2 - 0.42 * f;
     if (!player.grounded) target = -Math.PI / 2 + 0.9 * f;
     else if (Math.abs(player.vx) > 20) target = -Math.PI / 2 + 1.35 * f;
-    if (combat.guarding) target = -Math.PI / 2 + 0.12 * f;
     const delta = Math.atan2(Math.sin(target - this.rest), Math.cos(target - this.rest));
-    this.rest += delta * (1 - Math.exp(-(combat.guarding ? 60 : 18) * dt));
+    this.rest += delta * (1 - Math.exp(-18 * dt));
+    // Terminado o parry, a lança volta ao descanso a partir de onde parou.
+    if (combat.guarding) this.rest = facingAngle(guardAngle(combat), f);
   }
 
   draw(plot: Plot, groundY: number, player: Player, penguin: Penguin, combat: Combat) {
@@ -71,10 +81,43 @@ export class SpearView {
         }
       }
       drawSpear(plot, hand.x + Math.cos(a) * d, groundY + hand.y + Math.sin(a) * d, a);
+    } else if (combat.guarding) {
+      this.drawGuard(plot, groundY, player, penguin, combat);
     } else {
-      const { x, y, angle } = penguin.grip(player, combat.guarding ? 9 : -2);
+      const { x, y, angle } = penguin.grip(player, -2);
       drawSpear(plot, x, groundY + y, this.rest + angle);
     }
+  }
+
+  private drawGuard(plot: Plot, groundY: number, player: Player, penguin: Penguin, combat: Combat) {
+    const f = player.facing;
+    const now = guardAngle(combat);
+    const perfect = combat.recovering && combat.defense === 'perfect';
+    const jolt = combat.recovering && !perfect ? Math.round(3 * (1 - combat.defenseAge / 0.16)) : 0;
+    const { x, y } = penguin.grip(player, (perfect ? 4 : 9) - jolt);
+    // A lâmina do corte sai do punho e alcança mais longe.
+    const push = perfect ? 8 : 0;
+    const at = facingAngle(now, f);
+    if (perfect) this.drawSlash(plot, x, groundY + y, now, combat.defenseAge, f);
+    else if (!combat.recovering) {
+      const strength = combat.parryAge < COMBAT.perfectWindow ? 1 : 0.5;
+      const swept = now - TWIRL_FROM;
+      // O rastro do giro fica só na frente, para não cobrir o rosto.
+      const front: Plot = (px, py, color) => {
+        if ((px - Math.round(x)) * f > 1) plot(px, py, color);
+      };
+      drawArc(front, x, groundY + y, now, Math.min(swept, 2.4), HALF, 4, strength, f);
+      drawArc(front, x, groundY + y, now + Math.PI, Math.min(swept, 1.8), HALF - 1, 2, strength * 0.7, f);
+    }
+    drawSpear(plot, x + Math.cos(at) * push, groundY + y + Math.sin(at) * push, at);
+  }
+
+  /** Meia-lua do contragolpe: cresce com o corte e se desfaz a partir do começo. */
+  private drawSlash(plot: Plot, x: number, y: number, now: number, age: number, facing: 1 | -1) {
+    const gone = Math.max(0, (age - SLASH_TIME) / 0.16);
+    if (gone >= 1) return;
+    const swept = (now - SLASH_FROM) * (1 - gone);
+    drawArc(plot, x, y, now, swept, HALF + 11, 8 * (1 - gone * 0.6), 1, facing);
   }
 
   /** Os pontos correm para a frente e a linha cresce com a força; as pontas somem aos poucos. */
@@ -95,6 +138,33 @@ export class SpearView {
       const x = Math.round(s.x - Math.cos(s.angle) * d);
       const y = Math.round(groundY + s.y - Math.sin(s.angle) * d);
       if (y < groundY) plot(x, y, i < length / 2 ? '#dfe2ea' : '#c6cad3');
+    }
+  }
+}
+
+/** Ângulo da lança durante o parry, relativo à frente do pinguim. */
+function guardAngle(combat: Combat): number {
+  if (combat.recovering && combat.defense === 'perfect') {
+    return SLASH_FROM + (SLASH_TO - SLASH_FROM) * easeOut(combat.defenseAge / SLASH_TIME);
+  }
+  // Bloqueio: em pé diante do corpo, vibrando com a pancada.
+  if (combat.recovering) return -Math.PI / 2 + Math.sin(combat.defenseAge * 110) * 0.22 * (1 - combat.defenseAge / 0.16);
+  return TWIRL_FROM + Math.PI * 2 * easeOut(combat.parryAge / COMBAT.parryWindow);
+}
+
+/** Rastro curvo que termina em `end`, afinando e sumindo para trás ao longo de `sweep` radianos. */
+function drawArc(plot: Plot, cx: number, cy: number, end: number, sweep: number, radius: number, thick: number, strength: number, facing: 1 | -1) {
+  if (sweep <= 0) return;
+  const r = Math.ceil(radius);
+  const full = Math.PI * 2;
+  for (let y = -r; y <= r; y++) {
+    for (let x = -r; x <= r; x++) {
+      const d = Math.hypot(x, y);
+      if (d > radius || d < radius - thick) continue;
+      const behind = (((end - Math.atan2(y, x * facing)) % full) + full) % full;
+      const fresh = 1 - behind / sweep;
+      if (fresh <= 0 || radius - d > thick * Math.min(1, fresh * 1.6)) continue;
+      plot(Math.round(cx) + x, Math.round(cy) + y, mix(SKY, WHITE, strength * (fresh > 0.6 ? 1 : fresh > 0.3 ? 0.7 : 0.4)));
     }
   }
 }
