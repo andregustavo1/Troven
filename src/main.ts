@@ -7,7 +7,7 @@ import { Fighter, type Twin } from './fighter';
 import { drawHud } from './hud';
 import { Input, type View } from './input';
 import { Menu, drawBadge, drawStatuses, type Mode, type Status } from './menu';
-import { CLONE_PALETTE, CLONE_TWIN_PALETTE, Penguin, type Plot } from './penguin';
+import { CLONE_PALETTE, CLONE_TWIN_PALETTE, Penguin, TWIN_PALETTE, type Plot } from './penguin';
 import { jumpKind, type PlayerEvent } from './player';
 import { BLUE_TWIN, CHRONOS, SKILLS, SKILL_NAMES, TWIN_TIME, type SkillName } from './skills';
 import { Ally, CHILL, Snowman, drawSnowman, type Ball } from './snowman';
@@ -217,7 +217,7 @@ function actorOf(fighter: Fighter): Actor {
 /** O irmão entra em cena. */
 function enter({ fighter }: Twin, owner: Actor) {
   const mine = owner === me;
-  twins.set(fighter, { fighter, penguin: mine ? new Penguin(undefined, true) : new Penguin(CLONE_TWIN_PALETTE), spear: new SpearView(mine ? undefined : CLONE_BINDING), stopAim: null });
+  twins.set(fighter, { fighter, penguin: new Penguin(mine ? TWIN_PALETTE : CLONE_TWIN_PALETTE), spear: new SpearView(mine ? undefined : CLONE_BINDING), stopAim: null });
   sfx('revive', fighter.x);
   dust.burst(fighter.x, 14, 80);
   dust.ring(fighter.x, -11, 0, SKILLS.twin.color);

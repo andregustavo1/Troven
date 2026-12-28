@@ -25,10 +25,8 @@ export const CLONE_PALETTE: Palette = {
 /** O irmão que o clone chama: azul mais claro, com a capa dourada dele. */
 export const CLONE_TWIN_PALETTE: Palette = { ...PALETTE, K: '#2a6fb0', N: '#74bdf0', G: '#bcd3ec', R: CLONE_PALETTE.R, S: CLONE_PALETTE.S };
 
-/** Gorro do irmão do jogador, no lugar das primeiras linhas da cabeça, e o pompom por cima. */
-const CAP_COLORS: Record<string, string> = { B: '#2f7fc4', L: '#74bdf0', C: '#d5e9fb', T: '#a9c9e8' };
-const CAP = ['.....BBBBB......', '...BLLBBBBBB....', '..BBLBBBBBBBB...', '..CTCTCTCTCTC...'];
-const POMPOM = ['.CC.', 'CCCT'];
+/** O irmão do jogador: igual a ele, de cachecol azul. */
+export const TWIN_PALETTE: Palette = { ...PALETTE, R: '#3f9be8', S: '#2361a8' };
 
 /** Pinguim de perfil, olhando para a direita. Pés, nadadeira e ponta do cachecol são à parte. */
 const BODY = [
@@ -112,7 +110,7 @@ export class Penguin {
   private blinkAt = 2;
   private scarf: Knot[] = [];
 
-  constructor(private palette: Palette = PALETTE, private cap = false) {}
+  constructor(private palette: Palette = PALETTE) {}
 
   /** A tela mudou de tamanho e o pinguim com ela: a capa vai junto, sem esvoaçar. */
   shift(dx: number) {
@@ -288,17 +286,11 @@ export class Penguin {
       const left = -Math.floor(wide / 2);
       const tilt = shear(inHead ? BODY_H - HEAD_ROWS / 2 : up);
       for (let c = 0; c < wide; c++) {
-        let cell = (this.cap && CAP[row] || BODY[row]!)[Math.floor(((c + 0.5) / wide) * BODY_W)]!;
+        let cell = BODY[row]![Math.floor(((c + 0.5) / wide) * BODY_W)]!;
         if (cell === '.') continue;
         if (blink && cell === 'E' && row === EYE_ROW) cell = 'W';
-        put(left + c + tilt, base - 1 - up, this.cap && row < CAP.length ? CAP_COLORS[cell]! : this.palette[cell as keyof Palette]);
+        put(left + c + tilt, base - 1 - up, this.palette[cell as keyof Palette]);
       }
-    }
-    if (this.cap) {
-      const tilt = shear(BODY_H - HEAD_ROWS / 2);
-      POMPOM.forEach((cells, i) => [...cells].forEach((cell, c) => {
-        if (cell !== '.') put(c - 3 + tilt, base - 1 - torso - head - (POMPOM.length - 1 - i), CAP_COLORS[cell]!);
-      }));
     }
 
     const shoulder = Math.round(torso * 0.76);

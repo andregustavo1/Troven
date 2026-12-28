@@ -90,33 +90,33 @@ export const SKILLS: Record<SkillName, Skill> = {
     small: ['....SSS', '....SSS', '.T.RSS.', 'TTT..T.', '.T...T.', '.T..T..', '..TT...'],
     stats: [{ icon: 'back', value: '3' }],
   },
-  /** O irmão, de gorro azul, entra na luta com a própria lança. */
+  /** O irmão, de cachecol azul, entra na luta com a própria lança. */
   twin: {
     color: '#5fb0f0',
-    colors: { K: '#5a5678', D: '#34324a', B: '#2f7fc4', N: '#7cc4f4', C: '#d5e9fb', W: '#f6f4ef', E: '#1b1a2c', O: '#f39a2d', R: '#d8343c', S: '#9c2036' },
+    colors: { K: '#5a5678', D: '#34324a', N: '#8a86a8', W: '#f6f4ef', E: '#1b1a2c', O: '#f39a2d', R: '#d8343c', B: '#3f9be8', S: '#2361a8' },
     icon: [
-      '...KKKK.CC...',
-      '..KKKKKKCC...',
-      '..KKKKBBBBB..',
-      '..KWWBNBBBBB.',
-      '..KWECCCCCCC.',
+      '...KKKK......',
+      '..KKKKKK.....',
+      '..KKKKDDDDD..',
+      '..KWWDNNDDDD.',
+      '..KWEDNDWWWD.',
       '.OOWWDDWWEWW.',
       '..KWWDDWWEWOO',
       '..RRRDDWWWWO.',
-      '..KWWRRRRRRR.',
-      '.KKWWSRRRRRS.',
+      '..KWWBBBBBBB.',
+      '.KKWWSBBBBBS.',
       '.KKWDDDWWWWD.',
       '.KKWDDWWWWWD.',
       '..KKDDWWWWWD.',
       '...KDDDWWWD..',
       '...OOOO.OOO..',
     ],
-    small: ['..BBB..', '.BNBBB.', '.DDWEW.', '.DDWWOO', '.RRRRR.', '.DWWWD.', '..O.O..'],
+    small: ['..DDD..', '.DNDDD.', '.DDWEW.', '.DDWWOO', '.BBBBB.', '.DWWWD.', '..O.O..'],
     stats: [{ icon: 'clock', value: String(TWIN_TIME) }, { icon: 'heart', value: '1' }],
   },
 };
 
 /** Cores do status do irmão do clone, todo azul e de capa dourada. */
-export const BLUE_TWIN = { ...SKILLS.twin.colors, D: '#2f7fc4', R: '#f2bd42' };
+export const BLUE_TWIN = { ...SKILLS.twin.colors, D: '#2f7fc4', N: '#7cc4f4', B: '#f2bd42' };
 
 export const SKILL_NAMES = Object.keys(SKILLS) as SkillName[];
