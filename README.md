@@ -43,7 +43,7 @@ Adicionar à Tela de Início.
   - boneco de neve: cajado de galho e cenoura, com o boneco aliado, que entra no começo da luta, uma vez só;
   - lobo das sombras: a lança, com o teleporte sem limite: com ela longe, o botão de ataque leva até ela;
   - lobo caçador: a mandíbula, com a lealdade: a lança volta sempre, 1 s depois de parar no chão;
-  - lobo espírito: a lua, com o Spectrum, que entra no começo da luta e repete o jogador até levar um golpe; quebrado, só volta na próxima luta. O parry do jogador e o dele o protegem;
+  - lobo espírito: a lua, com o Spectrum, que entra no começo da luta e repete o jogador até levar um golpe; quebrado, só volta na próxima luta. O parry do jogador e o dele o protegem, mesmo que o golpe chegue ao espectro um instante antes;
   - urso: a lança da rosa gélida: o arremesso com a carga completa prende o chefe no gelo por 5 s ou até o próximo golpe. O golpe que quebra o gelo não congela de novo;
   - mamute: ainda não larga nada;
   - fênix: a pena, com o renascimento: o golpe que derrubaria o pinguim o queima e o traz de volta em chamas, uma vez por luta, com um instante sem que nada o derrube;

@@ -140,3 +140,36 @@ describe('spectrum', () => {
     expect(COMBAT.parryWindow).toBe(0.2);
   });
 });
+
+describe('golpe no espectro', () => {
+  const struck = (after: number, guarded: boolean) => {
+    const spectrum = new Spectrum();
+    spectrum.start(true);
+    spectrum.strain(1);
+    const fates: string[] = [];
+    for (let t = 0; t < 0.5; t += DT) fates.push(spectrum.settle(DT, guarded && t >= after && t < after + 0.3) ?? '');
+    return fates.filter(Boolean);
+  };
+
+  it('quebra se ninguém aparar; o parry do jogador logo em seguida o salva, tarde demais não', () => {
+    expect(struck(0, false)).toEqual(['broken']);
+    expect(struck(0.05, true)).toEqual([]);
+    expect(struck(0.2, true)).toEqual(['broken']);
+  });
+
+  it('o parry que o jogador já tinha começado chega ao espectro a tempo', () => {
+    const g = rig();
+    g.player.facing = 1;
+    g.spectrum.start(true);
+    g.wait(0.3);
+    g.step({ parryPressed: true });
+    g.spectrum.strain(1);
+    const fates: string[] = [];
+    for (let i = 0; i < 30; i++) {
+      g.step();
+      const fate = g.spectrum.settle(DT, false);
+      if (fate) fates.push(fate);
+    }
+    expect(fates).toEqual(['echo']);
+  });
+});

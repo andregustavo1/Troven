@@ -565,8 +565,9 @@ function stepEnemies() {
   stepEntry();
   if (drop) stepDrop(drop, STEP * pace);
   if (tossed) sfx('toss', snowman.x);
-  if (spectrum.active) for (const ball of snowman.balls) guardBall(ball);
+  // Primeiro o jogador: a bola que ele apara não chega ao espectro.
   if (hitPlayer) onBall(hitPlayer);
+  if (spectrum.active) for (const ball of snowman.balls) guardBall(ball);
   if (hitSelf) {
     dust.spark(hitSelf.x, hitSelf.y, 16, 130);
     freeze = 0.05;
@@ -1384,7 +1385,7 @@ function stepIce() {
 
 /**
  * Um golpe alcançou o espectro. O mesmo que o jogador acabou de aparar não conta, e o parry dele também o salva;
- * senão ele se quebra, e só volta na próxima luta.
+ * senão, se ninguém aparar em seguida, ele se quebra e só volta na próxima luta.
  */
 function strikeSpectrum(from: 1 | -1): Defense {
   if (!spectrum.active || combat.recovering || spectrum.combat.recovering) return null;
@@ -1393,20 +1394,28 @@ function strikeSpectrum(from: 1 | -1): Defense {
     flashEcho(me.fighter);
     return defense;
   }
+  spectrum.strain(from);
+  return null;
+}
+
+/** O golpe que ninguém aparou quebra o espectro. */
+function breakSpectrum() {
   const { x, y } = spectrum.player;
   dust.star(x, y - 11, 13, '#ecd6ff');
   dust.ring(x, y - 11, 0, SKILLS.spectrum.color);
   dust.spark(x, y - 11, 20, 150, 0, Math.PI, '#ecd6ff');
   sfx('crumble', x, { rate: 1.5, volume: 0.7 });
   fadeSpectrum(me);
-  return null;
 }
 
 /** As bolas de neve também quebram o espectro, e se desfazem nele. */
 function guardBall(ball: Ball) {
   const { x0, x1, y0, y1 } = spectrum.box;
   if (!spectrum.active || ball.reflected || ball.dead || ball.x < x0 - 2 || ball.x > x1 + 2 || ball.y < y0 - 2 || ball.y > y1) return;
-  if (strikeSpectrum(ball.vx < 0 ? 1 : -1) === 'perfect') {
+  const from = ball.vx < 0 ? 1 : -1;
+  // Com o parry do jogador armado para ela, passa e chega até ele.
+  if (combat.parrying && player.facing === from) return;
+  if (strikeSpectrum(from) === 'perfect') {
     snowman.reflect(ball);
     return;
   }
@@ -1420,6 +1429,12 @@ function stepSpectrum() {
   const { alive, body, hit } = spectrum.step(STEP, targets.map((e) => e.box));
   if (!alive || !me.fighter.alive) {
     fadeSpectrum(me);
+    return;
+  }
+  const fate = spectrum.settle(STEP, combat.recovering);
+  if (fate === 'echo') flashEcho(me.fighter);
+  if (fate === 'broken') {
+    breakSpectrum();
     return;
   }
   showEcho(me, body, hit);
