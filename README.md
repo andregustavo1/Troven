@@ -32,25 +32,29 @@ Adicionar à Tela de Início.
 - Entre o início de um pulo e o do próximo passam pelo menos 0,75 s; abaixar não espera.
 - O pulo alto atravessa o corpo dos inimigos, para buscar uma lança que caiu atrás deles; os golpes deles continuam acertando. Os outros pulos esbarram.
 - Escorado na parede no ar, o botão de pulo dá um segundo pulo, que joga para longe dela. Vale um por vez até voltar ao chão e não espera os 0,75 s, mas reinicia a contagem. O clone também usa.
-- Vencer o boneco de neve traz o primeiro chefe, o urso polar, com 10 de vida (2 por golpe na cabeça). Quem cai contra ele volta ao boneco de neve.
+- A aventura tem três fases: boneco de neve, dois lobos e o urso polar. Quem cai em qualquer uma volta à primeira.
+- Vencer as três sem cair começa outra volta: cada inimigo ganha 1 de vida e fica 1,1x mais rápido (ataques e movimento, acumulando), e o jogador ganha mais um espaço de habilidade, até caber uma de cada. Quem cai volta à primeira volta, com um espaço só; as escolhas dos outros ficam guardadas para quando ele os liberar de novo.
+- Todas as habilidades equipadas se ativam no mesmo parry perfeito.
+- Lobos cinza: 4 de vida cada, um de olho azul, que entra pela esquerda, e um de olho vermelho, pela direita. Rondam, se encolhem por 0,42 s e mordem num bote curto. Nunca começam o ataque com menos de 0,4 s entre um e outro. Parry perfeito na mordida fere e atordoa na hora; pular por cima desvia.
+- O chefe, o urso polar, tem 10 de vida (2 por golpe na cabeça).
   De perto ele ergue a pata e golpeia com a garra; de longe se ergue, bate no chão, e espinhos de gelo sobem um a um até onde o alvo estava.
   Parry perfeito na garra fere e atordoa o urso na hora; nos espinhos, eles voltam até ele. O bloqueio também para os dois.
-  Com 5 de vida ou menos ele chama um boneco de neve, ataca 1,5x mais rápido e a garra vira um golpe duplo.
+  Com metade da vida ou menos ele chama um boneco de neve, ataca 1,5x mais rápido e a garra vira um golpe duplo.
 - O boneco de neve anda para manter distância e joga uma bola a cada 2,1 s; para arremessar, fica parado.
 - O boneco mira onde o pinguim está ao jogar, inclusive abaixado; abaixar depois do arremesso desvia.
-- O slot (canto superior esquerdo) para o jogo e abre a janela de habilidades; só cabe uma.
+- O slot (canto superior esquerdo) para o jogo e abre a janela de habilidades. Com mais de um espaço, a janela preenche o que foi tocado; escolher uma que está em outro espaço troca as duas de lugar.
 - A pausa (canto superior direito; `Esc` ou `P`) abre a janela de opções: reiniciar a luta, voltar ao jogo e ligar ou desligar o som. A casa, ao lado dela, volta à tela inicial.
 - As habilidades só se ativam no parry perfeito.
 - Cronus: inimigos e projéteis ficam 2x mais lentos por 4 s.
   Enquanto dura, uma bolha tinge o cenário de azul-violeta e os sons ficam lentos, graves e abafados.
 - Boneco aliado: tem 1 de vida e fica até ser destruído; outro parry perfeito desmancha o antigo e invoca um novo. As bolas que ele já jogou seguem até o alvo, mesmo que ele se desmanche. Cada bola tira 1 de vida, empurra e deixa o inimigo 25% mais lento de uma vez, dos ataques aos projéteis, por 3 s; cada bola recomeça a contagem, e a lentidão some quando o inimigo cai. O inimigo ataca quem estiver mais perto.
 - Lealdade: cada parry perfeito soma 1 (até 3) e cada arremesso gasta 1; a lança desse arremesso cai no chão e volta sozinha para a mão. Voltando, ela não causa dano.
-- Irmão gêmeo (só o clone pode recebê-lo; não aparece na janela): o irmão entra na luta por 3 s, com a própria lança, 1 de vida e o mesmo cérebro do clone. Outro parry perfeito chama um novo; o parry dele não ativa habilidades.
+- Irmão gêmeo (para o jogador, só na aventura; o clone também pode recebê-lo): o irmão entra na luta por 3 s, com a própria lança, 1 de vida e o mesmo cérebro do clone. Outro parry perfeito chama um novo; o parry dele não ativa habilidades.
 - Só no modo aventura (contra o boneco de neve e os chefes), nunca para o clone:
   - Teleporte Ninja: o parry perfeito dá uma carga, que não acumula. Com a lança fora da mão, no ar ou no chão, o botão de ataque leva o pinguim até ela, já armado.
   - Spectrum: por 5 s, um espectro roxo repete o jogador com 0,1 s de atraso. Os golpes dele também ferem, e o parry dele (com o perfeito) protege o jogador, o que dobra a janela. Só o parry perfeito do próprio jogador recomeça o tempo.
 - Ao morrer pela primeira vez, o urso larga a lança da rosa gélida: as partículas do corpo se juntam e a formam. Ela espera até ser pega, com o botão de ataque ao chegar perto; já vem equipada, e o jogo segue. Depois de ganha, é do jogador para sempre, e o urso não a larga de novo.
-- O espaço da arma, ao lado do da habilidade, abre a janela de lanças; a que falta ganhar é uma silhueta. Elas mudam só o visual e valem nos dois modos. A da rosa gélida pega fogo azul ao carregar e arremessar.
+- O espaço da arma, ao lado do da habilidade, abre a janela de lanças; a que falta ganhar é uma silhueta. Elas mudam só o visual e valem nos dois modos. A da rosa gélida tem uma aura de fogo azul, que cresce ao carregar e arremessar.
 - O status ativo aparece acima da entidade que o sofre.
 - Os golpes saem na última direção apontada, mesmo com o direcional solto.
 - O parry só vale de frente para o ataque.
@@ -72,6 +76,8 @@ Adicionar à Tela de Início.
 - `src/bear.ts`: urso polar (regras, espinhos e poses); ajustes em `BEAR` e `SPIKES`
 - `src/bear-art.ts`: desenho do urso, montado sobre um esqueleto, com a aura de fogo azul da segunda fase
 - `src/flame.ts`: fogo azul, das garras do urso e da lança da rosa gélida
+- `src/run.ts`: o que muda a cada volta (vida, velocidade e espaços)
+- `src/wolf.ts`, `src/wolf-art.ts`: os lobos (regras, em `WOLF`, e desenho)
 - `src/skins.ts`, `src/drop.ts`: aparências da lança e a arma que o chefe larga
 - `src/spectrum.ts`: o espectro, que guarda e repete os últimos instantes do jogador
 - `src/health.ts`: vida e barras (`normal` para inimigos comuns, `boss` para chefes)

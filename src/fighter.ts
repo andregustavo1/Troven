@@ -27,13 +27,22 @@ export class Twin {
 export class Fighter {
   readonly player = new Player();
   readonly combat = new Combat();
-  skill: SkillName | null = null;
+  /** Habilidades equipadas: todas se ativam juntas. Contra o clone, só cabe uma. */
+  skills: readonly SkillName[] = [];
   /** Segundos que restam do tempo lento que ele ativou. */
   chronos = 0;
   ally: Ally | null = null;
   /** Aliados desmanchados que ainda têm bolas no ar. */
   fallen: Ally[] = [];
   twin: Twin | null = null;
+
+  get skill(): SkillName | null {
+    return this.skills[0] ?? null;
+  }
+
+  set skill(name: SkillName | null) {
+    this.skills = name ? [name] : [];
+  }
 
   get x() {
     return this.player.x;
@@ -71,20 +80,24 @@ export class Fighter {
     return foe.chronos > 0 ? CHRONOS.speed : 1;
   }
 
-  /** O parry perfeito ativa a habilidade equipada; o aliado novo toma o lugar do antigo. */
+  /** O parry perfeito ativa as habilidades equipadas; o aliado novo toma o lugar do antigo. */
   useSkill(foeX: number, width: number): SkillName | null {
-    if (this.skill === 'chronos') this.chronos = CHRONOS.time;
-    if (this.skill === 'loyalty') this.combat.gainLoyalty();
-    if (this.skill === 'ninja') this.combat.blink = true;
+    if (this.skills.includes('chronos')) this.chronos = CHRONOS.time;
+    if (this.skills.includes('loyalty')) this.combat.gainLoyalty();
+    if (this.skills.includes('ninja')) this.combat.blink = true;
     // Atrás dele, longe do inimigo; sem espaço ali, na frente.
     const side = foeX > this.x ? -1 : 1;
     const behind = this.x + side * 28;
     const spot = behind > 12 && behind < width - 12 ? behind : this.x - side * 28;
-    if (this.skill === 'ally') {
+    if (this.skills.includes('ally')) {
       this.breakAlly();
       this.ally = new Ally(spot);
     }
-    if (this.skill === 'twin') this.twin = new Twin(spot, side > 0 ? -1 : 1);
+    if (this.skills.includes('twin')) {
+      // Com o boneco atrás, o irmão entra pela frente, se couber.
+      const front = this.x * 2 - spot;
+      this.twin = new Twin(this.ally && front > 12 && front < width - 12 ? front : spot, side > 0 ? -1 : 1);
+    }
     return this.skill;
   }
 

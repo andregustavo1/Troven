@@ -24,6 +24,8 @@ const LOYAL_LIGHT = '#a6fff0';
 const NINJA = '#ff5a6a';
 const NINJA_LIGHT = '#ffc2c8';
 const TRAIL = 9;
+/** Força do fogo com a lança quieta. */
+export const AURA = 0.45;
 /** Pontos da mira: distância entre eles e velocidade com que correm pela trajetória. */
 const DOT_GAP = 9;
 const HALF = COMBAT.spearLength / 2;
@@ -46,8 +48,8 @@ export class SpearView {
   /** Últimas posições da lança leal no ar, da mais nova para a mais antiga. */
   private trail: { x: number; y: number; angle: number }[] = [];
   private tick = 0;
-  /** Força do fogo na lâmina: acende ao carregar, até 1, cresce no ar e apaga aos poucos. */
-  private fire = 0;
+  /** Força do fogo na lâmina: queima sempre, cresce ao carregar, até 1, e mais ainda no ar. */
+  private fire = AURA;
   skin: SkinName = 'common';
 
   /** `binding` são as cores da amarração, que dizem de quem é a lança. */
@@ -61,7 +63,7 @@ export class SpearView {
       this.trail.unshift({ x: spear.x, y: spear.y, angle: spear.angle });
       this.trail.length = Math.min(this.trail.length, TRAIL);
     }
-    const heat = combat.aiming ? 0.35 + combat.power * 0.65 : !combat.armed && spear.state === 'flying' ? 1.5 : 0;
+    const heat = combat.aiming ? 0.35 + combat.power * 0.65 : !combat.armed && spear.state === 'flying' ? 1.5 : AURA;
     this.fire += Math.max(-5 * dt, Math.min(9 * dt, heat - this.fire));
     this.flow = combat.aiming ? this.flow + (14 + combat.power * 40) * dt : 0;
     const f = player.facing;
@@ -127,11 +129,13 @@ export class SpearView {
       const a = combat.stabAngle;
       const d = 4 + combat.stabReach;
       drawWind(plot, hand.x, groundY + hand.y, a, combat.stabAge / COMBAT.stabTime);
+      this.burn(plot, hand.x + Math.cos(a) * d, groundY + hand.y + Math.sin(a) * d, a);
       drawSpear(plot, hand.x + Math.cos(a) * d, groundY + hand.y + Math.sin(a) * d, a, outline, this.binding, this.skin);
     } else if (combat.guarding) {
       this.drawGuard(plot, groundY, player, penguin, combat);
     } else {
       const { x, y, angle } = penguin.grip(player, -2);
+      this.burn(plot, x, groundY + y, this.rest + angle);
       drawSpear(plot, x, groundY + y, this.rest + angle, outline, this.binding, this.skin);
     }
   }
@@ -156,6 +160,7 @@ export class SpearView {
       drawArc(front, x, groundY + y, now, Math.min(swept, 2.4), HALF, 4, strength, f);
       drawArc(front, x, groundY + y, now + Math.PI, Math.min(swept, 1.8), HALF - 1, 2, strength * 0.7, f);
     }
+    this.burn(plot, x + Math.cos(at) * push, groundY + y + Math.sin(at) * push, at);
     drawSpear(plot, x + Math.cos(at) * push, groundY + y + Math.sin(at) * push, at, undefined, this.binding, this.skin);
   }
 

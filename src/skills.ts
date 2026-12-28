@@ -167,9 +167,9 @@ export const SKILLS: Record<SkillName, Skill> = {
 /** Cores do status do irmão do clone, todo azul e de capa dourada. */
 export const BLUE_TWIN = { ...SKILLS.twin.colors, D: '#2f7fc4', N: '#7cc4f4', B: '#f2bd42' };
 
-/** As que o clone pode receber; o irmão gêmeo é forte demais e ficou só com ele. */
+/** As que o clone pode receber. */
 export const CLONE_SKILLS: readonly SkillName[] = ['chronos', 'ally', 'loyalty', 'twin'];
 
-/** As que o jogador pode escolher em cada modo: as novas só existem contra os inimigos. */
+/** As que o jogador pode escolher contra o clone, onde só cabe uma, e na aventura. */
 export const DUEL_SKILLS: readonly SkillName[] = ['chronos', 'ally', 'loyalty'];
-export const OFFERED_SKILLS: readonly SkillName[] = [...DUEL_SKILLS, 'ninja', 'spectrum'];
+export const OFFERED_SKILLS: readonly SkillName[] = [...DUEL_SKILLS, 'twin', 'ninja', 'spectrum'];

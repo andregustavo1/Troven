@@ -2,6 +2,7 @@ import { TimeBubble } from './bubble';
 import { Bear, type BearHit } from './bear';
 import { Brain } from './brain';
 import { COMBAT, handOf, type Combat, type Defense, type CombatEvent } from './combat';
+import { slotsAt } from './run';
 import { Spectrum } from './spectrum';
 import { stepDuel, type Buttons } from './duel';
 import { Drop } from './drop';
@@ -16,6 +17,7 @@ import { BLUE_TWIN, CHRONOS, CLONE_SKILLS, SKILLS, SPECTRUM, TWIN_TIME, type Ski
 import { Ally, CHILL, Snowman, drawSnowman, type Ball } from './snowman';
 import { Sound, type SoundName, type SoundOptions } from './sound';
 import { CLONE_BINDING, SpearView, TWIN_BINDING, mix } from './spear';
+import { Wolf, type Bite } from './wolf';
 
 const SKY = '#adb1bc';
 const GROUND = '#1f1626';
@@ -53,7 +55,7 @@ const input = new Input(canvas, view, (x, y) => {
     twins.clear();
     me.fighter.clearSkill();
     spectrum.clear();
-    me.fighter.skill = menu.active;
+    me.fighter.skills = menu.equipped;
     sfx('pickup');
   }
   if (action === 'skin') {
@@ -104,21 +106,27 @@ const snowman = new Snowman();
 // Quem o vence enfrenta o urso.
 snowman.returns = false;
 const bear = new Bear();
+/** Entram pela esquerda e pela direita; os olhos dizem quem é quem. */
+const wolves = [new Wolf('#45b8ff'), new Wolf('#ff3b3b')] as const;
+type Foe = Snowman | Bear | Wolf;
 /** Quem está em cena na luta contra os inimigos. */
-let stage: 'snowman' | 'bear' = 'snowman';
+let stage: 'snowman' | 'wolves' | 'bear' = 'snowman';
+/** Quantas vezes todas as fases já foram vencidas sem cair. */
+let level = 0;
 /** Tempo até a próxima etapa, depois de vencer a atual. */
 let advance = 0;
 /** A arma que o chefe derrotado largou. */
 let drop: Drop | null = null;
 
 /** Os inimigos da etapa atual, de pé ou não. */
-function enemies(): (Snowman | Bear)[] {
+function enemies(): Foe[] {
+  if (stage === 'wolves') return [...wolves];
   return stage === 'bear' ? [bear, snowman] : [snowman];
 }
 
 /** O inimigo de pé mais perto de `x`. */
-function nearestEnemy(x: number): Snowman | Bear {
-  const far = (e: Snowman | Bear) => (e.alive ? 0 : 1e6) + Math.abs(e.x - x);
+function nearestEnemy(x: number): Foe {
+  const far = (e: Foe) => (e.alive ? 0 : 1e6) + Math.abs(e.x - x);
   return enemies().reduce((a, b) => (far(b) < far(a) ? b : a));
 }
 
@@ -190,6 +198,7 @@ function layout() {
   if (old) bear.x *= width / old;
   if (old && drop) drop.x *= width / old;
   bear.waves = [];
+  if (old) for (const wolf of wolves) wolf.x *= width / old;
 }
 for (const type of ['resize', 'orientationchange', 'pageshow']) addEventListener(type, layout);
 layout();
@@ -388,17 +397,21 @@ function stepEnemies() {
   for (const event of moves) onBody(me, event);
   touchEnemies(me);
   const blows = strikeEnemies(me, controls);
-  if (fighter.skill === 'spectrum') spectrum.record(player, combat, moves, blows, STEP);
+  if (fighter.skills.includes('spectrum')) spectrum.record(player, combat, moves, blows, STEP);
   if (spectrum.active) stepSpectrum();
   // No tempo lento, inimigos e projéteis andam menos a cada passo; o pinguim, não.
   const pace = fighter.chronos > 0 ? CHRONOS.speed : 1;
   fighter.chronos = Math.max(0, fighter.chronos - STEP);
-  const { hitPlayer, hitSelf, hitAlly, broken, tossed, rebuilding } = snowman.step(STEP * pace, player, view.width, fighter.ally ?? (fighter.twin?.fighter.alive ? fighter.twin.fighter : null));
-  if (hitAlly && fighter.twin) onTwinBall(fighter.twin.fighter, hitAlly);
+  // Do time, o boneco mira também em quem estiver mais perto dele.
+  const friends = [fighter.ally, fighter.twin?.fighter.alive ? fighter.twin.fighter : null].filter((f) => f !== null);
+  const friend = friends.sort((a, b) => Math.abs(a.x - snowman.x) - Math.abs(b.x - snowman.x))[0] ?? null;
+  const { hitPlayer, hitSelf, hitAlly, broken, tossed, rebuilding } = snowman.step(STEP * pace, player, view.width, friend);
+  if (hitAlly && friend instanceof Fighter) onTwinBall(friend, hitAlly);
   else if (hitAlly) breakAlly();
   if (fighter.twin) stepTwin(fighter.twin);
   for (const ally of fighter.throwers) stepAlly(ally);
   if (stage === 'bear') stepBear(STEP * pace);
+  if (stage === 'wolves') stepWolves(STEP * pace);
   if (drop) stepDrop(drop, STEP * pace);
   if (tossed) sfx('toss', snowman.x);
   if (rebuilding) sfx('rebuild', snowman.x);
@@ -419,8 +432,9 @@ function stepEnemies() {
   if (advance > 0 && !player.dead) {
     advance -= STEP;
     if (advance <= 0) {
-      if (stage === 'bear') restart();
-      else startBear();
+      if (stage === 'bear') restart(level + 1);
+      else if (stage === 'wolves') startBear();
+      else startWolves();
     }
   }
 }
@@ -458,6 +472,57 @@ function collect() {
   freeze = 0.08;
   drop = null;
   advance = 1.8;
+}
+
+/** Os lobos entram correndo, um de cada lado. */
+function startWolves() {
+  stage = 'wolves';
+  snowman.hide();
+  wolves[0].enter(-1, view.width, 0.7);
+  wolves[1].enter(1, view.width, 1.4);
+}
+
+/** Quem os inimigos podem atacar. */
+function prey(): (Fighter | Ally)[] {
+  const { ally, twin } = me.fighter;
+  return [me.fighter, ...(ally ? [ally] : []), ...(twin ? [twin.fighter] : [])];
+}
+
+function stepWolves(dt: number) {
+  wolves.forEach((wolf, i) => {
+    const { hits, events } = wolf.step(dt, prey(), view.width, wolves[1 - i]!);
+    for (const event of events) {
+      if (event === 'step') sfx('step', wolf.x, { rate: 0.8, volume: 0.7 });
+      if (event === 'windup') {
+        sfx('duck', wolf.x, { rate: 0.8 });
+        dust.burst(wolf.x, 4, 45);
+      }
+      if (event === 'dash') {
+        sfx('dash', wolf.x, { rate: 0.9 });
+        dust.burst(wolf.x, 9, 110, -wolf.facing);
+      }
+    }
+    for (const hit of hits) onBite(wolf, hit);
+  });
+}
+
+/** A mordida chegou em alguém. */
+function onBite(wolf: Wolf, { victim, from, x, y }: Bite<Fighter | Ally>) {
+  if (victim instanceof Ally) {
+    breakAlly();
+    return;
+  }
+  const actor = actorOf(victim);
+  const { defense, echoed } = actor === me ? defendMe(from) : { defense: victim.combat.defend(victim.player.facing, from), echoed: false };
+  if (defense === 'perfect') {
+    if (actor === me && !echoed) useSkill();
+  } else if (defense === 'block') victim.player.vx = -from * 90;
+  else {
+    victim.fall(from);
+    if (actor === me) respawn = 1.5;
+  }
+  showClash(actor, defense, from, x, y);
+  if (defense === 'perfect') showStrike(wolf, wolf.punish(from), wolf.x, -9);
 }
 
 /** O urso entra; quem o enfrenta continua de onde está. */
@@ -530,9 +595,7 @@ function defendMe(from: 1 | -1): { defense: Defense; echoed: boolean } {
 function stepBear(dt: number) {
   bear.rot(dt);
   if (!bear.alive) return;
-  const { ally, twin } = me.fighter;
-  const prey = [me.fighter, ...(ally ? [ally] : []), ...(twin ? [twin.fighter] : [])];
-  const { hits, events } = bear.step(dt, prey, view.width);
+  const { hits, events } = bear.step(dt, prey(), view.width);
   const front = bear.x + bear.facing * 24;
   for (const event of events) {
     if (event.type === 'step') {
@@ -649,7 +712,7 @@ function onCombat({ fighter: { player, combat } }: Actor, event: CombatEvent) {
 }
 
 /** Destaque para golpes na cabeça e para o último. */
-function showStrike(foe: Snowman | Bear, { critical, destroyed }: { critical: boolean; destroyed: boolean }, x: number, y: number) {
+function showStrike(foe: Foe, { critical, destroyed }: { critical: boolean; destroyed: boolean }, x: number, y: number) {
   sfx(critical ? 'critical' : 'hit', x);
   if (critical) {
     dust.ring(x, y);
@@ -658,8 +721,9 @@ function showStrike(foe: Snowman | Bear, { critical, destroyed }: { critical: bo
     shake = 0.14;
   }
   if (!destroyed) return;
-  sfx('crumble', foe.x);
-  dust.spark(foe.x, -12, 34, 150, -Math.PI / 2, 1.6, '#f6f4ef');
+  const wolf = foe instanceof Wolf;
+  sfx(wolf ? 'landHard' : 'crumble', foe.x);
+  dust.spark(foe.x, -12, 34, 150, -Math.PI / 2, 1.6, wolf ? '#a3a8ba' : '#f6f4ef');
   dust.burst(foe.x, 16, 90);
   freeze = Math.max(freeze, 0.12);
   shake = 0.18;
@@ -678,7 +742,7 @@ function showStrike(foe: Snowman | Bear, { critical, destroyed }: { critical: bo
       snowman.hide();
     }
     snowman.balls = [];
-  } else if (stage === 'snowman') advance = 1.4;
+  } else if (stage === 'snowman' || (wolf && !wolves.some((w) => w.alive))) advance = 1.4;
 }
 
 /** O parry perfeito ativou a habilidade equipada. */
@@ -730,7 +794,7 @@ function stepTwin(twin: Twin) {
     const inset = e === bear ? 9 : 0;
     decoy.player.x = balls.x = e.x + Math.sign(fighter.x - e.x) * inset;
     decoy.player.dead = !e.alive;
-    decoy.combat.spear.state = e instanceof Bear && e.clawing ? 'held' : 'grounded';
+    decoy.combat.spear.state = !(e instanceof Snowman) && e.clawing ? 'held' : 'grounded';
     balls.balls = e instanceof Snowman ? e.balls : [];
     return decoy;
   });
@@ -781,6 +845,7 @@ function crumble(x: number) {
 function clearFight() {
   freeze = shake = respawn = 0;
   drop = null;
+  menu.setSlots(1);
   hushAims();
   twins.clear();
   spectrum.clear();
@@ -788,15 +853,21 @@ function clearFight() {
   bubble.reset();
 }
 
-/** Depois de alguém cair, tudo volta ao começo: contra os inimigos, à primeira fase. */
-function restart() {
+/** Volta à primeira fase. Quem cai ou recomeça perde os espaços ganhos; quem venceu tudo segue para a volta `next`. */
+function restart(next = 0) {
+  level = next;
+  const more = mode === 'clone' ? 1 : slotsAt(level);
+  if (level && more > menu.equipped.length) sfx('full', view.width * 0.1);
+  menu.setSlots(more);
+  for (const foe of [snowman, bear, ...wolves]) foe.level = level;
+  for (const wolf of wolves) wolf.hide();
   respawn = advance = 0;
   drop = null;
   stage = 'snowman';
   hushAims();
   twins.clear();
   spectrum.clear();
-  me.fighter.skill = menu.active;
+  me.fighter.skills = menu.equipped;
   me.fighter.reset(view.width * 0.3, 1);
   bubble.reset();
   if (mode === 'clone') {
@@ -812,13 +883,14 @@ function restart() {
   }
 }
 
-/** O parry perfeito contra os inimigos ativa a habilidade equipada. */
+/** O parry perfeito contra os inimigos ativa todas as habilidades equipadas. */
 function useSkill() {
   // Só um aliado por vez: o novo toma o lugar do antigo, que se desmancha.
-  if (me.fighter.skill === 'ally') breakAlly();
-  if (me.fighter.skill === 'twin' && me.fighter.twin) leave(me.fighter.twin.fighter);
-  const skill = me.fighter.useSkill(nearestEnemy(player.x).x, view.width);
-  if (skill) showSkill(me, skill);
+  const { skills } = me.fighter;
+  if (skills.includes('ally')) breakAlly();
+  if (skills.includes('twin') && me.fighter.twin) leave(me.fighter.twin.fighter);
+  me.fighter.useSkill(nearestEnemy(player.x).x, view.width);
+  for (const skill of skills) showSkill(me, skill);
 }
 
 /** Uma bola de neve chegou no pinguim: aparada, devolvida ou no alvo. */
@@ -938,6 +1010,7 @@ function drawFight() {
   for (const { penguin } of actors) penguin.drawGhosts(plot);
   if (mode === 'snowman') {
     if (stage === 'bear') bear.draw(plot, groundY);
+    if (stage === 'wolves') for (const wolf of wolves) wolf.draw(plot, groundY);
     snowman.draw(plot, groundY);
     if (stage === 'bear') bear.drawSpikes(plot, groundY);
     drop?.draw(plot, groundY, dropNear());

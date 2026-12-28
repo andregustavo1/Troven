@@ -1,6 +1,7 @@
 import { Health } from './health';
 import type { Plot } from './penguin';
 import { TUNING, type Box, type Player } from './player';
+import { hasteAt, lifeAt } from './run';
 
 const PALETTE: Record<string, string> = {
   W: '#f6f4ef', G: '#c9cddb', E: '#1b1a2c', K: '#2a2338', R: '#4c6fa8', O: '#f39a2d',
@@ -49,6 +50,7 @@ const HEAD_Y = -13;
 const DOWN_TIME = 3;
 const MELT = 0.3;
 const STUN_TIME = 0.2;
+const LIFE = 3;
 /** Intervalo entre os ataques. */
 const ATTACK_EVERY = 2.1;
 /** Velocidade andando e a distância que procura manter do alvo; ele muda de ideia de tempos em tempos. */
@@ -67,7 +69,9 @@ export class Snowman {
   x = 0;
   /** Para onde volta ao se remontar. */
   home = 0;
-  health = new Health(3);
+  /** Volta atual: mais vida e mais velocidade. */
+  level = 0;
+  health = new Health(LIFE);
   /** Segundos de congelamento que restam; passa também quando ele se desmancha. */
   chill = 0;
   private vx = 0;
@@ -122,7 +126,7 @@ export class Snowman {
 
   /** Volta inteiro para o lugar de origem. */
   reset() {
-    this.health.refill();
+    this.health = new Health(lifeAt(LIFE, this.level));
     this.x = this.home;
     this.down = -1;
     this.balls = [];
@@ -180,7 +184,7 @@ export class Snowman {
       }
     }
     // O congelamento atrasa tudo o que é dele: os ataques e as bolas, inclusive as que já estão no ar.
-    const own = dt * (this.chill > 0 ? 1 - CHILL.slow : 1);
+    const own = dt * (this.chill > 0 ? 1 - CHILL.slow : 1) * hasteAt(this.level);
     this.chill = Math.max(0, this.chill - dt);
     this.swing = Math.max(0, this.swing - own);
     this.tiltSpeed += (-this.tilt * 260 - this.tiltSpeed * 9) * dt;
@@ -389,6 +393,16 @@ export function frost(color: string, amount: number): string {
   return `rgb(${mixed.join()})`;
 }
 
+/** Estrelinhas girando em volta da cabeça de quem está atordoado. */
+export function drawStars(plot: Plot, cx: number, cy: number, stun: number) {
+  for (let i = 0; i < 3; i++) {
+    const a = stun * 22 + (i * Math.PI * 2) / 3;
+    const x = cx + Math.round(Math.cos(a) * 10);
+    const y = cy + Math.round(Math.sin(a) * 3);
+    for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) plot(x + dx, y + dy, dx || dy ? '#ffd25a' : '#ffffff');
+  }
+}
+
 export function drawSnowman(plot: Plot, groundY: number, pose: Pose) {
   const { facing: f, melt, winding, stun, ally } = pose;
   const ox = Math.round(pose.x);
@@ -413,13 +427,7 @@ export function drawSnowman(plot: Plot, groundY: number, pose: Pose) {
   }
   if (melt) return;
   if (stun > 0) {
-    // Estrelinhas girando em volta da cabeça.
-    for (let i = 0; i < 3; i++) {
-      const a = stun * 22 + (i * Math.PI * 2) / 3;
-      const x = ox + shear(20) + Math.round(Math.cos(a) * 10);
-      const y = groundY - 20 + Math.round(Math.sin(a) * 3);
-      for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) plot(x + dx, y + dy, dx || dy ? '#ffd25a' : '#ffffff');
-    }
+    drawStars(plot, ox + shear(20), groundY - 20, stun);
   }
 
   // Braço de galho: recua ao preparar e vem para a frente ao jogar.

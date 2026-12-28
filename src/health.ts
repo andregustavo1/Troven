@@ -47,30 +47,42 @@ export class Health {
     else this.drawBoss(plot, x0, top, tone);
   }
 
+  /** Largura de cada parte: encolhe quando a vida é grande, para a barra caber na tela. */
+  private part(full: number, room: number) {
+    return Math.max(3, Math.min(full, Math.floor(room / this.max)));
+  }
+
+  /** Largura da barra de chefe. */
+  get bossWidth() {
+    return this.max * this.part(10, 150) + 5;
+  }
+
   private drawNormal(plot: Plot, cx: number, top: number, tone: (part: number, depth: number) => string) {
-    const width = this.max * 9 + 1;
+    const part = this.part(9, 56);
+    const width = this.max * part + 1;
     const left = cx - Math.floor(width / 2);
     for (let y = 0; y < 6; y++) {
       for (let x = 0; x < width; x++) {
         const sideEdge = x === 0 || x === width - 1;
         const edge = y === 0 || y === 5;
         if (sideEdge && edge) continue;
-        const color = edge || x % 9 === 0 ? OUTLINE : tone(Math.floor(x / 9), y === 1 ? 0 : y === 4 ? 2 : 1);
+        const color = edge || x % part === 0 ? OUTLINE : tone(Math.floor(x / part), y === 1 ? 0 : y === 4 ? 2 : 1);
         plot(left + x, top + y, color);
       }
     }
   }
 
   private drawBoss(plot: Plot, cx: number, top: number, tone: (part: number, depth: number) => string) {
-    const width = this.max * 10 + 5;
+    const size = this.part(10, 150);
+    const width = this.bossWidth;
     const left = cx - Math.floor(width / 2);
     for (let y = 0; y < 7; y++) {
       const cut = Math.abs(y - 3);
       for (let x = cut; x < width - cut; x++) {
-        const mark = x > 2 && x < width - 3 && x % 10 === 2;
+        const mark = x > 2 && x < width - 3 && (x - 2) % size === 0;
         if (cut === 3 && !mark) continue;
         const edge = cut === 2 || x < cut + 2 || x >= width - cut - 2;
-        const part = Math.min(this.max - 1, Math.max(0, Math.floor((x - 2) / 10)));
+        const part = Math.min(this.max - 1, Math.max(0, Math.floor((x - 2) / size)));
         plot(left + x, top + y, edge || mark ? OUTLINE : tone(part, y - 2));
       }
     }

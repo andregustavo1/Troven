@@ -6,7 +6,7 @@ export interface SkinArt {
   rows: string[];
   /** Flor sempre de frente, por cima da haste, no ponto `at` a partir do cabo. */
   flower: { at: number; rows: string[]; colors: Record<string, string> };
-  /** A lâmina pega fogo ao carregar e arremessar. */
+  /** Aura de fogo azul na lâmina, que cresce ao carregar e arremessar. */
   fire: boolean;
 }
 

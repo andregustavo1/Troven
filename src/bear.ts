@@ -2,12 +2,13 @@ import { HEAD, REST, SHOULDER, drawBear, type BearPose } from './bear-art';
 import { Health } from './health';
 import type { Plot } from './penguin';
 import { TUNING, type Box } from './player';
+import { hasteAt, lifeAt } from './run';
 import { CHILL, frost } from './snowman';
 
 export const BEAR = {
   health: 10,
-  /** Com esta vida ou menos, chama um boneco de neve, ataca mais rápido e golpeia com as duas garras. */
-  rageAt: 5,
+  /** Com esta parte da vida ou menos, chama um boneco de neve, ataca mais rápido e golpeia com as duas garras. */
+  rageAt: 0.5,
   rageSpeed: 1.5,
   walk: 42,
   /** Garra: aviso, trecho em que machuca, intervalo até a segunda e descanso. */
@@ -45,8 +46,6 @@ const HEIGHT = 62;
 const ENTER_SPEED = 95;
 const ROAR = 0.8;
 
-const BEAR_BAR = BEAR.health * 10 + 5;
-
 interface Spike { x: number; age: number; height: number }
 
 /** Espinhos que sobem um a um até o alvo; devolvidos, vão até o urso. */
@@ -74,6 +73,8 @@ type State = 'enter' | 'roar' | 'walk' | 'claw' | 'slam' | 'stun' | 'dead';
 /** Primeiro chefe: garras de perto e espinhos de gelo de longe. */
 export class Bear {
   x = 0;
+  /** Volta atual: mais vida e mais velocidade. */
+  level = 0;
   health = new Health(BEAR.health);
   chill = 0;
   waves: Wave[] = [];
@@ -122,7 +123,7 @@ export class Bear {
     this.facing = target < width / 2 ? -1 : 1;
     this.x = this.facing < 0 ? width + HALF + 8 : -HALF - 8;
     this.spot = this.facing < 0 ? width - margin(width) - 6 : margin(width) + 6;
-    this.health = new Health(BEAR.health);
+    this.health = new Health(lifeAt(BEAR.health, this.level));
     this.waves = [];
     this.chill = this.vx = this.flash = this.stride = 0;
     this.pose = REST;
@@ -173,7 +174,7 @@ export class Bear {
     this.flash -= dt;
     this.health.update(dt);
     // O congelamento atrasa tudo o que é dele, inclusive os espinhos.
-    const own = dt * (this.chill > 0 ? 1 - CHILL.slow : 1);
+    const own = dt * (this.chill > 0 ? 1 - CHILL.slow : 1) * hasteAt(this.level);
     this.chill = Math.max(0, this.chill - dt);
     this.stepWaves(dt, own, prey, hits, events);
 
@@ -186,7 +187,7 @@ export class Bear {
     }
     // A segunda fase acelera os ataques, não os passos.
     const attack = own * (this.raging ? BEAR.rageSpeed : 1);
-    this.time += this.state === 'claw' || this.state === 'slam' ? attack : own;
+    this.time += this.state === 'claw' || this.state === 'slam' ? attack : this.state === 'stun' ? dt : own;
     this.animate(own);
 
     const alive = prey.filter((p) => p.alive !== false);
@@ -219,7 +220,7 @@ export class Bear {
   }
 
   private walk(own: number, attack: number, target: Prey | null, width: number, events: BearEvent[]) {
-    if (!this.raging && this.health.current <= BEAR.rageAt) {
+    if (!this.raging && this.health.current <= this.health.max * BEAR.rageAt) {
       this.raging = true;
       this.become('roar', events);
       events.push({ type: 'summon' });
@@ -440,7 +441,7 @@ export class Bear {
 
   /** Meio da barra de vida, sempre inteira na tela. */
   barX(width: number) {
-    const half = BEAR_BAR / 2 + 2;
+    const half = this.health.bossWidth / 2 + 2;
     return Math.max(half, Math.min(width - half, this.x));
   }
 
