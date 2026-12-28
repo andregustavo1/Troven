@@ -127,7 +127,7 @@ export class Fighter {
    */
   passive(foeX: number, width: number, started: boolean): SkillName | null {
     const { skill } = this;
-    this.combat.blink = skill === 'ninja';
+    this.combat.blink = this.combat.endlessBlink = skill === 'ninja';
     this.combat.setFaithful(skill === 'loyalty');
     if (!started || !this.alive || (skill !== 'ally' && skill !== 'spectrum') || this.spent.has(skill)) return null;
     this.spent.add(skill);

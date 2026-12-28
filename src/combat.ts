@@ -101,6 +101,8 @@ export class Combat {
   private faithful = false;
   /** Pode se teleportar até a lança, uma vez. */
   blink = false;
+  /** O teleporte é do cajado e não se gasta: não há carga para mostrar na lança. */
+  endlessBlink = false;
   /** Quantos golpes de cada tipo já deu: identificam cada um. */
   stabs = 0;
   throws = 0;
@@ -160,6 +162,11 @@ export class Combat {
 
   get parryReady() {
     return this.parryAge >= COMBAT.parryWindow + COMBAT.parryCooldown;
+  }
+
+  /** Guarda uma carga de teleporte, ganha num parry perfeito. */
+  get charged() {
+    return this.blink && !this.endlessBlink;
   }
 
   /** Quanto a lança está à frente da mão durante o espeto. */
@@ -266,7 +273,6 @@ export class Combat {
     const view = this.view ??= new Combat();
     view.spear = this.other;
     view.reach = this.reach === 'other' ? 'spear' : null;
-    view.blink = this.otherBlink;
     return view;
   }
   private view: Combat | null = null;
@@ -361,7 +367,7 @@ export class Combat {
   reset() {
     this.equip();
     this.loyalty = 0;
-    this.blink = this.faithful = false;
+    this.blink = this.endlessBlink = this.faithful = false;
     this.pointed = { aimX: 0, aimY: 0 };
     this.hold = -1;
     this.stabAge = this.parryAge = this.defenseAge = Infinity;

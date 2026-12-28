@@ -100,7 +100,7 @@ export class SpearView {
     // No ar, o vento sopra o fogo para trás.
     const back = spear.state === 'flying' ? 0.75 : 0;
     this.burn(above, spear.x, groundY + spear.y, spear.angle, -Math.cos(spear.angle) * back, -Math.sin(spear.angle) * back - 1 + back * 0.35);
-    drawSpear(above, spear.x, groundY + spear.y, spear.angle, spear.loyal || (combat.blink && !spear.reflected) ? this.glow(combat) : combat.reach === 'spear' ? mix(AIR.color, WHITE, 0.6 + Math.sin(this.time * 4) * 0.2) : undefined, this.binding, this.skin);
+    drawSpear(above, spear.x, groundY + spear.y, spear.angle, spear.loyal || (combat.charged && !spear.reflected) ? this.glow(combat) : combat.reach === 'spear' ? mix(AIR.color, WHITE, 0.6 + Math.sin(this.time * 4) * 0.2) : undefined, this.binding, this.skin);
   }
 
   private burn(plot: Plot, x: number, y: number, angle: number, rx = 0, ry = -1) {
@@ -110,13 +110,13 @@ export class SpearView {
   }
 
   /** Contorno que pulsa entre os dois tons. */
-  private glow({ blink }: Combat) {
-    return mix(blink ? NINJA : LOYAL, blink ? NINJA_LIGHT : LOYAL_LIGHT, 0.5 + Math.sin(this.time * 7) * 0.5);
+  private glow({ charged }: Combat) {
+    return mix(charged ? NINJA : LOYAL, charged ? NINJA_LIGHT : LOYAL_LIGHT, 0.5 + Math.sin(this.time * 7) * 0.5);
   }
 
   private drawHeld(plot: Plot, groundY: number, player: Player, penguin: Penguin, combat: Combat) {
     const hand = handOf(player);
-    const outline = combat.loyalty > 0 || combat.blink ? this.glow(combat) : undefined;
+    const outline = combat.loyalty > 0 || combat.charged ? this.glow(combat) : undefined;
     if (combat.aiming) {
       const { aim, power } = combat;
       const shake = power === 1 && Math.sin(this.time * 70) > 0 ? 1 : 0;

@@ -330,6 +330,8 @@ describe('passivas dos cajados', () => {
       Object.assign(f.combat.spear, { state: 'grounded', x, y: -4, vx: 0 });
       f.combat.step(DT, { aimX: 0, aimY: 0, attackPressed: true, attackHeld: true, attackReleased: false, parryPressed: false }, f.player, WIDTH, []);
       expect([f.player.x, f.combat.armed]).toEqual([x, true]);
+      // Sem carga para gastar, a lança não brilha.
+      expect(f.combat.charged).toBe(false);
     }
   });
 
