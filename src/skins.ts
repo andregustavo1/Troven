@@ -20,8 +20,8 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
     rows: [
       '........cb.......cc.........',
       '.........bac.....caacc......',
-      'dcssvvssssbasscssdawwwwwaacd',
-      'ddSSSVVSSSScbSSSSdbbaaaabbcd',
+      'wassvvssssbasscssdawwwwwwacb',
+      'bcSSSVVSSSScbSSSSdbbaaaaabbc',
       '.........bcd.....dbbcd......',
       '........dc.......dd.........',
     ],
