@@ -683,6 +683,9 @@ function onCombat({ fighter: { player, combat } }: Actor, event: CombatEvent) {
     sfx('pickup', player.x);
   }
   if (event.type === 'blink') {
+    // Quem miraria no lugar novo prepara o ataque de novo; os lobos já travam a direção do bote.
+    snowman.lose();
+    bear.lose(player.x);
     // Fumaça nas duas pontas e um risco entre elas.
     const { color } = SKILLS.ninja;
     for (const [x, y] of [[event.x, event.y - 11], [player.x, player.y - 11]] as const) {

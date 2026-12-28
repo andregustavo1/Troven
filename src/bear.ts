@@ -148,6 +148,13 @@ export class Bear {
     return { critical, destroyed };
   }
 
+  /** O jogador se teletransportou para `x`: se ainda se erguia para bater no chão, vira para ele e se ergue de novo. */
+  lose(x: number) {
+    if (this.state !== 'slam' || this.slammed) return;
+    this.facing = x > this.x ? 1 : -1;
+    this.become('slam');
+  }
+
   /** Bola do boneco aliado: tira 1 de vida e deixa mais lento. */
   freeze(direction: number) {
     this.chill = CHILL.time;

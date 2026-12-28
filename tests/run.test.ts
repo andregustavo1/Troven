@@ -82,6 +82,42 @@ describe('lobos', () => {
   });
 });
 
+describe('teletransporte', () => {
+  it('faz o boneco recomeçar a preparação do arremesso, e só ela', () => {
+    for (const [before, after] of [[0.05, 0.55], [0.4, 0.55], [1.2, 1.2]] as const) {
+      const snowman = new Snowman();
+      const player = new Player();
+      player.x = 120;
+      snowman.reset();
+      const inner = snowman as unknown as { wait: number };
+      while (inner.wait > before) snowman.step(DT, player, WIDTH);
+      player.x = 200;
+      snowman.lose();
+      let time = 0;
+      while (!snowman.step(DT, player, WIDTH).tossed) time += DT;
+      expect(time).toBeCloseTo(after, 1);
+    }
+  });
+
+  it('faz o urso virar e se erguer de novo antes de bater no chão', () => {
+    const bear = new Bear();
+    bear.enter(60, WIDTH);
+    const prey = { x: 60, box: { x0: 54, x1: 66, y0: -20, y1: 0 } };
+    const inner = bear as unknown as { state: string; time: number };
+    while (inner.state !== 'slam' || inner.time < BEAR.slamWindup - 0.05) bear.step(DT, [prey], WIDTH);
+    const other = bear.x + 60;
+    Object.assign(prey, { x: other, box: { x0: other - 6, x1: other + 6, y0: -20, y1: 0 } });
+    bear.lose(other);
+    let time = 0;
+    while (!bear.step(DT, [prey], WIDTH).events.some((e) => e.type === 'slam')) time += DT;
+    expect(time).toBeCloseTo(BEAR.slamWindup, 1);
+    expect(bear.facing).toBe(1);
+    // Depois da batida, os espinhos já saíram: nada a recomeçar.
+    bear.lose(60);
+    expect(bear.facing).toBe(1);
+  });
+});
+
 describe('voltas', () => {
   it('cada volta dá 1 de vida a todos os inimigos', () => {
     const bear = new Bear();

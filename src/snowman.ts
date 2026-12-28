@@ -118,6 +118,11 @@ export class Snowman {
     return { critical, destroyed };
   }
 
+  /** O jogador se teletransportou: se já preparava o arremesso, prepara de novo, do começo. */
+  lose() {
+    if (this.wait < WINDUP) this.wait = WINDUP;
+  }
+
   /** Bola do aliado: tira 1 de vida e deixa mais lento de uma vez. */
   freeze(direction: number) {
     this.chill = CHILL.time;
