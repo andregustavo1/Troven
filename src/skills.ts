@@ -11,9 +11,12 @@ export interface Skill {
   stats: { icon: 'clock' | 'slow' | 'heart' | 'flake' | 'back'; value: string }[];
 }
 
+/** O som `slowmo` (tools/sfx.py) tem a mesma duração. */
+export const CHRONOS = { time: 5, speed: 0.5 };
+
 /** Todas se ativam só com o parry perfeito. */
 export const SKILLS: Record<SkillName, Skill> = {
-  /** Tudo que não é o pinguim fica duas vezes mais lento por 3 s. */
+  /** Tudo que não é o pinguim fica duas vezes mais lento por `CHRONOS.time` segundos. */
   chronos: {
     color: '#ffd25a',
     colors: { G: '#e0a83a', Y: '#ffd98a', W: '#f6f4ef', B: '#7fb4e6' },
@@ -35,7 +38,7 @@ export const SKILLS: Record<SkillName, Skill> = {
       '.GGGGGGGGGGG.',
     ],
     small: ['.YYYYY.', '.WBBBW.', '..WBW..', '...W...', '..WBW..', '.WBBBW.', '.YYYYY.'],
-    stats: [{ icon: 'clock', value: '3' }, { icon: 'slow', value: '50%' }],
+    stats: [{ icon: 'clock', value: String(CHRONOS.time) }, { icon: 'slow', value: '50%' }],
   },
   /** Um boneco de neve aliado, cujas bolas empurram e deixam o inimigo mais lento. */
   ally: {
@@ -85,7 +88,5 @@ export const SKILLS: Record<SkillName, Skill> = {
     stats: [{ icon: 'back', value: '3' }],
   },
 };
-
-export const CHRONOS = { time: 3, speed: 0.5 };
 
 export const SKILL_NAMES = Object.keys(SKILLS) as SkillName[];
