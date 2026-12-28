@@ -23,7 +23,7 @@ export const COMBAT = {
   /** Espera depois de um parry que errou, contada do fim da janela. Acertar zera. */
   parryCooldown: 0.5,
   pickupRange: 20,
-  /** Lealdade: arremessos que voltam sozinhos, quantos se acumulam e a espera antes de voltar. */
+  /** Lealdade: arremessos que voltam sozinhos, quantos se acumulam e a espera no chão antes de voltar. */
   loyaltyMax: 3,
   recallDelay: 0.2,
   recallSpeed: 520,
@@ -328,7 +328,8 @@ export class Combat {
     }
     if (s.state === 'flying') return;
     s.x = clamp(s.x, HALF, width - HALF);
-    if (!s.loyal || player.dead) return;
+    // A leal só volta depois de parar no chão.
+    if (!s.loyal || player.dead || s.state !== 'grounded') return;
     this.recall += dt;
     if (this.recall < COMBAT.recallDelay) return;
     s.state = 'returning';

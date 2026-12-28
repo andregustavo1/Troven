@@ -547,6 +547,20 @@ describe('lealdade', () => {
     }
   });
 
+  it('só volta depois de parar no chão, inclusive quando acerta o inimigo', () => {
+    for (const targets of [[], [{ x0: 180, x1: 194, y0: -24, y1: 0 }]]) {
+      const a = arena(targets);
+      a.combat.gainLoyalty();
+      a.attack(1.1, { aimX: 1 });
+      const states: string[] = [];
+      for (let i = 0; i < 5 / DT; i++) {
+        a.step();
+        if (states.at(-1) !== a.combat.spear.state) states.push(a.combat.spear.state);
+      }
+      expect(states).toEqual(['flying', ...(targets.length ? ['falling'] : []), 'grounded', 'returning', 'held']);
+    }
+  });
+
   it('alcança o pinguim correndo e pulando', () => {
     const a = arena();
     a.combat.gainLoyalty();
