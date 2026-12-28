@@ -407,7 +407,7 @@ describe('espaços na tela', () => {
       expect(x >= 0 && y >= 0 && x + dx < view.width && y + dy < view.height).toBe(true);
       return menu.tap(x + dx, y + dy);
     };
-    return { slot: (i: number) => at('cornerHome', i, 11, 11), card: (i: number) => at('cardHome', i, 9, 80), mode: (i: number) => at('modeHome', i, 20, 40) };
+    return { slot: (i: number) => at('cornerHome', i, 11, 11), card: (i: number) => at('cardHome', i, 9, 70), mode: (i: number) => at('modeHome', i, 20, 40) };
   };
 
   it('os três modos cabem na tela inicial e abrem ao toque', () => {
