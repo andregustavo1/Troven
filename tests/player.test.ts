@@ -194,3 +194,59 @@ describe('carregando o arremesso', () => {
     expect(slow.vx).toBe(TUNING.runSpeed * 0.25);
   });
 });
+
+describe('pulo na parede', () => {
+  const WIDTH = 363;
+  /** Pula alto encostado na parede direita e repete o botão nos passos dados. */
+  const climb = (presses: number[], x = WIDTH - TUNING.halfWidth, axis = 1) => {
+    const p = new Player();
+    p.x = x;
+    const events: string[] = [];
+    let top = 0;
+    for (let i = 0; i < 240; i++) {
+      const jumpPressed = i === 0 || presses.includes(i);
+      events.push(...p.step(DT, { axis, jumpPressed, aimX: i ? axis : 0, aimY: i ? 0 : -1 }, 0, WIDTH));
+      top = Math.max(top, -p.y);
+      if (events.includes('land')) break;
+    }
+    return { p, events, top };
+  };
+  const kicks = (events: string[]) => events.filter((e) => e === 'wallJump').length;
+
+  it('dá um segundo pulo, sem esperar o intervalo, para longe da parede', () => {
+    const { p, events, top } = climb([35]);
+    expect(kicks(events)).toBe(1);
+    expect(top).toBeGreaterThan(TUNING.highJumpHeight + 25);
+    expect(p.x).toBeLessThan(WIDTH - TUNING.halfWidth);
+  });
+
+  it('só vale uma vez por salto, e só com a parede ao lado', () => {
+    expect(kicks(climb([20, 60, 70, 80, 90]).events)).toBe(1);
+    expect(kicks(climb([20, 40, 60], WIDTH / 2, 0).events)).toBe(0);
+  });
+
+  it('volta a valer depois do pouso e reinicia o intervalo entre pulos', () => {
+    const { p } = climb([60]);
+    expect(p.grounded).toBe(true);
+    expect(p.wallReady).toBe(false);
+    const q = new Player();
+    q.x = TUNING.halfWidth;
+    q.step(DT, { axis: -1, jumpPressed: true, aimX: 0, aimY: -1 }, 0, WIDTH);
+    for (let i = 0; i < 80; i++) q.step(DT, { axis: -1, jumpPressed: false }, 0, WIDTH);
+    expect(q.step(DT, { axis: -1, jumpPressed: true, aimX: -1 }, 0, WIDTH)).toContain('wallJump');
+    expect(q.facing).toBe(1);
+    expect(q.jumpReady).toBe(false);
+  });
+
+  it('com o impulso, passa por cima do urso de dentro do canto', () => {
+    const bear = { x0: 32, x1: 62, y0: -62, y1: 0 };
+    const p = new Player();
+    p.x = TUNING.halfWidth;
+    let bounced = false;
+    for (let i = 0; i < 160; i++) {
+      p.step(DT, { axis: i < 40 ? -1 : 1, jumpPressed: i === 0 || i === 40, aimX: i ? 1 : 0, aimY: i ? 0 : -1 }, 0, WIDTH);
+      if (p.collide(bear)) bounced = true;
+    }
+    expect([bounced, p.x > bear.x1]).toEqual([false, true]);
+  });
+});

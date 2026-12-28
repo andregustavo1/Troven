@@ -328,6 +328,13 @@ function onBody({ fighter: { player }, penguin }: Actor, event: PlayerEvent) {
     dust.burst(player.x, 14, 95);
     sfx('flip', player.x);
   }
+  if (event === 'wallJump') {
+    // A neve salta da parede, para o lado do impulso.
+    const wall = player.x - player.facing * 8;
+    dust.spark(wall, player.y - 6, 14, 130, player.facing > 0 ? 0 : Math.PI, 1.3, '#e4e6ec');
+    sfx('flip', player.x, { rate: 1.15 });
+    sfx('land', player.x, { volume: 0.7 });
+  }
   if (event === 'duck') {
     dust.burst(player.x, 4, 40);
     sfx('duck', player.x);
@@ -820,7 +827,7 @@ function draw() {
     parryTurn: combat.parrying ? Math.floor((combat.parryAge / COMBAT.parryWindow) * 4) : 0,
     jumpSide: aimX < 0 ? -1 : 1,
     fill: { jump: 1, attack: combat.power, parry: 1 },
-    ready: { jump: !player.dead && (jump === 'duck' || player.jumpReady), attack: !player.dead && (combat.armed ? combat.stabReady : combat.canPick), parry: !player.dead && combat.armed && combat.parryReady },
+    ready: { jump: !player.dead && (jump === 'duck' || player.jumpReady || player.wallReady), attack: !player.dead && (combat.armed ? combat.stabReady : combat.canPick), parry: !player.dead && combat.armed && combat.parryReady },
     pickup: combat.canPick,
   });
   menu.draw(ctx, drawFoe);

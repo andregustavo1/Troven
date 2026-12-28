@@ -24,6 +24,15 @@ export const TUNING = {
   dashBrake: 900,
   /** Entre o início de um pulo e o do próximo, de qualquer tipo. Abaixar não espera nem conta. */
   jumpCooldown: 0.75,
+  /**
+   * Segundo pulo, no ar, tomando impulso na parede: altura, velocidade para longe dela e por quanto
+   * tempo o direcional não manda. Só um até voltar ao chão; não espera o intervalo, mas o reinicia.
+   */
+  wallJumpHeight: 32,
+  wallSpeed: 170,
+  wallTime: 0.14,
+  /** Ainda vale por este tempo depois de desencostar. */
+  wallGrace: 0.08,
   /** Apertar pouco antes de poder pular também vale. */
   buffer: 0.12,
   halfWidth: 8,
@@ -52,7 +61,7 @@ export interface Controls {
 }
 
 export type JumpKind = 'jump' | 'highJump' | 'duck' | 'dashJump';
-export type PlayerEvent = JumpKind | 'land' | 'turn';
+export type PlayerEvent = JumpKind | 'wallJump' | 'land' | 'turn';
 
 /** O que o botão de pulo faz com o direcional nesta posição; cada lado cobre um quarto de volta. */
 export function jumpKind(x = 0, y = 0): JumpKind {
@@ -80,6 +89,22 @@ export class Player {
   private queuedSide: 1 | -1 = 1;
   private dash = 0;
   private cooldown = 0;
+  /** Parede em que encostou no ar (-1 esquerda, 1 direita) e tempo restante em que ela ainda serve. */
+  private wall: -1 | 0 | 1 = 0;
+  private wallLeft = 0;
+  /** Já usou o pulo da parede desde que saiu do chão. */
+  private kicked = false;
+  private kick = 0;
+
+  /** Pode pular de novo, tomando impulso na parede. */
+  get wallReady() {
+    return !this.grounded && !this.kicked && this.wallLeft > 0 && this.stun <= 0 && !this.dead;
+  }
+
+  /** Lado da parede em que está escorado no ar, com o segundo pulo na mão. */
+  get leaning(): -1 | 0 | 1 {
+    return this.wallReady && this.wallLeft === TUNING.wallGrace ? this.wall : 0;
+  }
 
   get jumpReady() {
     return this.cooldown <= 0;
@@ -115,7 +140,8 @@ export class Player {
   /** Recomeça de pé em `x`. */
   revive(x: number, facing: 1 | -1 = 1) {
     Object.assign(this, { x, y: 0, vx: 0, vy: 0, facing, grounded: true, stun: 0, dead: false });
-    this.buffer = this.dash = this.cooldown = 0;
+    this.buffer = this.dash = this.cooldown = this.kick = this.wallLeft = 0;
+    this.kicked = false;
     this.duck = -1;
   }
 
@@ -133,11 +159,11 @@ export class Player {
       this.y = body.y0;
       this.vy = -120;
       this.vx = side * 95;
-      this.dash = 0;
+      this.dash = this.kick = 0;
       return 'top';
     }
     this.x = side > 0 ? body.x1 + half : body.x0 - half;
-    if (this.vx * side < 0) this.vx = this.dash = 0;
+    if (this.vx * side < 0) this.vx = this.dash = this.kick = 0;
     return 'side';
   }
 
@@ -146,7 +172,7 @@ export class Player {
     this.vx = vx;
     this.vy = vy;
     this.grounded = false;
-    this.buffer = this.dash = 0;
+    this.buffer = this.dash = this.kick = 0;
     this.duck = -1;
     this.stun = stun;
   }
@@ -174,7 +200,8 @@ export class Player {
     // Mirar no ar não freia um pulo que já vinha embalado.
     const keep = input.slow && target !== 0 && !speedingUp && Math.sign(target) === Math.sign(this.vx);
     this.dash = Math.max(0, this.dash - dt);
-    if (this.dash > 0) {
+    this.kick = Math.max(0, this.kick - dt);
+    if (this.dash > 0 || this.kick > 0) {
       // No impulso, a velocidade não muda.
     } else if (!this.grounded && !input.coast && Math.abs(this.vx) > t.runSpeed) {
       // Acabou o impulso: freia até a velocidade normal.
@@ -182,7 +209,7 @@ export class Player {
       this.vx = approach(this.vx, input.axis * side < 0 ? target : side * t.runSpeed, t.dashBrake * dt);
     } else if (this.grounded || !(input.coast || keep)) this.vx = approach(this.vx, target, rate * dt);
 
-    if (!this.dashing && input.axis !== 0 && Math.sign(input.axis) !== this.facing) {
+    if (!this.dashing && this.kick <= 0 && input.axis !== 0 && Math.sign(input.axis) !== this.facing) {
       this.facing = input.axis > 0 ? 1 : -1;
       if (this.grounded) events.push('turn');
     }
@@ -212,6 +239,18 @@ export class Player {
       events.push(kind);
     }
 
+    if (this.wallReady && this.buffer > 0 && this.queued !== 'duck') {
+      this.buffer = 0;
+      this.kicked = true;
+      this.vy = -Math.sqrt(2 * t.gravity * t.wallJumpHeight);
+      this.facing = this.wall > 0 ? -1 : 1;
+      this.vx = this.facing * t.wallSpeed;
+      this.kick = t.wallTime;
+      this.dash = this.wallLeft = 0;
+      this.cooldown = t.jumpCooldown;
+      events.push('wallJump');
+    }
+
     if (!this.grounded) {
       const g = t.gravity * (this.vy >= 0 ? t.fallGravity : 1);
       const before = this.vy;
@@ -221,7 +260,8 @@ export class Player {
         this.impact = this.vy;
         this.y = this.vy = 0;
         this.grounded = true;
-        this.dash = 0;
+        this.dash = this.kick = this.wallLeft = 0;
+        this.kicked = false;
         events.push('land');
       }
     }
@@ -231,7 +271,12 @@ export class Player {
     const hi = Math.max(lo, maxX - t.halfWidth);
     if (this.x < lo || this.x > hi) {
       this.x = Math.min(hi, Math.max(lo, this.x));
-      this.vx = this.dash = 0;
+      this.vx = this.dash = this.kick = 0;
+    }
+    this.wallLeft = Math.max(0, this.wallLeft - dt);
+    if (!this.grounded && (this.x === lo || this.x === hi)) {
+      this.wall = this.x === lo ? -1 : 1;
+      this.wallLeft = t.wallGrace;
     }
     return events;
   }

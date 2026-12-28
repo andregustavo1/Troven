@@ -69,6 +69,8 @@ const FLIPS = {
   back: { turns: -1, crouch: 0, lean: -3, flipper: 2.5 },
   /** Correndo: mortal duplo, encolhido como uma bola. */
   tuck: { turns: 2, crouch: 1, lean: 1.5, flipper: -0.7 },
+  /** Impulso na parede: uma volta para a frente, meio encolhido. */
+  kick: { turns: 1, crouch: 0.7, lean: 2, flipper: 1.8 },
 };
 
 /** O giro é mostrado em poses, como numa animação quadro a quadro. */
@@ -130,6 +132,10 @@ export class Penguin {
       const running = Math.abs(player.vx) > TUNING.runSpeed * 0.3;
       this.flip = { move: running ? FLIPS.tuck : FLIPS.back, time: 0, direction: player.facing };
     }
+    if (event === 'wallJump') {
+      this.squashSpeed = 9;
+      this.flip = { move: FLIPS.kick, time: 0, direction: player.facing };
+    }
     if (event === 'land' && this.flip) {
       this.flip = null;
       this.flourish = 0.22;
@@ -154,6 +160,8 @@ export class Penguin {
     this.squash = Math.max(-0.32, Math.min(0.28, this.squash + this.squashSpeed * dt));
     this.turn = Math.max(0, this.turn - dt / 0.12);
 
+    // Escorar na parede interrompe o mortal.
+    if (player.leaning) this.flip = null;
     if (this.flip) this.flip.time += dt;
     this.flourish = player.grounded ? Math.max(0, this.flourish - dt) : 0;
     const spinning = this.flipProgress() > 0.08 && this.flipProgress() < 0.84;
@@ -188,6 +196,11 @@ export class Penguin {
       // Esticado para a frente, nadadeiras coladas para trás.
       lean = 6;
       flipper = 1.5;
+    }
+    if (player.leaning) {
+      // Corpo inclinado para a parede, nadadeira apoiada nela.
+      lean = 5 * player.leaning * player.facing;
+      flipper = -1.7 * player.leaning * player.facing;
     }
     if (player.stun > 0 || player.dead) {
       this.flip = null;

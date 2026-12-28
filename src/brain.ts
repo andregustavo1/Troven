@@ -48,6 +48,8 @@ export class Brain {
   private drift = 0;
   private driftLeft = 0;
   private advance = 0;
+  /** Tempo restante tentando o pulo da parede. */
+  private climb = 0;
   private duckLeft = 0;
   /** Força mínima do arremesso que está preparando. */
   private wanted = 0;
@@ -171,6 +173,16 @@ export class Brain {
       return out;
     }
 
+    // Subindo pela parede: escora e pula de novo perto do alto.
+    if (this.climb > 0) {
+      this.climb = player.grounded ? 0 : this.climb - dt;
+      if (player.wallReady && player.vy > -90) {
+        jump(side, -1);
+        this.climb = 0;
+      } else point({ x: -side, y: 0 });
+      return out;
+    }
+
     // 3. Sem a lança: buscá-la é tudo, sem passar pela ponta da do adversário.
     if (!combat.armed) {
       this.strikeIn = -1;
@@ -260,6 +272,12 @@ export class Brain {
     }
     // Encurralado, passa por cima.
     if (wall < 40 && gap < 60 && menaced && player.grounded && player.jumpReady && chance(3)) {
+      // Às vezes sobe para a parede e toma impulso nela, passando bem mais alto.
+      if (this.random() < 0.5) {
+        jump(-side * 0.5, -1);
+        this.climb = 0.45;
+        return out;
+      }
       jump(side * 0.5, -1);
       this.advance = 0.4;
       return out;
