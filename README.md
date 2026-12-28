@@ -73,7 +73,7 @@ Adicionar à Tela de Início.
 - A pausa (canto superior direito; `Esc` ou `P`) abre a janela de opções: reiniciar a luta, voltar ao jogo e ligar ou desligar o som. A casa, ao lado dela, volta à tela inicial.
 - Cronus: inimigos e projéteis ficam 2x mais lentos por 4 s.
   Enquanto dura, uma bolha tinge o cenário de azul-violeta e os sons ficam lentos, graves e abafados.
-- Boneco aliado: tem 1 de vida e fica até ser destruído; invocar outro desmancha o antigo. As bolas que ele já jogou seguem até o alvo, mesmo que ele se desmanche. Cada bola tira 1 de vida, empurra e deixa o inimigo 25% mais lento de uma vez, dos ataques aos projéteis, por 3 s; cada bola recomeça a contagem, e a lentidão some quando o inimigo cai. O inimigo ataca quem estiver mais perto.
+- Boneco aliado: tem 1 de vida e fica até ser destruído; invocar outro desmancha o antigo. As bolas que ele já jogou seguem até o alvo, mesmo que ele se desmanche. Cada bola tira 1 de vida, empurra e deixa o inimigo 25% mais lento de uma vez, dos ataques aos projéteis, por 3 s; cada bola recomeça a contagem, e a lentidão some quando o inimigo cai. O inimigo ataca quem estiver mais perto; quando está entre os dois, sempre o jogador.
 - Lealdade: cada parry perfeito soma 1 (até 3) e cada arremesso gasta 1; a lança desse arremesso cai no chão e volta sozinha para a mão. Voltando, ela não causa dano.
 - Irmão gêmeo: o irmão entra na luta por 3 s, com a própria lança, 1 de vida e o mesmo cérebro do clone. Outro parry perfeito chama um novo; o parry dele não ativa habilidades.
 - O Skraev, coruja anciã branca de quatro olhos, perde 2 por golpe na cabeça e ataca o passado e o futuro. Uma silhueta do pinguim mostra onde o corte vai abrir, e o ponteiro em cima dela, quando:

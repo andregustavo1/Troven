@@ -261,8 +261,9 @@ export class Snowman {
 
     if (this.stun > 0) this.stun -= dt;
     else if (this.alive && !player.dead) {
-      // Ataca quem estiver mais perto.
-      const target = ally && Math.abs(ally.x - this.x) < Math.abs(player.x - this.x) ? ally : player;
+      // Ataca quem estiver mais perto; entre os dois, sempre o jogador.
+      const amid = ally && (ally.x > this.x) !== (player.x > this.x);
+      const target = ally && !amid && Math.abs(ally.x - this.x) < Math.abs(player.x - this.x) ? ally : player;
       this.facing = target.x > this.x ? 1 : -1;
       this.wait -= own;
       if (this.mistWait <= 0 && this.wait > WINDUP && this.second <= 0 && rivals.some(({ player: p }) => !p.dead && Math.abs(p.x - this.x) < MIST.near)) {
@@ -460,6 +461,7 @@ export class Ally {
   balls: Ball[] = [];
   /** Já se desmanchou: só restam as bolas que tinha jogado, que seguem até o alvo. */
   gone = false;
+  readonly helper = true;
   private wait = 1;
   private swing = 0;
   private age = 0;

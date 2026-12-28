@@ -5,7 +5,7 @@ import { FROST, Ice } from '../src/ice';
 import { Fighter } from '../src/fighter';
 import { Menu } from '../src/menu';
 import { Player } from '../src/player';
-import { Snowman } from '../src/snowman';
+import { Ally, Snowman } from '../src/snowman';
 import type { SkillName } from '../src/skills';
 import { WOLF_DESIGNS, type WolfKind } from '../src/wolf-art';
 import { ECHO, SHARDS, WOLF, WOLF_MELT, Wolf, type Bite } from '../src/wolf';
@@ -379,6 +379,38 @@ describe('gelo da rosa gélida', () => {
     expect([ice.holds(foe), ice.chunks.length > 20]).toEqual([false, true]);
     for (let i = 0; i < 400; i++) ice.step(DT);
     expect(ice.chunks).toHaveLength(0);
+  });
+});
+
+describe('chefe entre o jogador e o boneco aliado', () => {
+  const at = (x: number) => ({ x, box: { x0: x - 6, x1: x + 6, y0: -20, y1: 0 } });
+
+  it('foca no jogador, mesmo com o boneco mais perto; do mesmo lado, vale o mais perto', () => {
+    const [player, ally] = [at(60), new Ally(200)];
+    expect(nearest([player, ally], 190)).toBe(player);
+    expect(nearest([player, ally], 80)).toBe(player);
+    expect(nearest([player, ally], 260)).toBe(ally);
+    expect(nearest([ally], 190)).toBe(ally);
+  });
+
+  it('não fica girando de um lado para o outro', () => {
+    const [player, ally] = [at(100), new Ally(260)];
+    const bear = new Bear();
+    bear.enter(100, WIDTH);
+    while (bear.entry !== null) bear.step(DT, [player, ally], WIDTH);
+    bear.x = 185;
+    for (let i = 0; i < 6 / DT; i++) {
+      bear.step(DT, [player, ally], WIDTH);
+      if (i > 1 / DT) expect(bear.facing).toBe(-1);
+    }
+  });
+
+  it('o boneco de neve inimigo faz o mesmo', () => {
+    const [player, snowman] = [new Player(), new Snowman()];
+    player.x = 60;
+    snowman.x = 180;
+    for (let i = 0; i < 6 / DT; i++) if (snowman.step(DT, player, WIDTH, new Ally(210)).tossed) expect(snowman.balls.at(-1)!.vx).toBeLessThan(0);
+    expect.hasAssertions();
   });
 });
 
