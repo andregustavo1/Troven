@@ -280,8 +280,8 @@ function compose(look: MammothLook): Cells {
   return out;
 }
 
-/** Brasa no fundo da máscara; sem ela, o olho em chamas e as cicatrizes. */
-function drawEye(out: Cells, H: (u: number, v: number) => P, { mask, dazed, time }: MammothLook) {
+/** Brasa no fundo da máscara; sem ela, o olho em brasa e as cicatrizes. */
+function drawEye(out: Cells, H: (u: number, v: number) => P, { mask, dazed }: MammothLook) {
   const [x, y] = H(27, 51).map(Math.round) as [number, number];
   if (dazed) {
     for (const [a, b] of [[-1, 1], [0, 0], [1, 0], [2, 1]] as const) put(out, x + a, y + b, mask ? '#d8343c' : OUTLINE);
@@ -292,10 +292,9 @@ function drawEye(out: Cells, H: (u: number, v: number) => P, { mask, dazed, time
     return;
   }
   for (let i = 0; i < 9; i++) if (i < 3 || i > 5) for (const w of [0, 1]) put(out, x - 2 + i * 0.5 + w, y + 6 - i * 1.4, w ? '#d99a84' : '#8f2036');
-  for (let b = -2; b < 10; b++) {
-    for (let a = -4; a < 5; a++) {
-      const sway = b > 0 ? Math.sin(b * 0.8 + time * 9) * b * 0.14 : 0;
-      const d = Math.hypot((a + b * 0.3 - sway) / 2.5, b > 0 ? b / (6 + Math.sin(time * 13) * 1.5) : b / 2);
+  for (let b = -2; b <= 2; b++) {
+    for (let a = -2; a <= 2; a++) {
+      const d = Math.hypot(a, b) / 2.5;
       if (d < 1) put(out, x + a, y + b, d < 0.35 ? '#fff6c2' : d < 0.6 ? '#ffd25a' : d < 0.82 ? '#ff8a3a' : '#d8343c');
     }
   }
