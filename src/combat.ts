@@ -26,6 +26,8 @@ export const COMBAT = {
   /** Lealdade: arremessos que voltam sozinhos, quantos se acumulam e a espera no chão antes de voltar. */
   loyaltyMax: 3,
   recallDelay: 0.2,
+  /** A da lealdade passiva, contada da batida no chão ou no alvo. */
+  faithfulDelay: 1,
   recallSpeed: 520,
   reflectSpeed: 420,
 };
@@ -87,6 +89,8 @@ export class Combat {
   stabs = 0;
   throws = 0;
   parries = 0;
+  /** Lealdade passiva do cajado: todo arremesso volta, este tempo depois de bater em algo. */
+  private faithful = false;
   private recall = 0;
   /** Direção da mira livre (arremesso). */
   aim = 0;
@@ -219,6 +223,19 @@ export class Combat {
     return events;
   }
 
+  /** Liga ou desliga a lealdade passiva, que vale também para a lança que já está longe. */
+  setFaithful(on: boolean) {
+    if (on === this.faithful) return;
+    this.faithful = on;
+    if (!this.armed && this.spear.state !== 'returning') this.spear.loyal = on;
+  }
+
+  /** Fração da espera que falta para a lança voltar sozinha; nulo se não há espera. */
+  get recallLeft() {
+    const { state } = this.spear;
+    return this.faithful && (state === 'grounded' || state === 'falling') ? Math.max(0, 1 - this.recall / COMBAT.faithfulDelay) : null;
+  }
+
   /** Dá para se teletransportar até a lança agora? */
   get canLeap() {
     return !this.armed && !this.spear.reflected;
@@ -300,6 +317,7 @@ export class Combat {
   /** Volta ao começo da luta, com a lança na mão. */
   reset() {
     this.spear.state = 'held';
+    this.faithful = false;
     this.loyalty = 0;
     this.blink = false;
     this.pointed = { aimX: 0, aimY: 0 };
@@ -318,7 +336,8 @@ export class Combat {
     this.spear = launch(player, this.aim, power);
     this.recall = 0;
     this.throws++;
-    if (this.loyalty > 0) {
+    if (this.faithful) this.spear.loyal = true;
+    else if (this.loyalty > 0) {
       this.loyalty--;
       this.spear.loyal = true;
     }
@@ -402,10 +421,10 @@ export class Combat {
     }
     if (s.state === 'flying') return;
     s.x = clamp(s.x, HALF, width - HALF);
-    // A leal só volta depois de parar no chão.
-    if (!s.loyal || player.dead || s.state !== 'grounded') return;
+    // A leal só volta depois de parar no chão; a do cajado conta desde a primeira batida.
+    if (!s.loyal || player.dead || (!this.faithful && s.state !== 'grounded')) return;
     this.recall += dt;
-    if (this.recall < COMBAT.recallDelay) return;
+    if (this.recall < (this.faithful ? COMBAT.faithfulDelay : COMBAT.recallDelay)) return;
     s.state = 'returning';
     s.age = 0;
     this.canPick = false;

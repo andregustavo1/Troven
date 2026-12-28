@@ -1,18 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import { BEAR, Bear } from '../src/bear';
+import { COMBAT } from '../src/combat';
+import type { Buttons } from '../src/duel';
 import { Fighter } from '../src/fighter';
 import { Menu } from '../src/menu';
-import { Player } from '../src/player';
+import { Player, type Box } from '../src/player';
 import { slotsAt } from '../src/run';
 import { Snowman } from '../src/snowman';
-import { SKILL_COOLDOWN, type SkillName } from '../src/skills';
+import { PASSIVE, type SkillName } from '../src/skills';
 import { WOLF_DESIGNS, type WolfKind } from '../src/wolf-art';
 import { ECHO, SHARDS, WOLF, WOLF_MELT, Wolf, type Bite } from '../src/wolf';
 
 const DT = 1 / 120;
 const WIDTH = 363;
 
-function hunt(level = 0, x = 180, width = WIDTH, random: () => number = Math.random, kind: WolfKind = 'shadow') {
+/** Sorteio que se repete igual a cada execução. */
+function seeded(seed = 7) {
+  return () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+}
+
+function hunt(level = 0, x = 180, width = WIDTH, random: () => number = seeded(), kind: WolfKind = 'shadow') {
   const wolf = new Wolf(kind, random);
   const player = new Player();
   player.x = x;
@@ -36,7 +46,7 @@ describe('lobo', () => {
   it('entra pela direita, com a vida de chefe, e acerta quem fica parado', () => {
     const g = hunt();
     expect(g.wolf.x).toBeGreaterThan(WIDTH);
-    expect(g.wolf.health.current).toBe(WOLF.health.shadow);
+    expect(g.wolf.health.current).toBe(WOLF.health);
     g.step(20);
     expect(g.bites.length).toBeGreaterThan(5);
     expect(g.count.windup).toBeGreaterThan(0);
@@ -92,7 +102,7 @@ describe('lobo', () => {
       const { wolf } = g;
       if (parry) wolf.punish(-wolf.facing);
       else expect(wolf.hit(-wolf.facing, 0, -38, wolf.x + wolf.facing * 28).critical).toBe(true);
-      expect(wolf.health.current).toBe(WOLF.health.shadow - (parry ? 1 : 2));
+      expect(wolf.health.current).toBe(WOLF.health - (parry ? 1 : 2));
       g.step(WOLF.windup * 0.8);
       expect(wolf.clawing).toBe(!parry);
     }
@@ -241,7 +251,7 @@ describe('voltas', () => {
     bear.level = snowman.level = 2;
     bear.enter(60, WIDTH);
     snowman.reset();
-    expect([snowman.health.max, hunt(2).wolf.health.max, bear.health.max]).toEqual([5, WOLF.health.shadow + 2, BEAR.health + 2]);
+    expect([snowman.health.max, hunt(2).wolf.health.max, bear.health.max]).toEqual([5, WOLF.health + 2, BEAR.health + 2]);
   });
 
   it('e deixa os ataques 1,1x mais rápidos, acumulando', () => {
@@ -271,61 +281,116 @@ describe('voltas', () => {
   });
 });
 
-describe('botão de habilidade', () => {
-  const ready = (skill: SkillName) => {
+describe('passivas dos cajados', () => {
+  const idle: Buttons = {
+    axis: 0, aimX: 0, aimY: 0, jumpPressed: false, jumpHeld: false,
+    attackPressed: false, attackHeld: false, attackReleased: false, parryPressed: false,
+  };
+  const wielding = (skill: SkillName | null) => {
     const f = new Fighter();
     f.reset(150, 1);
     f.skill = skill;
-    return f;
+    const events: string[] = [];
+    const step = (seconds: number, input: Partial<Buttons> = {}, targets: Box[] = []) => {
+      for (let i = 0; i < Math.round(seconds / DT); i++) {
+        f.passive(DT, 300, WIDTH);
+        for (const e of f.combat.step(DT, { ...idle, ...input }, f.player, WIDTH, targets)) events.push(e.type);
+      }
+    };
+    const toss = (targets: Box[] = []) => {
+      step(DT, { attackPressed: true, attackHeld: true });
+      step(0.6, { attackHeld: true });
+      step(DT, { attackReleased: true, aimX: 1 }, targets);
+    };
+    return { f, events, step, toss };
   };
 
-  it('espera 5 s entre um uso e outro, e o parry perfeito zera a espera', () => {
-    const f = ready('ally');
-    expect(f.cast(250, WIDTH)?.skill).toBe('ally');
+  it('o boneco aliado aparece sozinho e volta 1 s depois de destruído', () => {
+    const { f, step } = wielding('ally');
+    step(DT);
     expect(f.ally).not.toBeNull();
-    expect(f.cast(250, WIDTH)).toBeNull();
-    f.cool(SKILL_COOLDOWN - 0.1);
-    expect(f.castReady).toBe(false);
-    f.cool(0.2);
-    expect(f.castReady).toBe(true);
-    f.cast(250, WIDTH);
-    f.refresh();
-    expect(f.castReady).toBe(true);
-  });
-
-  it('trocar de cajado não encerra o efeito, e cada habilidade tem a sua espera', () => {
-    const f = ready('ally');
-    f.cast(250, WIDTH);
+    f.breakAlly();
+    step(PASSIVE.ally - 0.05);
+    expect(f.ally).toBeNull();
+    step(0.1);
+    expect(f.ally).not.toBeNull();
+    // Com o cajado nas costas ele continua em cena, mas não volta.
     f.skill = 'ninja';
-    expect([f.ally !== null, f.wait]).toEqual([true, 0]);
+    step(2);
+    expect(f.ally).not.toBeNull();
+    f.breakAlly();
+    step(3);
+    expect(f.ally).toBeNull();
+    // O parry perfeito dispensa a espera.
     f.skill = 'ally';
-    expect(f.wait).toBe(SKILL_COOLDOWN);
+    step(DT);
+    f.breakAlly();
+    step(DT);
+    f.refresh();
+    step(DT);
+    expect(f.ally).not.toBeNull();
   });
 
-  it('a lealdade soma até três; a espera do espectro só corre depois que ele some', () => {
-    const f = ready('loyalty');
-    for (let i = 0; i < 3; i++) {
-      expect(f.castReady).toBe(true);
-      f.cast(250, WIDTH);
-      f.refresh();
+  it('com a lança longe, o botão de ataque teletransporta, quantas vezes quiser', () => {
+    const { f, events, step, toss } = wielding('ninja');
+    for (let i = 0; i < 2; i++) {
+      f.player.x = 60;
+      toss();
+      step(0.2);
+      expect(f.combat.armed).toBe(false);
+      step(DT, { attackPressed: true });
+      expect([f.combat.armed, f.player.x > 70]).toEqual([true, true]);
     }
-    expect([f.combat.loyalty, f.castReady]).toEqual([3, false]);
-    const g = ready('spectrum');
-    g.cast(250, WIDTH);
-    g.cool(10);
-    expect([g.spectrum.active, g.wait]).toEqual([true, SKILL_COOLDOWN]);
-    g.spectrum.clear();
-    g.cool(10);
-    expect(g.castReady).toBe(true);
+    expect(events.filter((e) => e === 'blink')).toHaveLength(2);
+    const other = wielding(null);
+    other.f.player.x = 60;
+    other.toss();
+    other.step(0.2);
+    other.step(DT, { attackPressed: true });
+    expect(other.f.combat.armed).toBe(false);
   });
 
-  it('o teleporte só sai com a lança fora da mão, e leva até ela', () => {
-    const f = ready('ninja');
-    expect(f.castReady).toBe(false);
-    Object.assign(f.combat.spear, { state: 'grounded', x: 300, y: -4, vx: 0 });
-    expect(f.canSwap).toBe(false);
-    f.cast(0, WIDTH);
-    expect([f.player.x, f.combat.armed]).toEqual([300, true]);
+  it('com a lealdade, a lança volta 1 s depois de bater no chão ou no alvo, sempre', () => {
+    for (const targets of [[], [{ x0: 200, x1: 214, y0: -60, y1: 0 }]]) {
+      const { f, events, step, toss } = wielding('loyalty');
+      for (let i = 1; i <= 4; i++) {
+        toss(targets);
+        const mark = events.length;
+        const struck = () => events.slice(mark).some((e) => e === 'hit' || e === 'stick');
+        for (let n = 0; n < 600 && !struck(); n++) step(DT, {}, targets);
+        step(COMBAT.faithfulDelay - 0.05, {}, targets);
+        expect(events.filter((e) => e === 'recall')).toHaveLength(i - 1);
+        step(0.1, {}, targets);
+        expect(events.filter((e) => e === 'recall')).toHaveLength(i);
+        step(1.5, {}, targets);
+        expect(f.combat.armed).toBe(true);
+      }
+    }
+  });
+
+  it('recomeçar a luta desliga as passivas, que não passam para o combate contra o clone', () => {
+    for (const skill of ['loyalty', 'ninja'] as const) {
+      const { f, events, step } = wielding(skill);
+      step(DT);
+      f.reset(150, 1);
+      Object.assign(f.combat.spear, { state: 'falling', x: 300, y: -20, vx: 0, vy: 0, loyal: false });
+      for (let i = 0; i < 3 / DT; i++) {
+        for (const e of f.combat.step(DT, { ...idle, attackPressed: i === 60 }, f.player, WIDTH, [])) events.push(e.type);
+      }
+      expect(events.filter((e) => e === 'recall' || e === 'blink')).toEqual([]);
+    }
+  });
+
+  it('o espectro aparece sozinho e volta 5 s depois de sumir', () => {
+    const { f, step } = wielding('spectrum');
+    step(DT);
+    expect(f.spectrum.active).toBe(true);
+    step(20);
+    f.spectrum.clear();
+    step(PASSIVE.spectrum - 0.05);
+    expect(f.spectrum.active).toBe(false);
+    step(0.1);
+    expect(f.spectrum.active).toBe(true);
   });
 });
 

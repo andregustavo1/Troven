@@ -1,8 +1,8 @@
 import { Brain } from './brain';
-import { COMBAT, Combat, type CombatEvent, type Defense } from './combat';
+import { Combat, type Defense } from './combat';
 import { Health } from './health';
 import { Player } from './player';
-import { CHRONOS, SKILL_COOLDOWN, TWIN_TIME, type SkillName } from './skills';
+import { CHRONOS, PASSIVE, TWIN_TIME, type SkillName } from './skills';
 import { Ally } from './snowman';
 import { Spectrum } from './spectrum';
 
@@ -32,8 +32,9 @@ export class Twin {
 export class Fighter {
   readonly player = new Player();
   readonly combat = new Combat();
-  /** Quanto falta para cada habilidade poder ser usada de novo. Corre também com o cajado nas costas. */
-  private waits = new Map<SkillName, number>();
+  /** Quanto falta para o aliado e o espectro dos cajados voltarem. */
+  private allyWait = 0;
+  private spectrumWait = 0;
   /** Habilidades equipadas: todas se ativam juntas. Contra os inimigos, só há a do cajado que está na mão. */
   skills: readonly SkillName[] = [];
   /** Golpes que aguenta: 1, a não ser no combate contra o clone. */
@@ -119,42 +120,33 @@ export class Fighter {
     return this.skill;
   }
 
-  /** Segundos que faltam para a habilidade da vez. */
-  get wait() {
-    return (this.skill && this.waits.get(this.skill)) || 0;
-  }
-
-  cool(dt: number) {
-    // O espectro dura tanto quanto a espera: ela só corre depois que ele some.
-    for (const [name, left] of this.waits) if (name !== 'spectrum' || !this.spectrum.active) this.waits.set(name, Math.max(0, left - dt));
-  }
-
-  /** O parry perfeito zera a espera de todas. */
-  refresh() {
-    this.waits.clear();
-  }
-
-  /** O botão faria algo agora? O teleporte precisa da lança fora da mão, e a lealdade, de lugar para mais um acúmulo. */
-  get castReady() {
+  /**
+   * As habilidades dos cajados agem sozinhas, só com o cajado na mão; as esperas correm também com ele nas costas.
+   * Devolve a que acabou de se ativar.
+   */
+  passive(dt: number, foeX: number, width: number): SkillName | null {
     const { skill } = this;
-    if (skill === 'loyalty' && this.combat.loyalty >= COMBAT.loyaltyMax) return false;
-    return skill !== null && this.alive && this.player.stun <= 0 && this.wait <= 0 && (skill !== 'ninja' || this.combat.canLeap);
+    this.combat.blink = skill === 'ninja';
+    this.combat.setFaithful(skill === 'loyalty');
+    this.allyWait = this.ally ? PASSIVE.ally : this.allyWait - dt;
+    this.spectrumWait = this.spectrum.active ? PASSIVE.spectrum : this.spectrumWait - dt;
+    if (!this.alive) return null;
+    const ready = (skill === 'ally' && this.allyWait <= 0) || (skill === 'spectrum' && this.spectrumWait <= 0);
+    if (!ready) return null;
+    if (skill === 'ally') this.allyWait = PASSIVE.ally;
+    else this.spectrumWait = PASSIVE.spectrum;
+    return this.useSkill(foeX, width);
+  }
+
+  /** O parry perfeito zera as esperas. */
+  refresh() {
+    this.allyWait = this.spectrumWait = 0;
   }
 
   /** Dá para trocar de cajado: com o atual na mão, sem golpe nem parry no meio. */
   get canSwap() {
     const { armed, aiming, stabbing, parrying } = this.combat;
     return this.alive && this.player.stun <= 0 && armed && !aiming && !stabbing && !parrying;
-  }
-
-  /** Aperta o botão de habilidade; devolve o que ela fez com o corpo, ou nulo se não saiu. */
-  cast(foeX: number, width: number): { skill: SkillName; event: CombatEvent | null } | null {
-    const { skill } = this;
-    if (!skill || !this.castReady) return null;
-    this.waits.set(skill, SKILL_COOLDOWN);
-    if (skill === 'ninja') return { skill, event: this.combat.leap(this.player, width) };
-    this.useSkill(foeX, width);
-    return { skill, event: null };
   }
 
   /** Um ataque chegou, vindo do lado `from`: vale o melhor entre o parry dele e o do espectro. */

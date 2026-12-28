@@ -8,7 +8,7 @@ import { mix } from './spear';
 import { WOLF_DESIGNS, WOLF_POSES, drawShard, drawWolf, wolfHead, type WolfKind, type WolfPose, type WolfSprite } from './wolf-art';
 
 export const WOLF = {
-  health: { shadow: 8, hunter: 9, spirit: 9 },
+  health: 5,
   run: 130,
   trot: 66,
   /** Distância que mantém do alvo enquanto espera a hora. */
@@ -103,7 +103,7 @@ export class Wolf {
   private left = 0;
 
   constructor(readonly kind: WolfKind = 'shadow', private random: () => number = Math.random) {
-    this.health = new Health(WOLF.health[kind]);
+    this.health = new Health(WOLF.health);
   }
 
   /** Com metade da vida ou menos, o caçador e o espírito fazem mais. */
@@ -149,7 +149,7 @@ export class Wolf {
   enter(side: 1 | -1, width: number, wait: number) {
     this.x = side < 0 ? -HALF - 26 : width + HALF + 26;
     this.facing = -side as 1 | -1;
-    this.health = new Health(lifeAt(WOLF.health[this.kind], this.level));
+    this.health = new Health(lifeAt(WOLF.health, this.level));
     this.chill = this.vx = this.flash = this.stride = 0;
     this.pose = WOLF_POSES.rest;
     this.wait = wait;

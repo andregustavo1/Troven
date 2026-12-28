@@ -20,10 +20,10 @@ export const TWIN_TIME = 3;
 /** Espectro: duração e atraso com que repete o jogador. */
 export const SPECTRUM = { time: 5, delay: 0.1 };
 
-/** Segundos entre um uso e outro do botão de habilidade; o parry perfeito zera a espera. */
-export const SKILL_COOLDOWN = 5;
+/** Segundos até as passivas dos cajados voltarem: o aliado, depois de destruído; o espectro, depois de sumir. O parry perfeito zera. */
+export const PASSIVE = { ally: 1, spectrum: 5 };
 
-/** O jogador as usa pelo botão, conforme o cajado; o clone, no parry perfeito. */
+/** Na aventura agem sozinhas, conforme o cajado na mão; no combate contra o clone, no parry perfeito. */
 export const SKILLS: Record<SkillName, Skill> = {
   /** Tudo que não é o pinguim fica duas vezes mais lento por `CHRONOS.time` segundos. */
   chronos: {

@@ -106,7 +106,6 @@ function wield() {
   // Na troca durante a luta o efeito continua; ele só acaba quando o cajado sai do espaço.
   const kept = menu.carried.map((staff) => STAFF_SKILL[staff]);
   if (!kept.includes('ally')) breakAlly();
-  if (!kept.includes('loyalty')) combat.loyalty = 0;
   if (!kept.includes('spectrum') && spectrum.active) fadeSpectrum(me);
   me.fighter.skill = STAFF_SKILL[menu.skin];
 }
@@ -423,7 +422,6 @@ function onBody({ fighter: { player }, penguin }: Actor, event: PlayerEvent) {
 
 function stepEnemies() {
   const { fighter } = me;
-  fighter.cool(STEP);
   const controls = { ...input.read(), slow: combat.aiming };
   if (controls.attackPressed && dropNear()) {
     collect();
@@ -431,7 +429,8 @@ function stepEnemies() {
     controls.attackPressed = false;
   }
   if (controls.swapPressed) swapStaff();
-  if (controls.skillPressed) castSkill();
+  const started = fighter.passive(STEP, nearestEnemy(player.x).x, view.width);
+  if (started) showSkill(me, started);
   // Na névoa, corpo, golpes e lança andam menos a cada passo.
   const own = STEP * (fighter.chill > 0 ? 1 - CHILL.slow : 1);
   fighter.chill = Math.max(0, fighter.chill - STEP);
@@ -615,7 +614,7 @@ function onBite({ victim, from, x, y, shard, echo }: Bite<Fighter | Ally>) {
   const actor = actorOf(victim);
   const { defense, echoed } = actor === me ? defendMe(from) : { defense: victim.combat.defend(victim.player.facing, from), echoed: false };
   if (defense === 'perfect') {
-    if (actor === me && !echoed) refreshSkill();
+    if (actor === me && !echoed) me.fighter.refresh();
   } else if (defense === 'block') victim.player.vx = -from * 90;
   else {
     victim.fall(from);
@@ -724,7 +723,7 @@ function onMammothHit({ kind, victim, from, x, y, quake, rock }: MammothHit<Figh
       mammoth.returnRock(rock);
     }
     // Só o parry do próprio jogador zera a espera da habilidade.
-    if (actor === me && !echoed) refreshSkill();
+    if (actor === me && !echoed) me.fighter.refresh();
   } else if (defense === 'block') victim.player.vx = -from * (kind === 'tusk' ? 150 : 80);
   else {
     victim.fall(from);
@@ -855,7 +854,7 @@ function onBearHit({ kind, victim, from, x, y, wave }: BearHit<Fighter | Ally>) 
   if (defense === 'perfect') {
     if (wave) bear.reflect(wave, victim.x);
     // Só o parry do próprio jogador zera a espera da habilidade.
-    if (actor === me && !echoed) refreshSkill();
+    if (actor === me && !echoed) me.fighter.refresh();
   } else if (defense === 'block') victim.player.vx = -from * (kind === 'claw' ? 120 : 70);
   else {
     victim.fall(from);
@@ -1113,24 +1112,6 @@ function restart(next = 0) {
   }
 }
 
-/** O botão de habilidade: usa a do cajado que está na mão. */
-function castSkill() {
-  const { fighter } = me;
-  if (!fighter.castReady) return;
-  // Só um aliado por vez: o novo toma o lugar do antigo, que se desmancha.
-  if (fighter.skill === 'ally') breakAlly();
-  const { skill, event } = fighter.cast(nearestEnemy(player.x).x, view.width)!;
-  if (event) onCombat(me, event);
-  else showSkill(me, skill);
-}
-
-/** O parry perfeito contra os inimigos zera a espera das habilidades. */
-function refreshSkill() {
-  const { wait, skill } = me.fighter;
-  me.fighter.refresh();
-  if (wait > 0 && skill) dust.ring(player.x, player.y - 11, 0.14, SKILLS[skill].color);
-}
-
 /** Troca o cajado da mão pelo das costas; o que estava ativo continua. */
 function swapStaff() {
   if (!me.fighter.canSwap || !menu.swap()) return;
@@ -1148,7 +1129,7 @@ function onBall(ball: Ball) {
   const { defense, echoed } = defendMe(from);
   if (defense === 'perfect') {
     snowman.reflect(ball);
-    if (!echoed) refreshSkill();
+    if (!echoed) me.fighter.refresh();
   } else {
     ball.dead = true;
     dust.spark(ball.x, ball.y, 9, 90, from > 0 ? 0 : Math.PI, 1.2);
@@ -1275,7 +1256,10 @@ function drawFight() {
     if (owner !== fighter && owner?.twin) statuses.push({ skill: 'twin', left: owner.twin.left / TWIN_TIME, colors: owner === clone.fighter ? BLUE_TWIN : undefined });
     if (fighter.chill > 0) statuses.push({ skill: 'ally', left: fighter.chill / CHILL.time });
     if (fighter.combat.loyalty > 0) statuses.push({ skill: 'loyalty', stacks: fighter.combat.loyalty });
-    if (fighter.combat.blink) statuses.push({ skill: 'ninja' });
+    const { recallLeft, blink, canLeap } = fighter.combat;
+    if (recallLeft !== null) statuses.push({ skill: 'loyalty', left: recallLeft });
+    // Com o cajado, só aparece quando dá para usar.
+    if (blink && (mode === 'clone' || canLeap)) statuses.push({ skill: 'ninja' });
     if (fighter.spectrum.active) statuses.push({ skill: 'spectrum', left: fighter.spectrum.left / SPECTRUM.time });
     if (mode === 'clone' && foe.chronos > 0) statuses.push({ skill: 'chronos', left: foe.chronos / CHRONOS.time });
     let top = Math.round(groundY + fighter.player.y) - 32;
@@ -1317,7 +1301,6 @@ function draw() {
 
   const { x: aimX, y: aimY } = input.aim;
   const jump = jumpKind(aimX, aimY);
-  input.casts = mode !== 'clone';
   input.swaps = menu.stowed !== null;
   if (!menu.open) drawHud(ctx, input, {
     jump,
@@ -1325,7 +1308,6 @@ function draw() {
     jumpSide: aimX < 0 ? -1 : 1,
     fill: { jump: 1, attack: combat.power, parry: 1 },
     ready: { jump: !player.dead && (jump === 'duck' || player.jumpReady || player.wallReady), attack: !player.dead && (combat.armed ? combat.stabReady || dropNear() : combat.canPick || combat.blink || dropNear()), parry: !player.dead && combat.armed && combat.parryReady },
-    skill: { name: me.fighter.skill, wait: me.fighter.wait, ready: me.fighter.castReady },
     swap: me.fighter.canSwap,
     pickup: combat.canPick || dropNear(),
   });

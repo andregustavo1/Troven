@@ -1,3 +1,4 @@
+import { COMBAT } from './combat';
 import { MODE_COLORS, drawEmblem } from './emblems';
 import { disc, drawTally, icon, tallyWidth } from './hud';
 import type { View } from './input';
@@ -5,7 +6,7 @@ import { drawFlame } from './flame';
 import { MAX_STAFFS } from './run';
 import { SKINS, SKIN_NAMES, STAFF_SKILL, type SkinName } from './skins';
 import { AURA, drawSpear } from './spear';
-import { OFFERED_SKILLS, SKILLS, type SkillName } from './skills';
+import { OFFERED_SKILLS, SKILLS, type Skill, type SkillName } from './skills';
 
 const LIGHT = '#f6f4ef';
 const DARK = '#1f1626';
@@ -20,6 +21,11 @@ const CARD = { width: 68, narrow: 45, height: 82, gap: 5 };
 const WEAPON_HEIGHT = 60;
 /** Cartão de cajado: o desenho e, embaixo, a habilidade. */
 const STAFF_CARD = { height: 92 };
+/** Números dos cajados cuja passiva difere da habilidade do combate. */
+const STAFF_STATS: Partial<Record<SkillName, Skill['stats']>> = {
+  loyalty: [{ icon: 'back', value: '' }, { icon: 'clock', value: String(COMBAT.faithfulDelay) }],
+  ninja: [{ icon: 'blink', value: '' }],
+};
 /** Botões da janela de opções, da esquerda para a direita. */
 const OPTIONS = ['restart', 'resume', 'sound'] as const;
 type Option = (typeof OPTIONS)[number];
@@ -576,7 +582,7 @@ export class Menu {
     if (!skill) ctx.fillRect(Math.round(cx) - 3, y + 70, 7, 1);
     ctx.globalAlpha = 1;
     if (!skill) return;
-    const { stats } = SKILLS[skill];
+    const stats = STAFF_STATS[skill] ?? SKILLS[skill].stats;
     const longest = Math.max(...stats.map((stat) => stat.value.length));
     const left = Math.round(cx - (13 + 3 + 11 + longest * 4 - 1) / 2);
     drawSkill(ctx, skill, left + 6, y + 70);
