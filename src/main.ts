@@ -1,5 +1,5 @@
 import { TimeBubble } from './bubble';
-import { Bear, type BearHit } from './bear';
+import { BEAR_BAR, Bear, type BearHit } from './bear';
 import { Brain } from './brain';
 import { COMBAT, handOf, type Defense, type CombatEvent } from './combat';
 import { stepDuel, type Buttons } from './duel';
@@ -397,7 +397,7 @@ function startBear() {
 /** Não deixa atravessar os inimigos. */
 function touchEnemies(actor: Actor) {
   for (const e of enemies()) {
-    if (e.alive && actor.fighter.alive && actor.fighter.player.collide(e instanceof Bear ? e.body : e.box) === 'top') onBounce(actor);
+    if (e.alive && actor.fighter.alive && actor.fighter.player.collide(e.box) === 'top') onBounce(actor);
   }
 }
 
@@ -583,7 +583,7 @@ function stepTwin(twin: Twin) {
   const seen = enemies().map((e, i) => {
     const { fighter: decoy, balls } = decoys[i]!;
     // Do urso, vale a borda mais próxima; com a garra no ar, ele é tratado como quem vai espetar.
-    const inset = e === bear ? 18 : 0;
+    const inset = e === bear ? 9 : 0;
     decoy.player.x = balls.x = e.x + Math.sign(fighter.x - e.x) * inset;
     decoy.player.dead = !e.alive;
     decoy.combat.spear.state = e instanceof Bear && e.clawing ? 'held' : 'grounded';
@@ -789,7 +789,12 @@ function drawFight() {
     if (chronos > 0) statuses.push({ skill: 'chronos', left: chronos / CHRONOS.time });
     if (foe.chill > 0) statuses.push({ skill: 'ally', left: foe.chill / CHILL.time });
     // Logo acima da barra de vida.
-    drawStatuses(ctx, statuses, foe.x, groundY + (foe instanceof Bear ? foe.barTop - 3 : foe.box.y0 - 16));
+    if (foe instanceof Bear) {
+      // Ao lado da barra: em cima dela encostaria no botão de pausa.
+      const reach = BEAR_BAR / 2 + 6 + statuses.length * 7;
+      const x = foe.barX(view.width);
+      drawStatuses(ctx, statuses, x - reach > 8 ? x - reach : x + reach, groundY + foe.barTop + 9);
+    } else drawStatuses(ctx, statuses, foe.x, groundY + foe.box.y0 - 16);
   }
 }
 

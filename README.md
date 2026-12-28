@@ -62,7 +62,8 @@ Adicionar à Tela de Início.
 - `src/fighter.ts`, `src/duel.ts`: um lutador completo (corpo, lança, habilidade) e as regras entre dois deles
 - `src/brain.ts`: o cérebro do clone, que só aperta botões; a dificuldade fica em `BRAIN`
 - `src/spear.ts`, `src/snowman.ts`: desenho da lança e boneco de treino
-- `src/bear.ts`: urso polar (regras, espinhos e desenho); ajustes em `BEAR` e `SPIKES`
+- `src/bear.ts`: urso polar (regras, espinhos e poses); ajustes em `BEAR` e `SPIKES`
+- `src/bear-art.ts`: desenho do urso, montado sobre um esqueleto, com a aura de fogo azul da segunda fase
 - `src/health.ts`: vida e barras (`normal` para inimigos comuns, `boss` para chefes)
 - `src/penguin.ts`: desenho do pinguim (em texto, um caractere por pixel) e animação
 - `src/layer.ts`: rotação do sprite em pixel art, usada nos mortais do pulo alto

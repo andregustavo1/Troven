@@ -1,3 +1,4 @@
+import { HEAD, REST, SHOULDER, drawBear, type BearPose } from './bear-art';
 import { Health } from './health';
 import type { Plot } from './penguin';
 import { TUNING, type Box } from './player';
@@ -38,13 +39,13 @@ export const SPIKES = {
   high: 24,
 };
 
-/** Metade do comprimento do corpo e altura, de quatro. */
-const HALF = 26;
-const HEIGHT = 32;
-/** Quanto o corpo cresce quando ele se ergue. */
-const RISE = 16;
+/** Metade da largura do corpo e altura, em pé. As garras e os espinhos das costas passam disso. */
+const HALF = 15;
+const HEIGHT = 62;
 const ENTER_SPEED = 95;
 const ROAR = 0.8;
+
+export const BEAR_BAR = BEAR.health * 10 + 5;
 
 interface Spike { x: number; age: number; height: number }
 
@@ -86,8 +87,12 @@ export class Bear {
   private vx = 0;
   private flash = 0;
   private stride = 0;
-  /** 0 de quatro, 1 erguido. */
-  private rear = 0;
+  /** Há pouco deu um passo: maior que zero enquanto anda. */
+  private pace = 0;
+  /** Pose atual, que persegue a pose de cada momento. */
+  private pose: BearPose = REST;
+  /** Relógio da respiração e das labaredas. */
+  private clock = 0;
   /** Golpes já dados neste ataque, e quem o golpe atual já pegou. */
   private swipes = 0;
   private swiped = new Set<unknown>();
@@ -102,19 +107,14 @@ export class Bear {
     return this.state === 'claw' && this.time > BEAR.clawWindup * 0.4;
   }
 
-  /** Corpo sólido, sempre do mesmo tamanho. */
-  get body(): Box {
+  /** Corpo sólido, que também é onde pode ser atingido. */
+  get box(): Box {
     return { x0: this.x - HALF, x1: this.x + HALF, y0: -HEIGHT, y1: 0 };
   }
 
-  /** Onde pode ser atingido. */
-  get box(): Box {
-    return { ...this.body, y0: -HEIGHT - RISE * this.rear };
-  }
-
-  /** Centro da cabeça. */
+  /** Centro da cabeça, contando o focinho. */
   private get head() {
-    return { x: this.x + this.facing * (23 - this.rear * 5), y: -24 - this.rear * RISE };
+    return { x: this.x + this.facing * (HEAD[0] + 3 + this.pose.lean), y: this.pose.drop - HEAD[1] };
   }
 
   /** Surge do lado da tela mais longe do alvo. */
@@ -124,7 +124,8 @@ export class Bear {
     this.spot = this.facing < 0 ? width - margin(width) - 6 : margin(width) + 6;
     this.health = new Health(BEAR.health);
     this.waves = [];
-    this.chill = this.vx = this.rear = this.flash = this.stride = 0;
+    this.chill = this.vx = this.flash = this.stride = 0;
+    this.pose = REST;
     this.raging = false;
     this.wait = 0.4;
     this.become('enter');
@@ -133,7 +134,7 @@ export class Bear {
   /** Tira 2 de vida na cabeça e 1 no corpo. Grande demais para um golpe interromper o ataque dele. */
   hit(direction: number, power: number, y: number, x = this.x): { critical: boolean; destroyed: boolean } {
     const { head } = this;
-    const critical = Math.abs(x - head.x) < 11 && Math.abs(y - head.y) < 9;
+    const critical = Math.abs(x - head.x) < 11 && Math.abs(y - head.y) < 10;
     this.health.damage(critical ? 2 : 1);
     this.flash = 0.09;
     this.vx = direction * power * 0.2;
@@ -176,6 +177,8 @@ export class Bear {
     this.chill = Math.max(0, this.chill - dt);
     this.stepWaves(dt, own, prey, hits, events);
 
+    this.pace -= dt;
+    if (this.state !== 'walk' && this.state !== 'enter') this.pace = 0;
     this.vx *= Math.exp(-7 * dt);
     if (this.state !== 'enter') {
       const edge = margin(width);
@@ -184,8 +187,7 @@ export class Bear {
     // A segunda fase acelera os ataques, não os passos.
     const attack = own * (this.raging ? BEAR.rageSpeed : 1);
     this.time += this.state === 'claw' || this.state === 'slam' ? attack : own;
-    const up = (this.state === 'slam' && !this.slammed) || (this.state === 'roar' && this.time < ROAR * 0.75);
-    this.rear += ((up ? 1 : 0) - this.rear) * (1 - Math.exp(-(up ? 9 : 26) * own));
+    this.animate(own);
 
     const alive = prey.filter((p) => p.alive !== false);
     const target = alive.length ? alive.reduce((a, b) => (Math.abs(b.x - this.x) < Math.abs(a.x - this.x) ? b : a)) : null;
@@ -233,7 +235,7 @@ export class Bear {
       // Perto mas fora do alcance, prefere chegar; se demorar, bate no chão assim mesmo.
       if (gap > 45 || this.wait < -0.7) return this.become('slam');
     }
-    if (gap < 8) return;
+    if (gap < 11) return;
     const edge = margin(width);
     const next = Math.max(edge, Math.min(width - edge, this.x + this.facing * BEAR.walk * own));
     this.move(next - this.x, events);
@@ -242,7 +244,8 @@ export class Bear {
   private move(dx: number, events: BearEvent[]) {
     const before = Math.floor(this.stride / Math.PI);
     this.x += dx;
-    this.stride += Math.abs(dx) / 7;
+    if (dx) this.pace = 0.08;
+    this.stride += Math.abs(dx) / 6;
     if (Math.floor(this.stride / Math.PI) !== before) events.push({ type: 'step' });
   }
 
@@ -262,7 +265,7 @@ export class Bear {
     if (this.swipes && this.time < this.swipeAt(this.swipes - 1) + BEAR.clawHit) {
       const front = this.x + this.facing * (HALF - 6);
       const far = this.x + this.facing * (HALF + BEAR.clawReach);
-      const reach = { x0: Math.min(front, far), x1: Math.max(front, far), y0: -30, y1: -3 };
+      const reach = { x0: Math.min(front, far), x1: Math.max(front, far), y0: -34, y1: -3 };
       for (const victim of prey) {
         if (this.swiped.has(victim) || !overlap(reach, victim.box)) continue;
         this.swiped.add(victim);
@@ -276,7 +279,7 @@ export class Bear {
   private slam(target: Prey | null, events: BearEvent[]) {
     if (!this.slammed && this.time >= BEAR.slamWindup) {
       this.slammed = true;
-      const start = this.x + this.facing * (HALF + 4);
+      const start = this.x + this.facing * (HALF + 12);
       const aim = target?.x ?? start + this.facing * 80;
       this.waves.push(this.launch(start, (aim - start) * this.facing > 0 ? aim : start, this.facing, false));
       events.push({ type: 'slam' });
@@ -308,7 +311,7 @@ export class Bear {
         wave.x = last ? wave.to + wave.side * SPIKES.gap * 2 : x + wave.side * SPIKES.gap;
         wave.next = SPIKES.every;
         events.push({ type: 'spike', x });
-        const { x0, x1 } = this.body;
+        const { x0, x1 } = this.box;
         if (wave.reflected && this.alive && x > x0 && x < x1) {
           wave.spent = true;
           events.push({ type: 'returned', x });
@@ -331,28 +334,116 @@ export class Bear {
     });
   }
 
-  draw(plot: Plot, groundY: number) {
-    if (this.state === 'dead' && this.time > 2.4) return;
-    this.drawBody(plot, groundY);
+  /** Leva a pose atual até a do momento; os golpes são secos, o resto é suave. */
+  private animate(dt: number) {
+    this.clock += dt;
+    const [target, speed] = this.aim();
+    const k = 1 - Math.exp(-speed * dt);
+    const mix = (a: number, b: number) => a + (b - a) * k;
+    const paw = (a: BearPose['near'], b: BearPose['near']) => [mix(a[0], b[0]), mix(a[1], b[1]), mix(a[2], b[2])] as const;
+    const { near, far, lean, drop, nod } = this.pose;
+    this.pose = {
+      near: paw(near, target.near), far: paw(far, target.far),
+      lean: mix(lean, target.lean), drop: mix(drop, target.drop), nod: mix(nod, target.nod),
+    };
   }
 
-  /** Conta o tempo caído, para ele sumir. */
+  /** Pose do momento e a rapidez com que o corpo chega nela. */
+  private aim(): [pose: BearPose, speed: number] {
+    const { state, time } = this;
+    if (state === 'dead') {
+      // Cambaleia para trás e desaba para a frente, apoiado nas patas.
+      if (time < 0.28) return [{ near: [-4, 26, -1.9], far: [14, 34, 0.4], lean: -7, drop: 1, nod: 3 }, 16];
+      return [{ near: [23, 5, -0.15], far: [32, 5, -0.1], lean: 26, drop: 24, nod: -13 }, 9];
+    }
+    if (state === 'stun') return [{ near: [-2, 24, -1.8], far: [17, 31, 0.3], lean: -7, drop: 2, nod: 2 }, 30];
+    if (state === 'roar') {
+      const shiver = Math.sin(time * 60) * 0.8;
+      return [{ near: [13, 27 + shiver, 0.1], far: [31, 36 + shiver, 0.5], lean: -4, drop: 0, nod: 3 }, 12];
+    }
+    if (state === 'slam') {
+      if (!this.slammed) return [{ near: [8, 61, 1.3], far: [22, 62, 1.15], lean: -6, drop: 0, nod: 1 }, 8];
+      if (time < BEAR.slamWindup + 0.35) return [{ near: [19, 6, -1.0], far: [28, 6, -0.8], lean: 11, drop: 9, nod: -5 }, 38];
+      return [REST, 9];
+    }
+    if (state === 'claw') return this.aimClaw();
+    // Andando, os braços balançam contra as pernas.
+    if (state === 'walk' || state === 'enter') {
+      const swing = this.moving ? Math.cos(this.stride) * 3 : 0;
+      const { near, far } = REST;
+      return [{ ...REST, lean: this.moving ? 2 : 0, near: [near[0] - swing, near[1], near[2]], far: [far[0] + swing, far[1], far[2]] }, 12];
+    }
+    return [REST, 12];
+  }
+
+  private aimClaw(): [pose: BearPose, speed: number] {
+    /** Golpe que está valendo, ou o próximo a sair. */
+    const last = this.swipes - 1;
+    const since = last >= 0 ? this.time - this.swipeAt(last) : Infinity;
+    const down = (far: boolean, t: number): readonly [number, number, number] => {
+      const a = 1.1 - Math.min(1, t / BEAR.clawHit) * 1.9;
+      const [u, v] = far ? SHOULDER.far : SHOULDER.near;
+      const long = far ? 15 : 23;
+      return [u + Math.cos(a) * long, v + Math.sin(a) * long - 4, a + 0.2];
+    };
+    if (since < 0.2) {
+      const far = last === 1;
+      const paw = down(far, since);
+      return [{ ...REST, near: far ? REST.near : paw, far: far ? paw : REST.far, lean: 7, drop: 4, nod: -2 }, 60];
+    }
+    const next = this.swipes;
+    if (next < (this.raging ? 2 : 1)) {
+      const raised = next === 1 ? { far: [21, 60, 1.3] as const } : { near: [7, 59, 1.35] as const };
+      return [{ ...REST, lean: -3, ...raised }, next ? 26 : 9];
+    }
+    return [REST, 9];
+  }
+
+  private get moving() {
+    return this.pace > 0;
+  }
+
+  draw(plot: Plot, groundY: number) {
+    const dead = !this.alive;
+    const gone = dead ? (this.time - 1.6) / 0.9 : 0;
+    if (gone >= 1) return;
+    const { state, time } = this;
+    const since = this.swipes ? (time - this.swipeAt(this.swipes - 1)) / 0.22 : Infinity;
+    const tint = this.flash > 0 ? () => '#e0525a' : this.chill > 0 ? (color: string) => frost(color, 0.45) : null;
+    drawBear(plot, this.x, groundY, this.facing, {
+      ...this.pose,
+      time: this.clock,
+      stride: this.moving ? this.stride : null,
+      open: this.raging || state === 'roar' || state === 'claw' || state === 'slam' || state === 'stun',
+      rage: this.raging && !dead,
+      dazed: dead || state === 'stun',
+      swipe: state === 'claw' && since < 1 ? { at: since, far: this.swipes === 2 } : null,
+    }, tint, Math.max(0, gone));
+  }
+
+  /** Conta o tempo caído, para ele desabar e sumir. */
   rot(dt: number) {
-    if (!this.alive) this.time += dt;
-    this.flash -= this.alive ? 0 : dt;
-    this.rear *= this.alive ? 1 : Math.exp(-14 * dt);
-    this.health.update(this.alive ? 0 : dt);
+    if (this.alive) return;
+    this.time += dt;
+    this.flash -= dt;
+    this.pace = 0;
+    this.animate(dt);
+    this.health.update(dt);
+  }
+
+  /** Meio da barra de vida, sempre inteira na tela. */
+  barX(width: number) {
+    const half = BEAR_BAR / 2 + 2;
+    return Math.max(half, Math.min(width - half, this.x));
   }
 
   drawBar(plot: Plot, groundY: number, width: number) {
     if (!this.alive && this.time > 0.6) return;
-    const half = (BEAR.health * 10 + 5) / 2 + 2;
-    const cx = Math.max(half, Math.min(width - half, this.x));
-    this.health.draw(plot, cx, groundY + this.barTop, 'boss');
+    this.health.draw(plot, this.barX(width), groundY + this.barTop, 'boss');
   }
 
   get barTop() {
-    return -HEIGHT - RISE - 21;
+    return -HEIGHT - 14;
   }
 
   drawSpikes(plot: Plot, groundY: number) {
@@ -371,155 +462,6 @@ export class Bear {
             plot(ox + x + tilt, groundY - 1 - up, tip ? '#ffffff' : light ? '#d8f0ff' : x === 0 ? '#9fd4f5' : wave.reflected ? '#e6b84a' : '#5f9fd6');
           }
         }
-      }
-    }
-  }
-
-  private drawBody(plot: Plot, groundY: number) {
-    const f = this.facing;
-    const dead = !this.alive;
-    const fall = dead ? Math.min(1, this.time / 0.3) : 0;
-    const melt = dead ? Math.max(0, (this.time - 1.7) / 0.7) : 0;
-    const flash = this.flash > 0;
-    const ox = Math.round(this.x);
-    const moving = this.state === 'walk' || this.state === 'enter';
-    const rear = this.rear;
-    const crouch = this.state === 'slam' && this.slammed ? Math.max(0, 1 - (this.time - BEAR.slamWindup) / 0.3) * 3 : 0;
-    const breath = Math.sin(performance.now() / 420) > 0.4 && !moving && !dead ? 1 : 0;
-
-    const cells = new Map<number, string>();
-    // Erguido, a frente sobe apoiada nas patas de trás; caído, o corpo achata.
-    const lift = (u: number) => rear * Math.max(0, u + 18) * 0.62 - crouch * Math.max(0, (u + 10) / 30);
-    const put = (u: number, v: number, color: string, bend = true) => {
-      const h = Math.round((v + (bend ? lift(u) : 0)) * (1 - fall * 0.42));
-      if (h < 0 || Math.random() < melt) return;
-      cells.set((Math.round(u - rear * Math.max(0, u + 6) * 0.22) + 100) * 1000 + h, color);
-    };
-    /** Bola achatada, com luz por cima e sombra embaixo. `anchor` faz a peça inteira subir junta. */
-    const blob = (u: number, v: number, ru: number, rv: number, tones: readonly string[], anchor?: number) => {
-      const up = anchor === undefined ? 0 : lift(anchor);
-      for (let y = Math.ceil(-rv); y <= rv; y++) {
-        for (let x = Math.ceil(-ru); x <= ru; x++) {
-          if ((x / ru) ** 2 + (y / rv) ** 2 > 0.98) continue;
-          const shade = y / rv - (x / ru) * 0.15;
-          const tone = shade < -0.55 ? tones[2]! : shade < -0.1 ? tones[1]! : tones[0]!;
-          put(u + x, v + y + up, tone, anchor === undefined);
-        }
-      }
-    };
-    const FUR = ['#f6f3ea', '#dfe2ee', '#b9bed4'];
-    const FAR = ['#b9bed4', '#a3a9c4', '#8d93b0'];
-    const DARK = '#1b1a2c';
-
-    /** Perna do quadril (hu, hv) ao pé (pu, pv), com garras. */
-    const leg = (hu: number, hv: number, pu: number, pv: number, tones: readonly string[], raised: number) => {
-      const steps = 9;
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        const r = 5.4 - t * 1.4;
-        const v = hv + (pv + 3 - hv) * t;
-        const u = hu + (pu - hu) * t;
-        blob(u, v + raised * (1 - t), r, r, tones, -999);
-      }
-      blob(pu + 1.5, pv + 2.6, 5.2, 2.8, tones, -999);
-      for (let i = 0; i < 3; i++) put(pu + 4 + i * 1.6 - (i ? 0 : 1), pv + (i === 2 ? 1 : 0), DARK, false);
-    };
-    const step = (phase: number) => {
-      const p = this.stride + phase;
-      return moving ? { du: Math.cos(p) * 4, dv: Math.max(0, Math.sin(p)) * 3 } : { du: 0, dv: 0 };
-    };
-
-    // Patas da frente: no golpe, uma sobe e desce em arco; erguido, as duas pendem no alto.
-    const paw = (near: boolean) => {
-      const home = near ? 14 : 19;
-      const hang = rear * 22;
-      const walk = step(near ? Math.PI : 0);
-      const rest = { u: home + walk.du + rear * 4, v: walk.dv + hang };
-      if (this.state !== 'claw') return rest;
-      const n = near ? 0 : 1;
-      if (n === 1 && !this.raging) return rest;
-      const at = this.swipeAt(n);
-      const lead = n ? BEAR.clawAgain * 0.8 : BEAR.clawWindup * 0.75;
-      const t = this.time - at;
-      if (t < -lead) return rest;
-      if (t < 0) {
-        const k = 1 - (1 - Math.min(1, (t + lead) / (lead * 0.6))) ** 2;
-        return { u: home + (31 - home) * k, v: 33 * k };
-      }
-      if (t < 0.12) {
-        const a = 0.95 - (t / 0.12) * 1.45;
-        return { u: 16 + Math.cos(a) * 27, v: 14 + Math.sin(a) * 18 };
-      }
-      const k = Math.max(0, 1 - (t - 0.12) / 0.2);
-      return { u: home + (39 - home) * k, v: 5 * k };
-    };
-    const nearPaw = paw(true);
-    const farPaw = paw(false);
-    const back = step(0);
-    const backFar = step(Math.PI);
-
-    if (!dead) {
-      leg(-11, 13, -10 + backFar.du, backFar.dv, FAR, 0);
-      leg(17, 16 + lift(14), farPaw.u, farPaw.v, FAR, 0);
-    }
-    blob(-26, 20, 3, 3, FUR);
-    blob(-13, 18 + breath * 0.5, 13, 12, FUR);
-    blob(0, 19 + breath, 20, 11, FUR);
-    blob(11, 21 + breath, 13, 11, FUR);
-    if (!dead) {
-      leg(-17, 13, -17 + back.du, back.dv, FUR, 0);
-      leg(12, 17 + lift(12), nearPaw.u, nearPaw.v, FUR, 0);
-    }
-    // A cabeça sobe inteira, para o rosto não se partir.
-    const nod = this.state === 'stun' ? -5 + Math.sin(this.time * 14) : moving ? Math.round(Math.sin(this.stride) * 0.8) : 0;
-    const hv = 24 + nod - (dead ? 6 : 0);
-    const neck = 20;
-    const face = (u: number, v: number, color: string) => put(u, v + lift(neck), color, false);
-    blob(19, 23 + nod / 2, 8, 8, FUR, neck);
-    blob(18, hv + 7, 2.6, 2.6, FAR, neck);
-    blob(24, hv, 8, 7, FUR, neck);
-    blob(21, hv + 7.5, 2.8, 2.8, FUR, neck);
-    face(21, hv + 7, '#a3a9c4');
-    blob(31, hv - 2.5, 5, 3.6, FUR, neck);
-    for (const [u, v] of [[34, 0], [35, 0], [34, -1], [35, -1], [36, -1]] as const) face(u, hv + v, DARK);
-    const open = this.state === 'roar' || this.state === 'slam' ? 1 : 0;
-    for (let u = 29; u < 35; u++) {
-      face(u, hv - 4, DARK);
-      if (open) face(u, hv - 5, '#9c2036');
-    }
-    if (this.state === 'stun' || dead) for (const [u, v] of [[25, 1], [26, 2], [27, 1], [26, 1]] as const) face(u, hv + v, DARK);
-    else {
-      const eye = this.raging ? '#d8343c' : DARK;
-      face(26, hv + 2, eye);
-      face(26, hv + 1, eye);
-      // Sobrancelha brava.
-      face(25, hv + 4, '#a3a9c4');
-      face(26, hv + 3, '#a3a9c4');
-      face(27, hv + 3, '#a3a9c4');
-    }
-
-    for (const [key, color] of cells) {
-      const u = Math.floor(key / 1000) - 100;
-      plot(ox + (f > 0 ? u : -u - 1), groundY - 1 - (key % 1000), flash ? '#e0525a' : this.chill > 0 ? frost(color, 0.45) : color);
-    }
-    if (this.state === 'claw') this.drawSwipe(plot, groundY);
-  }
-
-  /** Três riscos em arco na frente da pata. */
-  private drawSwipe(plot: Plot, groundY: number) {
-    if (!this.swipes) return;
-    const t = (this.time - this.swipeAt(this.swipes - 1)) / 0.2;
-    if (t < 0 || t > 1) return;
-    const end = 1.2 - Math.min(1, t / 0.6) * 1.9;
-    const start = 1.2 - Math.max(0, (t - 0.35) / 0.65) * 1.9;
-    for (let k = 0; k < 3; k++) {
-      const r = 25 + k * 5;
-      for (let a = end; a < start; a += 0.02) {
-        const u = Math.round(16 + Math.cos(a) * r);
-        const v = Math.round(14 + Math.sin(a) * r * 0.66);
-        if (v < 0) continue;
-        const thick = a - end < 0.5 ? 2 : 1;
-        for (let i = 0; i < thick; i++) plot(Math.round(this.x) + (this.facing > 0 ? u : -u - 1), groundY - 1 - v - i, a - end < 0.7 ? '#ffffff' : '#dfe6f2');
       }
     }
   }

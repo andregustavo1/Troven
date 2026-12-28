@@ -43,8 +43,9 @@ describe('urso polar', () => {
     const a = arena(200);
     expect(a.entrance).toBe(0);
     expect(a.bear.health.current).toBe(10);
-    expect(a.bear.hit(-1, 70, -11, a.bear.x - 25).critical).toBe(false);
-    expect(a.bear.hit(-1, 70, -26, a.bear.x - 25).critical).toBe(true);
+    // Em pé, a cabeça fica fora do alcance de um golpe reto do chão.
+    expect(a.bear.hit(-1, 70, -14, a.bear.x - 14).critical).toBe(false);
+    expect(a.bear.hit(-1, 70, -54, a.bear.x - 14).critical).toBe(true);
     expect(a.bear.health.current).toBe(7);
   });
 
@@ -114,7 +115,7 @@ describe('urso polar', () => {
     const a = arena(42);
     for (let i = 0; i < 5; i++) a.bear.hit(1, 0, 0);
     // O corpo do urso empurra o alvo, como no jogo.
-    a.step(1200, () => a.player.collide(a.bear.body));
+    a.step(1200, () => a.player.collide(a.bear.box));
     expect(a.events.filter((e) => e.type === 'summon')).toHaveLength(1);
     const swipes = a.events.filter((e) => e.type === 'swipe').map((e) => e.at);
     expect(swipes[1]! - swipes[0]!).toBeCloseTo(BEAR.clawAgain / BEAR.rageSpeed, 1);
