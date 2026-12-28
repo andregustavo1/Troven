@@ -10,6 +10,8 @@ const COLORS = {
   steel: ['#747a96', '#3b3d58'],
 } as const;
 type Binding = readonly [string, string];
+/** A do irmão do jogador, da cor do cachecol dele. */
+export const TWIN_BINDING: Binding = ['#3f9be8', '#2361a8'];
 export const CLONE_BINDING: Binding = ['#4a83dc', '#1d3f94'];
 const SKY = '#adb1bc';
 const WHITE = '#ffffff';
