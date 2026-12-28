@@ -7,9 +7,9 @@ import { Fighter, type Twin } from './fighter';
 import { drawHud } from './hud';
 import { Input, type View } from './input';
 import { Menu, drawBadge, drawStatuses, type Mode, type Status } from './menu';
-import { CLONE_PALETTE, Penguin, twinPalette, type Plot } from './penguin';
+import { CLONE_PALETTE, CLONE_TWIN_PALETTE, Penguin, type Plot } from './penguin';
 import { jumpKind, type PlayerEvent } from './player';
-import { CHRONOS, SKILLS, SKILL_NAMES, TWIN_TIME, type SkillName } from './skills';
+import { BLUE_TWIN, CHRONOS, SKILLS, SKILL_NAMES, TWIN_TIME, type SkillName } from './skills';
 import { Ally, CHILL, Snowman, drawSnowman, type Ball } from './snowman';
 import { Sound, type SoundName, type SoundOptions } from './sound';
 import { CLONE_BINDING, SpearView } from './spear';
@@ -217,7 +217,7 @@ function actorOf(fighter: Fighter): Actor {
 /** O irmão entra em cena. */
 function enter({ fighter }: Twin, owner: Actor) {
   const mine = owner === me;
-  twins.set(fighter, { fighter, penguin: new Penguin(twinPalette(mine ? 'player' : 'clone')), spear: new SpearView(mine ? undefined : CLONE_BINDING), stopAim: null });
+  twins.set(fighter, { fighter, penguin: mine ? new Penguin(undefined, true) : new Penguin(CLONE_TWIN_PALETTE), spear: new SpearView(mine ? undefined : CLONE_BINDING), stopAim: null });
   sfx('revive', fighter.x);
   dust.burst(fighter.x, 14, 80);
   dust.ring(fighter.x, -11, 0, SKILLS.twin.color);
@@ -635,7 +635,7 @@ function drawFight() {
     const owner = [me.fighter, clone.fighter].find((f) => f.team.includes(fighter));
     const foe = owner === me.fighter ? clone.fighter : me.fighter;
     const statuses: Status[] = [];
-    if (owner !== fighter && owner?.twin) statuses.push({ skill: 'twin', left: owner.twin.left / TWIN_TIME });
+    if (owner !== fighter && owner?.twin) statuses.push({ skill: 'twin', left: owner.twin.left / TWIN_TIME, colors: owner === clone.fighter ? BLUE_TWIN : undefined });
     if (fighter.combat.loyalty > 0) statuses.push({ skill: 'loyalty', stacks: fighter.combat.loyalty });
     if (mode === 'clone' && foe.chronos > 0) statuses.push({ skill: 'chronos', left: foe.chronos / CHRONOS.time });
     const top = Math.round(groundY + fighter.player.y) - 32;

@@ -73,7 +73,7 @@ const GLYPHS: Record<string, string[]> = {
 };
 
 /** Uma habilidade ativa: `left` (1 a 0) para as de tempo, `stacks` para as de acúmulo. */
-export interface Status { skill: SkillName; left?: number; stacks?: number }
+export interface Status { skill: SkillName; left?: number; stacks?: number; colors?: Record<string, string> }
 
 const STORAGE = { skill: 'troven-skill', muted: 'troven-muted' };
 
@@ -390,7 +390,7 @@ function drawStatus(ctx: CanvasRenderingContext2D, status: Status, x: number, y:
   ctx.globalAlpha = 1;
   ring(ctx, x, y, '#5b566e', 1);
   ring(ctx, x, y, color, status.left ?? 1);
-  drawSkill(ctx, status.skill, x, y, true);
+  drawSkill(ctx, status.skill, x, y, true, status.colors);
   if (status.stacks === undefined) return;
   const text = String(status.stacks);
   const left = x - STATUS_RADIUS - 2;
@@ -413,8 +413,8 @@ function ring(ctx: CanvasRenderingContext2D, x: number, y: number, color: string
   }
 }
 
-function drawSkill(ctx: CanvasRenderingContext2D, name: SkillName, x: number, y: number, tiny = false) {
-  const { icon, small, colors } = SKILLS[name];
+function drawSkill(ctx: CanvasRenderingContext2D, name: SkillName, x: number, y: number, tiny = false, colors = SKILLS[name].colors) {
+  const { icon, small } = SKILLS[name];
   const rows = tiny ? small : icon;
   const left = Math.round(x) - Math.floor(rows[0]!.length / 2);
   const top = Math.round(y) - Math.floor(rows.length / 2);
