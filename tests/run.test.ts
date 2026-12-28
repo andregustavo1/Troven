@@ -7,7 +7,7 @@ import { Menu } from '../src/menu';
 import { Player, type Box } from '../src/player';
 import { slotsAt } from '../src/run';
 import { Snowman } from '../src/snowman';
-import { PASSIVE, type SkillName } from '../src/skills';
+import { PASSIVE, SPECTRUM, type SkillName } from '../src/skills';
 import { WOLF_DESIGNS, type WolfKind } from '../src/wolf-art';
 import { ECHO, SHARDS, WOLF, WOLF_MELT, Wolf, type Bite } from '../src/wolf';
 
@@ -381,16 +381,26 @@ describe('passivas dos cajados', () => {
     }
   });
 
-  it('o espectro aparece sozinho e volta 5 s depois de sumir', () => {
-    const { f, step } = wielding('spectrum');
-    step(DT);
+  it('o espectro fica enquanto o cajado está na mão e some 5 s depois da troca', () => {
+    const { f } = wielding('spectrum');
+    const step = (seconds: number) => {
+      let started = 0;
+      for (let i = 0; i < Math.round(seconds / DT); i++) {
+        if (f.passive(DT, 300, WIDTH) === 'spectrum') started++;
+        f.spectrum.record(f.player, f.combat, [], [], DT);
+        if (f.spectrum.active) f.spectrum.step(DT, []);
+      }
+      return started;
+    };
+    expect([step(20), f.spectrum.active]).toEqual([1, true]);
+    f.skill = 'ally';
+    step(SPECTRUM.time - 0.1);
     expect(f.spectrum.active).toBe(true);
-    step(20);
-    f.spectrum.clear();
-    step(PASSIVE.spectrum - 0.05);
+    step(0.2);
     expect(f.spectrum.active).toBe(false);
-    step(0.1);
-    expect(f.spectrum.active).toBe(true);
+    // Volta na hora, sem espera.
+    f.skill = 'spectrum';
+    expect([step(DT), f.spectrum.active]).toEqual([1, true]);
   });
 });
 

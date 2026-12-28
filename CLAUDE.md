@@ -27,9 +27,9 @@ Projeto pessoal e privado. Responda em português do Brasil.
 ## Cajados
 
 - Fora do combate contra o clone, a habilidade é do cajado e passiva, sem botão: age sozinha com ele na mão. O aliado volta 1 s depois de destruído;
-  a lança leal, 1 s depois de bater; o teleporte é o botão de ataque com a lança longe. O parry perfeito só zera as esperas.
+  a lança leal, 1 s depois de bater; o teleporte é o botão de ataque com a lança longe. O parry perfeito só zera a espera do aliado.
 - No máximo dois cajados (o segundo depois da primeira volta completa). Trocar durante a luta não encerra o efeito; tirar do espaço, sim.
-- Cronus e irmão gêmeo estão fora da aventura por enquanto; o código fica. O Spectrum volta 5 s depois de sumir.
+- Cronus e irmão gêmeo estão fora da aventura por enquanto; o código fica. O Spectrum não tem espera: fica enquanto o cajado está na mão e dura mais 5 s depois da troca.
 
 ## Estilo
 

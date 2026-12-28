@@ -1260,7 +1260,8 @@ function drawFight() {
     if (recallLeft !== null) statuses.push({ skill: 'loyalty', left: recallLeft });
     // Com o cajado, só aparece quando dá para usar.
     if (blink && (mode === 'clone' || canLeap)) statuses.push({ skill: 'ninja' });
-    if (fighter.spectrum.active) statuses.push({ skill: 'spectrum', left: fighter.spectrum.left / SPECTRUM.time });
+    // Com o cajado na mão ele não acaba: o ícone só conta o tempo que resta depois da troca.
+    if (fighter.spectrum.active && (mode === 'clone' || fighter.skill !== 'spectrum')) statuses.push({ skill: 'spectrum', left: fighter.spectrum.left / SPECTRUM.time });
     if (mode === 'clone' && foe.chronos > 0) statuses.push({ skill: 'chronos', left: foe.chronos / CHRONOS.time });
     let top = Math.round(groundY + fighter.player.y) - 32;
     if (owner === fighter && fighter.health.max > 1) {

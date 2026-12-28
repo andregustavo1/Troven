@@ -47,8 +47,8 @@ Adicionar à Tela de Início.
   - boneco aliado: aparece sozinho e volta 1 s depois de destruído;
   - teleporte: com a lança longe, o botão de ataque leva o pinguim até ela, sem limite de vezes;
   - lealdade: todo arremesso volta sozinho 1 s depois de bater no chão ou no alvo;
-  - Spectrum: aparece sozinho, dura 5 s e volta 5 s depois de sumir.
-- O parry perfeito zera a espera do aliado e do Spectrum. As esperas correm também com o cajado nas costas, mas ele só age de volta na mão.
+  - Spectrum: aparece sozinho e fica, sem espera; trocando de cajado, dura mais 5 s.
+- O parry perfeito zera a espera do aliado, que corre também com o cajado nas costas; mas ele só volta com o cajado na mão.
 - Com dois cajados, um fica na mão e o outro nas costas. Só dá para trocar com o da mão em punho, sem golpe nem parry no meio. A troca não encerra o efeito ativo; tirar o cajado do espaço, sim.
 - A prática tem só o boneco de neve da primeira volta, que se remonta sempre que cai. Os dois espaços de cajado ficam abertos, para os que o jogador já ganhou, e cair ali não conta como morte.
 - O lobo das sombras tem 5 de vida (2 por golpe na cabeça). Ronda e escolhe entre dois ataques:
@@ -80,7 +80,7 @@ Adicionar à Tela de Início.
   - Com metade da vida a máscara cai, as presas crescem e alcançam mais, e de longe ele crava as presas no chão e arremessa uma pedra em quem estiver na mira.
   - Parry perfeito nas presas fere e atordoa na hora; o tremor e a pedra voltam até ele.
 - Teleporte Ninja: com a lança fora da mão, no ar ou no chão, leva o pinguim até ela, já armado. O botão de ataque faz isso: na aventura, sempre; no combate, gastando a carga que o parry perfeito dá, que não acumula. O boneco de neve que preparava o arremesso e o urso que se erguia para bater no chão e o mamute que preparava a investida ou a pedra recomeçam a preparação.
-- Spectrum: por 5 s, um espectro roxo repete o jogador com 0,1 s de atraso. Os golpes dele também ferem, e o parry dele (com o perfeito) protege o jogador, o que dobra a janela. Só o parry perfeito do próprio jogador recomeça o tempo.
+- Spectrum: por 5 s (na aventura, enquanto o cajado está na mão), um espectro roxo repete o jogador com 0,1 s de atraso. Os golpes dele também ferem, e o parry dele (com o perfeito) protege o jogador, o que dobra a janela. Só o parry perfeito do próprio jogador recomeça o tempo.
 - O cajado largado se forma com as partículas do corpo de quem caiu e espera até ser pego, com o botão de ataque ao chegar perto; já vem equipado, e o jogo segue.
 - A lança da rosa gélida tem uma aura de fogo azul, que cresce ao carregar e arremessar.
 - O status ativo aparece acima da entidade que o sofre.

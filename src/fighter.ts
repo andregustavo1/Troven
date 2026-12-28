@@ -32,9 +32,8 @@ export class Twin {
 export class Fighter {
   readonly player = new Player();
   readonly combat = new Combat();
-  /** Quanto falta para o aliado e o espectro dos cajados voltarem. */
+  /** Quanto falta para o aliado do cajado voltar. */
   private allyWait = 0;
-  private spectrumWait = 0;
   /** Habilidades equipadas: todas se ativam juntas. Contra os inimigos, só há a do cajado que está na mão. */
   skills: readonly SkillName[] = [];
   /** Golpes que aguenta: 1, a não ser no combate contra o clone. */
@@ -121,7 +120,7 @@ export class Fighter {
   }
 
   /**
-   * As habilidades dos cajados agem sozinhas, só com o cajado na mão; as esperas correm também com ele nas costas.
+   * As habilidades dos cajados agem sozinhas, só com o cajado na mão; a espera do aliado corre também com ele nas costas.
    * Devolve a que acabou de se ativar.
    */
   passive(dt: number, foeX: number, width: number): SkillName | null {
@@ -129,18 +128,21 @@ export class Fighter {
     this.combat.blink = skill === 'ninja';
     this.combat.setFaithful(skill === 'loyalty');
     this.allyWait = this.ally ? PASSIVE.ally : this.allyWait - dt;
-    this.spectrumWait = this.spectrum.active ? PASSIVE.spectrum : this.spectrumWait - dt;
     if (!this.alive) return null;
-    const ready = (skill === 'ally' && this.allyWait <= 0) || (skill === 'spectrum' && this.spectrumWait <= 0);
-    if (!ready) return null;
-    if (skill === 'ally') this.allyWait = PASSIVE.ally;
-    else this.spectrumWait = PASSIVE.spectrum;
+    if (skill === 'spectrum') {
+      // Fica enquanto o cajado está na mão; o tempo só corre depois da troca.
+      const fresh = !this.spectrum.active;
+      this.spectrum.start();
+      return fresh ? skill : null;
+    }
+    if (skill !== 'ally' || this.allyWait > 0) return null;
+    this.allyWait = PASSIVE.ally;
     return this.useSkill(foeX, width);
   }
 
-  /** O parry perfeito zera as esperas. */
+  /** O parry perfeito zera a espera do aliado. */
   refresh() {
-    this.allyWait = this.spectrumWait = 0;
+    this.allyWait = 0;
   }
 
   /** Dá para trocar de cajado: com o atual na mão, sem golpe nem parry no meio. */
