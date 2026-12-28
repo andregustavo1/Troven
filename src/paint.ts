@@ -1,7 +1,7 @@
 import { hash } from './flame';
 
-/** Sobra pintada de cada lado, para as camadas poderem deslizar sem mostrar o fim. */
-export const SLACK = 14;
+/** Sobra pintada de cada lado, para o tremor da tela não mostrar o fim. */
+export const SLACK = 2;
 
 const PACKED = new Map<string, number>();
 function pack(color: string): number {

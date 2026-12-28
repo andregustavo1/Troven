@@ -20,8 +20,8 @@ interface Air {
   startle: number;
 }
 type Brush = (x: number, y: number, color: string, w?: number, h?: number) => void;
-/** Camada parada ou viva; `depth` é quantos pixels ela desliza de ponta a ponta. */
-interface Layer { depth: number; still?: HTMLCanvasElement; live?: (put: Brush, air: Air) => void; roll?: { canvas: HTMLCanvasElement; y: number; speed: number }; isles?: Isle[] }
+/** Camada pintada uma vez ou viva. O cenário não acompanha o jogador: fica parado no lugar. */
+interface Layer { still?: HTMLCanvasElement; live?: (put: Brush, air: Air) => void; roll?: { canvas: HTMLCanvasElement; y: number; speed: number }; isles?: Isle[] }
 /** Pedra solta no ar. */
 interface Isle { canvas: HTMLCanvasElement; x: number; y: number; half: number }
 interface Scene {
@@ -193,7 +193,7 @@ function birds(put: Brush, air: Air, perches: readonly [number, number][], color
   });
 }
 
-const layer = (sheet: Sheet, depth: number): Layer => ({ depth, still: sheet.canvas() });
+const layer = (sheet: Sheet): Layer => ({ still: sheet.canvas() });
 
 /** Cúpula de blocos de gelo; `hollow` é a boca escura do túnel. */
 function igloo(s: Sheet, x: number, base: number, r: number, hollow: number) {
@@ -260,15 +260,14 @@ function village(air: Air): Scene {
   return {
     wind: 7, air: '#8fa0cc', veil: '#141a3c', shed: ['#f6f8ff', '#c9d5f2'],
     layers: [
-      layer(sky, 0),
-      { depth: 0, live: (put, a) => stars(put, a, 46, 51, ['#dfe6ff', '#a9b8ee', '#ffffff'], 0.5) },
-      { depth: 1, roll: { canvas: roll(26, ['#8c8fc0', '#b3a3c4', '#d9b5b8'], 7, 0.02, 3, true), y: g - 92, speed: 0.35 } },
-      layer(far, 2),
-      layer(wood, 5),
-      { depth: 5, live: (put, a) => flakes(put, a, 46, 11, 61, ['#c9d5f2', '#a9b9e2']) },
-      layer(town, 8),
+      layer(sky),
+      { live: (put, a) => stars(put, a, 46, 51, ['#dfe6ff', '#a9b8ee', '#ffffff'], 0.5) },
+      { roll: { canvas: roll(26, ['#8c8fc0', '#b3a3c4', '#d9b5b8'], 7, 0.02, 3, true), y: g - 92, speed: 0.35 } },
+      layer(far),
+      layer(wood),
+      { live: (put, a) => flakes(put, a, 46, 11, 61, ['#c9d5f2', '#a9b9e2']) },
+      layer(town),
       {
-        depth: 8,
         live: (put, a) => {
           doors.forEach(([x, y], i) => {
             const glow = Math.sin(a.time * 9 + i) + Math.sin(a.time * 5.3 + i * 2);
@@ -304,7 +303,6 @@ function village(air: Air): Scene {
         },
       },
       {
-        depth: 11,
         live: (put, a) => {
           torches.forEach((x, i) => {
             const top = g - 41;
@@ -317,9 +315,8 @@ function village(air: Air): Scene {
           });
         },
       },
-      layer(near, 11),
+      layer(near),
       {
-        depth: 11,
         live: (put, a) => {
           torches.forEach((x, i) => {
             const top = g - 41;
@@ -338,8 +335,8 @@ function village(air: Air): Scene {
           });
         },
       },
-      { depth: 11, live: (put, a) => flakes(put, a, 34, 20, 81, ['#ffffff', '#dfe7fb'], 9) },
-      layer(floor(air, 3, ['#ffffff', '#dfe6f8', '#a5b4dc'], ['#4d5a92', '#333c6e', '#232a52'], '#191d3c'), 12),
+      { live: (put, a) => flakes(put, a, 34, 20, 81, ['#ffffff', '#dfe7fb'], 9) },
+      layer(floor(air, 3, ['#ffffff', '#dfe6f8', '#a5b4dc'], ['#4d5a92', '#333c6e', '#232a52'], '#191d3c')),
     ],
     front: (put, a) => flakes(put, a, 9, 34, 91, ['#ffffff']),
   };
@@ -379,18 +376,17 @@ function redwood(air: Air): Scene {
   return {
     wind: 5, air: '#a84a3f', veil: '#1c0716', shed: ['#4a1826', '#a8463f', '#7c2e37'],
     layers: [
-      layer(sky, 0),
-      { depth: 1, roll: { canvas: roll(24, ['#7c2430', '#9c3436', '#b9493c'], 6, 0.1, 13, true), y: my - 6, speed: 0.9 } },
-      { depth: 1, roll: { canvas: roll(18, ['#4c1424', '#64202c'], 5, 0.06, 17, true), y: my - 30, speed: 0.5 } },
-      layer(back, 3),
-      { depth: 3, live: (put, a) => peepers(put, a, holes, '#ffd9a0', 21) },
-      { depth: 3, roll: { canvas: roll(30, ['#a8463f', '#bf5a48', '#cf7150'], 8, 0.2, 23), y: g - 30, speed: 1.3 } },
-      layer(mid, 7),
-      { depth: 7, live: (put, a) => birds(put, a, perches, '#1c0a14', scared) },
-      { depth: 9, roll: { canvas: roll(17, ['#8f3539', '#a8463f'], 9, 0.1, 29), y: g - 17, speed: -2 } },
-      layer(near, 13),
+      layer(sky),
+      { roll: { canvas: roll(24, ['#7c2430', '#9c3436', '#b9493c'], 6, 0.1, 13, true), y: my - 6, speed: 0.9 } },
+      { roll: { canvas: roll(18, ['#4c1424', '#64202c'], 5, 0.06, 17, true), y: my - 30, speed: 0.5 } },
+      layer(back),
+      { live: (put, a) => peepers(put, a, holes, '#ffd9a0', 21) },
+      { roll: { canvas: roll(30, ['#a8463f', '#bf5a48', '#cf7150'], 8, 0.2, 23), y: g - 30, speed: 1.3 } },
+      layer(mid),
+      { live: (put, a) => birds(put, a, perches, '#1c0a14', scared) },
+      { roll: { canvas: roll(17, ['#8f3539', '#a8463f'], 9, 0.1, 29), y: g - 17, speed: -2 } },
+      layer(near),
       {
-        depth: 12,
         live: (put, a) => {
           // Brasas que sobem e apagam.
           for (let i = 0; i < 34; i++) {
@@ -405,7 +401,7 @@ function redwood(air: Air): Scene {
           }
         },
       },
-      layer(floor(air, 13, ['#8d3a3d', '#5b1c29', '#3a101e'], ['#2c0c19', '#220a16'], '#180711'), 12),
+      layer(floor(air, 13, ['#8d3a3d', '#5b1c29', '#3a101e'], ['#2c0c19', '#220a16'], '#180711')),
     ],
     front: (put, a) => {
       for (let i = 0; i < 5; i++) {
@@ -468,10 +464,9 @@ function bonewood(air: Air): Scene {
   return {
     wind: 4, air: '#6a9f80', veil: '#0b211d', shed: ['#5f9c6d', '#2f6b50', '#9fc07a'],
     layers: [
-      layer(sky, 0),
-      layer(back, 3),
+      layer(sky),
+      layer(back),
       {
-        depth: 3,
         live: (put, a) => {
           // Feixes de luz que respiram.
           for (let i = 0; i < 4; i++) {
@@ -485,11 +480,10 @@ function bonewood(air: Air): Scene {
           }
         },
       },
-      { depth: 4, roll: { canvas: roll(34, ['#6fa585', '#8fbd94', '#aed0a4'], 7, 0.16, 43), y: g - 34, speed: 1.1 } },
-      layer(mid, 7),
-      { depth: 7, live: (put, a) => peepers(put, a, [[bx - 7, by - 2]], '#c8ff7a', 51) },
+      { roll: { canvas: roll(34, ['#6fa585', '#8fbd94', '#aed0a4'], 7, 0.16, 43), y: g - 34, speed: 1.1 } },
+      layer(mid),
+      { live: (put, a) => peepers(put, a, [[bx - 7, by - 2]], '#c8ff7a', 51) },
       {
-        depth: 9,
         live: (put, a) => {
           // Correntes e cipós com ganchos, que balançam mais quando o chão treme.
           for (const [x, long, hook] of chains) {
@@ -513,10 +507,9 @@ function bonewood(air: Air): Scene {
           }
         },
       },
-      { depth: 9, roll: { canvas: roll(15, ['#5a9474', '#76aa85'], 9, 0.08, 47), y: g - 15, speed: -1.6 } },
-      layer(near, 13),
+      { roll: { canvas: roll(15, ['#5a9474', '#76aa85'], 9, 0.08, 47), y: g - 15, speed: -1.6 } },
+      layer(near),
       {
-        depth: 12,
         live: (put, a) => {
           for (let i = 0; i < 18; i++) {
             const [sx, sy] = [luck(i, 81), luck(i, 82)];
@@ -530,7 +523,7 @@ function bonewood(air: Air): Scene {
           flakes(put, a, 9, 13, 83, ['#5f9c6d', '#8fb56a']);
         },
       },
-      layer(floor(air, 23, ['#7fb56f', '#3f7a4f', '#28594a'], ['#1c4238', '#143129'], '#0c211d'), 12),
+      layer(floor(air, 23, ['#7fb56f', '#3f7a4f', '#28594a'], ['#1c4238', '#143129'], '#0c211d')),
     ],
   };
 }
@@ -599,12 +592,11 @@ function shrine(air: Air): Scene {
   return {
     wind: 9, air: '#9474c4', veil: '#130a30', shed: ['#f0a8d8', '#ffd6ee', '#c06ab4'],
     layers: [
-      layer(sky, 0),
-      { depth: 0, live: (put, a) => stars(put, a, 40, 91, ['#e6d6ff', '#b99aec'], 0.6) },
-      { depth: 1, roll: { canvas: roll(20, ['#5a3a94', '#7a58b4', '#a583d0'], 6, 0.08, 53, true), y: my + 4, speed: 0.6 } },
-      layer(back, 2),
+      layer(sky),
+      { live: (put, a) => stars(put, a, 40, 91, ['#e6d6ff', '#b99aec'], 0.6) },
+      { roll: { canvas: roll(20, ['#5a3a94', '#7a58b4', '#a583d0'], 6, 0.08, 53, true), y: my + 4, speed: 0.6 } },
+      layer(back),
       {
-        depth: 3,
         live: (put, a) => {
           // Lanternas de papel que sobem para a lua.
           for (let i = 0; i < 9; i++) {
@@ -617,10 +609,9 @@ function shrine(air: Air): Scene {
           }
         },
       },
-      { depth: 4, roll: { canvas: roll(26, ['#8a63bd', '#a982d0', '#c5a2e0'], 7, 0.15, 57), y: g - 27, speed: 1 } },
-      layer(mid, 6),
+      { roll: { canvas: roll(26, ['#8a63bd', '#a982d0', '#c5a2e0'], 7, 0.15, 57), y: g - 27, speed: 1 } },
+      layer(mid),
       {
-        depth: 6,
         live: (put, a) => {
           // Fitas de papel do portal grande, ao vento.
           for (let i = -2; i <= 2; i++) {
@@ -629,10 +620,9 @@ function shrine(air: Air): Scene {
           }
         },
       },
-      { depth: 8, roll: { canvas: roll(13, ['#7f5ab2', '#9a74c8'], 9, 0.08, 59), y: g - 13, speed: -1.8 } },
-      layer(near, 11),
+      { roll: { canvas: roll(13, ['#7f5ab2', '#9a74c8'], 9, 0.08, 59), y: g - 13, speed: -1.8 } },
+      layer(near),
       {
-        depth: 11,
         live: (put, a) => {
           lamps.forEach((x, i) => {
             const lick = Math.sin(a.time * 13 + i * 3) + Math.sin(a.time * 7.7 + i);
@@ -646,9 +636,8 @@ function shrine(air: Air): Scene {
           });
         },
       },
-      layer(tree, 13),
+      layer(tree),
       {
-        depth: 12,
         live: (put, a) => {
           for (let i = 0; i < 22; i++) {
             const pace = 0.6 + luck(i, 61) * 0.7;
@@ -659,7 +648,7 @@ function shrine(air: Air): Scene {
           }
         },
       },
-      layer(floor(air, 33, ['#d9b4ea', '#8a63bd', '#5d3f98'], ['#3d2670', '#2b1954'], '#170d35'), 12),
+      layer(floor(air, 33, ['#d9b4ea', '#8a63bd', '#5d3f98'], ['#3d2670', '#2b1954'], '#170d35')),
     ],
   };
 }
@@ -719,10 +708,9 @@ function glacier(air: Air): Scene {
   return {
     wind: 3, air: '#6cb2cc', veil: '#06142f', shed: ['#d6f6fa', '#8ad0e2', '#ffffff'],
     layers: [
-      layer(sky, 0),
-      { depth: 0, live: (put, a) => stars(put, a, 44, 101, ['#dff6ff', '#9fd4f0'], 0.55) },
+      layer(sky),
+      { live: (put, a) => stars(put, a, 44, 101, ['#dff6ff', '#9fd4f0'], 0.55) },
       {
-        depth: 1,
         live: (put, a) => {
           // Aurora: cortinas que ondulam, verdes embaixo e rosadas no alto.
           for (let c = 0; c < (g > 160 ? 3 : 2); c++) for (let x = -2; x < w + 2; x += 2) {
@@ -738,11 +726,10 @@ function glacier(air: Air): Scene {
           }
         },
       },
-      layer(back, 3),
-      { depth: 4, roll: { canvas: roll(24, ['#7cc0d6', '#a0d8e4', '#c4ecf0'], 7, 0.12, 63), y: g - 25, speed: 0.9 } },
-      layer(mid, 7),
+      layer(back),
+      { roll: { canvas: roll(24, ['#7cc0d6', '#a0d8e4', '#c4ecf0'], 7, 0.12, 63), y: g - 25, speed: 0.9 } },
+      layer(mid),
       {
-        depth: 7,
         live: (put, a) => glints.forEach(([x, y], i) => {
           const t = mod(a.time * 0.35 + luck(i, 121), 1) * 9;
           if (t > 1) return;
@@ -753,9 +740,8 @@ function glacier(air: Air): Scene {
           }
         }),
       },
-      layer(near, 12),
+      layer(near),
       {
-        depth: 12,
         live: (put, a) => {
           // Gotas que incham, caem e respingam no chão.
           drops.forEach(([x, y], i) => {
@@ -776,7 +762,7 @@ function glacier(air: Air): Scene {
           }
         },
       },
-      layer(floor(air, 43, ['#f2feff', '#a6e0ec', '#5aabc8'], ['#2a78a5', '#185079', '#0f3459'], '#0a2142'), 12),
+      layer(floor(air, 43, ['#f2feff', '#a6e0ec', '#5aabc8'], ['#2a78a5', '#185079', '#0f3459'], '#0a2142')),
     ],
   };
 }
@@ -830,13 +816,12 @@ function tundra(air: Air): Scene {
   return {
     wind: 78, air: '#bd9284', veil: '#3b2e4a', shed: ['#f8ecd8', '#cbb8b4', '#a08088'],
     layers: [
-      layer(sky, 0),
-      { depth: 1, roll: { canvas: roll(30, ['#8c6670', '#b08478', '#d3a88c'], 5, 0.14, 73, true), y: sy - 22, speed: 5 } },
-      layer(back, 2),
-      { depth: 2, roll: { canvas: roll(30, ['#c39c8c', '#d9b89e', '#ecd2b0'], 6, 0.12, 77), y: g - 46, speed: 9 } },
-      layer(herd, 4),
+      layer(sky),
+      { roll: { canvas: roll(30, ['#8c6670', '#b08478', '#d3a88c'], 5, 0.14, 73, true), y: sy - 22, speed: 5 } },
+      layer(back),
+      { roll: { canvas: roll(30, ['#c39c8c', '#d9b89e', '#ecd2b0'], 6, 0.12, 77), y: g - 46, speed: 9 } },
+      layer(herd),
       {
-        depth: 4,
         live: (put, a) => {
           // Manada de mamutes atravessando o horizonte.
           const span = w + 160;
@@ -856,11 +841,10 @@ function tundra(air: Air): Scene {
           }
         },
       },
-      { depth: 5, live: (put, a) => flakes(put, a, 46, 34, 131, ['#f0dcc4', '#e2c4ae']) },
-      layer(mid, 7),
-      layer(near, 11),
+      { live: (put, a) => flakes(put, a, 46, 34, 131, ['#f0dcc4', '#e2c4ae']) },
+      layer(mid),
+      layer(near),
       {
-        depth: 11,
         live: (put, a) => {
           // Estandartes rasgados.
           for (const [i, x] of poles.entries()) {
@@ -878,7 +862,6 @@ function tundra(air: Air): Scene {
         },
       },
       {
-        depth: 12,
         live: (put, a) => {
           // Rajadas: riscos de neve e neve rasteira correndo pelo chão.
           const count = Math.round(16 + a.gust * 60);
@@ -895,7 +878,7 @@ function tundra(air: Air): Scene {
           }
         },
       },
-      layer(floor(air, 53, ['#fff8ea', '#dcc8bc', '#a08088'], ['#5e4658', '#453244', '#332536'], '#251a2a'), 12),
+      layer(floor(air, 53, ['#fff8ea', '#dcc8bc', '#a08088'], ['#5e4658', '#453244', '#332536'], '#251a2a')),
     ],
     front: (put, a) => {
       for (let i = 0; i < 7; i++) {
@@ -972,10 +955,9 @@ function clockwork(air: Air): Scene {
   return {
     wind: 2, air: '#6f66b8', veil: '#080824', shed: ['#c3baf0', '#8078c4', '#ffd98a'],
     layers: [
-      layer(sky, 0),
-      { depth: 0, live: (put, a) => stars(put, a, 96, 171, ['#ffffff', '#b9c0ff', '#ffe9b0'], 0.85) },
+      layer(sky),
+      { live: (put, a) => stars(put, a, 96, 171, ['#ffffff', '#b9c0ff', '#ffe9b0'], 0.85) },
       {
-        depth: 0,
         live: (put, a) => {
           // De vez em quando, uma estrela cadente que volta por onde veio.
           const turn = Math.floor(a.time / 7);
@@ -986,9 +968,8 @@ function clockwork(air: Air): Scene {
           for (let i = 0; i < 14; i++) put(Math.round(x - i * 1.6), Math.round(y - i * 0.65), i < 3 ? '#ffffff' : i < 8 ? '#b9c0ff' : '#6a62b4');
         },
       },
-      layer(back, 3),
+      layer(back),
       {
-        depth: 3,
         live: (put, a) => {
           // Anda aos trancos, como um relógio cansado; o tremor o faz disparar.
           const tick = Math.floor(a.time) + Math.min(1, mod(a.time, 1) * 7) ** 2;
@@ -997,11 +978,10 @@ function clockwork(air: Air): Scene {
           for (let u = -3; u <= 3; u++) for (let v = -3; v <= 3; v++) if (u * u + v * v < 11) put(cx + u, cy + v, u + v < 0 ? '#fff4d0' : '#e8b75a');
         },
       },
-      { depth: 4, roll: { canvas: roll(28, ['#6a62b4', '#887cc8', '#a99ada'], 7, 0.13, 83), y: g - 29, speed: 0.9 } },
-      { depth: 5, isles },
-      layer(mid, 7),
+      { roll: { canvas: roll(28, ['#6a62b4', '#887cc8', '#a99ada'], 7, 0.13, 83), y: g - 29, speed: 0.9 } },
+      { isles },
+      layer(mid),
       {
-        depth: 9,
         live: (put, a) => {
           // Pêndulo comprido, preso acima da tela.
           const swing = Math.sin(a.time * 1.5) * 0.36;
@@ -1014,9 +994,8 @@ function clockwork(air: Air): Scene {
           }
         },
       },
-      layer(near, 13),
+      layer(near),
       {
-        depth: 12,
         live: (put, a) => {
           // Areia dourada subindo, de volta à ampulheta.
           for (let i = 0; i < 44; i++) {
@@ -1026,7 +1005,7 @@ function clockwork(air: Air): Scene {
           }
         },
       },
-      layer(floor(air, 63, ['#e6defc', '#9a8ed4', '#5c52a6'], ['#37327c', '#25215c', '#191744'], '#0f0e30'), 12),
+      layer(floor(air, 63, ['#e6defc', '#9a8ed4', '#5c52a6'], ['#37327c', '#25215c', '#191744'], '#0f0e30')),
     ],
   };
 }
@@ -1035,12 +1014,11 @@ const SCENES: Record<Place, (air: Air) => Scene> = { snowman: village, wolf: red
 
 interface Clump { x: number; y: number; vy: number; color: string; size: number; wait: number }
 
-/** O lugar da luta: camadas que deslizam com o jogador e tudo o que se mexe nelas. */
+/** O lugar da luta: camadas paradas e tudo o que se mexe nelas. */
 export class Scenery {
   private place: Place | null = null;
   private scene: Scene | null = null;
   private air: Air = { width: 0, ground: 0, height: 0, time: 0, blow: 0, gust: 0, startle: 0 };
-  private lean = 0;
   private clumps: Clump[] = [];
   /** Quanto o vento aperta e quanto o cenário escurece, de 0 a 1; mudam aos poucos. */
   gust = 0;
@@ -1068,8 +1046,7 @@ export class Scenery {
     return this.scene?.air ?? '#adb1bc';
   }
 
-  /** `x` é onde o jogador está, de 0 a 1 na largura. */
-  update(dt: number, x: number) {
+  update(dt: number) {
     const { air } = this;
     air.time += dt;
     const ease = 1 - Math.exp(-2.5 * dt);
@@ -1077,7 +1054,6 @@ export class Scenery {
     this.dark += (this.gloom - this.dark) * ease;
     air.startle = Math.max(0, air.startle - dt * 0.55);
     air.blow += dt * (this.scene?.wind ?? 0) * (1 + Math.sin(air.time * 0.37) * 0.35 + air.gust * 2.4);
-    this.lean += (x - 0.5 - this.lean) * (1 - Math.exp(-6 * dt));
     for (const c of this.clumps) {
       c.wait -= dt;
       if (c.wait > 0) continue;
@@ -1101,15 +1077,14 @@ export class Scenery {
   draw(ctx: CanvasRenderingContext2D) {
     const { scene, air } = this;
     if (!scene) return;
-    for (const { depth, still, live, roll: fog, isles } of scene.layers) {
-      const slide = -Math.round(Math.max(-0.6, Math.min(0.6, this.lean)) * depth);
-      if (still) ctx.drawImage(still, slide - SLACK, 0);
+    for (const { still, live, roll: fog, isles } of scene.layers) {
+      if (still) ctx.drawImage(still, -SLACK, 0);
       if (fog) for (let x = Math.floor(mod(air.blow * 0.12 * fog.speed + air.time * fog.speed * 2, ROLL)) - ROLL; x < air.width; x += ROLL) ctx.drawImage(fog.canvas, x, Math.round(fog.y));
-      isles?.forEach((o, i) => ctx.drawImage(o.canvas, o.x - o.half - 2 - SLACK + slide, Math.round(o.y + Math.sin(air.time * 0.7 + i * 2) * 3 + air.startle * Math.sin(air.time * 30 + i) * 2)));
+      isles?.forEach((o, i) => ctx.drawImage(o.canvas, o.x - o.half - 2 - SLACK, Math.round(o.y + Math.sin(air.time * 0.7 + i * 2) * 3 + air.startle * Math.sin(air.time * 30 + i) * 2)));
       live?.((x, y, color, w = 1, h = 1) => {
         if (y >= air.ground) return;
         ctx.fillStyle = color;
-        ctx.fillRect(x + slide, y, w, Math.min(h, air.ground - y));
+        ctx.fillRect(x, y, w, Math.min(h, air.ground - y));
       }, air);
     }
     for (const { x, y, color, size, wait } of this.clumps) {

@@ -306,7 +306,7 @@ function step() {
   if (veil) stepVeil(veil);
   // Todo tremor mexe com o cenário.
   if (shake > before) scenery.jolt(shake);
-  if (mode !== 'clone') scenery.update(STEP * (slowOwner() ? CHRONOS.speed : 1), player.x / view.width);
+  if (mode !== 'clone') scenery.update(STEP * (slowOwner() ? CHRONOS.speed : 1));
   dust.update(STEP * (slowOwner() ? CHRONOS.speed : 1));
   const owner = slowOwner() ?? bubbleOwner;
   bubbleOwner = owner;
@@ -1693,7 +1693,7 @@ function frame(now: number) {
     pending -= STEP;
   }
   // Na tela de início só o cenário se mexe.
-  if (menu.home) scenery.update(passed, 0.5);
+  if (menu.home) scenery.update(passed);
   updateSlowmo();
   draw();
   requestAnimationFrame(frame);
