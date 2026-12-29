@@ -52,6 +52,8 @@ SFX = {
     'rebuild': (-22, [[L(DRY % 2, 0, 0, 1.2), L(WET % 8, -1, .08, 1.3), L(C + 'wood_hit_02.ogg', -4, .3, 1.4)]]),
     # Defesa
     'guard': (-25, [[L(B + 'blade_01.ogg', 0, 0, .9, .3), L(R + 'battle/swing.wav', -2)], [L(B + 'blade_03.ogg', 0, 0, .9, .3), L(R + 'battle/swing2.wav', -2)]]),
+    # Giro da lança: um sopro de vento suave, que cresce, ondula a cada meia volta e se desfaz
+    'whirl': (-29, [[L(MEGA % m, 0, 0, .75, .5), L('timehit/qubodup-slomo1.wav', -5, 0, 1.1, .5), L(SWOSH % s, -9, .1, .7, .35)] for m, s in ((1, 11), (2, 22))]),
     'block': (-18, [[L(SHIELD % n, 0), L(B + 'wood_03.ogg', -3), L(WET % 7, -6, 0, 1.2)] for n in (2, 7)]),
     'perfect': (-14, [[L(CLASH % c, 0, 0, 1, .5), L('ding/ding.3.ogg', -3, 0, 1.25, 1.1), L(SHIELD % 1, -4)] for c in (3, 10)]),
     # Boneco de neve e pinguim (sem vozes, de bicho ou de gente)
@@ -97,6 +99,18 @@ def level(x, target):
     x[-SR // 2:] *= np.linspace(1, 0, SR // 2)
     return x
 
+def swell(x, target):
+    """Vento: volume nivelado, sem os graves que o celular não toca nem agudos ásperos, e por cima uma onda que cresce e some, com as pás passando."""
+    x = highpass(x, 650)
+    n = SR // 25
+    env = np.sqrt(np.convolve(x ** 2, np.hanning(n) / np.hanning(n).sum(), 'same'))
+    x = x / np.maximum(env, env.max() * .05)
+    f = np.fft.rfftfreq(len(x), 1 / SR)
+    x = np.fft.irfft(np.fft.rfft(x) / (1 + (f / 3000) ** 4), len(x))
+    t = np.arange(len(x)) / len(x)
+    x *= np.sin(np.pi * t ** .8) ** 1.6 * (1 - .4 * (.5 + .5 * np.cos(2 * np.pi * 12.7 * t * len(x) / SR)))
+    return x * 10 ** (target / 20) / loudness(x)
+
 def main(source):
     out = Path(__file__).resolve().parent.parent / 'src' / 'sfx'
     for old in out.glob('*.wav'): old.unlink()
@@ -111,6 +125,7 @@ def main(source):
             for p in parts: mix[:len(p)] += p
             mix *= 10 ** (target / 20) / loudness(mix)
             if name == 'slowmo': mix = level(mix, target)
+            if name == 'whirl': mix = swell(mix, target)
             # Picos muito altos são arredondados em vez de estourar.
             mix = np.where(np.abs(mix) > .6, np.sign(mix) * (.6 + .38 * np.tanh((np.abs(mix) - .6) / .38)), mix)
             end = np.nonzero(np.abs(mix) > 10 ** (-60 / 20))[0][-1] + 1

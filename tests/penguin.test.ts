@@ -10,7 +10,7 @@ const IDLE = { axis: 0, aimX: 0, aimY: 0, jumpPressed: false, jumpHeld: false, a
 type Input = Partial<Controls & CombatControls>;
 
 /** Roda `steps` passos com o pinguim desenhado em cada um; `see` recebe o que saiu na tela. */
-function play(steps: number, input: (n: number) => Input, see: (f: { n: number; cells: [number, number][]; player: Player; combat: Combat; hand: { x: number; y: number } | null }) => void) {
+function play(steps: number, input: (n: number) => Input, see: (f: { n: number; spear: SpearView; cells: [number, number][]; player: Player; combat: Combat; hand: { x: number; y: number } | null }) => void) {
   const player = new Player();
   const combat = new Combat();
   const penguin = new Penguin();
@@ -30,7 +30,7 @@ function play(steps: number, input: (n: number) => Input, see: (f: { n: number; 
     const cells: [number, number][] = [];
     const held = spear.held(() => {}, GROUND, player, penguin, combat);
     penguin.draw((x, y) => cells.push([x, y]), player.x, GROUND + player.y, player, held);
-    see({ n, cells, player, combat, hand: held && held.hand });
+    see({ n, spear, cells, player, combat, hand: held && held.hand });
   }
 }
 
@@ -68,6 +68,29 @@ describe('pinguim', () => {
       });
     });
   }
+
+  it('no parry a lança gira sempre no mesmo sentido, freia sem tranco e o vento sopra uma vez', () => {
+    let last: number | null = null;
+    let [spin, before, winds] = [0, 0, 0];
+    play(110, SCENES.parry!, ({ n, spear, player, combat }) => {
+      const hidden = spear as unknown as { carry: { angle: number }; twirl: { angle: number }; coast: object | null };
+      const angle = combat.guarding ? hidden.twirl.angle : hidden.carry.angle;
+      if (spear.whirled) winds++;
+      if (last !== null && n >= 10 && (combat.guarding || hidden.coast)) {
+        const turn = Math.atan2(Math.sin(angle - last), Math.cos(angle - last));
+        expect(turn).toBeGreaterThan(-0.01);
+        // Num quadro de 60 por segundo, menos de um quarto de volta: o olho acompanha.
+        expect(turn).toBeLessThan(Math.PI / 4);
+        if (spin > 1) expect(Math.abs(turn - before)).toBeLessThan(0.12);
+        before = turn;
+        spin += turn;
+      }
+      last = angle;
+      expect(player.dead).toBe(false);
+    });
+    expect(spin).toBeGreaterThan(Math.PI * 3);
+    expect(winds).toBe(1);
+  });
 
   it('de pé e parado tem a altura do modelo e fica com os pés no chão', () => {
     play(5, () => ({}), ({ cells }) => {

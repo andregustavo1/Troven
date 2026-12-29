@@ -458,6 +458,8 @@ function updateActor(actor: Actor, dt: number) {
   if (player.sliding && Math.random() < 0.3) dust.burst(player.x - player.facing * 6, 1, 70, -player.facing);
   if (penguin.stepped) sfx('step', player.x);
   spear.update(dt, player, combat, penguin);
+  // No meio do giro do parry, um sopro de vento.
+  if (spear.whirled) sfx('whirl', player.x);
   actor.spare?.update(dt, player, combat.stray, penguin);
 }
 

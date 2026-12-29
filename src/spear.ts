@@ -31,11 +31,14 @@ export const AURA = 0.45;
 const DOT_GAP = 9;
 const HALF = COMBAT.spearLength / 2;
 /**
- * Parry: a lança gira como uma hélice em volta do punho, em radianos por segundo. Aparado o golpe, ela continua girando:
- * no perfeito, embalada; no bloqueio, perdendo força com a pancada.
+ * Parry: a lança gira como uma hélice em volta do punho, em radianos por segundo. Ela nunca para de repente: aparado o
+ * golpe, segue girando (embalada no perfeito, perdendo força no bloqueio) e no fim freia até a ponta voltar para a frente.
+ * O rastro cobre `smear` segundos de giro, mais que um quadro, para uma posição se ligar à outra.
  */
-const TWIRL = { guard: 58, perfect: [62, 30], block: [40, 14] } as const;
+const TWIRL = { guard: [34, 44], perfect: [50, 30], block: [34, 18], smear: 0.062, brake: 0.36 } as const;
 const RING_TIME = 0.16;
+/** Radianos já rodados quando o vento sopra: meia volta. */
+const WHOOSH = 3;
 
 /** Ângulo relativo ao lado para onde o pinguim olha: 0 é a frente, negativo é para cima. */
 const facingAngle = (angle: number, facing: 1 | -1) => (facing > 0 ? angle : Math.PI - angle);
@@ -54,7 +57,11 @@ export class SpearView {
   private swing = 0;
   private facing: 1 | -1 = 1;
   /** Giro do parry: ângulo atual e quanto já rodou. */
-  private twirl = { angle: 0, turned: 0 };
+  private twirl = { angle: 0, turned: 0, speed: 0 };
+  /** Fim do giro: o que falta rodar, freando por igual. */
+  private coast: { left: number; time: number; turn: number } | null = null;
+  /** Neste passo o giro embalou: hora do sopro de vento. */
+  whirled = false;
   /** Último golpe: terminado, a lança volta ao descanso a partir de onde ele parou. */
   private struck: Carry | null = null;
   /** Onde ela estava fora da mão, para voltar dali. */
@@ -89,7 +96,7 @@ export class SpearView {
   unsheathe() {
     this.carry = { x: -5, y: -19, angle: -2.2, ahead: 0 };
     this.swing = 0;
-    this.struck = this.away = null;
+    this.struck = this.away = this.coast = null;
   }
 
   /** Leva a lança carregada para o descanso desta pose, a partir de onde ela estiver. */
@@ -100,12 +107,13 @@ export class SpearView {
       this.facing = f;
       const { x, angle } = this.carry;
       this.carry = { ...this.carry, x: -x, angle: -Math.PI - wrap(angle) };
-      this.swing = -this.swing;
+      this.swing = this.coast ? -14 : -this.swing;
+      this.coast = null;
     }
     if (!combat.armed) {
       const { x, y, angle } = combat.spear;
       this.away = { x, y, angle };
-      this.struck = null;
+      this.struck = this.coast = null;
       return;
     }
     const target = penguin.carry(player);
@@ -117,33 +125,55 @@ export class SpearView {
       this.swing = 0;
       this.away = null;
     }
+    this.whirled = false;
     if (combat.guarding) {
-      if (!this.twirl.turned) this.twirl.angle = this.carry.angle;
-      const turn = twirlSpeed(combat) * dt;
-      this.twirl.angle += turn;
-      this.twirl.turned += turn;
+      const { twirl } = this;
+      if (!twirl.turned) twirl.angle = this.carry.angle;
+      twirl.speed = twirlSpeed(combat);
+      const before = twirl.turned;
+      twirl.turned += twirl.speed * dt;
+      twirl.angle += twirl.speed * dt;
+      this.whirled = before < WHOOSH && twirl.turned >= WHOOSH;
     }
     const strike = this.strike(player, combat);
     if (strike) {
       this.struck = strike;
+      this.coast = null;
       return;
     }
     if (this.struck) {
       this.carry = { ...this.struck, angle: wrap(this.struck.angle - penguin.place(player, 0, 0).spin * f) };
       this.swing = 0;
       if (this.twirl.turned) {
-        // Completa a volta no mesmo sentido, até a ponta apontar para a frente.
-        if (this.carry.angle > target.angle + 0.3) this.carry.angle -= Math.PI * 2;
-        this.swing = 12;
+        // Completa a volta no mesmo sentido, com espaço para frear.
+        const full = Math.PI * 2;
+        let turn = (((target.angle - this.carry.angle) % full) + full) % full;
+        if (turn < 2.4) turn += full;
+        const time = Math.min(TWIRL.brake, (2 * turn) / this.twirl.speed);
+        this.coast = { left: time, time, turn };
         this.twirl.turned = 0;
       }
       this.struck = null;
     }
     const { carry } = this;
-    const near = 1 - Math.exp(-(player.sliding || player.dashing ? 45 : 22) * dt);
+    const { coast } = this;
+    if (coast) {
+      coast.left -= dt;
+      if (coast.left <= 0) this.coast = null;
+    }
+    // Enquanto ela ainda gira, a mão fica à frente e só volta no fim.
+    const loose = this.coast ? (1 - this.coast.left / this.coast.time) ** 2 : 1;
+    const near = 1 - Math.exp(-(player.sliding || player.dashing ? 45 : 22 * loose) * dt);
     carry.x += (target.x - carry.x) * near;
     carry.y += (target.y - carry.y) * near;
     carry.ahead += (target.ahead - carry.ahead) * near;
+    if (coast) {
+      const { left, time, turn } = coast;
+      const k = Math.max(0, left / time);
+      this.twirl.speed = (2 * turn * k) / time;
+      carry.angle = target.angle - turn * k * k;
+      return;
+    }
     this.swing += ((target.angle - carry.angle) * SPRING.pull - this.swing * SPRING.drag) * dt;
     carry.angle += this.swing * dt;
   }
@@ -177,7 +207,7 @@ export class SpearView {
     if (!combat.guarding) return null;
     // No perfeito a mão avança; no bloqueio, cede com a pancada e volta.
     const jolt = !combat.recovering ? 0 : combat.defense === 'perfect' ? 1 : -Math.round(4 * (1 - combat.defenseAge / 0.16));
-    const pose = { x: 9 + jolt, y: high - 2, angle: this.twirl.angle, ahead: 0 };
+    const pose = { x: 10 + jolt, y: high - 2, angle: this.twirl.angle, ahead: 0 };
     return combat.recovering ? pose : { ...blend(pose, combat.parryAge / DRAW_IN), angle: pose.angle };
   }
 
@@ -191,7 +221,7 @@ export class SpearView {
     return {
       hand: at,
       // Mirando, aparando ou apontada para cima, ela passa atrás da cabeça.
-      behind: combat.aiming || combat.guarding || Math.sin(pose.angle) < (strike ? -0.3 : -0.6),
+      behind: combat.aiming || combat.guarding || this.coast !== null || Math.sin(pose.angle) < (strike ? -0.3 : -0.6),
       draw: () => this.draw(plot, groundY, player, at, facingAngle(pose.angle, f) + at.spin, pose.ahead, combat),
     };
   }
@@ -242,26 +272,24 @@ export class SpearView {
     } else if (combat.stabbing) {
       const from = handOf(player);
       drawWind(above, from.x, groundY + from.y, angle, combat.stabAge / COMBAT.stabTime);
-    } else if (combat.guarding) this.drawGuard(above, x, y, player.facing, combat);
+    } else if (combat.guarding || this.coast) this.drawGuard(above, x, y, player.facing, angle, combat);
     const glow = !combat.guarding && (combat.loyalty > 0 || combat.charged) ? this.glow(combat) : undefined;
     const [cx, cy] = [x + Math.cos(angle) * ahead, y + Math.sin(angle) * ahead];
     this.burn(above, cx, cy, angle);
     drawSpear(above, cx, cy, angle, glow, this.binding, this.skin);
   }
 
-  /** Rastros das duas pontas da hélice, em volta do punho; no perfeito, mais fortes e com um anel que se abre. */
-  private drawGuard(plot: Plot, x: number, y: number, f: 1 | -1, combat: Combat) {
-    const { angle, turned } = this.twirl;
-    // Os rastros passam por trás do tronco, para não apagar o corpo.
+  /** O disco do giro: borrão das duas metades da lança e linhas de vento em volta do punho. No perfeito, um anel se abre. */
+  private drawGuard(plot: Plot, x: number, y: number, f: 1 | -1, angle: number, combat: Combat) {
+    // Passa por trás do tronco, para não apagar o corpo.
     const behind: Plot = (px, py, color) => {
       const across = (px - Math.round(x)) * f;
-      if (across > -3 || across < -17 || py < Math.round(y) - 5) plot(px, py, color);
+      if (across > -4 || across < -18 || py < Math.round(y) - 5) plot(px, py, color);
     };
     const perfect = combat.recovering && combat.defense === 'perfect';
-    const strength = perfect || (!combat.recovering && combat.parryAge < COMBAT.perfectWindow) ? 1 : 0.55;
-    const fade = perfect ? Math.min(1, (0.3 - combat.defenseAge) / 0.1) : 1;
-    drawArc(behind, x, y, angle, Math.min(turned, 2.5 * fade), HALF + (perfect ? 2 : 0), perfect ? 6 : 4, strength, f);
-    drawArc(behind, x, y, angle + Math.PI, Math.min(turned, 2.2 * fade), HALF + (perfect ? 2 : -1), perfect ? 5 : 3, strength * 0.8, f);
+    const strength = perfect || (combat.parrying && combat.parryAge < COMBAT.perfectWindow) ? 1 : combat.guarding ? 0.75 : 0.6;
+    const turned = combat.guarding ? this.twirl.turned : Infinity;
+    drawSpin(behind, x, y, facingAngle(angle, f), Math.min(turned, this.twirl.speed * TWIRL.smear), strength, f);
     const t = combat.defenseAge / RING_TIME;
     if (!perfect || t >= 1) return;
     const radius = HALF + 4 + easeOut(t) * 9;
@@ -299,25 +327,34 @@ export class SpearView {
 
 /** Velocidade do giro do parry agora. */
 function twirlSpeed(combat: Combat): number {
-  if (!combat.recovering) return TWIRL.guard;
-  const perfect = combat.defense === 'perfect';
-  const [from, to] = perfect ? TWIRL.perfect : TWIRL.block;
-  return from + (to - from) * Math.min(1, combat.defenseAge / (perfect ? 0.3 : 0.16));
+  const [[from, to], t] = !combat.recovering ? [TWIRL.guard, combat.parryAge / 0.08]
+    : combat.defense === 'perfect' ? [TWIRL.perfect, combat.defenseAge / 0.3] : [TWIRL.block, combat.defenseAge / 0.16];
+  return from + (to - from) * Math.min(1, t);
 }
 
-/** Rastro curvo que termina em `end`, afinando e sumindo para trás ao longo de `sweep` radianos. */
-function drawArc(plot: Plot, cx: number, cy: number, end: number, sweep: number, radius: number, thick: number, strength: number, facing: 1 | -1) {
-  if (sweep <= 0) return;
-  const r = Math.ceil(radius);
+/**
+ * Lança girando, vista de lado: atrás de cada metade fica o borrão do caminho que ela acabou de fazer, de `smear`
+ * radianos, cheio perto da haste e desfeito em linhas de vento para trás. A metade da ponta marca mais que a do cabo.
+ */
+function drawSpin(plot: Plot, cx: number, cy: number, angle: number, smear: number, strength: number, facing: 1 | -1) {
+  if (smear < 0.15) return;
   const full = Math.PI * 2;
-  for (let y = -r; y <= r; y++) {
-    for (let x = -r; x <= r; x++) {
+  const edge = HALF + 1;
+  for (let y = -edge; y <= edge; y++) {
+    for (let x = -edge; x <= edge; x++) {
       const d = Math.hypot(x, y);
-      if (d > radius || d < radius - thick) continue;
-      const behind = (((end - Math.atan2(y, x * facing)) % full) + full) % full;
-      const fresh = 1 - behind / sweep;
-      if (fresh <= 0 || radius - d > thick * Math.min(1, fresh * 1.6)) continue;
-      plot(Math.round(cx) + x, Math.round(cy) + y, mix(AIR.color, WHITE, strength * (fresh > 0.6 ? 1 : fresh > 0.3 ? 0.7 : 0.4)));
+      if (d > edge - 0.2 || d < 3) continue;
+      const lag = (((angle - Math.atan2(y, x * facing)) % full) + full) % full;
+      const tip = lag < Math.PI;
+      const fresh = 1 - (tip ? lag : lag - Math.PI) / Math.min(smear, Math.PI);
+      if (fresh <= 0) continue;
+      // Anéis: o de fora é a ponta; os de dentro, vento, cada vez mais curtos.
+      const rim = d > edge - (tip ? 3 : 2) * Math.min(1, fresh * 1.7);
+      const line = (d > 9.5 && d <= 10.5 && fresh > 0.3) || (d > 5.5 && d <= 6.5 && fresh > 0.5);
+      const fan = fresh > 0.72 || (fresh > 0.5 && (x + y) % 2 === 0);
+      if (!rim && !line && !fan) continue;
+      const light = rim ? 0.35 + fresh * 0.65 : line ? 0.2 + fresh * 0.5 : fresh * 0.45;
+      plot(Math.round(cx) + x, Math.round(cy) + y, mix(AIR.color, WHITE, light * strength * (tip ? 1 : 0.75)));
     }
   }
 }
