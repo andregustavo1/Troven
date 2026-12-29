@@ -1,6 +1,7 @@
 """Monta os efeitos de src/sfx a partir dos packs CC0 listados em src/sfx/CREDITOS.md.
 
 Uso: python3 tools/sfx.py <pasta com os packs extraídos>   (precisa de ffmpeg e numpy)
+Com nomes no fim (ex.: snow-prize ambient-bear), monta só esses.
 Cada efeito tem um volume alvo e variações; cada variação é uma lista de camadas:
 (arquivo, ganho em dB, atraso em s, velocidade, duração máxima em s); `arquivo@3.5` começa em 3,5 s.
 O som ambiente de cada lugar (BEDS) é uma volta sem emenda, em mp3.
@@ -133,8 +134,10 @@ BOSSES = {
     'skraev-wound': (-26, [[L(CAW, 0, 0, r, .35), L(A + 'gong_02.ogg', -6, 0, 1.2, .4)] for r in (.9, .8)]),
     'skraev-fall': (-18, [[L(CROW, 0, 0, .65, 1), L(DING % 2, -1, .35, .8, 1.5), L(A + 'gong_01.ogg', -1, .8, .6, 2), *[L(CLOCK % (1 + i % 4), -5, t) for i, t in enumerate((.2, .36, .58, .88, 1.3))]]]),
     # Prêmios
-    'snow-prize': (-22, [[L('avalanche/x/Misc/jingle.ogg', 0), L(DRY % 2, -7, 0, 1, .4)]]),
-    'rose-prize': (-22, [[L(CURE % 5, 0, 0, 1, 1.6), L(COLD, -9, 0, 1.1, .8)]]),
+    # Neve apertada na mão, um punhado e depois outro menor
+    'snow-prize': (-25, [[L(WET % 9, 0, 0, 1, .5), L(DRY % 2, -4, .02, 1.1, .4), L(WET % 4, -4, .3, 1.15, .3)]]),
+    # Cristais de gelo que tilintam um no outro
+    'rose-prize': (-27, [[L(B + 'item_gem_04.ogg', 0, 0, .95, .6), L(B + 'item_gem_02.ogg', -4, .16, 1.1, .3), L(ICE % '2', -9, .04, 1, .4)]]),
     'mammoth-prize': (-26, [[L(C + 'wood_hit_01.ogg', -13, 0, 1.1), L(BONES, 0, .1, 1, .55)]]),
     'common-prize': (-21, [[L(A + 'gong_02.ogg', 0, 0, 1, 1.2), L(HOWL, -8, .25, 1, 1.2)]]),
     'jaw-prize': (-21, [[L(BONES, 0, 0, 1.15, .9), L(DING % 4, -2, .45, 1.2, 1.3)]]),
@@ -144,7 +147,7 @@ BOSSES = {
 }
 SFX.update(BOSSES)
 # Sons que não passam deste pico e se desfazem aos poucos, em vez de cortar.
-SOFT = {'mammoth': .2}
+SOFT = {'mammoth': .2, 'snow': .2, 'rose': .36}
 # Segundos e força do eco.
 ROOM = {'bear-cry': (.7, .2), 'bear-fall': (.7, .2), 'wolf-cry': (1, .25), 'wolf-fall': (.8, .2), 'hunter-cry': (.8, .2), 'spirit-cry': (1.4, .5), 'spirit-strike': (.5, .35), 'spirit-wound': (.4, .3), 'spirit-fall': (1.3, .5),
         'phoenix-cry': (.7, .2), 'skraev-cry': (1, .25), 'skraev-fall': (1, .25)}
@@ -163,10 +166,11 @@ BEDS = {
     # Vento aberto entre as colunas e as tochas; sem plateia, por pedido.
     'arena': (-46, [(WIND % 4, 0, 1.1, 25, 5000), (WHOOSH, -7, 1.1, 0, 4000), (FIRE, -5, .9, 8, 8000)]),
     'snowman': (-45, [(WIND % 1, 0, 1, 5, 6000), (FIRE, -3, 1.05, 2, 9000)]),
-    'bear': (-46, [(N + 'dripping-water-loop/atmosbasement.mp3_.flac', 0, 1, 0, 9000), (WHOOSH, -8, .7, 0, 3000)]),
+    # Os pingos com um quarto do volume que tinham, por pedido; o vento da gruta ficou igual.
+    'bear': (-53.2, [(N + 'dripping-water-loop/atmosbasement.mp3_.flac', -12, 1, 0, 9000), (WHOOSH, -8, .7, 0, 3000), ('cristais', -19, 1, 0, 9000)]),
     'mammoth': (-43, [(N + 'storm-arwen-2022/storm_arwen_2022.flac', 0, 1, 40, 5000), (WIND % 4, -2, .9, 10, 5000)]),
     'wolf': (-46, [(WIND % 3, 0, .85, 10, 4000), (N + 'tree-creaking/tree_creak.flac', -5, .9, 0, 5000), (N + 'crows-singing/Crows.ogg', -13, .9, 0, 5000)]),
-    'hunter': (-47, [(WIND % 5, 0, .8, 5, 3500), (SWAMP % 'cricket_1', -8, .9, 1, 9000), (N + 'bones-rattle/chimes', -9, 1, 0, 6000)]),
+    'hunter': (-47, [(WIND % 5, 0, .8, 5, 3500), (SWAMP % 'cricket_1', -8, .9, 1, 9000), ('ossos', -9, 1, 0, 6000)]),
     'spirit': (-48, [(N + 'crickets-ambient-noise-loopable/crickets_1.mp3', 0, .9, 0, 7000), (WHOOSH, -3, .8, 0, 3000)]),
     'phoenix': (-45, [(WIND % 2, 0, .75, 20, 4000), (N + 'rumble-fx/rumble.wav', -4, 1, 1, 3000)]),
     'lava': (-42, [(SWAMP % 'bubbling_2', 0, .8, 2.5, 5000), (FIRE, 0, .8, 0, 9000)]),
@@ -200,12 +204,25 @@ def rattle(source, size):
             out[i:i + len(hit)] += hit[:max(0, size - i)] * luck.uniform(.3, 1)
     return out
 
+def crystals(source, size):
+    """Cristais de gelo que tilintam sozinhos, bem espaçados e nunca iguais."""
+    luck = np.random.default_rng(12)
+    out = np.zeros(size)
+    for at in np.arange(1.5, size / SR - 2, 4.4):
+        i = int((at + luck.uniform(0, 1.6)) * SR)
+        for k in range(luck.integers(1, 3)):
+            hit = load(source / B / f'item_gem_0{luck.choice([2, 4])}.ogg', luck.uniform(.85, 1.2), .6)
+            hit = hit / np.abs(hit).max() * np.linspace(1, 0, len(hit)) ** 1.5 * luck.uniform(.5, 1) * .6 ** k
+            j = i + int(k * .17 * SR)
+            out[j:j + len(hit)] += hit
+    return echo(out, 1, .25)[:size]
+
 def bed(source, layers):
     """Uma volta de LOOP segundos que emenda em si mesma, com MARGIN de sobra em cada ponta."""
     size = LOOP * SR
     mix = np.zeros(size)
     for file, gain, speed, start, cut in layers:
-        if file.endswith('chimes'): x = rattle(source, size)
+        if file in LOOSE: x = LOOSE[file](source, size)
         else:
             x = decode(source / file)[int(start * SR):]
             x = np.interp(np.arange(0, len(x) - 1, speed), np.arange(len(x)), x)
@@ -213,7 +230,7 @@ def bed(source, layers):
             # O relógio entra inteiro na volta: 24 batidas, sem emenda no meio de uma.
             x = np.interp(np.linspace(0, len(x) - 1, LOOP // 3 * SR), np.arange(len(x)), x)
             loop = np.tile(x, 3)
-        elif file.endswith('chimes'): loop = x
+        elif file in LOOSE: loop = x
         else:
             fade = min(2 * SR, len(x) // 4)
             ramp = np.sin(np.linspace(0, np.pi / 2, fade))
@@ -283,11 +300,15 @@ def swell(x, target):
     x *= np.sin(np.pi * t ** .8) ** 1.6 * (1 - .4 * (.5 + .5 * np.cos(2 * np.pi * 12.7 * t * len(x) / SR)))
     return x * 10 ** (target / 20) / loudness(x)
 
-def main(source):
+# Camadas de toques soltos, em vez de uma gravação corrida.
+LOOSE = {'ossos': rattle, 'cristais': crystals}
+
+def main(source, only=()):
     out = Path(__file__).resolve().parent.parent / 'src' / 'sfx'
-    for old in [*out.glob('*.wav'), *out.glob('*.mp3')]: old.unlink()
+    for old in [] if only else [*out.glob('*.wav'), *out.glob('*.mp3')]: old.unlink()
     total = 0
     for name, (target, variants) in SFX.items():
+        if only and name not in only: continue
         for i, layers in enumerate(variants, 1):
             parts = []
             for file, gain, delay, speed, length in layers:
@@ -314,6 +335,7 @@ def main(source):
             total += file.stat().st_size
             print(f'{file.name:16} {end / SR:.2f}s pico {np.abs(mix).max():.2f} vol {20 * np.log10(loudness(mix)):.1f}')
     for name, (target, layers) in BEDS.items():
+        if only and f'ambient-{name}' not in only: continue
         x = bed(source, layers)
         x *= 10 ** (target / 20) / average(x)
         # Estalos isolados não passam do resto.
@@ -326,4 +348,4 @@ def main(source):
         print(f'{file.name:22} pico {np.abs(x).max():.3f} vol {20 * np.log10(average(x)):.1f}')
     print(f'{total / 1024:.0f} KB')
 
-main(Path(sys.argv[1]))
+main(Path(sys.argv[1]), sys.argv[2:])

@@ -667,7 +667,7 @@ function shrine(air: Air): Scene {
   };
 }
 
-/** Gruta aberta para a aurora: paredes de gelo, estalactites que pingam e poeira de diamante. */
+/** Gruta aberta para a noite estrelada: paredes de gelo, estalactites que pingam e poeira de diamante. */
 function glacier(air: Air): Scene {
   const { width: w, ground: g } = air;
   const sky = new Sheet(w, g);
@@ -724,22 +724,6 @@ function glacier(air: Air): Scene {
     layers: [
       layer(sky),
       { live: (put, a) => stars(put, a, 44, 101, ['#dff6ff', '#9fd4f0'], 0.55) },
-      {
-        live: (put, a) => {
-          // Aurora: cortinas que ondulam, verdes embaixo e rosadas no alto.
-          for (let c = 0; c < (g > 160 ? 3 : 2); c++) for (let x = -2; x < w + 2; x += 2) {
-            const fold = Math.sin(x * 0.021 + a.time * 0.28 + c * 2) * 11 + Math.sin(x * 0.05 - a.time * 0.4 + c) * 5;
-            const foot = g - 66 - c * 17 - Math.max(0, g - 130) * 0.3 + fold;
-            const ray = 0.45 + 0.55 * wave(x / 7 + a.time * (0.5 + c * 0.2), 111 + c);
-            const tall = (20 + ray * 26) * (0.7 + 0.3 * Math.sin(a.time * 0.5 + c + x * 0.01));
-            for (let k = 0; k < tall; k += 2) {
-              const t = k / tall;
-              if ((1 - t) * ray * 1.05 < dither(x >> 1, Math.round(foot - k) >> 1)) continue;
-              put(x, Math.round(foot - k), t < 0.08 ? '#6fdcae' : t < 0.5 ? '#3fb596' : t < 0.78 ? '#2f8aa4' : '#5f5fb4', 2, 2);
-            }
-          }
-        },
-      },
       layer(back),
       { roll: { canvas: roll(24, ['#7cc0d6', '#a0d8e4', '#c4ecf0'], 7, 0.12, 63), y: g - 25, speed: 0.9 } },
       layer(mid),

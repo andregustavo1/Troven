@@ -66,6 +66,7 @@ Projeto pessoal e privado. Responda em português do Brasil.
 - Sempre da esquerda para a direita: o jogador começa na esquerda e o chefe surge na direita, também na primeira tela.
 - Sem parallax: o cenário não se move com o jogador; só o que é vivo nele se mexe.
 - Atrás da luta, tons médios: pinguim, chefes e golpes precisam se destacar. Na frente de todos, só poucos pontos.
+- A gruta do urso não tem aurora: só o céu escuro com estrelas. Os pingos e os cristais de gelo soam baixinho.
 - A aldeia do boneco de neve tem iglus e tochas medievais, sem casas nem postes de luz.
 
 ## Pinguim
