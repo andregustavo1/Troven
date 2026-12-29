@@ -21,6 +21,8 @@ interface Air {
   startle: number;
   /** Quanto o lugar já pegou fogo, de 0 a 1. */
   heat: number;
+  /** Quanto a lava já desceu do vulcão, de 0 a 1. */
+  flow: number;
   /** O tempo que o Skraev chama, e quanto isso já girou o ponteiro comprido e o curto do relógio. */
   tide: Tense | 'both' | null;
   hands: [long: number, short: number];
@@ -895,15 +897,16 @@ function tundra(air: Air): Scene {
   };
 }
 
-/** Vulcão adormecido: lava congelada em azul, que acorda em fogo quando a fênix renasce. */
+/** Vulcão adormecido, de pedra e neve, que acorda quando a fênix renasce: a lava transborda da cratera e escorre. */
 function caldera(air: Air): Scene {
   const { width: w, ground: g } = air;
   const cx = Math.round(w * 0.5);
   const tall = Math.min(92, Math.round(g * 0.66));
   const top = g - tall;
   const slope = (y: number) => 13 + ((y - top) / tall) ** 1.5 * Math.min(w * 0.5, 120) + wave(y / 5, 201) * 4;
-  /** Onde corre cada rio de lava, na altura `y`. */
-  const rivers = [[-0.1, 0.05, 3], [0.55, 0.4, 2], [-0.62, 0.3, 2]] as const;
+  /** Rios de lava: lado da encosta, quanto cada um demora a transbordar (parte da descida) e a grossura. */
+  const rivers = [[-0.1, 0, 3], [0.55, 0.18, 2], [-0.62, 0.32, 2]] as const;
+  /** Onde corre cada um, na altura `y`. */
   const river = (i: number, y: number) => cx + rivers[i]![0] * slope(y) * (0.35 + 0.65 * ((y - top) / tall)) + Math.sin(y * 0.16 + i * 2) * 3;
   const crack = (s: Sheet, colors: readonly [string, string]) => {
     for (let i = 0; i < Math.round(w / 26); i++) {
@@ -917,7 +920,6 @@ function caldera(air: Air): Scene {
     }
   };
   const paint = (hot: boolean) => {
-    const lava = hot ? ['#fff3b0', '#ffc53a', '#ff7a1c', '#b02a1c'] as const : ['#eafcff', '#a0e4ff', '#4ab4ff', '#2a5aa8'] as const;
     const sky = new Sheet(w, g);
     sky.gradient(0, g, hot ? ['#1a0a1c', '#34122a', '#5a1d32', '#863038', '#b24a3c'] : ['#0a1430', '#142450', '#24406e', '#3c6288', '#6a90a8'], 1.05);
     // Clarão em volta da cratera.
@@ -937,14 +939,7 @@ function caldera(air: Air): Scene {
       }
     }
     // Boca da cratera.
-    for (let u = -13; u <= 13; u++) for (let v = 0; v < 4 - Math.abs(u) / 5; v++) cone.set(cx + u, top + v, lava[v ? 1 : 0]!);
-    rivers.forEach(([, start, thick], i) => {
-      for (let y = Math.round(top + tall * start * 0.6); y < g; y++) {
-        const x = river(i, y);
-        const wide = thick * (0.7 + ((y - top) / tall) * 1.1);
-        for (let o = -Math.round(wide); o <= wide; o++) cone.set(x + o, y, Math.abs(o) > wide - 1 ? lava[3] : lava[o < 0 ? 1 : 2]!);
-      }
-    });
+    for (let u = -13; u <= 13; u++) for (let v = 0; v < 4 - Math.abs(u) / 5; v++) cone.set(cx + u, top + v, hot ? (v ? '#ffc53a' : '#fff3b0') : v ? '#1c2c46' : '#4c6c8a');
     // Colunas de basalto, mais altas nas beiras.
     const mid = new Sheet(w, g);
     const stone = hot ? ['#24101e', '#3a1a28', '#5c2a32', '#a8482c'] as const : ['#22344e', '#334c6a', '#4c6c8a', '#c8ecfa'] as const;
@@ -958,7 +953,7 @@ function caldera(air: Air): Scene {
     const ground = hot
       ? floor(air, 71, ['#e8864a', '#8a3a34', '#5c2430'], ['#3a1626', '#2a1020', '#1e0c1a'], '#160914')
       : floor(air, 71, ['#e4f6ff', '#94bcd4', '#5a80a0'], ['#2c4460', '#20344e', '#17273e'], '#0f1b30');
-    crack(ground, hot ? ['#ff7a1c', '#c9381c'] : ['#5aa8dc', '#3a70a8']);
+    crack(ground, hot ? ['#ff7a1c', '#c9381c'] : ['#3c5876', '#2c4460']);
     return [sky, back, cone, mid, ground].map((s) => s.canvas());
   };
   const [cold, hot] = [paint(false), paint(true)];
@@ -988,13 +983,21 @@ function caldera(air: Air): Scene {
       both(2),
       {
         live: (put, a) => {
-          // Luz que desce pelos rios: brilho frio e raro, ou lava correndo.
-          for (let i = 0; i < 3; i++) for (let k = 0; k < 12; k++) {
-            const t = mod(a.time * (0.05 + a.heat * 0.22) + k / 12 + i * 0.3, 1);
-            if (a.heat < 0.5 && k % 3) continue;
-            const y = Math.round(top + tall * (rivers[i]![1] * 0.6 + t * (1 - rivers[i]![1] * 0.6)));
-            put(Math.round(river(i, y)), y, a.heat > 0.5 ? '#fff3b0' : '#ffffff', 2, 2 + Math.round(a.heat * 2));
-          }
+          // A lava transborda da cratera e desce devagar, com a ponta grossa e acesa na frente.
+          rivers.forEach(([, late, thick], i) => {
+            const run = Math.min(1, Math.max(0, (a.flow - late) / (1 - late)));
+            const tip = Math.round(top + tall * run);
+            for (let y = top + 2; y < tip; y++) {
+              const x = Math.round(river(i, y));
+              const front = run < 1 && tip - y < 6;
+              const wide = Math.round(thick * (0.7 + ((y - top) / tall) * 1.1) + (front && tip - y > 1 ? 1 : 0));
+              put(x - wide, y, '#b02a1c', wide * 2 + 1);
+              // Ondas de brilho e crostas escuras descem com ela.
+              const band = wave((y - a.time * 24) / 6 + i * 9, 208);
+              put(x - wide + 1, y, front || band > 0.62 ? '#ffc53a' : band < 0.24 ? '#d8481c' : '#ff7a1c', wide * 2 - 1);
+              if (front || band > 0.5) put(x - (wide >> 1), y, front || band > 0.74 ? '#fff3b0' : '#ffc53a', Math.max(1, wide));
+            }
+          });
           if (a.heat < 0.4) return;
           // Erupção: jatos que sobem da boca e caem em arco.
           for (let i = 0; i < 64; i++) {
@@ -1161,7 +1164,7 @@ interface Clump { x: number; y: number; vy: number; color: string; size: number;
 export class Scenery {
   private place: Place | null = null;
   private scene: Scene | null = null;
-  private air: Air = { width: 0, ground: 0, height: 0, time: 0, blow: 0, gust: 0, startle: 0, heat: 0, tide: null, hands: [0, 0] };
+  private air: Air = { width: 0, ground: 0, height: 0, time: 0, blow: 0, gust: 0, startle: 0, heat: 0, flow: 0, tide: null, hands: [0, 0] };
   private clumps: Clump[] = [];
   /** Quanto o vento aperta e quanto o cenário escurece, de 0 a 1; mudam aos poucos. */
   gust = 0;
@@ -1179,7 +1182,7 @@ export class Scenery {
     if (place === this.place && air.width === width && air.ground === ground && air.height === height) return;
     if (place !== this.place) {
       this.clumps = [];
-      this.gust = this.gloom = this.heat = this.dark = air.gust = air.startle = air.heat = 0;
+      this.gust = this.gloom = this.heat = this.dark = air.gust = air.startle = air.heat = air.flow = 0;
       this.tide = null;
     }
     this.place = place;
@@ -1206,6 +1209,8 @@ export class Scenery {
     air.gust += (this.gust - air.gust) * ease;
     this.dark += (this.gloom - this.dark) * ease;
     air.heat += Math.sign(this.heat - air.heat) * Math.min(Math.abs(this.heat - air.heat), dt * 0.8);
+    // Só escorre com o vulcão aceso; leva uns 7 segundos até o pé.
+    air.flow = air.heat > 0.5 ? Math.min(1, air.flow + dt / 7) : Math.min(air.flow, air.heat);
     air.startle = Math.max(0, air.startle - dt * 0.55);
     air.tide = this.tide;
     for (const i of [0, 1] as const) {

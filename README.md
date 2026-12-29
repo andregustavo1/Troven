@@ -89,7 +89,7 @@ Adicionar à Tela de Início.
   - O relógio do fundo corre para trás, azul, ou para a frente, dourado, conforme o tempo chamado; os sons do passado tocam ao contrário. Nunca repete o ataque anterior.
 - A fênix voa: do chão o espeto não a alcança; no pulo, no arremesso e quando ela desce, sim (2 por golpe na cabeça).
   - Investida: ergue-se, trava no ponto onde o jogador está (as pontas no chão se fecham) e desce 0,34 s depois. Ou bate no chão e fica exposta por 0,8 s, ou passa rasante e sobe do outro lado.
-  - Começa imperial, vermelha e dourada. Na primeira morte vira carvão, desaba em cinzas e renasce de um ovo de fogo com a vida cheia e outra forma, de quatro asas e coroa de sol, e o vulcão ao fundo acorda. Durante os 5 s do renascimento ninguém a fere.
+  - Começa imperial, vermelha e dourada. Na primeira morte vira carvão, desaba em cinzas e renasce de um ovo de fogo com a vida cheia e outra forma, de quatro asas e coroa de sol, e o vulcão ao fundo, até então só pedra e neve, entra em erupção: a lava transborda da cratera e escorre até o pé. Durante os 5 s do renascimento ninguém a fere.
   - Em chamas, começa cuspindo 6 bolas de fogo no céu (8 com metade da vida), que caem nas marcas do chão: uma em cada três em cima do jogador. Depois alterna com as investidas, e um rasante pode emendar em outra.
   - Parry perfeito na investida a fere e atordoa; numa bola, a bola volta até ela.
 - O mamute é lento. A cabeça e as presas o protegem: golpes ali não tiram nada. O ponto fraco é a garganta (2 por golpe), que só abre quando ele se ergue para pisar.
