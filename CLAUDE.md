@@ -59,6 +59,7 @@ Projeto pessoal e privado. Responda em português do Brasil.
 - Ícone aprovado (rosto de frente, cachecol e lança atrás) em `src/trophies.ts` (`penguin`): é o do PWA e o do favicon, e fica guardado para usos futuros. Não redesenhar sem pedido.
 - Empunhadura de uma mão só, recuada: a nadadeira de perto segura a lança em toda pose e golpe. A outra nadadeira não existe no desenho: não aparece em momento nenhum.
 - A área que leva golpe tem a altura do desenho, 27 pixels (`TUNING.height`). O corpo sólido, em que se esbarra, tem 22 (`TUNING.solidHeight`), para os pulos por cima não mudarem. Abaixado, nada mudou.
+- Lança apoiada aprovada (`PLANTED` em `src/penguin.ts`): em pé, na frente do bico, cabo no chão. É a pose fixa da tela de início e uma das animações de parado.
 - Animação não altera alcance, tempo nem área de acerto; a lança passa de uma pose para outra sem saltos.
 
 ## Estilo

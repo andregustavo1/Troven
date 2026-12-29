@@ -118,6 +118,24 @@ describe('pinguim', () => {
     });
   });
 
+  it('parado há um tempo, apoia a lança em pé no chão e depois a recolhe; qualquer golpe sai dela na hora', () => {
+    const angles: number[] = [];
+    play(120 * 10, () => ({}), ({ n, spear, cells, hand }) => {
+      const { angle, y, ahead } = (spear as unknown as { carry: { angle: number; y: number; ahead: number } }).carry;
+      angles[n] = angle;
+      for (const [, row] of cells) if (row >= GROUND) throw new Error(`pixel em ${row}`);
+      expect(Math.hypot(hand!.x, hand!.y + 14)).toBeLessThan(22);
+      // Em pé, o cabo não sai do chão com a respiração.
+      if (n > 120 * 4 && n < 120 * 7.9) expect(y - ahead).toBeCloseTo(-17, 1);
+    });
+    expect(angles[120 * 2]).toBeCloseTo(-0.08, 1);
+    expect(angles[120 * 5]).toBeCloseTo(-Math.PI / 2, 2);
+    expect(angles[120 * 9]).toBeCloseTo(-0.08, 1);
+    play(120 * 5, (n) => tap(n, 120 * 4), ({ n, combat }) => {
+      if (n === 120 * 4 + 4) expect(combat.stabbing).toBe(true);
+    });
+  });
+
   it('sem a lança, não há o que segurar', () => {
     play(200, (n) => ({ aimX: 1, attackPressed: n === 10, attackHeld: n >= 10 && n < 60, attackReleased: n === 60 }), ({ combat, hand, cells }) => {
       expect(hand === null).toBe(!combat.armed);

@@ -99,6 +99,10 @@ const FEET_H = 2;
 /** Cabeça e cachecol, que se movem inteiros: inclinados linha a linha, o olho se partiria. */
 const HEAD_ROWS = 10;
 const TORSO_ROWS = BODY_H - HEAD_ROWS;
+/** Parado, ele alterna, em segundos: a lança ao lado do corpo, em pé no chão de `plant` a `lift`, e um ajeito nela em `fidget`. */
+const REST = { cycle: 10.5, plant: 2.5, lift: 8, fidget: 9.2 };
+/** A lança em pé: o punho, e o meio dela adiante dele, para o cabo encostar no chão. */
+const PLANTED: Carry = { x: 10, y: -12, angle: -Math.PI / 2, ahead: 5 };
 /** A nadadeira não passa disto, nem quando a lança ainda está chegando à mão. */
 const ARM = 13;
 
@@ -158,7 +162,9 @@ export class Penguin {
   private fallen = 0;
   /** Quanto os pés estão abertos: um avança e o outro firma atrás. */
   private wide = 0;
-  /** Segundos parado; de tempos em tempos ele ajeita a lança. */
+  /** Fica sempre com a lança apoiada no chão, como na tela de início. */
+  waiting = false;
+  /** Segundos parado; de tempos em tempos ele apoia a lança no chão ou a ajeita. */
   private still = 0;
   private flip: Flip | null = null;
   /** Tempo restante da pose de pouso do mortal. */
@@ -342,8 +348,14 @@ export class Penguin {
 
   /** 0 fora do gesto; sobe e desce enquanto ele, parado há um tempo, ajeita a lança na mão. */
   private fidget() {
-    const t = (this.still % 5.5) - 3.6;
+    const t = (this.still % REST.cycle) - REST.fidget;
     return t > 0 && t < 0.7 ? Math.sin((t / 0.7) * Math.PI) : 0;
+  }
+
+  /** Parado, com a lança em pé e o cabo no chão. */
+  private get planted() {
+    const t = this.still % REST.cycle;
+    return this.still > 0 && (this.waiting || (t >= REST.plant && t < REST.lift));
   }
 
   /** Onde a lança descansa agora: recuada, na horizontal, ao lado do corpo. */
@@ -367,6 +379,11 @@ export class Penguin {
     }
     if (speed > 0.03) {
       return { ...rest, x: -4 - speed - swing * 1.6 * speed, y: -9.5 - Math.abs(swing), angle: -0.12 + Math.sin(this.stride * 2) * 0.05 };
+    }
+    if (this.planted) {
+      // Só a mão acompanha a respiração; a lança não sai do chão.
+      const up = breath > 0 ? 0.6 : 0;
+      return { ...PLANTED, y: PLANTED.y + up, ahead: PLANTED.ahead + up };
     }
     const lift = this.fidget();
     return { ...rest, x: -4 + lift * 1.5, y: -9 + (breath > 0 ? 0.6 : 0) - lift * 2, angle: -0.08 + breath * 0.02 - lift * 0.45 };

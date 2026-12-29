@@ -47,6 +47,7 @@ Adicionar à Tela de Início.
   - fênix: a pena;
   - Skraev: a lança do tempo, com os chifres e o astro dele.
 - Todos os chefes têm 7 de vida na primeira volta, e 1 a mais a cada volta.
+- Parado por alguns segundos, o pinguim apoia a lança em pé no chão; depois a recolhe e, de vez em quando, a ajeita na mão. É só visual: qualquer comando sai na hora. Na tela de início ele fica sempre assim.
 - Com dois cajados, um fica na mão e o outro nas costas. Dá para trocar também depois de arremessar: a lança solta segue o caminho dela, e o outro vai para a mão e pode ser arremessado também. Nada é equipado sozinho. Com um em punho, o botão de troca pega o outro do chão, de perto; de mão vazia, o de ataque pega qualquer um dos dois. O do teleporte pode ser retomado de longe: trocar para ele e atacar leva até a lança. Não dá para trocar no meio de um golpe, da mira ou do parry. A troca não encerra o efeito ativo; tirar o cajado do espaço, sim.
 - O treino é a aventura inteira com todos os cajados e um ponto de retorno em cada chefe: quem cai recomeça na luta em que estava, com o chefe inteiro, na mesma volta e com os mesmos cajados. Vencer abre o próximo, e depois do Skraev começa outra volta, com inimigos mais fortes como na aventura. Reiniciar pela pausa também volta ao mesmo chefe; sair para a tela inicial recomeça do boneco de neve. A escolha dos cajados fica guardada, e cair não conta como morte.
 - O lobo das sombras perde 2 por golpe na cabeça. Ronda e escolhe entre dois ataques:

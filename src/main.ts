@@ -112,6 +112,7 @@ const clone: Actor = { fighter: new Fighter(), penguin: new Penguin(CLONE_PALETT
 /** O pinguim da tela de início. */
 const camper = { fighter: new Fighter(), penguin: new Penguin(), spear: new SpearView() };
 camper.spear.skin = 'wood';
+camper.penguin.waiting = true;
 /** Os irmãos em cena; cada um ganha a sua aparência ao entrar. */
 const twins = new Map<Fighter, Actor>();
 const { player, combat } = me.fighter;
