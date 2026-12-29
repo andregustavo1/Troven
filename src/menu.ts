@@ -225,7 +225,8 @@ export class Menu {
   /** Trata um toque; devolve o que aconteceu, ou nulo se ele é do jogo. */
   tap(x: number, y: number): 'toggle' | 'staff' | 'mute' | 'restart' | 'home' | Mode | 'none' | null {
     const near = (box: { x: number; y: number }, side = 19) => Math.abs(x - box.x - SLOT / 2) < side && Math.abs(y - box.y - SLOT / 2) < side;
-    for (let i = 0; i < MAX_STAFFS; i++) {
+    // Na tela de início o inventário não aparece nem responde.
+    if (!this.home) for (let i = 0; i < MAX_STAFFS; i++) {
       // Lado a lado, um não invade o toque do outro.
       if (!near(this.cornerHome(i), 15)) continue;
       if (this.duel) return 'none';
@@ -409,7 +410,7 @@ export class Menu {
 
   private drawCorners(ctx: CanvasRenderingContext2D) {
     const middle = (SLOT - 1) / 2;
-    for (let i = 0; i < MAX_STAFFS; i++) {
+    if (!this.home) for (let i = 0; i < MAX_STAFFS; i++) {
       const slot = this.cornerHome(i);
       const staff = this.staffs[i];
       // Dos dois cajados, o dourado é o que está na mão.

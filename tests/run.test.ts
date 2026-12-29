@@ -478,6 +478,9 @@ describe('espaços na tela', () => {
       const menu = new Menu(view);
       const t = touch(menu, view);
       expect([menu.skin, menu.stowed, menu.owns('common')]).toEqual(['wood', null, false]);
+      // Na tela de início o inventário fica escondido e não responde.
+      expect([t.slot(0), t.slot(1)]).toEqual(['none', 'none']);
+      t.mode(0);
       expect(t.slot(0)).toBe('toggle');
       for (const i of [0, 1, 2, 3, 4, 5, 6]) expect(t.card(i)).toBe('none');
     }

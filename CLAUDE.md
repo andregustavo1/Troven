@@ -42,6 +42,7 @@ Projeto pessoal e privado. Responda em português do Brasil.
 ## Cenários
 
 - A tela de início tem o seu (acampamento na praia gelada, com aurora) e o combate também (coliseu grego de mármore branco e cinza-claro, com piso de placas, sem areia, e lanças de outros combates pelo chão, apagadas para não se confundirem com as da luta).
+- O inventário fica escondido na tela de início: só aparece dentro de um modo.
 - Entre a tela de início e um modo, e sempre que o lugar muda, a cortina de quadradinhos cobre a troca; nunca mudar de uma vez.
 - Um cenário vivo por chefe (`src/scenery.ts`); os chefes não se emendam: o jogador sai pela direita e o próximo entra depois, com animação própria.
 - Sempre da esquerda para a direita: o jogador começa na esquerda e o chefe surge na direita, também na primeira tela.
