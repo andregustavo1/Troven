@@ -32,6 +32,7 @@ Projeto pessoal e privado. Responda em português do Brasil.
 - Os cajados são ganhos dentro de cada tentativa e nunca guardados: morrer, recomeçar ou sair perde todos. Só o treino tem todos.
 - No máximo dois cajados, com os dois espaços abertos desde o começo; o segundo começa vazio. Cada um tem a sua lança: com uma arremessada, a troca põe a outra na mão (nunca sozinha).
 - Lança do tempo aprovada em `src/time-spear.ts`: chifres e astro do Skraev, lâmina de prata em dois andares com gumes turquesa; só o astro é roxo. Não redesenhar sem pedido.
+- As lanças precisam ser simétricas em qualquer ângulo, também na diagonal: por isso as novas são desenhadas por forma (`src/spear-shapes.ts`), não por grade. Aprovadas: boneco de neve, urso, lobo verde (mandíbula), mamute (máscara) e fênix (pena).
 - O irmão gêmeo está fora da aventura por enquanto; o código fica.
 
 ## Skraev, o chefe final

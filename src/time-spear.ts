@@ -1,10 +1,10 @@
+import { height, nearest, pastTip, type Line } from './spear-shapes';
+
 /**
  * Lança do tempo, do Skraev: chifres brancos de ponta turquesa em volta do astro roxo e uma lâmina de prata em dois
  * andares. É uma forma, não uma grade de pixels, para o recorte da lâmina aparecer igual em qualquer direção.
  * `at` conta do cabo à ponta, de 0 a 34, e `off` é a distância do eixo: os dois lados são sempre iguais.
  */
-type Line = readonly (readonly [at: number, off: number])[];
-
 const HORN: Line = [[11.2, 2.2], [12, 4.2], [14.4, 5.1], [17, 4.6]];
 /** A parte de baixo da lâmina, que afunila até o astro, e a de cima; entre as duas fica o recorte. */
 const LOWER: Line = [[17, 1.2], [19.2, 3.1], [21, 2.8]];
@@ -24,26 +24,8 @@ export const TIME_ORB = {
   colors: { p: '#f0c8ff', q: '#c77bff', P: '#9a3df0', Q: '#5a1fa8' },
 };
 
-/** Altura da linha em `at`, ou -1 fora dela. */
-function height(line: Line, at: number): number {
-  for (let i = 1; i < line.length; i++) {
-    const [a, from] = line[i - 1]!;
-    const [b, to] = line[i]!;
-    if (at >= a && at <= b) return from + ((to - from) * (at - a)) / (b - a);
-  }
-  return -1;
-}
-
 function horn(at: number, off: number): string | undefined {
-  let [near, t] = [9, 0];
-  const parts = HORN.length - 1;
-  for (let i = 0; i < parts; i++) {
-    const [ax, ay] = HORN[i]!;
-    const [bx, by] = HORN[i + 1]!;
-    const k = Math.max(0, Math.min(1, ((at - ax) * (bx - ax) + (off - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
-    const d = Math.hypot(at - ax - k * (bx - ax), off - ay - k * (by - ay));
-    if (d < near) [near, t] = [d, (i + k) / parts];
-  }
+  const [near, t] = nearest(HORN, at, off);
   if (near >= 0.95 - 0.3 * t) return undefined;
   const inner = off < height(HORN, at);
   if (t < 0.38) return inner ? STEEL : WHITE;
@@ -52,7 +34,7 @@ function horn(at: number, off: number): string | undefined {
 }
 
 function blade(at: number, off: number): string | undefined {
-  if (at > 34.4 || (at > 33.6 && off > 0.6)) return undefined;
+  if (pastTip(at, off)) return undefined;
   const root = UPPER[0]![0];
   const wide = height(UPPER, Math.max(at, root));
   if (at + off * 0.1 >= root && off < wide && (at >= root || off > NECK - 0.2)) {
