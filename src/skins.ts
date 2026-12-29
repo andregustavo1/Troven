@@ -1,6 +1,6 @@
 import type { SkillName } from './skills';
 
-export type SkinName = 'wood' | 'snow' | 'common' | 'jaw' | 'moon' | 'rose' | 'plume' | 'horn';
+export type SkinName = 'wood' | 'snow' | 'common' | 'jaw' | 'moon' | 'rose' | 'mammoth' | 'plume' | 'horn';
 
 /** Desenho de uma lança deitada, com a ponta para a direita, um caractere por pixel. */
 export interface SkinArt {
@@ -16,10 +16,10 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
   wood: {
     colors: { h: '#a8744a', H: '#c9955f', d: '#6b4329', D: '#4a2c1e', c: '#f0d2a0', e: '#cfa068' },
     rows: [
-      '.....h......................',
-      'hhhhhhHhhhhhhhHhhhhhhhhccccc',
-      'dddddddddDddddddddDddddeeee.',
-      '............................',
+      '......h...........................',
+      'hhhhhhhHhhhhhhhhhHhhhhhhhhhcccccc.',
+      'dddddddddddDddddddddDdddddddeeeeee',
+      '..................................',
     ],
   },
   /** Cajado do boneco de neve: galho, cachecol e uma cenoura por lâmina. */
@@ -28,12 +28,14 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
       h: '#a8744a', H: '#c9955f', d: '#6b4329', D: '#4a2c1e', o: '#ffb04a', O: '#f08a24', q: '#c25a14', W: '#ffffff', G: '#c9d6ea', R: '#e23c48', r: '#9c2036',
     },
     rows: [
-      '..........RR....WW.oo.......',
-      '.....h.....RRR.WWWWooooo....',
-      'hhhhhhHhhhhhhRRWWWWoooooooo.',
-      'dddddddddDddddrrGWWWOOOOOOOo',
-      '...........rRr.GGWGOOOOO....',
-      '..........rr....GG.qq.......',
+      '............RR.....WWW............',
+      '......h......RRR..WWWWW.oo........',
+      '.....h........RRRWWWWWWooooo......',
+      'hhhhhhhHhhhhhhhhRRWWWWWoooooooooo.',
+      'dddddddddddDdddddrGWWWWOOOOOOOOOOo',
+      '.............rrrrGGWWWWOOOOOO.....',
+      '............rrr..GGGGG.qqq........',
+      '............r.....GGG.............',
     ],
   },
   /** Lança do lobo, desenhada em `src/spear.ts`; é também a do clone. */
@@ -44,67 +46,97 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
       b: '#fffaf0', B: '#dccdb0', n: '#8d7a68', g: '#2fd6a0', e: '#0e8a72', i: '#c9cddb', I: '#747a96', t: '#9c6650', T: '#4a3038',
     },
     rows: [
-      '..............bb............',
-      '.............bbb............',
-      '............bbB..b..b..b....',
-      '............bbbbbbbbbbbbbb..',
-      'iIiiiiIiiiitbBbbgbbgbbgbbbbb',
-      'IIIIIIIIIIIITBBBeBBeBBeBBBB.',
-      '............nnnnnnnnnnnB....',
-      '.............ii.............',
-      '..............I.............',
-      '.............i..............',
+      '................bbb...............',
+      '...............bbbb...............',
+      '..............bbbB...b...b...b....',
+      '..............bbbbbbbbbbbbbbbbbb..',
+      'iIiiiiIiiiiiIitbBbbgbbbgbbbgbbbbbb',
+      'IIIIIIIIIIIIIITBBBBeBBBeBBBeBBBBB.',
+      '..............nnnnnnnnnnnnnnnB....',
+      '...............ii.................',
+      '................I.................',
+      '...............i..................',
     ],
   },
   /** Lua do lobo roxo, com a lâmina atravessada. */
   moon: {
     colors: { w: '#ffffff', s: '#c3cae4', S: '#98a0c4', k: '#5a5f8a', p: '#b45cff', P: '#7a2fe0', V: '#3a1688', L: '#e2b4ff' },
     rows: [
-      '...............wwwwww.......',
-      '.............wwwsSS.www.....',
-      '............wwsS......ww....',
-      '...........wwsS..p.....w....',
-      'VpVVVpVVVVVwwsSPpLppppppppp.',
-      'VPVVVPVVVVVsssSPPLPPPPPPPPPP',
-      '...........ssSk..P.....S....',
-      '............ssSk......SS....',
-      '.............sSSkkk.SSS.....',
-      '...............SSSSSS.......',
+      '..................wwwwwww.........',
+      '...............wwwwsSSS.www.......',
+      '..............wwwsS.......ww......',
+      '.............wwsS..........w......',
+      '.............wwsS..p.......w......',
+      'VpVVVVpVVVVVVwwsSPPpLpppppppppppp.',
+      'VPVVVVPVVVVVVsssSPPPLPPPPPPPPPPPPP',
+      '.............sssk..P.......S......',
+      '.............ssSk..........S......',
+      '..............ssSkk.......SS......',
+      '...............sSSSkkk..SSS.......',
+      '..................SSSSSSS.........',
     ],
   },
   /** Lança da rosa gélida: largada pelo urso polar. */
   rose: {
     colors: { w: '#ffffff', a: '#c9f0ff', b: '#7cccf4', c: '#3d8fd6', d: '#1b3a78', s: '#5a4f86', S: '#231c44', v: '#7cccf4', V: '#3d8fd6' },
     rows: [
-      '........cb.......cc.........',
-      '.........bac.....caacc......',
-      'wassvvssssbasscssdawwwwwwacb',
-      'bcSSSVVSSSScbSSSSdbbaaaaabbc',
-      '.........bcd.....dbbcd......',
-      '........dc.......dd.........',
+      '..........cb.........cc...........',
+      '..........bac.......caac..........',
+      '...........ba......caaaacc........',
+      'wasssvvsssssbasssscsdaaawwwwwwwacb',
+      'bcSSSSVVSSSSScbSSSSSdbbaaaaaaabbcc',
+      '...........bcd......dbbbcd........',
+      '..........bcd........dbd..........',
+      '..........dc.........dd...........',
     ],
     flower: {
-      at: 14,
-      rows: ['.00.', '0341', '1432', '.12.'],
+      at: 16,
+      rows: ['..00..', '.0341.', '034412', '143342', '.1432.', '..12..'],
       colors: { '0': '#ffffff', '1': '#bdeaff', '2': '#6fc0f2', '3': '#2447d8', '4': '#35c8ff' },
     },
+  },
+  /** Máscara do mamute entre as duas presas, com pontas de pedra; os dois lados são iguais, e o de baixo fica na sombra. */
+  mammoth: {
+    colors: {
+      H: '#6b98ba', h: '#3f658f', M: '#3f658f', m: '#2b4468', D: '#1c2b47', d: '#10192c', y: '#f2bd42', Y: '#c98a2e', e: '#1a0d14',
+      L: '#c3bccb', l: '#8f8799', S: '#8f8799', i: '#675f75', t: '#ffffff', g: '#fff6e2', T: '#fff6e2', q: '#e8dcc0', u: '#c7b697',
+      U: '#8d7a68', f: '#cf7347', x: '#83322c', F: '#ab4d36', X: '#5a1f24', w: '#7a5a48', v: '#4a3038',
+    },
+    rows: [
+      '..............uTTTTTTTT...........',
+      '............uTTuuuuuTTTTT.........',
+      '...........uTu..DHHH..uTTTt.......',
+      '..........uTu..DMMMeMH..uTTtt.....',
+      '..........uT..DyMMeeMH.L..uTtt....',
+      '...........TuDyMMeeMMMHLSL..utt...',
+      '.LL.........DyMMMMMMMMHLSSSSL.....',
+      'LSSwwFwwFfwwDMMMMyyyyyyLSSSSSSSLLL',
+      'liivvXvvXxvvdmmmmYYYYYYliiiiiiilll',
+      '.ll.........dYmmmmmmmmhliiiil.....',
+      '...........qUdYmmeemmmhlil..Ugg...',
+      '..........Uq..dYmmeemh.l..Uqgg....',
+      '..........UqU..dmmmemh..Uqqgg.....',
+      '...........UqU..dhhh..Uqqqg.......',
+      '............UqqUUUUUqqqqq.........',
+      '..............Uqqqqqqqq...........',
+    ],
   },
   /** Pena da cauda da fênix, com a pedra dela no meio. */
   plume: {
     colors: { r: '#8a1a2a', R: '#c0301f', o: '#ee5a1c', O: '#ff8f24', y: '#ffcf4a', w: '#fff6c4', g: '#ffe08a', G: '#f2ae2e', h: '#c9781e', H: '#8a4a16', t: '#5ae0d0', T: '#1f8fa0' },
     rows: [
-      '............................',
-      '................yyyyy.......',
-      '.............yyyOOOOOyy.....',
-      '...........yyOORooOOOOOyy...',
-      '.........oOOORooRgggOOoOOyy.',
-      'tgggGgggggwwwwwwgTtgwwwwwwwy',
-      'ThhhHhhhhhyyyyyygtTgyyyyyyO.',
-      '.......rroooRooRogggooRooo..',
-      '........rrrooRooooRoooRrr...',
-      '..........rr.rroRroorrr.....',
-      '..............rr.rrr........',
-      '............................',
+      '....................yyyyy.........',
+      '.................yyyOOOOOyy.......',
+      '..............yyyOOOORoOOOOyy.....',
+      '............yyOOORoooRoOOOOOOyy...',
+      '..........oOOOORooooRgggOOoOOOOyy.',
+      'tggggGggggggwwwwwwwwgTtgwwwwwwwwwy',
+      'ThhhhHhhhhhhyyyyyyyygtTgyyyyyyyyO.',
+      '........rrroooRoooRooggooooRooooo.',
+      '.........rrrrooRooooRoooooRooorr..',
+      '...........rrrooRRooooRoooorrr....',
+      '.............rr.rrrooRrorrrr......',
+      '................rrr.rrrr..........',
     ],
   },
   /** Chifres do Skraev em volta de um ponteiro de relógio, com um mostrador dourado na base. */
@@ -114,16 +146,18 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
       g: '#ffd25a', G: '#c98a2e', s: '#3a70cf', S: '#15317f', f: '#dbe8fe',
     },
     rows: [
-      '................dCCccw......',
-      '..............bdCC..........',
-      '.............bbd............',
-      '...........fbbggg...........',
-      'sSssssSssssfbgwGgcCcccccccw.',
-      'SSSSSSSSSSSfBgGGGdCCCCCCCccw',
-      '...........fBBGGG...........',
-      '.............BBD............',
-      '..............BDdd..........',
-      '................DddCCc......',
+      '....................dCCCccw.......',
+      '..................bdCCC...........',
+      '.................bdC..............',
+      '...............bbBd...............',
+      '..............fbbggg..............',
+      'sSsssssSssssssfbgwwGgcCccccccccw..',
+      'SSSSSSSSSSSSSSfBgGGGGdCCCCCCCCcccw',
+      '..............fBBGGG..............',
+      '...............BBBD...............',
+      '.................BDd..............',
+      '..................DDddd...........',
+      '....................DddCCcc.......',
     ],
   },
 };
@@ -131,6 +165,6 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
 export const SKIN_NAMES = Object.keys(SKINS) as SkinName[];
 
 /** A habilidade passiva de cada um. */
-export const STAFF_SKILL: Record<SkinName, SkillName | null> = { wood: null, snow: 'ally', common: 'ninja', jaw: 'loyalty', moon: 'spectrum', rose: 'frost', plume: 'rebirth', horn: 'chronos' };
+export const STAFF_SKILL: Record<SkinName, SkillName | null> = { wood: null, snow: 'ally', common: 'ninja', jaw: 'loyalty', moon: 'spectrum', rose: 'frost', mammoth: null, plume: 'rebirth', horn: 'chronos' };
 /** Cor da luz de cada um ao ser largado por um chefe. */
-export const STAFF_GLOW: Record<SkinName, string> = { wood: '#f0d2a0', snow: '#ffcf8a', common: '#ff8a8f', jaw: '#a8ffd8', moon: '#e2b4ff', rose: '#a5e2ff', plume: '#ffb03a', horn: '#8ff5ee' };
+export const STAFF_GLOW: Record<SkinName, string> = { wood: '#f0d2a0', snow: '#ffcf8a', common: '#ff8a8f', jaw: '#a8ffd8', moon: '#e2b4ff', rose: '#a5e2ff', mammoth: '#ffd98a', plume: '#ffb03a', horn: '#8ff5ee' };

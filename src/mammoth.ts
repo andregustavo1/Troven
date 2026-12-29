@@ -555,6 +555,13 @@ export class Mammoth {
     if (m) drawMask(plot, m.x, groundY + m.y, m.angle, m.facing, m.down ? Math.max(0, (m.age - 1.7) / 0.9) : 0);
   }
 
+  /** Os pontos do corpo agora, com o chão em y = 0. */
+  ashes(): { x: number; y: number; color: string }[] {
+    const points: { x: number; y: number; color: string }[] = [];
+    this.draw((x, y, color) => points.push({ x, y, color }), 0);
+    return points;
+  }
+
   private drawBody(plot: Plot, groundY: number) {
     const dead = !this.alive;
     const gone = dead ? (this.time - 1.7) / 0.9 : 0;

@@ -1609,7 +1609,7 @@ function onCombat({ fighter: { player, combat } }: Actor, event: CombatEvent) {
 }
 
 /** O cajado que cada um larga ao cair pela primeira vez. */
-const PRIZES: Record<Stage, SkinName | null> = { snowman: 'snow', wolf: 'common', hunter: 'jaw', spirit: 'moon', bear: 'rose', mammoth: null, phoenix: 'plume', skraev: 'horn' };
+const PRIZES: Record<Stage, SkinName | null> = { snowman: 'snow', wolf: 'common', hunter: 'jaw', spirit: 'moon', bear: 'rose', mammoth: 'mammoth', phoenix: 'plume', skraev: 'horn' };
 
 /** Destaque para golpes no ponto fraco e para o último. */
 function showStrike(foe: Foe, { critical, destroyed, blocked }: { critical: boolean; destroyed: boolean; blocked?: boolean }, x: number, y: number) {
@@ -1650,7 +1650,7 @@ function showStrike(foe: Foe, { critical, destroyed, blocked }: { critical: bool
   // Quem ainda não tem o cajado dele precisa pegá-lo para seguir.
   const prize = PRIZES[stage];
   if (!prize || menu.owns(prize)) advance = { snowman: 1.4, wolf: 2.8, hunter: 2.8, spirit: 2.8, bear: 4, mammoth: 4, phoenix: 4, skraev: 4 }[stage];
-  else drop = new Drop(Math.max(24, Math.min(view.width - 24, foe.x)), prize, () => (foe instanceof Mammoth ? [] : foe.ashes()), stage === 'bear' || foe === skraev || foe === phoenix ? undefined : foe === wolf ? WOLF_MELT : { from: 0.9, time: 0.5 });
+  else drop = new Drop(Math.max(24, Math.min(view.width - 24, foe.x)), prize, () => foe.ashes(), stage === 'bear' || foe === mammoth || foe === skraev || foe === phoenix ? undefined : foe === wolf ? WOLF_MELT : { from: 0.9, time: 0.5 });
 }
 
 /** Mostra a habilidade que acabou de ser ativada. */

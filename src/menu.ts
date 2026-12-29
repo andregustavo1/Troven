@@ -356,9 +356,9 @@ export class Menu {
   /** Com a tela em pé só cabem duas cartas lado a lado. */
   private get columns() {
     const fit = Math.max(1, Math.min(this.count, Math.floor(this.room / ((this.panel === 'staffs' ? STAFF_CARD.narrow : CARD.narrow) + CARD.gap))));
-    // Sem altura para outra linha, os cajados se apertam numa só.
+    // Sem altura para outra linha abaixo dos botões de cima, os cajados se apertam numa só.
     const tall = HEADER + PAD + Math.ceil(this.count / fit) * (this.cardHeight + CARD.gap);
-    return this.panel === 'staffs' && tall > this.view.height && Math.floor(this.room / this.count) - CARD.gap >= STAFF_CARD.least ? this.count : fit;
+    return this.panel === 'staffs' && tall > this.view.height - this.slotHome.y - SLOT - 8 && Math.floor(this.room / this.count) - CARD.gap >= STAFF_CARD.least ? this.count : fit;
   }
 
   private get room() {

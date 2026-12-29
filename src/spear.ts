@@ -352,8 +352,9 @@ function drawWind(plot: Plot, x: number, y: number, angle: number, t: number) {
 function profile(t: number): number {
   if (t < 0 || t > COMBAT.spearLength) return 0;
   if (t < 3) return 1;
-  if (t < 7) return 2;
-  if (t < 10) return 1;
+  if (t < 5) return 2;
+  if (t < 8) return 3;
+  if (t < 11) return 2;
   return 1;
 }
 
@@ -387,7 +388,7 @@ export function drawSpear(plot: Plot, cx: number, cy: number, angle: number, out
       }
       const t = HALF - along;
       if (Math.abs(side) >= profile(t)) continue;
-      paint(x, y, (t < 8 ? COLORS.steel : t < 10 ? binding : COLORS.shaft)[side < 0 ? 0 : 1]);
+      paint(x, y, (t < 11 ? COLORS.steel : t < 13 ? binding : COLORS.shaft)[side < 0 ? 0 : 1]);
     }
   }
   if (art?.flower) {

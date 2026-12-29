@@ -2,7 +2,7 @@ import { TUNING, touches, type Player, type Target } from './player';
 
 /** Regras do combate, sem desenho. Mesmas unidades do jogador; ângulos em radianos, 0 = direita. */
 export const COMBAT = {
-  spearLength: 28,
+  spearLength: 34,
   /** Espeto: tempo total, trecho em que machuca e quanto a lança avança. */
   stabTime: 0.2,
   stabHitFrom: 0.03,

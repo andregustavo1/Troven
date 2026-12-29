@@ -45,7 +45,7 @@ Adicionar à Tela de Início.
   - lobo das sombras: a lança, com o teleporte sem limite: com ela longe, o botão de ataque leva até ela;
   - lobo caçador: a mandíbula, com a lealdade: a lança volta sempre, 1 s depois de parar no chão;
   - lobo espírito: a lua, com o Spectrum, que entra no começo da luta e repete o jogador até levar um golpe; quebrado, só volta na próxima luta. O parry do jogador e o dele o protegem, mesmo que o golpe chegue ao espectro um instante antes;
-  - mamute: ainda não larga nada;
+  - mamute: a máscara dele entre duas presas, com pontas de pedra, ainda sem habilidade;
   - fênix: a pena, com o renascimento: o golpe que derrubaria o pinguim o queima e o traz de volta em chamas, uma vez por luta, com um instante sem que nada o derrube;
   - Skraev: a lança dos chifres, com o Cronus: o primeiro dano deixa o chefe 30% mais lento até a luta acabar.
 - A cada mudança de cenário tudo o que estava ativo acaba: na luta nova, cada passiva só volta com o cajado dela na mão.
@@ -95,6 +95,7 @@ Adicionar à Tela de Início.
 - Teleporte Ninja: com a lança fora da mão, no ar ou no chão, leva o pinguim até ela, já armado. Na aventura é o próprio botão de habilidade que faz isso; no combate, o parry perfeito dá uma carga, que não acumula, e o botão de ataque a usa. O boneco de neve que preparava o arremesso e o urso que se erguia para bater no chão e o mamute que preparava a investida ou a pedra recomeçam a preparação.
 - Spectrum: por 5 s, um espectro roxo repete o jogador com 0,1 s de atraso. Os golpes dele também ferem, e o parry dele (com o perfeito) protege o jogador, o que dobra a janela. Só o parry perfeito do próprio jogador recomeça o tempo.
 - O cajado largado se forma com as partículas do corpo de quem caiu e espera até ser pego, com o botão de ataque ao chegar perto; já vem equipado, e o jogo segue.
+- Toda lança tem 34 pixels, na proporção do pinguim, e o espeto alcança até onde a ponta chega.
 - As lanças não têm aura, brilho nem fantasmas, na mão ou no ar; só o contorno claro na que está no chão, quando já dá para pegar.
 - O status ativo aparece acima da entidade que o sofre.
 - Os golpes saem na última direção apontada, mesmo com o direcional solto.
