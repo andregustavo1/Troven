@@ -382,7 +382,8 @@ export function drawSpear(plot: Plot, cx: number, cy: number, angle: number, out
       const along = px * dx + py * dy;
       const side = (py * dx - px * dy) * upright;
       if (art) {
-        const color = art.colors[art.rows[Math.floor(side + art.rows.length / 2)]?.[Math.floor(along + HALF)] ?? '.'];
+        const cell = art.rows[Math.floor(side + art.rows.length / 2)]?.[Math.floor(along + HALF)] ?? '.';
+        const color = (binding === CLONE_BINDING && art.rival?.[cell]) || art.colors[cell];
         if (color) paint(x, y, color);
         continue;
       }

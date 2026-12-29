@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Bear } from '../src/bear';
 import { COMBAT } from '../src/combat';
 import { Drop } from '../src/drop';
-import { SKINS, SKIN_NAMES } from '../src/skins';
+import { DUEL_SKINS, SKINS, SKIN_NAMES } from '../src/skins';
 import { drawSpear } from '../src/spear';
 
 const DT = 1 / 120;
@@ -49,7 +49,7 @@ describe('arma do chefe', () => {
 });
 
 it('toda lança tem o mesmo comprimento, em qualquer direção', () => {
-  for (const name of SKIN_NAMES) {
+  for (const name of [...SKIN_NAMES, ...DUEL_SKINS]) {
     for (const row of SKINS[name]?.rows ?? []) expect(row).toHaveLength(COMBAT.spearLength);
     for (let i = 0; i < 16; i++) {
       const angle = (i / 16) * Math.PI * 2;

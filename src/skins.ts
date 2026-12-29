@@ -1,14 +1,45 @@
 import type { SkillName } from './skills';
 
-export type SkinName = 'wood' | 'snow' | 'common' | 'jaw' | 'moon' | 'rose' | 'mammoth' | 'plume' | 'horn';
+export type SkinName = 'wood' | 'snow' | 'common' | 'jaw' | 'moon' | 'rose' | 'mammoth' | 'plume' | 'horn' | DuelSkin;
+/** As do combate contra o clone, e só dele: cada pinguim leva as duas. */
+export type DuelSkin = 'scarlet' | 'azure';
 
 /** Desenho de uma lança deitada, com a ponta para a direita, um caractere por pixel. */
 export interface SkinArt {
   colors: Record<string, string>;
   rows: string[];
+  /** Cores que mudam quando a lança é do clone, para se saber de quem é a que ficou no chão. */
+  rival?: Record<string, string>;
   /** Flor sempre de frente, por cima da haste, no ponto `at` a partir do cabo; de lado par, como a haste, para ficar no meio dela. */
   flower?: { at: number; rows: string[]; colors: Record<string, string> };
 }
+
+/** Lança de duelo: ponta branca, cabo de madeira e um pano amarrado no pescoço, da cor dela. */
+const DUEL_ROWS = [
+  '..................................',
+  '..................................',
+  '..................................',
+  '..................................',
+  '..................................',
+  '..................................',
+  '........................kkk.......',
+  '...................kkk.kgggkkk....',
+  '.kkkkkkkkkkkkkkkkkkPPPkGwwwgggkkk.',
+  'khhhhmmmmHHHHHmmmmmpppmgwwwwwwwwwk',
+  'kddddhhhmmmmmmmddddQQQdGwwwwwwwwwk',
+  '.kkkkkkkkkkkkkkkkkkQQQkGwwwGGGkkk.',
+  '.................kQppPkkGGGkkk....',
+  '................kQppPk..kkk.......',
+  '...............kQppPk.............',
+  '..............kQpPkkkk............',
+  '..............kQpPkkPpk...........',
+  '...............kpppppQk...........',
+  '...............kQQpQQk............',
+  '................kkkkk.............',
+];
+const DUEL_WOOD = { k: '#15121d', h: '#8a6d3b', H: '#d0ab74', m: '#b8935a', d: '#5f4a28', w: '#ffffff', g: '#d3d6e0', G: '#a3a7b8' };
+/** A do clone tem o cabo de madeira escura. */
+const DUEL_RIVAL = { h: '#46465e', H: '#80849c', m: '#62657e', d: '#30304a' };
 
 /** Cajados: todos com o mesmo comprimento e os mesmos golpes; o que muda é o desenho e a habilidade. */
 export const SKINS: Record<SkinName, SkinArt | null> = {
@@ -160,12 +191,15 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
       '....................DddCCcc.......',
     ],
   },
+  scarlet: { colors: { ...DUEL_WOOD, P: '#ff6b62', p: '#d8343c', Q: '#8f1d33' }, rival: DUEL_RIVAL, rows: DUEL_ROWS },
+  azure: { colors: { ...DUEL_WOOD, P: '#7fb2ff', p: '#3f74dc', Q: '#1d3f94' }, rival: DUEL_RIVAL, rows: DUEL_ROWS },
 };
 
+export const DUEL_SKINS: readonly DuelSkin[] = ['scarlet', 'azure'];
 /** Na ordem dos chefes que as largam: é a do inventário. */
 export const SKIN_NAMES: readonly SkinName[] = ['wood', 'snow', 'rose', 'common', 'jaw', 'moon', 'mammoth', 'plume', 'horn'];
 
 /** A habilidade passiva de cada um. Por enquanto nenhum tem: os cajados mudam só o visual. */
-export const STAFF_SKILL: Record<SkinName, SkillName | null> = { wood: null, snow: null, rose: null, common: null, jaw: null, moon: null, mammoth: null, plume: null, horn: null };
+export const STAFF_SKILL: Record<SkinName, SkillName | null> = { wood: null, snow: null, rose: null, common: null, jaw: null, moon: null, mammoth: null, plume: null, horn: null, scarlet: null, azure: null };
 /** Cor da luz de cada um ao ser largado por um chefe. */
-export const STAFF_GLOW: Record<SkinName, string> = { wood: '#f0d2a0', snow: '#ffcf8a', common: '#ff8a8f', jaw: '#a8ffd8', moon: '#e2b4ff', rose: '#a5e2ff', mammoth: '#ffd98a', plume: '#ffb03a', horn: '#8ff5ee' };
+export const STAFF_GLOW: Record<SkinName, string> = { wood: '#f0d2a0', snow: '#ffcf8a', common: '#ff8a8f', jaw: '#a8ffd8', moon: '#e2b4ff', rose: '#a5e2ff', mammoth: '#ffd98a', plume: '#ffb03a', horn: '#8ff5ee', scarlet: '#ff8a8f', azure: '#8fbcff' };

@@ -183,7 +183,7 @@ const TROPHIES = {
 type Trophy = keyof typeof TROPHIES;
 
 /** De que chefe é cada cajado; o espeto do começo não é de nenhum. */
-export const STAFF_BOSS: Record<SkinName, Trophy | null> = { wood: null, snow: 'snowman', common: 'wolf', jaw: 'hunter', moon: 'spirit', rose: 'bear', mammoth: 'mammoth', plume: 'phoenix', horn: 'skraev' };
+export const STAFF_BOSS: Record<SkinName, Trophy | null> = { wood: null, snow: 'snowman', common: 'wolf', jaw: 'hunter', moon: 'spirit', rose: 'bear', mammoth: 'mammoth', plume: 'phoenix', horn: 'skraev', scarlet: null, azure: null };
 
 /** O ícone de um chefe, com o meio em (cx, cy). */
 export function drawTrophy(ctx: CanvasRenderingContext2D, name: Trophy, cx: number, cy: number) {

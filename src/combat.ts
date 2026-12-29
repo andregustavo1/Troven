@@ -343,12 +343,12 @@ export class Combat {
     return points;
   }
 
-  /** O arremesso foi aparado com perfeição em (x, y): volta em linha reta para a mão de quem o fez. */
-  reflect(player: Player, x: number, y: number) {
+  /** O arremesso foi aparado com perfeição em (x, y): volta em linha reta para a mão de quem o fez. `stray`: era a outra lança. */
+  reflect(player: Player, x: number, y: number, stray = false) {
     const hand = handOf(player);
     const angle = Math.atan2(hand.y - y, hand.x - x);
     const speed = COMBAT.reflectSpeed;
-    Object.assign(this.spear, {
+    Object.assign(stray ? this.other : this.spear, {
       state: 'flying', reflected: true, x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, angle, spin: 0, age: 0, power: 1,
     });
   }

@@ -4,7 +4,7 @@ import { COMBAT } from '../src/combat';
 import { stepDuel, type Buttons, type DuelEvent } from '../src/duel';
 import { Fighter } from '../src/fighter';
 import { Health } from '../src/health';
-import { CHRONOS, OFFERED_SKILLS, TWIN_TIME } from '../src/skills';
+import { CHRONOS, TWIN_TIME } from '../src/skills';
 
 const DT = 1 / 120;
 const WIDTH = 363;
@@ -135,6 +135,29 @@ describe('duelo', () => {
     }
   });
 
+  it('as duas lanças ferem, e o parry perfeito devolve a certa', () => {
+    const d = arena(110);
+    const aim = { aimX: 1, aimY: 0 };
+    d.b.health = new Health(3);
+    d.a.health = new Health(3);
+    d.step({ ...aim, attackPressed: true, attackHeld: true });
+    d.wait(0.6, { ...aim, attackHeld: true });
+    d.step({ ...aim, attackReleased: true });
+    // Com a primeira ainda no ar, a segunda já está na mão.
+    const first = d.a.combat.spear;
+    d.step({ swapPressed: true });
+    expect([d.a.combat.armed, d.a.combat.other === first, first.state]).toEqual([true, true, 'flying']);
+    for (let i = 0, done = false; i < 240 && !first.reflected; i++) {
+      const near = d.b.x - first.x < 45 && !done;
+      if (near) done = true;
+      d.step({}, near ? { parryPressed: true } : {});
+    }
+    expect([first.reflected, d.a.combat.armed, d.b.health.current]).toEqual([true, true, 3]);
+    d.wait(0.5);
+    expect(d.a.health.current).toBe(2);
+    expect(d.events.filter((e) => e.type === 'swap')).toHaveLength(1);
+  });
+
   it('a bola do boneco aliado derruba quem não apara', () => {
     const d = arena(120);
     d.a.skill = 'ally';
@@ -222,7 +245,6 @@ describe('clone', () => {
       b.reset(WIDTH * 0.78, -1);
       a.health = new Health(life);
       b.health = new Health(life);
-      b.skill = OFFERED_SKILLS[n % OFFERED_SKILLS.length]!;
       brain.reset();
       const seen: number[] = [];
       let hold = 0;
@@ -258,38 +280,46 @@ describe('clone', () => {
     expect(fights(60, 3)).toBeGreaterThan(0.85);
   });
 
-  it('com o teleporte, vai até a lança sozinho e já armado', () => {
-    let blinks = 0;
+  it('de mão vazia, puxa a outra lança; passando pela do chão, fica com as duas', () => {
     for (let n = 0; n < 12; n++) {
       const [a, b] = [new Fighter(), new Fighter()];
       a.reset(60, 1);
       b.reset(280, -1);
-      b.combat.blink = true;
-      b.combat.spear = { ...b.combat.spear, state: 'grounded', x: 170, y: -2 };
+      Object.assign(b.combat.spear, { state: 'grounded', x: 320, y: -2 });
       const brain = new Brain(seeded(n + 1));
       brain.reset(0);
-      for (let i = 0; i < 0.5 / DT; i++) {
-        for (const e of stepDuel(DT, [a, b], [idle, brain.think(DT, b, [a], WIDTH)], WIDTH)) if (e.type === 'combat' && e.event.type === 'blink') blinks++;
+      const run = (time: number) => {
+        for (let i = 0; i < time / DT; i++) stepDuel(DT, [a, b], [idle, brain.think(DT, b, [a], WIDTH)], WIDTH);
+      };
+      run(0.2);
+      expect([b.combat.armed, b.combat.other.state]).toEqual([true, 'grounded']);
+      let both = false;
+      for (let i = 0; i < 100 && !both; i++) {
+        run(0.05);
+        both = b.combat.armed && b.combat.other.state === 'held';
       }
-      expect(b.combat.armed).toBe(true);
+      expect(both).toBe(true);
     }
-    expect(blinks).toBe(12);
   });
 
-  it('perde o ataque que preparava quando o jogador se teletransporta para perto', () => {
-    const waits = [];
-    for (let n = 0; n < 40; n++) {
+  it('usa as duas lanças: arremessa uma e continua com a outra', () => {
+    const brain = new Brain(seeded(3));
+    let [throws, swaps] = [0, 0];
+    for (let n = 0; n < 20; n++) {
       const [a, b] = [new Fighter(), new Fighter()];
       a.reset(60, 1);
-      b.reset(250, -1);
-      const brain = new Brain(seeded(n + 1));
+      b.reset(300, -1);
+      a.health = new Health(3);
       brain.reset(0);
-      for (let i = 0; i < 30; i++) brain.think(DT, b, [a], WIDTH);
-      a.player.x = 215;
-      let time = 0;
-      while (!brain.think(DT, b, [a], WIDTH).attackPressed && time < 3) time += DT;
-      waits.push(time);
+      for (let i = 0; i < 8 / DT && a.alive; i++) {
+        for (const e of stepDuel(DT, [a, b], [idle, brain.think(DT, b, [a], WIDTH)], WIDTH)) {
+          if (e.type === 'swap') swaps++;
+          if (e.type === 'combat' && e.event.type === 'throw') throws++;
+        }
+      }
+      expect(a.alive).toBe(false);
     }
-    expect(Math.min(...waits)).toBeGreaterThan(0.2);
+    expect(throws).toBeGreaterThan(8);
+    expect(swaps).toBeGreaterThan(throws * 0.5);
   });
 });

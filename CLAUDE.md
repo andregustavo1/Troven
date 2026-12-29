@@ -20,16 +20,16 @@ Projeto pessoal e privado. Responda em português do Brasil.
 
 ## Modos
 
-- O combate contra o clone tem 3 de vida para cada pinguim, e o clone conhece as seis habilidades atuais.
+- O combate contra o clone tem 3 de vida para cada pinguim, sem habilidades. Cada um leva as duas lanças exclusivas do combate (`DUEL_SKINS`), a de pano vermelho e a de pano azul; o cérebro do clone só conhece isso.
 - O treino é a aventura com todos os cajados: quem morre renasce no mesmo chefe e na mesma volta, vencer libera o próximo, e a cada volta os inimigos ganham +1 de vida e velocidade, como na aventura.
 - Novidades entram só no modo aventura (boneco de neve e chefes). O clone não recebe outras habilidades
   nem se mexe no cérebro dele (`src/brain.ts`), a não ser que o pedido diga isso.
 
 ## Cajados
 
-- Nenhum cajado tem habilidade por enquanto, por pedido: mudam só o visual (`STAFF_SKILL` em `src/skins.ts`). O código das habilidades fica, porque o combate contra o clone as usa. Não religar sem pedido.
+- Nenhum cajado tem habilidade por enquanto, por pedido: mudam só o visual (`STAFF_SKILL` em `src/skins.ts`). O combate contra o clone também não as tem. O código das habilidades fica, para um rework. Não religar sem pedido.
 - Todos os chefes têm 7 de vida na primeira volta (`BOSS_LIFE`), +1 a cada volta; a fênix tem isso em cada uma das duas formas.
-- Os cajados são ganhos dentro de cada tentativa e nunca guardados: morrer, recomeçar ou sair perde todos. Só o treino e o combate têm todos.
+- Os cajados são ganhos dentro de cada tentativa e nunca guardados: morrer, recomeçar ou sair perde todos. Só o treino tem todos.
 - No máximo dois cajados, com os dois espaços abertos desde o começo; o segundo começa vazio. Cada um tem a sua lança: com uma arremessada, a troca põe a outra na mão (nunca sozinha).
 - O irmão gêmeo está fora da aventura por enquanto; o código fica.
 

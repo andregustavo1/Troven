@@ -216,6 +216,3 @@ export const SKILLS: Record<SkillName, Skill> = {
 
 /** Cores do status do irmão do clone, todo azul e de capa dourada. */
 export const BLUE_TWIN = { ...SKILLS.twin.colors, D: '#2f7fc4', N: '#7cc4f4', B: '#f2bd42' };
-
-/** As que o jogador pode escolher e o clone pode receber, em todos os modos. */
-export const OFFERED_SKILLS: readonly SkillName[] = ['chronos', 'ally', 'loyalty', 'twin', 'ninja', 'spectrum'];

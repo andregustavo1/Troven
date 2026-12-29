@@ -11,10 +11,10 @@ import { Dust } from './dust';
 import { Fighter, type Twin } from './fighter';
 import { drawHud } from './hud';
 import { Input, type View } from './input';
-import { Menu, drawBadge, drawStatuses, type Mode, type Status } from './menu';
+import { Menu, drawStatuses, type Mode, type Status } from './menu';
 import { CLONE_PALETTE, CLONE_TWIN_PALETTE, Penguin, SPECTRUM_PALETTE, TWIN_PALETTE, type Plot } from './penguin';
 import { jumpKind, type Player, type PlayerEvent } from './player';
-import { OFFERED_SKILLS, BLUE_TWIN, CHRONOS, CRONUS, SKILLS, SPECTRUM, TWIN_TIME, type SkillName } from './skills';
+import { BLUE_TWIN, CHRONOS, CRONUS, SKILLS, SPECTRUM, TWIN_TIME, type SkillName } from './skills';
 import { Ally, CHILL, CHILL_TINT, Snowman, frost, type Ball } from './snowman';
 import { Sound, type SoundName, type SoundOptions } from './sound';
 import { STAFF_SKILL, type SkinName } from './skins';
@@ -65,14 +65,6 @@ const input = new Input(canvas, view, (x, y) => {
     // Só se ouve ao religar.
     sfx('pickup');
   }
-  if (action === 'skill') {
-    // Trocar encerra o que estava ativo: só vale uma por vez.
-    twins.clear();
-    me.fighter.clearSkill();
-    me.shade = null;
-    me.fighter.skill = menu.skill;
-    sfx('pickup');
-  }
   if (action === 'staff') {
     // Trocados de lugar na janela, cada cajado leva a sua lança, esteja ela onde estiver.
     if (menu.skin === back) exchange();
@@ -98,7 +90,7 @@ interface Actor {
   fighter: Fighter;
   penguin: Penguin;
   spear: SpearView;
-  /** A lança do outro cajado, só do jogador. */
+  /** A outra lança, das duas que leva. */
   spare?: SpearView;
   /** Interrompe o rangido da lança sendo puxada, se estiver tocando. */
   stopAim: (() => void) | null;
@@ -106,7 +98,7 @@ interface Actor {
   shade?: { penguin: Penguin; spear: SpearView } | null;
 }
 const me: Actor = { fighter: new Fighter(), penguin: new Penguin(), spear: new SpearView(), spare: new SpearView(), stopAim: null };
-const clone: Actor = { fighter: new Fighter(), penguin: new Penguin(CLONE_PALETTE), spear: new SpearView(CLONE_BINDING), stopAim: null };
+const clone: Actor = { fighter: new Fighter(), penguin: new Penguin(CLONE_PALETTE), spear: new SpearView(CLONE_BINDING), spare: new SpearView(CLONE_BINDING), stopAim: null };
 /** Os irmãos em cena; cada um ganha a sua aparência ao entrar. */
 const twins = new Map<Fighter, Actor>();
 const { player, combat } = me.fighter;
@@ -136,8 +128,6 @@ function wield() {
 }
 /** Contra quem é a luta. */
 let mode: Mode = 'snowman';
-/** Tempo restante mostrando a habilidade que o clone recebeu. */
-let badge = 0;
 const dust = new Dust();
 /** Segundos em que a tela ainda mostra que o Cronus começou; depois, só o ícone sobre o chefe. */
 let slowShow = 0;
@@ -393,7 +383,6 @@ function leave(fighter: Fighter) {
 }
 
 function stepClone() {
-  badge -= STEP;
   const pair = [me.fighter, clone.fighter] as const;
   const paces = [pair[0].paceAgainst(pair[1]), pair[1].paceAgainst(pair[0])] as const;
   const buttons = [input.read(), brain.think(STEP, pair[1], pair[0].team, view.width)] as const;
@@ -421,6 +410,15 @@ function stepClone() {
       const actor = actorOf(event.who);
       if (event.type === 'body') onBody(actor, event.event);
       if (event.type === 'bounce') onBounce(actor);
+      if (event.type === 'swap' || (event.type === 'combat' && event.event.type === 'pickup' && event.event.stray)) {
+        [actor.spear, actor.spare] = [actor.spare!, actor.spear];
+        // Os espaços do canto acompanham a mão do jogador.
+        if (actor === me) menu.swap();
+      }
+      if (event.type === 'swap') {
+        if (event.drawn) actor.spear.unsheathe();
+        showSwap(actor);
+      }
       if (event.type === 'combat') onCombat(actor, event.event);
       if (event.type === 'skill') {
         if (event.replaced !== null) crumble(event.replaced);
@@ -1819,7 +1817,7 @@ function restart(next = 0, place: Stage = 'snowman') {
   stage = place;
   hushAims();
   renew();
-  me.fighter.skill = menu.skill;
+  me.fighter.skill = null;
   wield();
   for (const actor of [me, clone]) {
     actor.shade = null;
@@ -1829,10 +1827,9 @@ function restart(next = 0, place: Stage = 'snowman') {
   bubble.reset();
   scenery.gust = scenery.gloom = 0;
   if (mode === 'clone') {
-    clone.fighter.skill = OFFERED_SKILLS[Math.floor(Math.random() * OFFERED_SKILLS.length)]!;
+    [clone.spear.skin, clone.spare!.skin] = ['azure', 'scarlet'];
     clone.fighter.reset(view.width * 0.78, -1);
     brain.reset();
-    badge = 2;
   } else {
     summon = SUMMON.again;
   }
@@ -1848,6 +1845,10 @@ function swapStaff() {
   if (!me.fighter.canSwap || !menu.swap()) return;
   exchange();
   wield();
+  showSwap(me);
+}
+
+function showSwap({ fighter: { player } }: Actor) {
   const hand = handOf(player);
   dust.spark(hand.x, hand.y, 7, 70);
   sfx('drop', player.x, { rate: 1.4, volume: 0.6 });
@@ -2012,11 +2013,12 @@ function drawFight() {
     }
     if (grace > 0) drawFireWings(plot, player.x, groundY + player.y - 15, 1, 1 - grace / RISE.fade, scenery.time);
     const body: Plot = health.struck ? (x, y) => plot(x, y, '#e0525a') : chill > 0 ? (x, y, color) => plot(x, y, frost(color, CHILL_TINT)) : plot;
+    const stowed = penguin === me.penguin ? menu.stowed : spare?.skin;
     if (spare && combat.other.state !== 'held') spare.drawAway(plot, groundY, combat.stray);
-    else if (penguin === me.penguin && menu.stowed) {
+    else if (stowed) {
       const { x, y, angle } = penguin.back(player);
       // Nada do cajado guardado entra no chão.
-      drawSpear((px, py, color) => py < groundY && plot(px, py, color), x, groundY + y, angle, undefined, undefined, menu.stowed);
+      drawSpear((px, py, color) => py < groundY && plot(px, py, color), x, groundY + y, angle, undefined, penguin === clone.penguin ? CLONE_BINDING : undefined, stowed);
     }
     penguin.draw(body, player.x, groundY + player.y, player, spear.held(plot, groundY, player, penguin, combat));
     spear.drawAway(plot, groundY, combat);
@@ -2045,8 +2047,7 @@ function drawFight() {
       fighter.health.draw(plot, fighter.x, top - 3);
       top -= 7;
     }
-    if (fighter === clone.fighter && badge > 0 && fighter.skill) drawBadge(ctx, fighter.skill, fighter.x, top + 2);
-    else drawStatuses(ctx, statuses, fighter.x, top);
+    drawStatuses(ctx, statuses, fighter.x, top);
   }
   if (mode === 'clone') return;
   if (stage === 'bear') bear.drawBar(barPlot(bear), groundY, view.width);

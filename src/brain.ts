@@ -27,8 +27,12 @@ export const BRAIN = {
   guess: 1.5,
   toss: 0.3,
   lunge: 1.1,
-  /** Tempo para se achar de novo quando o adversário se teletransporta: perde o ataque que preparava. */
-  lost: 0.2,
+  /** O mesmo para o arremesso com a outra lança nas costas: não fica de mão vazia. */
+  freeToss: 1.1,
+  /** Segundos até puxar a outra lança depois de arremessar uma. */
+  draw: 0.12,
+  /** Quanto tempo avança atrás do próprio arremesso, com a outra lança. */
+  follow: 0.55,
   /** Parado no começo da luta, para dar tempo de se situar. */
   opening: 0.7,
 };
@@ -64,9 +68,6 @@ export class Brain {
   private sawParry = false;
   private charging = 0;
   private opening = BRAIN.opening;
-  /** Quem enfrentava e onde estava no passo anterior; e quanto ainda leva para se achar. */
-  private seen: { foe: Fighter; x: number } | null = null;
-  private lost = 0;
   /** Há quanto tempo está sem a lança. */
   private bare = 0;
 
@@ -81,8 +82,7 @@ export class Brain {
     this.opening = opening;
     this.threatened = false;
     this.shot = null;
-    this.seen = null;
-    this.lost = 0;
+    this.bare = 0;
   }
 
   /** Enfrenta o adversário de pé mais próximo, de olho no que os outros jogam. */
@@ -101,15 +101,6 @@ export class Brain {
     this.opening -= dt;
     this.bare = combat.armed ? 0 : this.bare + dt;
     this.study(dt, me, foe);
-    this.lost -= dt;
-    // Sumiu de um lugar e apareceu em outro: recomeça a preparação do ataque, como os outros inimigos.
-    if (this.seen?.foe === foe && Math.abs(foe.x - this.seen.x) > 20) {
-      this.lost = BRAIN.lost;
-      this.attack = 'up';
-      this.strikeIn = -1;
-      this.shot = null;
-    }
-    this.seen = { foe, x: foe.x };
     if (this.opening > 0 || player.dead || player.stun > 0 || !foe.alive) {
       if (this.attack !== 'up') this.attack = 'up';
       return out;
@@ -135,15 +126,13 @@ export class Brain {
     const gap = Math.abs(dx);
     const wall = side > 0 ? me.x : width - me.x;
     const see = BRAIN.reaction;
-    const foePace = foe.paceAgainst(me);
-    const myPace = me.paceAgainst(foe);
 
     // 1. O que vem pelo ar: apara no último instante; sem lança ou sem parry, sai da frente.
     const danger = this.incoming(me, foes);
     if (danger && !this.threatened) this.error = (this.random() * 2 - 1) * BRAIN.parryError;
     this.threatened = danger !== null;
     if (danger) {
-      const time = danger.time * myPace;
+      const { time } = danger;
       const canParry = combat.armed && danger.parry && (combat.parryReady || combat.parrying);
       if (canParry) {
         if (time < 0.3 && player.facing !== danger.from) point({ x: danger.from, y: 0 });
@@ -152,19 +141,17 @@ export class Brain {
           this.attack = 'up';
         }
         if (time < 0.3) return out;
-      } else if (this.canBlink(me) && time < 0.12) {
-        // Sem como aparar, some da frente do golpe.
-        out.attackPressed = true;
+      } else if (!combat.armed && danger.parry && time > 0.06 && me.canSwap) {
+        // De mão vazia, puxa a outra para poder aparar.
+        out.swapPressed = true;
         return out;
       } else if (time < 0.2 && player.grounded && !player.ducking) {
-        if (danger.high) duck(Math.max(0.3, danger.time + 0.08));
+        if (danger.high) duck(Math.max(0.3, time + 0.08));
         else if (player.jumpReady) jump(0, -1);
         this.attack = 'up';
         return out;
       }
     }
-
-    if (this.lost > 0) return out;
 
     // 2. Ataque já começado: solta o toque ou espera o momento do arremesso.
     if (this.attack !== 'up') {
@@ -175,14 +162,14 @@ export class Brain {
           out.attackReleased = true;
           this.attack = 'up';
         }
-        const angle = this.stabAngle(me, foe, foePace);
+        const angle = this.stabAngle(me, foe);
         if (angle !== null) point({ x: Math.cos(angle), y: Math.sin(angle) });
         else point({ x: side, y: 0 });
         return out;
       }
       // Alguém chegou perto demais: vira espeto só se ainda der tempo; senão, larga com a força que tem.
       const rushed = gap < 62;
-      if (combat.aiming && (combat.power >= this.wanted || rushed) && this.tick % 4 === 0) this.shot = this.solve(me, foe, foePace);
+      if (combat.aiming && (combat.power >= this.wanted || rushed) && this.tick % 4 === 0) this.shot = this.solve(me, foe);
       const angle = this.shot ?? (side > 0 ? -0.25 : Math.PI + 0.25);
       point({ x: Math.cos(angle), y: Math.sin(angle) });
       const guarded = foe.combat.parrying && foe.combat.parryAge > see;
@@ -190,6 +177,8 @@ export class Brain {
         out.attackReleased = true;
         this.attack = 'up';
         this.shot = null;
+        // Com a outra nas costas, vai atrás da que jogou: quem apara uma tem a outra em cima.
+        if (combat.other.state === 'held') this.advance = BRAIN.follow;
       } else if (this.held > 2.2) this.attack = 'up';
       else out.attackHeld = true;
       return out;
@@ -212,9 +201,15 @@ export class Brain {
       return out;
     }
 
-    // 4. Espetar quem está ao alcance, no corpo ou no boneco aliado.
+    // Passando pela que ficou no chão, recolhe: volta a ter as duas.
+    if (combat.other.state === 'grounded' && me.canSwap) {
+      out.swapPressed = true;
+      return out;
+    }
+
+    // 4. Espetar quem está ao alcance.
     const foeCombat = foe.combat;
-    const angle = this.stabAngle(me, foe, foePace);
+    const angle = this.stabAngle(me, foe);
     const guarding = foeCombat.parrying && foeCombat.parryAge > see;
     // Errou o parry ou o espeto, está sem lança ou caindo sem poder se virar: é a hora.
     const open = !foeCombat.armed || foe.player.stun > 0
@@ -248,12 +243,6 @@ export class Brain {
           duck(0.35);
           return out;
         }
-        const ally = foe.ally && this.reach(me, foe.ally.box);
-        if (ally !== null && ally !== undefined && gap > 50) {
-          this.press('tap', out);
-          point({ x: Math.cos(ally), y: Math.sin(ally) });
-          return out;
-        }
       }
     }
 
@@ -285,8 +274,8 @@ export class Brain {
       point({ x: side * 0.01, y: 0.02 });
       return out;
     }
-    const eager = me.chronos > 0 || me.spectrum.active || open || (winding && gap < 100);
-    if (gap > 85 && player.grounded && combat.stabReady && chance(combat.loyalty > 0 || combat.blink ? 2.5 : BRAIN.toss)) {
+    const eager = open || (winding && gap < 100);
+    if (gap > 85 && player.grounded && combat.stabReady && chance(combat.other.state === 'held' ? BRAIN.freeToss : BRAIN.toss)) {
       this.wanted = 0.3 + this.random() * 0.6;
       this.press('charge', out);
       point({ x: side, y: 0 });
@@ -302,6 +291,13 @@ export class Brain {
       }
       jump(side * 0.5, -1);
       this.advance = 0.4;
+      return out;
+    }
+    // A outra está no chão, do lado seguro: vai buscá-la, a não ser que haja uma brecha para atacar.
+    const to = combat.other.x - me.x;
+    if (combat.other.state === 'grounded' && this.advance <= 0 && !(open && gap < 90) && (to * side < 0 || Math.abs(to) < gap - 40)) {
+      if (player.grounded && player.jumpReady && Math.abs(to) > 60 && chance(4)) jump(Math.sign(to), 0);
+      else point({ x: Math.sign(to), y: 0 });
       return out;
     }
     if (this.advance <= 0 && player.grounded && combat.stabReady && chance(BRAIN.lunge)) this.advance = 0.15 + this.random() * 0.3;
@@ -340,11 +336,6 @@ export class Brain {
     this.sawParry = parried;
   }
 
-  /** Tem a carga do teleporte e uma lança solta para onde ir. */
-  private canBlink({ combat }: Fighter) {
-    return combat.blink && !combat.armed && !combat.spear.reflected;
-  }
-
   private press(kind: 'tap' | 'charge', out: Buttons) {
     this.attack = kind;
     this.held = 0;
@@ -362,34 +353,28 @@ export class Brain {
       out.attackPressed = true;
       return;
     }
-    const s = combat.spear;
-    if (this.canBlink(me) && this.bare > BRAIN.reaction) {
-      const past = (s.x - foe.x) * side;
-      const armed = foe.combat.armed && foe.combat.stabReady;
-      // No ar, aparece nas costas dele, já ao alcance; no chão, onde não caia na ponta da lança.
-      const behind = s.state === 'flying' && past > 14 && past < 42 && s.y > -45;
-      const safe = s.state === 'grounded' && (Math.abs(s.x - foe.x) > 42 || !armed);
-      if (behind || safe || (armed && gap < 42 && s.state !== 'flying')) {
-        out.attackPressed = true;
-        return;
-      }
+    if (me.canSwap) {
+      if (this.bare > BRAIN.draw) out.swapPressed = true;
+      return;
     }
+    // As duas estão longe: a mais perto serve.
+    const s = Math.abs(combat.other.x - me.x) < Math.abs(combat.spear.x - me.x) ? combat.other : combat.spear;
     const to = s.x - me.x;
     const way = Math.sign(to) || side;
     const armedFoe = foe.combat.armed && foe.combat.stabReady;
     const blocked = armedFoe && way === side && Math.abs(to) > gap - 25 && gap < 70;
-    if (blocked && !s.loyal && this.bare > 1.5) {
+    if (blocked && this.bare > 1.5) {
       // Cansou de esperar uma brecha: corre e salta por cima.
       if (player.grounded && player.jumpReady && gap < 50) act.jump(side * 0.4, -1);
       else act.point({ x: side, y: 0 });
       return;
     }
-    if (s.loyal || blocked) {
-      // Foge da ponta até a lança voltar, ou salta por cima dele para chegar nela.
+    if (blocked) {
+      // Foge da ponta, ou salta por cima dele para chegar nela.
       const wall = side > 0 ? me.x : width - me.x;
       const cornered = wall < 36;
-      if (blocked && player.grounded && player.jumpReady && gap < 58 && gap > 30 && act.chance(cornered ? 8 : 3)) act.jump(side * 0.4, -1);
-      else if (!player.grounded) act.point({ x: blocked ? side : -side, y: 0 });
+      if (player.grounded && player.jumpReady && gap < 58 && gap > 30 && act.chance(cornered ? 8 : 3)) act.jump(side * 0.4, -1);
+      else if (!player.grounded) act.point({ x: side, y: 0 });
       else if (gap < 80 && !cornered) act.point({ x: -side, y: 0 });
       else if (cornered && gap < 46 && !player.ducking && act.chance(6)) act.duck(0.4);
       return;
@@ -401,10 +386,10 @@ export class Brain {
   }
 
   /** Ângulo em que um espeto agora acertaria o adversário, já contando o movimento dele. */
-  private stabAngle(me: Fighter, foe: Fighter, foePace: number): number | null {
+  private stabAngle(me: Fighter, foe: Fighter): number | null {
     const lead = STAB_PEAK + (this.attack === 'up' ? TAP : 0);
-    const ahead = foe.player.vx * foePace * lead;
-    const drop = foe.player.grounded ? 0 : foe.player.vy * foePace * lead;
+    const ahead = foe.player.vx * lead;
+    const drop = foe.player.grounded ? 0 : foe.player.vy * lead;
     const { x0, x1, y0, y1 } = foe.box;
     const mine = me.player.vx * lead;
     return this.reach(me, { x0: x0 + ahead - mine + 1, x1: x1 + ahead - mine - 1, y0: y0 + drop, y1: Math.min(0, y1 + drop) });
@@ -423,7 +408,7 @@ export class Brain {
   }
 
   /** Procura a mira que acerta onde o adversário vai estar, com a força já acumulada. */
-  private solve(me: Fighter, foe: Fighter, foePace: number): number | null {
+  private solve(me: Fighter, foe: Fighter): number | null {
     const facing = foe.x >= me.x ? 1 : -1;
     const dt = 1 / 60;
     for (let i = 0; i < 14; i++) {
@@ -434,7 +419,7 @@ export class Brain {
         fly(s, dt);
         const tip = tipOf(s);
         if (tip.y > 0) break;
-        const x = foe.x + foe.player.vx * foePace * Math.min(t, 0.35);
+        const x = foe.x + foe.player.vx * Math.min(t, 0.35);
         const y = foe.player.grounded ? 0 : Math.min(0, foe.player.y + foe.player.vy * t + 450 * t * t);
         if (Math.abs(tip.x - x) < TUNING.halfWidth - 2 && tip.y < y - 2 && tip.y > y - foe.player.height + 2) return angle;
       }
@@ -447,7 +432,7 @@ export class Brain {
     const threats: { time: number; from: 1 | -1; high: boolean; parry: boolean }[] = [];
     const { x, y } = me.player;
     const body = { x0: x - TUNING.halfWidth, x1: x + TUNING.halfWidth, y0: y - me.player.height, y1: y };
-    const watch = (from: Spear, pace: number, parry: boolean) => {
+    const watch = (from: Spear, parry: boolean) => {
       const s = { ...from };
       const dt = 1 / 120;
       for (let t = 0; t < 0.7; t += dt) {
@@ -455,22 +440,14 @@ export class Brain {
         const tip = tipOf(s);
         if (tip.y > 0) return;
         if (tip.x < body.x0 || tip.x > body.x1 || tip.y < body.y0 || tip.y > body.y1) continue;
-        threats.push({ time: t / pace, from: s.vx < 0 ? 1 : -1, high: tip.y < y - TUNING.duckHurtHeight, parry });
+        threats.push({ time: t, from: s.vx < 0 ? 1 : -1, high: tip.y < y - TUNING.duckHurtHeight, parry });
         return;
       }
     };
-    const mine = me.combat.spear;
-    if (mine.state === 'flying' && mine.reflected && mine.age > BRAIN.reaction) watch(mine, 1, false);
-    for (const foe of foes) {
-      const pace = foe.paceAgainst(me);
-      for (const theirs of foe.spectrum.active ? [foe.combat.spear, foe.spectrum.combat.spear] : [foe.combat.spear]) if (theirs.state === 'flying' && !theirs.reflected && theirs.age > (this.charging > BRAIN.reaction ? BRAIN.alert : BRAIN.reaction) * pace) watch(theirs, pace, true);
-      for (const ball of foe.throwers.flatMap((a) => a.balls)) {
-        if (ball.reflected || ball.dead) continue;
-        const time = ((ball.x - x) * -Math.sign(ball.vx) - TUNING.halfWidth) / Math.abs(ball.vx);
-        if (time < 0 || time > 0.7) continue;
-        const height = ball.y + ball.vy * time + 55 * time * time;
-        if (height > y - me.player.height && height < y) threats.push({ time: time / pace, from: ball.vx < 0 ? 1 : -1, high: height < y - TUNING.duckHeight, parry: true });
-      }
+    const flying = ({ combat }: Fighter) => [combat.spear, combat.other].filter((l) => l.state === 'flying');
+    for (const mine of flying(me)) if (mine.reflected && mine.age > BRAIN.reaction) watch(mine, false);
+    for (const theirs of foes.flatMap(flying)) {
+      if (!theirs.reflected && theirs.age > (this.charging > BRAIN.reaction ? BRAIN.alert : BRAIN.reaction)) watch(theirs, true);
     }
     return threats.sort((a, b) => a.time - b.time)[0] ?? null;
   }

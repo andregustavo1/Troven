@@ -5,12 +5,14 @@ import type { Ally } from './snowman';
 import { CHRONOS, type SkillName } from './skills';
 import type { EchoHit } from './spectrum';
 
-export type Buttons = Controls & CombatControls;
+export type Buttons = Controls & CombatControls & { swapPressed?: boolean };
 
 /** O que aconteceu num passo do duelo, para a tela e o som. */
 export type DuelEvent =
   | { type: 'body'; who: Fighter; event: PlayerEvent }
   | { type: 'bounce'; who: Fighter }
+  /** Passou à outra lança, tirada das costas (`drawn`) ou do chão. */
+  | { type: 'swap'; who: Fighter; drawn: boolean }
   | { type: 'combat'; who: Fighter; event: CombatEvent }
   /** Um ataque chegou em `victim`, vindo do lado `from`; `defense` nulo é um golpe certeiro. */
   | { type: 'clash'; kind: 'stab' | 'throw' | 'backfire' | 'ball'; victim: Fighter; defense: Defense; from: 1 | -1; power: number; x: number; y: number; angle: number; /** O parry foi do espectro. */ echoed?: boolean }
@@ -40,6 +42,11 @@ export function stepDuel(dt: number, pair: readonly [Fighter, Fighter], buttons:
     const { player, combat } = f;
     const foes = rival.team.filter((foe) => foe.alive);
     f.health.update(dt);
+    if (input.swapPressed && f.canSwap) {
+      const drawn = combat.other.state === 'held';
+      combat.swap();
+      events.push({ type: 'swap', who: f, drawn });
+    }
     const moves = player.step(time, { ...input, slow: combat.aiming }, 0, width);
     for (const event of moves) events.push({ type: 'body', who: f, event });
     for (const foe of foes) if (f.alive && !foe.player.passing && player.collide(foe.player.body) === 'top') events.push({ type: 'bounce', who: f });
@@ -54,7 +61,7 @@ export function stepDuel(dt: number, pair: readonly [Fighter, Fighter], buttons:
         f.hurt(from);
         events.push({ type: 'clash', kind: 'backfire', victim: f, defense: null, from, power: 1, x: event.x, y: event.y, angle: event.angle });
       }
-      if (event.type === 'hit') strike(event, false);
+      if (event.type === 'hit') strike(event, false, event.stray);
     }
     if (f !== lead) return;
     // O espectro vem logo atrás, com os mesmos golpes; intangível, nada volta para ele.
@@ -70,7 +77,7 @@ export function stepDuel(dt: number, pair: readonly [Fighter, Fighter], buttons:
     events.push({ type: 'echo', who: f, body, hit });
     if (hit) strike(hit, true);
 
-    function strike(blow: EchoHit, echo: boolean) {
+    function strike(blow: EchoHit, echo: boolean, stray = false) {
       const foe = foes[blow.target];
       if (!foe) {
         if (rival.ally) events.push({ type: 'crumble', x: rival.ally.x });
@@ -90,7 +97,7 @@ export function stepDuel(dt: number, pair: readonly [Fighter, Fighter], buttons:
         if (!echoed) skill(foe, f);
         // O golpe volta para quem o deu: o espeto na hora, o arremesso pelo ar.
         if (echo) return;
-        if (blow.kind === 'throw') combat.reflect(player, blow.x, blow.y);
+        if (blow.kind === 'throw') combat.reflect(player, blow.x, blow.y, stray);
         else {
           const back = -from as 1 | -1;
           f.hurt(back);

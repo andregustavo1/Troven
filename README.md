@@ -66,7 +66,8 @@ Adicionar à Tela de Início.
 - Ele não desvia. Quando alguém chega perto, solta em volta de si, no máximo uma vez a cada 3 s, uma névoa gélida, baixa e larga (38 pixels para cada lado), por 1,3 s. Quem encosta nela fica 25% mais lento por 3 s, do movimento aos golpes e à lança no ar, como o inimigo atingido pelo boneco aliado; só a janela do parry e a espera da habilidade seguem no tempo normal. Dá para recuar ou pular por cima; o parry não a para. Preparando o arremesso ou atordoado, não solta névoa.
 - O boneco mira onde o pinguim está ao jogar, inclusive abaixado; abaixar depois do arremesso desvia.
 - O espaço do cajado (canto superior esquerdo) para o jogo e abre a janela de cajados, cada um com o ícone do chefe que o larga; o que falta ganhar é uma silhueta. Com dois espaços, a janela preenche o que foi tocado: escolher um que está no outro troca os dois de lugar, e tocar no escolhido esvazia o segundo.
-- No combate contra o clone nada disso vale: um espaço de habilidade e um de lança (só o visual), e a habilidade se ativa no parry perfeito. As seis abaixo só existem lá.
+- No combate contra o clone nada disso vale: cada pinguim leva sempre as mesmas duas lanças, uma de pano vermelho e uma de pano azul, que só existem lá. Dá para trocar e arremessar as duas; as do clone têm o cabo escuro. Os espaços do canto só mostram qual está na mão.
+- Nenhum modo tem habilidades por enquanto. As descritas abaixo continuam no código, desligadas.
 - A pausa (canto superior direito; `Esc` ou `P`) abre a janela de opções: reiniciar a luta, voltar ao jogo e ligar ou desligar o som. A casa, ao lado dela, volta à tela inicial.
 - Cronus: inimigos e projéteis ficam 2x mais lentos por 4 s.
   Enquanto dura, uma bolha tinge o cenário de azul-violeta e os sons ficam lentos, graves e abafados.
@@ -103,9 +104,9 @@ Adicionar à Tela de Início.
 - O parry só vale de frente para o ataque. Errar custa 0,5 s; acertar, no perfeito, no normal ou pelo Spectrum, libera outro na hora.
 - Contra os inimigos, golpes no corpo tiram 1; na cabeça são críticos e tiram 2. A cabeça dos chefes, que passa do corpo sólido, também conta, e nela não se esbarra.
 - Só o parry perfeito atordoa um inimigo (0,2 s) e zera o ataque que ele preparava, o boneco de neve também; o crítico não interrompe nada.
-- No combate, o jogador e o clone têm 3 de vida. Cada golpe não aparado tira 1, joga para trás e atordoa por 0,2 s; o terceiro derruba. Cada um usa uma habilidade só.
+- No combate, o jogador e o clone têm 3 de vida. Cada golpe não aparado tira 1, joga para trás e atordoa por 0,2 s; o terceiro derruba. Ninguém tem habilidades.
 - O placar no centro, em cima, conta vitórias e derrotas contra o clone, e fica guardado ao fechar o jogo.
-- O clone tem os mesmos golpes, esperas e parry do jogador, e recebe uma das seis habilidades ao acaso a cada luta. Quando o jogador se teletransporta, ele perde o ataque que preparava.
+- O clone tem os mesmos golpes, esperas, parry e as mesmas duas lanças do jogador: arremessa uma, puxa a outra e avança atrás dela, e recolhe a do chão quando o caminho está livre.
   Ele tem tempo de reação e erra; também aprende se o adversário costuma dar parry de perto.
 - No duelo, um parry perfeito contra o espeto fere e atordoa quem atacou; contra o arremesso, devolve a lança pelo ar (dá para desviar).
 - Abaixado, o espeto e o arremesso reto de quem está de pé passam por cima.

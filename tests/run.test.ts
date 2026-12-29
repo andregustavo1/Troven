@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { SKIN_NAMES } from '../src/skins';
+import { DUEL_SKINS, SKIN_NAMES } from '../src/skins';
 import { BEAR, Bear, nearest } from '../src/bear';
 import { COMBAT } from '../src/combat';
 import { FROST, Ice } from '../src/ice';
@@ -511,15 +511,15 @@ describe('espaços na tela', () => {
     vi.unstubAllGlobals();
   });
 
-  it('no combate continuam a habilidade e a lança, cada uma na sua janela', () => {
-    const view = views[0]!;
-    const menu = new Menu(view);
-    const t = touch(menu, view);
+  it('no combate são sempre as duas lanças dele, sem janela de escolha', () => {
+    const menu = new Menu(views[0]!);
+    const t = touch(menu, views[0]!);
     t.mode(1);
-    t.slot(0);
-    expect([t.card(4), menu.skill]).toEqual(['skill', 'ninja']);
-    expect([t.card(4), menu.skill]).toEqual(['skill', null]);
-    expect(t.slot(1)).toBe('toggle');
-    expect(menu.stowed).toBeNull();
+    menu.begin();
+    expect(menu.carried).toEqual(DUEL_SKINS);
+    expect([t.slot(0), t.slot(1), menu.open]).toEqual(['none', 'none', false]);
+    expect([menu.swap(), menu.skin, menu.stowed]).toEqual([true, 'azure', 'scarlet']);
+    // Fora do combate elas não existem.
+    for (const skin of DUEL_SKINS) expect(SKIN_NAMES).not.toContain(skin);
   });
 });
