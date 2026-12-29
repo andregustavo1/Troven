@@ -131,7 +131,7 @@ Adicionar à Tela de Início.
 - `src/flame.ts`: fogo azul das garras do urso
 - `src/run.ts`: o que muda a cada volta (vida e velocidade)
 - `src/wolf.ts`, `src/wolf-art.ts`: os três lobos (regras, em `WOLF`, `SHARDS` e `ECHO`, e desenho)
-- `src/trophies.ts`: ícones dos chefes, na janela de cajados
+- `src/trophies.ts`: ícones dos chefes, na janela de cajados, e o do pinguim, usado no ícone do app
 - `src/skins.ts`, `src/drop.ts`: os cajados e o que os inimigos largam
 - `src/spectrum.ts`: o espectro, que guarda e repete os últimos instantes do jogador
 - `src/health.ts`: vida e barras (`normal` para os pinguins no combate, `boss` para os inimigos)
@@ -148,5 +148,5 @@ Adicionar à Tela de Início.
 - `src/hud.ts`, `src/dust.ts`: controles na tela e poeira
 - `src/main.ts`: tela, escala inteira de pixels e laço do jogo
 
-Não há imagens de sprites: tudo é desenhado por código. Os ícones em `public/` foram
-gerados a partir do próprio pinguim.
+Não há imagens de sprites: tudo é desenhado por código. Os ícones em `public/` (app e
+favicon) foram gerados a partir do pinguim com a lança que está em `src/trophies.ts` (`penguin`).

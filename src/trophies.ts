@@ -1,6 +1,6 @@
 import type { SkinName } from './skins';
 
-/** Os oito chefes em ícones pequenos, um caractere por pixel, na ordem da aventura. */
+/** Os oito chefes e o pinguim em ícones pequenos, um caractere por pixel, na ordem da aventura. */
 const TROPHIES = {
   snowman: {
     colors: { k: '#140f1c', a: '#77749c', b: '#4d4a70', c: '#332f50', d: '#e23c48', e: '#ffffff', f: '#e9ecf7', g: '#a9b4d6', h: '#ffb04a', i: '#c25a14' },
@@ -176,6 +176,36 @@ const TROPHIES = {
       '.kkbkakaaaakakbkk.',
       '...k.bkkbbkkb.k...',
       '.....k..kk..k.....',
+    ],
+  },
+  // O pinguim do jogo, o mesmo do ícone do app; guardado para usar em outras telas.
+  penguin: {
+    colors: { k: '#140f1c', a: '#ffffff', b: '#a9b4d6', c: '#6a7296', d: '#6b4329', e: '#c9955f', f: '#5a5f92', g: '#2f3052', h: '#1f1d38', i: '#4a4a72', j: '#ffb04a', l: '#e07a1e', m: '#ff6b62', n: '#e23c48', o: '#9c2036' },
+    rows: [
+      '.....................kk.',
+      '...................kkaak',
+      '.................kkaaaak',
+      '................kbbaaak.',
+      '...............kcaaaaak.',
+      '...............kcaaabk..',
+      '...............kdcaabk..',
+      '.......kkkkkkkkdedcck...',
+      '.....kkffggggggkkkkk....',
+      '....kffggggggggghk......',
+      '...kffggggggggggghk.....',
+      '...kfgggggggggggghk.....',
+      '..kfgggggggggggggghk....',
+      '..kfgaaggggggggaaghk....',
+      '..kfgaaaaggggaaaaghk....',
+      '..kfggaaagiigaaagghk....',
+      '..kggggggiiiiggggghk....',
+      '...kggggjjjjllggghk.....',
+      '...kmmnnnjjjlnnnnok.....',
+      '..kmnnnnnnnnnnnnnook....',
+      '.kkonnnnnnnnnnnnoook....',
+      'kdekkoooooooooookkk.....',
+      'kedk.kkkkkkkkkkkk.......',
+      '.kk.....................',
     ],
   },
 } satisfies Record<string, { colors: Record<string, string>; rows: string[] }>;
