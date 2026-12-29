@@ -29,9 +29,15 @@ body {
 
 /* Com o celular em pé, cobre o jogo, que fica parado por baixo. */
 #turn {
-  position: absolute;
-  left: 0;
-  top: 0;
-  image-rendering: pixelated;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
   touch-action: none;
+}
+
+#turn[hidden] { display: none; }
+
+#turn canvas {
+  display: block;
+  image-rendering: pixelated;
 }

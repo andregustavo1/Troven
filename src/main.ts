@@ -18,7 +18,7 @@ import { BLUE_TWIN, CHRONOS, CRONUS, SKILLS, SPECTRUM, TWIN_TIME, type SkillName
 import { Ally, CHILL, CHILL_TINT, Snowman, frost, type Ball } from './snowman';
 import { Sound, type BeastSound, type Prize, type SoundName, type SoundOptions } from './sound';
 import { SKIN_NAMES, STAFF_GLOW, STAFF_SKILL, type SkinName } from './skins';
-import { TurnScreen } from './turn';
+import { isUpright, TurnScreen } from './turn';
 import { Hall, stands, type Stand } from './hall';
 import { STAFF_BOSS, drawTrophy } from './trophies';
 import { Scenery, campHome, drawVeil, type Place } from './scenery';
@@ -242,9 +242,11 @@ function layout() {
   // O jogo só existe deitado: em pé, o espaço é medido como se já tivesse girado.
   const w = Math.max(innerWidth, innerHeight) * dpr;
   const h = Math.min(innerWidth, innerHeight) * dpr;
-  const standing = innerHeight > innerWidth;
+  const standing = isUpright(innerWidth, innerHeight, screen.orientation?.type, matchMedia('(pointer: coarse)').matches);
   if (standing !== upright) {
     upright = standing;
+    // Mais largo que a tela em pé, o jogo faria o iPhone informar a largura errada.
+    canvas.style.display = standing ? 'none' : '';
     turn.show(standing);
     sound.hush(standing);
     if (standing) {

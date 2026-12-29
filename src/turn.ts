@@ -57,22 +57,30 @@ export function arrowPixel(x: number, y: number, slip: number): boolean {
   return one(x, y) || one(-x, -y);
 }
 
+/** O celular está em pé? No toque, o aparelho sabe melhor que as medidas da página, que o iPhone às vezes informa erradas. */
+export function isUpright(width: number, height: number, orientation: string | undefined, touch: boolean): boolean {
+  return height > width || (touch && orientation?.startsWith('portrait') === true);
+}
+
 /** Fica por cima do jogo enquanto a tela está mais alta do que larga. */
 export class TurnScreen {
+  private box = document.createElement('div');
   private canvas = document.createElement('canvas');
   private ctx = this.canvas.getContext('2d', { alpha: false })!;
   private time = 0;
 
   constructor() {
-    this.canvas.id = 'turn';
-    this.canvas.hidden = true;
-    document.body.append(this.canvas);
+    this.box.id = 'turn';
+    this.box.hidden = true;
+    this.box.style.background = COLORS.back;
+    this.box.append(this.canvas);
+    document.body.append(this.box);
   }
 
   /** Mostra ou esconde; ao aparecer, a animação começa do início. */
   show(on: boolean) {
-    if (on === !this.canvas.hidden) return;
-    this.canvas.hidden = !on;
+    if (on === !this.box.hidden) return;
+    this.box.hidden = !on;
     this.time = 0;
   }
 
@@ -80,9 +88,9 @@ export class TurnScreen {
     const { canvas, ctx } = this;
     this.time += dt;
     const dpr = devicePixelRatio || 1;
-    const [w, h] = [innerWidth * dpr, innerHeight * dpr];
+    const [w, h] = [this.box.clientWidth * dpr, this.box.clientHeight * dpr];
     const zoom = Math.max(1, Math.round(Math.min(w, h) / TARGET));
-    const [width, height] = [Math.ceil(w / zoom), Math.ceil(h / zoom)];
+    const [width, height] = [Math.floor(w / zoom), Math.floor(h / zoom)];
     if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
     canvas.style.width = `${(width * zoom) / dpr}px`;
     canvas.style.height = `${(height * zoom) / dpr}px`;

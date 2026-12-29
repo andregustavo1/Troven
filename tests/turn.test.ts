@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { arrowPixel, phoneAt, phonePixel } from '../src/turn';
+import { arrowPixel, isUpright, phoneAt, phonePixel } from '../src/turn';
 
 const size = (angle: number) => {
   let [w, h] = [0, 0];
@@ -23,4 +23,12 @@ it('as duas setas são iguais, viradas uma para a outra, e nunca encostam no cel
     expect(arrow).toBe(arrowPixel(-x, -y, turned * 0.45));
     if (arrow) expect(phonePixel(x, y, (-turned * Math.PI) / 2, 0)).toBeNull();
   }
+});
+
+it('em pé é percebido mesmo quando o iPhone informa uma largura errada', () => {
+  expect(isUpright(390, 844, undefined, true)).toBe(true);
+  expect(isUpright(846, 844, 'portrait-primary', true)).toBe(true);
+  expect(isUpright(844, 390, 'landscape-primary', true)).toBe(false);
+  // Janela larga num monitor em pé: não há o que girar.
+  expect(isUpright(1000, 800, 'portrait-primary', false)).toBe(false);
 });
