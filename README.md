@@ -38,6 +38,7 @@ Adicionar à Tela de Início.
 - A aventura tem oito fases: boneco de neve, urso polar, os lobos das sombras, caçador e espírito, mamute, fênix e Skraev, todos com barra de chefe. Quem cai em qualquer uma volta à primeira. Caído, os botões se apagam na hora e não respondem até a luta recomeçar.
 - Cada fase tem o seu lugar: aldeia de iglus, gruta de gelo, mata morta, bosque de ossos, santuário ao luar, cemitério de mamutes e ruínas do tempo. Vencido o chefe (e pego o cajado, se ele largar um), setas mostram a saída: o pinguim sai andando pela direita e surge pela esquerda da tela seguinte.
 - Pouco depois o chefe entra em cena, sempre na direita. Durante a entrada ninguém o fere nem é ferido, e ela dura o mesmo em qualquer volta.
+- Ao lado da contagem de mortes (embaixo dela com a tela em pé), uma fila mostra o ícone de cada chefe vencido na volta; ela recomeça a cada volta e a cada morte.
 - Vencer as oito sem cair começa outra volta: cada inimigo ganha 1 de vida e fica 1,1x mais rápido (ataques e movimento, acumulando). Os cajados ganhos seguem junto. Quem cai volta à primeira volta e perde todos.
 - As habilidades são dos cajados e agem sozinhas, com o cajado na mão; não há botão nem espera. Cada tentativa começa com o espeto de madeira, sem habilidade, e o segundo espaço aberto, mas vazio. Cada inimigo larga o seu cajado ao cair, e ele vale até o jogador morrer, recomeçar ou sair; nada disso é guardado:
   - boneco de neve: cajado de galho e cenoura, com o boneco aliado, que entra no começo da luta, uma vez só;
@@ -128,6 +129,7 @@ Adicionar à Tela de Início.
 - `src/flame.ts`: fogo azul das garras do urso
 - `src/run.ts`: o que muda a cada volta (vida e velocidade)
 - `src/wolf.ts`, `src/wolf-art.ts`: os três lobos (regras, em `WOLF`, `SHARDS` e `ECHO`, e desenho)
+- `src/trophies.ts`: ícones dos chefes vencidos
 - `src/skins.ts`, `src/drop.ts`: os cajados, com a habilidade de cada um, e o que os inimigos largam
 - `src/spectrum.ts`: o espectro, que guarda e repete os últimos instantes do jogador
 - `src/health.ts`: vida e barras (`normal` para os pinguins no combate, `boss` para os inimigos)

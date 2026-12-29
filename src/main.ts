@@ -2076,6 +2076,8 @@ function draw() {
     swapPicks: combat.reach === 'other',
     pickup: combat.canPick || dropNear(),
   });
+  // O chefe do lugar só conta depois de cair.
+  menu.beaten = mode === 'snowman' ? ORDER.slice(0, ORDER.indexOf(stage) + (drop || advance > 0 || gate ? 1 : 0)) : [];
   menu.draw(ctx);
 }
 

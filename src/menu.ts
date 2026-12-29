@@ -2,6 +2,7 @@ import { MODE_COLORS, drawEmblem } from './emblems';
 import { disc, drawTally, icon, tallyWidth } from './hud';
 import type { View } from './input';
 import { MAX_STAFFS } from './run';
+import { drawTrophies, trophiesWidth, type Trophy } from './trophies';
 import { SKIN_NAMES, STAFF_SKILL, type SkinName } from './skins';
 import { drawSpear } from './spear';
 import { OFFERED_SKILLS, SKILLS, type SkillName } from './skills';
@@ -126,6 +127,8 @@ export class Menu {
   skill: SkillName | null = OFFERED_SKILLS.find((name) => name === load(STORAGE.skill)?.split(',')[0]) ?? null;
   /** O espaço que a janela de cajados está preenchendo. */
   private target = 0;
+  /** Chefes vencidos nesta volta da aventura, mostrados ao lado da contagem de mortes. */
+  beaten: readonly Trophy[] = [];
   /** Cajados que dá para usar agora. */
   private owned = new Set<SkinName>(['wood']);
   /** O cajado de cada espaço; o primeiro nunca fica vazio. */
@@ -429,8 +432,16 @@ export class Menu {
     this.drawCorners(ctx);
     const { tally } = this;
     if (this.home || this.panel || !tally) return;
-    const { x, y } = this.tallyHome(tallyWidth([...tally]));
+    const own = tallyWidth([...tally]);
+    const row = this.beaten.length ? trophiesWidth(this.beaten) : 0;
+    const whole = this.tallyHome(own + (row && row + 7));
+    // Ao lado da contagem, se couber; com a tela em pé, numa linha só deles.
+    const beside = whole.y < this.slotHome.y + SLOT;
+    const { x, y } = beside ? whole : this.tallyHome(own);
     drawTally(ctx, [...tally], x, y);
+    if (!row) return;
+    if (beside) drawTrophies(ctx, this.beaten, x + own + 7, y);
+    else drawTrophies(ctx, this.beaten, Math.round((this.view.width - row) / 2), Math.max(y, this.slotHome.y + (SLOT - 1) / 2) + SLOT + 1);
   }
 
   private drawCorners(ctx: CanvasRenderingContext2D) {
