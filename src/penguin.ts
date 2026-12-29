@@ -33,7 +33,7 @@ export const SPECTRUM_PALETTE: Palette = {
   K: '#4a1f9c', N: '#8a4fe0', W: '#d9b8ff', G: '#b58cf0', E: '#fbefff', O: '#e58bff', D: '#a95bd6', R: '#f04de0', S: '#a02ab8',
 };
 
-/** Pinguim de perfil, olhando para a direita. Pés, cauda, nadadeiras e ponta do cachecol são à parte. */
+/** Pinguim de perfil, olhando para a direita. Pés, cauda, nadadeira e ponta do cachecol são à parte. Só a nadadeira de perto existe. */
 const BODY = [
   '......KKKKK.........',
   '....KKKKKKKK........',
@@ -147,9 +147,8 @@ export class Penguin {
   private lean = 0;
   /** A cabeça segue o corpo com um instante de atraso. */
   private nod = 0;
-  /** Nadadeiras: 0 aponta para baixo, positivo para trás, π para cima. A de perto segura a lança, a de longe é livre. */
+  /** Nadadeira: 0 aponta para baixo, positivo para trás, π para cima. Com a lança na mão, é ela que manda no braço. */
   private near = 0.3;
-  private far = 0.4;
   private squash = 0;
   private squashSpeed = 0;
   private turn = 0;
@@ -239,10 +238,11 @@ export class Penguin {
     const crouch = pose ? pose.crouch
       : this.flourish > 0 ? 0.45
       : !player.grounded || player.ducking ? 0
-      : act?.kind === 'stab' ? act.power * 0.22
-      : act?.kind === 'block' ? 0.3
-      : act?.kind === 'counter' ? 0.2
-      : act?.kind === 'aim' ? 0.12 + act.power * 0.12
+      : act?.kind === 'stab' ? act.power * 0.3
+      : act?.kind === 'block' ? 0.4
+      : act?.kind === 'guard' ? 0.18
+      : act?.kind === 'counter' ? 0.28
+      : act?.kind === 'aim' ? 0.12 + act.power * 0.2
       : 0;
     this.crouch = lerp(this.crouch, crouch, ease(crouch ? 20 : pose || !this.flip ? 45 : 18, dt));
     this.duck = lerp(this.duck, player.ducking ? 1 : 0, ease(38, dt));
@@ -253,100 +253,83 @@ export class Penguin {
     let lean = 0;
     let wide = 0;
     let near = 0.3 + Math.sin(this.time * 2.4 - 0.6) * 0.08;
-    let far = 0.4 + Math.sin(this.time * 2.4 - 0.9) * 0.1;
     if (!player.grounded) {
       lean = (forward / TUNING.runSpeed) * 2.6;
-      // Subindo, coladas ao corpo; caindo, batem para segurar a queda.
-      const flap = Math.sin(this.time * 34) * 0.45;
-      near = player.vy < 0 ? 0.9 : 2 + flap;
-      far = player.vy < 0 ? 1.1 : 1.9 - flap * 0.6;
+      // Subindo, colada ao corpo; caindo sem a lança, bate para segurar a queda.
+      near = player.vy < 0 ? 0.9 : 2 + Math.sin(this.time * 34) * 0.45;
     } else if (speed > 0.03) {
       const swing = Math.sin(this.stride);
-      lean = forward < 0 ? -4 : swing * lerp(2, 1.2, speed) + speed * 2.8;
+      lean = forward < 0 ? -4 : swing * lerp(2.4, 1.7, speed) + speed * 2.8;
       near = 0.35 + speed * 0.5 - swing * 0.5;
-      far = 0.45 + speed * 0.45 + swing * 0.5;
     }
     if (pose) {
       lean = pose.lean;
-      near = far = pose.flipper + Math.sin(this.time * 30) * 0.12;
+      near = pose.flipper + Math.sin(this.time * 30) * 0.12;
     } else if (this.flourish > 0) {
-      lean = 1.5;
+      lean = 2.5;
       near = 1.4;
-      far = 2.2;
-      wide = 0.6;
+      wide = 0.9;
     }
     if (player.ducking) {
       lean = 2;
       near = 0.9;
-      far = 1;
     }
     if (player.dashing) {
-      // Esticado para a frente, nadadeiras coladas para trás.
+      // Esticado para a frente, nadadeira colada para trás.
       lean = 8;
       near = 1.5;
-      far = 1.35;
     }
     if (player.leaning) {
-      // Corpo inclinado para a parede, nadadeira livre apoiada nela.
+      // Corpo inclinado para a parede, com os pés apoiados nela.
       const wall = player.leaning * player.facing;
       lean = 5 * wall;
-      far = -1.75 * wall;
       near = 0.9 * wall;
     }
     let hurry = 20;
     if (player.stun > 0 || player.dead) {
       this.flip = null;
-      lean = -5;
+      lean = -6;
       near = 2.2;
-      far = 2.5;
     } else if (this.thrown.left > 0) {
       // O corpo inteiro vai atrás da lança que saiu.
       const t = this.thrown.left / 0.26;
       const side = Math.cos(this.thrown.angle) * player.facing;
-      lean += side * 6 * t;
+      lean += side * 8 * t;
       wide = 1;
       near = lerp(near, this.toward(this.thrown.angle, player), Math.min(1, t * 2));
-      far = 1.5;
       hurry = 45;
     } else if (act) {
       const side = Math.cos(act.angle) * player.facing;
-      const rise = Math.sin(act.angle);
       near = this.toward(act.angle, player);
       if (act.kind === 'stab') {
-        // Estocada: o tronco se joga, um pé avança e a nadadeira livre abre para trás.
-        lean = act.power * side * 6 + (1 - act.power) * lean * 0.5;
-        wide = 0.3 + act.power * 0.7;
-        far = 0.6 + act.power * (rise < -0.8 ? 0.4 : 1.1);
+        // Estocada: o tronco se joga, os joelhos dobram e um pé avança.
+        lean = act.power * side * 8 + (1 - act.power) * lean * 0.5;
+        wide = 0.4 + act.power * 0.6;
         hurry = 60;
       }
       if (act.kind === 'aim') {
-        // Recua com o peso atrás e aponta o alvo com a nadadeira livre.
-        lean = -side * (1.5 + act.power * 3);
+        // Arma como um arco: o peso vai todo para o pé de trás conforme a força.
+        lean = -side * (2 + act.power * 4);
         wide = 0.5 + act.power * 0.5;
-        far = this.toward(act.angle, player);
       }
       if (act.kind === 'guard') {
-        lean = 1;
-        wide = 0.5;
-        far = 0.9;
+        lean = 2;
+        wide = 0.7;
       }
       if (act.kind === 'block') {
-        lean = -5;
-        wide = 0.8;
-        far = 1.3;
+        lean = -6;
+        wide = 1;
         hurry = 45;
       }
       if (act.kind === 'counter') {
-        lean = 6;
+        lean = 7;
         wide = 1;
-        far = 1.9;
         hurry = 45;
       }
     }
     this.lean = lerp(this.lean, lean, ease(act?.kind === 'stab' || this.thrown.left > 0 ? 45 : 24, dt));
     this.nod = lerp(this.nod, this.lean, ease(18, dt));
     this.near = lerp(this.near, near, ease(hurry, dt));
-    this.far = lerp(this.far, far, ease(hurry, dt));
     this.wide = lerp(this.wide, wide, ease(wide ? 40 : 14, dt));
 
     if (this.time > this.blinkAt + 0.12) this.blinkAt = this.time + 1.5 + Math.random() * 3;
@@ -480,11 +463,8 @@ export class Penguin {
     const sheet = angle ? null : player.sliding ? SLIDE : this.duck > 0.5 ? DUCK : null;
     if (held?.behind && (sheet || angle)) held.draw();
 
-    // Ombros: a nadadeira de longe nasce mais à frente quando aponta para lá, para aparecer do outro lado do corpo.
     const high = sheet ? -6 : base - Math.round(torso * 0.8);
     const shift = sheet ? Math.round(this.lean * 0.3) : shear(-high - FEET_H);
-    const ahead = Math.max(0, -Math.sin(this.far)) * 5;
-    this.drawFlipper(put, { x: -4 + ahead + shift, y: high }, this.tip(-4 + ahead + shift, high, this.far, 9.5), 2.2);
 
     if (sheet) {
       const left = (sheet === SLIDE ? -10 : -CENTER - 1) + (sheet === SLIDE ? 0 : shift);
@@ -522,7 +502,7 @@ export class Penguin {
     if (angle) this.layer.rotate(angle, this.pivot(), place);
 
     if (held && !held.behind) held.draw();
-    // A nadadeira de perto é desenhada já na tela: o punho encontra a lança em qualquer pose.
+    // A nadadeira é desenhada já na tela: o punho encontra a lança em qualquer pose.
     const sx = (sheet === SLIDE ? -5 : sheet ? -3 : -2) + shift;
     const from = this.place(player, sx, high);
     let to = held?.hand;
@@ -608,11 +588,17 @@ export class Penguin {
         // No impulso, as pernas ficam para trás.
         fx = side ? -5 : -9;
         fy = side ? 0 : -1;
+      } else if (player.leaning) {
+        // Na parede, um pé escora mais alto e o outro logo abaixo.
+        const wall = player.leaning * player.facing;
+        fx = wall > 0 ? (side ? 4 : 1) : side ? -5 : -8;
+        fy = (side > 0) === wall > 0 ? -3 : 0;
       } else if (!player.grounded) {
-        // Subindo, os pés ficam pendurados; caindo, se abrem à procura do chão.
+        // Subindo, os pés ficam pendurados; caindo, se abrem e pedalam à procura do chão.
         const falling = player.vy > 40 && !bent;
+        const pedal = falling && Math.sin(this.time * 26) > 0 ? 1 : 0;
         fx = side ? (falling ? 3 : 1) : falling ? -5 : -4;
-        fy = side ? 0 : bent ? 0 : 1;
+        fy = side ? pedal : bent ? 0 : 1 - pedal;
       } else if (moving) {
         const phase = this.stride + side * Math.PI;
         // Metade de um ciclo leva o pé para trás tanto quanto o corpo anda: ele não patina.

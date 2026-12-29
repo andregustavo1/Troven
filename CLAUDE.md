@@ -46,7 +46,7 @@ Projeto pessoal e privado. Responda em português do Brasil.
 ## Pinguim
 
 - Modelo aprovado pixel a pixel em `src/penguin.ts` (olho branco, bico preto e laranja, cachecol logo abaixo do bico): não redesenhar sem pedido.
-- Empunhadura de uma mão só, recuada: a nadadeira de perto segura a lança em toda pose e golpe; a outra fica livre.
+- Empunhadura de uma mão só, recuada: a nadadeira de perto segura a lança em toda pose e golpe. A outra nadadeira não existe no desenho: não aparece em momento nenhum.
 - A área que leva golpe tem a altura do desenho, 27 pixels (`TUNING.height`). O corpo sólido, em que se esbarra, tem 22 (`TUNING.solidHeight`), para os pulos por cima não mudarem. Abaixado, nada mudou.
 - Animação não altera alcance, tempo nem área de acerto; a lança passa de uma pose para outra sem saltos.
 
