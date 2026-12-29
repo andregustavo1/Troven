@@ -1,6 +1,6 @@
 import type { SkinName } from './skins';
 
-/** Os oito chefes e o pinguim em ícones pequenos, um caractere por pixel, na ordem da aventura. */
+/** Os oito chefes e o pinguim em ícones pequenos, um caractere por pixel. */
 const TROPHIES = {
   snowman: {
     colors: { k: '#140f1c', a: '#77749c', b: '#4d4a70', c: '#332f50', d: '#e23c48', e: '#ffffff', f: '#e9ecf7', g: '#a9b4d6', h: '#ffb04a', i: '#c25a14' },

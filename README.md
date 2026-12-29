@@ -35,17 +35,17 @@ Adicionar à Tela de Início.
 - O deslize rasteiro vai uns 70 pixels sentado na neve, de pés para a frente, com o corpo baixo como ao abaixar: passa por baixo do que passa por cima de quem está abaixado. Espera e reinicia os mesmos 0,75 s, esbarra nos inimigos e, segurando o botão, termina abaixado. O clone não usa.
 - O pulo alto atravessa o corpo dos inimigos, para buscar uma lança que caiu atrás deles; os golpes deles continuam acertando. Os outros pulos esbarram.
 - Escorado na parede no ar, o botão de pulo dá um segundo pulo, que joga para longe dela. Vale um por vez até voltar ao chão e não espera os 0,75 s, mas reinicia a contagem. O clone também usa.
-- A aventura tem oito fases: boneco de neve, urso polar, os lobos das sombras, caçador e espírito, mamute, fênix e Skraev, todos com barra de chefe. Quem cai em qualquer uma volta à primeira. Caído, os botões se apagam na hora e não respondem até a luta recomeçar.
-- Cada fase tem o seu lugar: aldeia de iglus, gruta de gelo, mata morta, bosque de ossos, santuário ao luar, cemitério de mamutes e ruínas do tempo. Vencido o chefe (e pego o cajado, se ele largar um), setas mostram a saída: o pinguim sai andando pela direita e surge pela esquerda da tela seguinte.
+- A aventura tem oito fases: boneco de neve, urso polar, mamute, os lobos das sombras, caçador e espírito, fênix e Skraev, todos com barra de chefe. Quem cai em qualquer uma volta à primeira. Caído, os botões se apagam na hora e não respondem até a luta recomeçar.
+- Cada fase tem o seu lugar: aldeia de iglus, gruta de gelo, cemitério de mamutes, mata morta, bosque de ossos, santuário ao luar, vulcão e ruínas do tempo. Vencido o chefe (e pego o cajado, se ele largar um), setas mostram a saída: o pinguim sai andando pela direita e surge pela esquerda da tela seguinte.
 - Pouco depois o chefe entra em cena, sempre na direita. Durante a entrada ninguém o fere nem é ferido, e ela dura o mesmo em qualquer volta.
 - Vencer as oito sem cair começa outra volta: cada inimigo ganha 1 de vida e fica 1,1x mais rápido (ataques e movimento, acumulando). Os cajados ganhos seguem junto. Quem cai volta à primeira volta e perde todos.
 - Por enquanto nenhum cajado tem habilidade: todos ferem, alcançam e voam igual, e mudam só o visual (`STAFF_SKILL`, em `src/skins.ts`). Cada tentativa começa com o espeto de madeira e o segundo espaço aberto, mas vazio. Cada inimigo larga o seu cajado ao cair, e ele vale até o jogador morrer, recomeçar ou sair; nada disso é guardado:
   - boneco de neve: galho e cenoura;
   - urso: a rosa gélida;
+  - mamute: a máscara dele, com lâmina de marfim;
   - lobo das sombras: a lança negra; lobo caçador: a mandíbula; lobo espírito: a lua;
-  - mamute: a máscara dele entre duas presas, com pontas de pedra;
   - fênix: a pena;
-  - Skraev: a lança dos chifres.
+  - Skraev: a lança do tempo, com os chifres e o astro dele.
 - Todos os chefes têm 7 de vida na primeira volta, e 1 a mais a cada volta.
 - Com dois cajados, um fica na mão e o outro nas costas. Dá para trocar também depois de arremessar: a lança solta segue o caminho dela, e o outro vai para a mão e pode ser arremessado também. Nada é equipado sozinho. Com um em punho, o botão de troca pega o outro do chão, de perto; de mão vazia, o de ataque pega qualquer um dos dois. O do teleporte pode ser retomado de longe: trocar para ele e atacar leva até a lança. Não dá para trocar no meio de um golpe, da mira ou do parry. A troca não encerra o efeito ativo; tirar o cajado do espaço, sim.
 - O treino é a aventura inteira com todos os cajados e um ponto de retorno em cada chefe: quem cai recomeça na luta em que estava, com o chefe inteiro, na mesma volta e com os mesmos cajados. Vencer abre o próximo, e depois do Skraev começa outra volta, com inimigos mais fortes como na aventura. Reiniciar pela pausa também volta ao mesmo chefe; sair para a tela inicial recomeça do boneco de neve. A escolha dos cajados fica guardada, e cair não conta como morte.

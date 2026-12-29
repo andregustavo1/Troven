@@ -28,6 +28,7 @@ Projeto pessoal e privado. Responda em português do Brasil.
 ## Cajados
 
 - Nenhum cajado tem habilidade por enquanto, por pedido: mudam só o visual (`STAFF_SKILL` em `src/skins.ts`). O combate contra o clone também não as tem. O código das habilidades fica, para um rework. Não religar sem pedido.
+- Ordem dos chefes, a mesma do inventário (`ORDER` e `SKIN_NAMES`): boneco de neve, urso, mamute, lobo vermelho, lobo verde, lobo roxo, fênix e Skraev.
 - Todos os chefes têm 7 de vida na primeira volta (`BOSS_LIFE`), +1 a cada volta; a fênix tem isso em cada uma das duas formas.
 - Os cajados são ganhos dentro de cada tentativa e nunca guardados: morrer, recomeçar ou sair perde todos. Só o treino tem todos.
 - No máximo dois cajados, com os dois espaços abertos desde o começo; o segundo começa vazio. Cada um tem a sua lança: com uma arremessada, a troca põe a outra na mão (nunca sozinha).

@@ -62,7 +62,7 @@ it('toda lança tem o mesmo comprimento, em qualquer direção', () => {
 
 it('as lanças desenhadas por forma têm os dois lados iguais, deitadas, em pé e nas diagonais', () => {
   const shaped = SKIN_NAMES.filter((name) => SKINS[name].shape);
-  expect(shaped).toEqual(['snow', 'rose', 'jaw', 'moon', 'mammoth', 'plume', 'horn']);
+  expect(shaped).toEqual(['snow', 'rose', 'mammoth', 'jaw', 'moon', 'plume', 'horn']);
   for (const name of shaped) {
     const same = (angle: number, mirror: (x: number, y: number) => [number, number]) => {
       const all: [number, number][] = [];
