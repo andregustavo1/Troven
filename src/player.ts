@@ -45,7 +45,10 @@ export const TUNING = {
   /** Apertar pouco antes de poder pular também vale. */
   buffer: 0.12,
   halfWidth: 8,
-  height: 22,
+  /** Altura que pode ser atingida: a do desenho, até o alto da cabeça. */
+  height: 27,
+  /** Altura do corpo sólido, em que se esbarra: a cabeça passa rente, e os pulos por cima continuam os mesmos. */
+  solidHeight: 22,
   duckHeight: 13,
   /** Abaixado, a lança de quem está de pé passa por cima. */
   duckHurtHeight: 10,
@@ -155,9 +158,13 @@ export class Player {
     return this.ducking ? TUNING.duckHeight : TUNING.height;
   }
 
-  /** Espaço que o corpo ocupa. */
+  private get solid() {
+    return this.ducking ? TUNING.duckHeight : TUNING.solidHeight;
+  }
+
+  /** Espaço que o corpo ocupa ao esbarrar. */
   get body(): Box {
-    return { x0: this.x - TUNING.halfWidth, x1: this.x + TUNING.halfWidth, y0: this.y - this.height, y1: this.y };
+    return { x0: this.x - TUNING.halfWidth, x1: this.x + TUNING.halfWidth, y0: this.y - this.solid, y1: this.y };
   }
 
   /** Onde um golpe de lança acerta. */
@@ -190,7 +197,7 @@ export class Player {
   collide(body: Box): 'side' | 'top' | null {
     const half = TUNING.halfWidth;
     if (this.x + half <= body.x0 || this.x - half >= body.x1) return null;
-    if (this.y <= body.y0 || this.y - this.height >= body.y1) return null;
+    if (this.y <= body.y0 || this.y - this.solid >= body.y1) return null;
     const middle = (body.x0 + body.x1) / 2;
     const side = this.x === middle ? -this.facing : Math.sign(this.x - middle);
     if (this.passing) {

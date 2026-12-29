@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COMBAT, Combat, type CombatControls } from '../src/combat';
 import { Penguin, type Act } from '../src/penguin';
-import { Player, type Controls } from '../src/player';
+import { Player, TUNING, touches, type Controls } from '../src/player';
 import { SpearView } from '../src/spear';
 
 const DT = 1 / 120;
@@ -74,6 +74,17 @@ describe('pinguim', () => {
       const rows = cells.map(([, y]) => y);
       expect(Math.max(...rows)).toBe(GROUND - 1);
       expect(Math.min(...rows)).toBe(GROUND - 27);
+    });
+  });
+
+  it('de pé, leva golpe até o alto da cabeça desenhada, mas esbarra só com o corpo', () => {
+    play(5, () => ({}), ({ cells, player }) => {
+      const tall = GROUND - Math.min(...cells.map(([, y]) => y));
+      expect(player.hurtbox.y0).toBe(-tall);
+      expect(player.height).toBe(tall);
+      expect(player.body.y0).toBe(-TUNING.solidHeight);
+      expect(touches(player.hurtbox, player.x, -tall + 1)).toBe(true);
+      expect(touches(player.hurtbox, player.x, -tall - 1)).toBe(false);
     });
   });
 
