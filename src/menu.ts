@@ -2,8 +2,8 @@ import { MODE_COLORS, drawEmblem } from './emblems';
 import { disc, drawTally, icon, tallyWidth } from './hud';
 import type { View } from './input';
 import { MAX_STAFFS } from './run';
-import { drawTrophies, trophiesWidth, type Trophy } from './trophies';
-import { SKIN_NAMES, STAFF_SKILL, type SkinName } from './skins';
+import { STAFF_BOSS, drawTrophy } from './trophies';
+import { SKIN_NAMES, type SkinName } from './skins';
 import { drawSpear } from './spear';
 import { OFFERED_SKILLS, SKILLS, type SkillName } from './skills';
 
@@ -127,8 +127,6 @@ export class Menu {
   skill: SkillName | null = OFFERED_SKILLS.find((name) => name === load(STORAGE.skill)?.split(',')[0]) ?? null;
   /** O espaço que a janela de cajados está preenchendo. */
   private target = 0;
-  /** Chefes vencidos nesta volta da aventura, mostrados ao lado da contagem de mortes. */
-  beaten: readonly Trophy[] = [];
   /** Cajados que dá para usar agora. */
   private owned = new Set<SkinName>(['wood']);
   /** O cajado de cada espaço; o primeiro nunca fica vazio. */
@@ -432,16 +430,8 @@ export class Menu {
     this.drawCorners(ctx);
     const { tally } = this;
     if (this.home || this.panel || !tally) return;
-    const own = tallyWidth([...tally]);
-    const row = this.beaten.length ? trophiesWidth(this.beaten) : 0;
-    const whole = this.tallyHome(own + (row && row + 7));
-    // Ao lado da contagem, se couber; com a tela em pé, numa linha só deles.
-    const beside = whole.y < this.slotHome.y + SLOT;
-    const { x, y } = beside ? whole : this.tallyHome(own);
+    const { x, y } = this.tallyHome(tallyWidth([...tally]));
     drawTally(ctx, [...tally], x, y);
-    if (!row) return;
-    if (beside) drawTrophies(ctx, this.beaten, x + own + 7, y);
-    else drawTrophies(ctx, this.beaten, Math.round((this.view.width - row) / 2), Math.max(y, this.slotHome.y + (SLOT - 1) / 2) + SLOT + 1);
   }
 
   private drawCorners(ctx: CanvasRenderingContext2D) {
@@ -563,7 +553,7 @@ export class Menu {
     icon(ctx, muted ? SYMBOLS.muted : SYMBOLS[option], cx + (main ? 1 : 0), cy, color);
   }
 
-  /** Cajado que o jogador pode equipar, com a habilidade embaixo; o que falta ganhar é só uma silhueta. */
+  /** Cajado que o jogador pode equipar, com o chefe que o larga embaixo; o que falta ganhar é só uma silhueta. */
   private drawStaff(ctx: CanvasRenderingContext2D, name: SkinName, { x, y }: { x: number; y: number }) {
     const { cardWidth: width, cardHeight: height } = this;
     const owned = this.owns(name);
@@ -586,12 +576,11 @@ export class Menu {
     ctx.globalAlpha = 0.25;
     ctx.fillStyle = LIGHT;
     ctx.fillRect(x + 8, y + 50, width - 16, 1);
-    const skill = owned && STAFF_SKILL[name];
-    // Sem habilidade, ou ainda por ganhar: só um traço.
-    if (!skill) ctx.fillRect(Math.round(cx) - 3, y + 64, 7, 1);
+    const boss = owned && STAFF_BOSS[name];
+    // O espeto, que não vem de ninguém, ou ainda por ganhar: só um traço.
+    if (!boss) ctx.fillRect(Math.round(cx) - 3, y + 64, 7, 1);
     ctx.globalAlpha = 1;
-    if (!skill) return;
-    drawSkill(ctx, skill, Math.round(cx), y + 64);
+    if (boss) drawTrophy(ctx, boss, Math.round(cx), y + 64);
   }
 
   private drawCard(ctx: CanvasRenderingContext2D, name: SkillName, { x, y }: { x: number; y: number }) {

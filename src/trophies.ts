@@ -1,5 +1,7 @@
-/** Os oito chefes em ícones pequenos, um caractere por pixel, na ordem da aventura: a fila dos vencidos na volta. */
-export const TROPHIES = {
+import type { SkinName } from './skins';
+
+/** Os oito chefes em ícones pequenos, um caractere por pixel, na ordem da aventura. */
+const TROPHIES = {
   snowman: {
     colors: { k: '#140f1c', a: '#77749c', b: '#4d4a70', c: '#332f50', d: '#e23c48', e: '#ffffff', f: '#e9ecf7', g: '#a9b4d6', h: '#ffb04a', i: '#c25a14' },
     rows: [
@@ -193,24 +195,19 @@ export const TROPHIES = {
   },
 } satisfies Record<string, { colors: Record<string, string>; rows: string[] }>;
 
-export type Trophy = keyof typeof TROPHIES;
+type Trophy = keyof typeof TROPHIES;
 
-const widthOf = (name: Trophy) => TROPHIES[name].rows[0]!.length;
-/** Os contornos ficam a um pixel um do outro. */
-const GAP = 1;
+/** De que chefe é cada cajado; o espeto do começo não é de nenhum. */
+export const STAFF_BOSS: Record<SkinName, Trophy | null> = { wood: null, snow: 'snowman', common: 'wolf', jaw: 'hunter', moon: 'spirit', rose: 'bear', mammoth: 'mammoth', plume: 'phoenix', horn: 'skraev' };
 
-export const trophiesWidth = (names: readonly Trophy[]) => names.reduce((sum, name) => sum + widthOf(name) + GAP, -GAP);
-
-/** Em fila a partir de `x`, com o meio em `y`. */
-export function drawTrophies(ctx: CanvasRenderingContext2D, names: readonly Trophy[], x: number, y: number) {
-  for (const name of names) {
-    const { rows, colors }: { rows: string[]; colors: Record<string, string> } = TROPHIES[name];
-    const top = y - Math.floor(rows.length / 2);
-    rows.forEach((row, dy) => [...row].forEach((c, dx) => {
-      if (c === '.') return;
-      ctx.fillStyle = colors[c]!;
-      ctx.fillRect(x + dx, top + dy, 1, 1);
-    }));
-    x += widthOf(name) + GAP;
-  }
+/** O ícone de um chefe, com o meio em (cx, cy). */
+export function drawTrophy(ctx: CanvasRenderingContext2D, name: Trophy, cx: number, cy: number) {
+  const { rows, colors }: { rows: string[]; colors: Record<string, string> } = TROPHIES[name];
+  const left = cx - Math.floor(rows[0]!.length / 2);
+  const top = cy - Math.floor(rows.length / 2);
+  rows.forEach((row, dy) => [...row].forEach((c, dx) => {
+    if (c === '.') return;
+    ctx.fillStyle = colors[c]!;
+    ctx.fillRect(left + dx, top + dy, 1, 1);
+  }));
 }
