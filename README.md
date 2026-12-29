@@ -35,16 +35,16 @@ Adicionar à Tela de Início.
 - O deslize rasteiro vai uns 70 pixels sentado na neve, de pés para a frente, com o corpo baixo como ao abaixar: passa por baixo do que passa por cima de quem está abaixado. Espera e reinicia os mesmos 0,75 s, esbarra nos inimigos e, segurando o botão, termina abaixado. O clone não usa.
 - O pulo alto atravessa o corpo dos inimigos, para buscar uma lança que caiu atrás deles; os golpes deles continuam acertando. Os outros pulos esbarram.
 - Escorado na parede no ar, o botão de pulo dá um segundo pulo, que joga para longe dela. Vale um por vez até voltar ao chão e não espera os 0,75 s, mas reinicia a contagem. O clone também usa.
-- A aventura tem oito fases: boneco de neve, os lobos das sombras, caçador e espírito, urso polar, mamute, fênix e Skraev, todos com barra de chefe. Quem cai em qualquer uma volta à primeira. Caído, os botões se apagam na hora e não respondem até a luta recomeçar.
-- Cada fase tem o seu lugar: aldeia de iglus, mata morta, bosque de ossos, santuário ao luar, gruta de gelo, cemitério de mamutes e ruínas do tempo. Vencido o chefe (e pego o cajado, se ele largar um), setas mostram a saída: o pinguim sai andando pela direita e surge pela esquerda da tela seguinte.
+- A aventura tem oito fases: boneco de neve, urso polar, os lobos das sombras, caçador e espírito, mamute, fênix e Skraev, todos com barra de chefe. Quem cai em qualquer uma volta à primeira. Caído, os botões se apagam na hora e não respondem até a luta recomeçar.
+- Cada fase tem o seu lugar: aldeia de iglus, gruta de gelo, mata morta, bosque de ossos, santuário ao luar, cemitério de mamutes e ruínas do tempo. Vencido o chefe (e pego o cajado, se ele largar um), setas mostram a saída: o pinguim sai andando pela direita e surge pela esquerda da tela seguinte.
 - Pouco depois o chefe entra em cena, sempre na direita. Durante a entrada ninguém o fere nem é ferido, e ela dura o mesmo em qualquer volta.
 - Vencer as oito sem cair começa outra volta: cada inimigo ganha 1 de vida e fica 1,1x mais rápido (ataques e movimento, acumulando). Os cajados ganhos seguem junto. Quem cai volta à primeira volta e perde todos.
 - As habilidades são dos cajados e agem sozinhas, com o cajado na mão; não há botão nem espera. Cada tentativa começa com o espeto de madeira, sem habilidade, e o segundo espaço aberto, mas vazio. Cada inimigo larga o seu cajado ao cair, e ele vale até o jogador morrer, recomeçar ou sair; nada disso é guardado:
   - boneco de neve: cajado de galho e cenoura, com o boneco aliado, que entra no começo da luta, uma vez só;
+  - urso: a lança da rosa gélida: o arremesso com a carga completa prende o chefe no gelo por 5 s ou até o próximo golpe. O golpe que quebra o gelo não congela de novo;
   - lobo das sombras: a lança, com o teleporte sem limite: com ela longe, o botão de ataque leva até ela;
   - lobo caçador: a mandíbula, com a lealdade: a lança volta sempre, 1 s depois de parar no chão;
   - lobo espírito: a lua, com o Spectrum, que entra no começo da luta e repete o jogador até levar um golpe; quebrado, só volta na próxima luta. O parry do jogador e o dele o protegem, mesmo que o golpe chegue ao espectro um instante antes;
-  - urso: a lança da rosa gélida: o arremesso com a carga completa prende o chefe no gelo por 5 s ou até o próximo golpe. O golpe que quebra o gelo não congela de novo;
   - mamute: ainda não larga nada;
   - fênix: a pena, com o renascimento: o golpe que derrubaria o pinguim o queima e o traz de volta em chamas, uma vez por luta, com um instante sem que nada o derrube;
   - Skraev: a lança dos chifres, com o Cronus: o primeiro dano deixa o chefe 30% mais lento até a luta acabar.

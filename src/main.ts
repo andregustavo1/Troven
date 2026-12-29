@@ -603,7 +603,7 @@ function stepEnemies() {
 }
 
 const WALK_ON = { axis: 1, aimX: 0, aimY: 0, jumpPressed: false, jumpHeld: false, attackPressed: false, attackHeld: false, attackReleased: false, parryPressed: false, swapPressed: false };
-const ORDER: readonly Stage[] = ['snowman', 'wolf', 'hunter', 'spirit', 'bear', 'mammoth', 'phoenix', 'skraev'];
+const ORDER: readonly Stage[] = ['snowman', 'bear', 'wolf', 'hunter', 'spirit', 'mammoth', 'phoenix', 'skraev'];
 
 /** Saiu pela direita: a cortina cobre e ele surge pela esquerda do lugar do próximo chefe. */
 function leaveScreen() {
