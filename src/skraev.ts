@@ -46,8 +46,12 @@ export const SKRAEV = {
 
 const HALF = 20;
 const HEIGHT = 58;
+/** Do meio do rosto até a ponta do peitoral, que conta como cabeça. */
+const NECK = 21;
+/** Com a tela deitada, a barra não cobre os espaços das lanças nem a pausa. */
+const BAR = { wide: 300, left: 128, right: 98 };
 /** Altura em que o corpo se junta, ao entrar. */
-const HOVER = 12;
+const HOVER = 4;
 const ROAR = 1;
 /** Um passo maior que isto é teletransporte, e não velocidade. */
 const JUMP = 9;
@@ -130,8 +134,8 @@ export class Skraev {
   get box(): Target {
     const [u, v] = skraevHead(this.pose);
     const [x, y] = [this.x + this.facing * u, -v - this.up];
-    // O rosto e, em cima dele, os chifres com o astro.
-    const parts = [{ x0: x - 13, x1: x + 13, y0: y - 11, y1: y + 11 }, { x0: x - 23, x1: x + 23, y0: y - 44, y1: y - 11 }];
+    // O rosto com o peitoral e, em cima dele, os chifres com o astro.
+    const parts = [{ x0: x - 13, x1: x + 13, y0: y - 11, y1: y + NECK }, { x0: x - 18, x1: x + 18, y0: y - 36, y1: y - 11 }];
     return { x0: this.x - HALF, x1: this.x + HALF, y0: -HEIGHT - this.up, y1: -this.up, parts };
   }
 
@@ -175,7 +179,9 @@ export class Skraev {
   /** Na cabeça tira 2 de vida; no resto, 1. Só o parry perfeito interrompe o que ele faz. */
   hit(direction: number, power: number, y: number, x = this.x): { critical: boolean; destroyed: boolean } {
     const [u, v] = skraevHead(this.pose);
-    const critical = y < 0 && Math.abs(x - this.x - this.facing * u) < 14 && Math.abs(-y - this.up - v) < 12;
+    // Pela frente, a altura basta; pelas costas, o manto protege.
+    const ahead = (x - this.x) * this.facing - u;
+    const critical = y < 0 && ahead > -14 && ahead < 24 && -y - this.up - v < 12 && -y - this.up - v > -NECK;
     this.health.damage(critical ? 2 : 1);
     this.flash = 0.09;
     this.vx = direction * power * 0.18;
@@ -487,7 +493,8 @@ export class Skraev {
       if (this.up > 0) return [POSES.dive, 40];
       return t < lock + SKRAEV.locked + SKRAEV.fall + SKRAEV.landEnd * 0.7 ? [POSES.landed, 40] : [POSES.rest, 8];
     }
-    return [POSES.rest, 9];
+    // Andando, o corpo desliza e o manto balança.
+    return [{ ...POSES.rest, lean: Math.sin(this.stride) * 1.6 }, 9];
   }
 
   draw(plot: Plot, groundY: number) {
@@ -513,7 +520,7 @@ export class Skraev {
     this.drawPeel(plot, groundY);
     if (state === 'stun') {
       const [u, v] = skraevHead(this.pose);
-      drawStars(plot, this.x + this.facing * u, groundY - this.up - v - 18, SKRAEV.stun - this.time);
+      drawStars(plot, this.x + this.facing * u, groundY - this.up - v - 36, SKRAEV.stun - this.time);
     }
   }
 
@@ -529,8 +536,8 @@ export class Skraev {
     if (time >= form) drawSkraev(plot, this.x, groundY, this.facing, { ...this.pose, time: clock, glow: null, dazed: false, sweep: null }, null, this.up, 1 - between(time, form, formed));
     // Os olhos chegam antes do corpo: primeiro os grandes, depois os pequenos.
     if (time >= formed) return;
-    drawEyes(plot, x, y - 1, between(time, eyes, eyes + 0.2), 5, 4, TENSE.past.light, TENSE.past.dark);
-    drawEyes(plot, x, y - 7, between(time, eyes2, eyes2 + 0.2), 9, 3, TENSE.past.light, TENSE.past.dark);
+    drawEyes(plot, x, y - 1, between(time, eyes, eyes + 0.2), 8, 3, TENSE.past.light, TENSE.past.dark);
+    drawEyes(plot, x, y - 4, between(time, eyes2, eyes2 + 0.2), 6, 2, TENSE.past.light, TENSE.past.dark);
   }
 
   /** Chamando, cada espectro se solta para o seu lado: o passado para trás, o futuro para a frente. */
@@ -597,11 +604,12 @@ export class Skraev {
 
   /** Meio da barra de vida, sempre inteira na tela. */
   barX(width: number) {
-    return this.health.barX(this.x, width);
+    const x = this.health.barX(this.x, width);
+    return width < BAR.wide ? x : Math.max(BAR.left, Math.min(width - BAR.right, x));
   }
 
   get barTop() {
-    return -76;
+    return -102;
   }
 
   drawBar(plot: Plot, groundY: number, width: number) {

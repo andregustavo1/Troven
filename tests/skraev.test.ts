@@ -167,7 +167,7 @@ describe('Skraev', () => {
     f.until('mark:future');
     const { skraev } = f;
     const before = skraev.health.current;
-    expect(skraev.hit(1, 0, -49, skraev.x + skraev.facing * 19).critical).toBe(true);
+    expect(skraev.hit(1, 0, -61, skraev.x + skraev.facing * 3).critical).toBe(true);
     expect(before - skraev.health.current).toBe(2);
     f.step(1.4);
     const marks = f.seen.filter((t) => t === 'mark:future').length;

@@ -36,6 +36,7 @@ Projeto pessoal e privado. Responda em português do Brasil.
 ## Skraev, o chefe final
 
 - Luta em três tempos: o espectro azul (passado) refaz o rastro do jogador, o dourado (futuro) espera onde ele vai estar, e o corpo ataca o presente. Com metade da vida, os dois juntos.
+- Visual aprovado: de pé, asas fechadas como manto, peitoral de penas em ponta (sem bigode), astro roxo com brilho fino e o vão até os chifres vazio. O astro é sempre roxo; chifres, olhos, asas e relógio avisam o tempo.
 - Só o que é cheio e aceso no espectro corta. Lança não os alcança; o parry perfeito quebra todos e atordoa o corpo.
 
 ## Cenários

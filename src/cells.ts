@@ -32,11 +32,13 @@ export function part(cells: Cells, caps: readonly Cap[], tones: readonly string[
   if (h <= 0) return;
   const inside = new Uint8Array(w * h);
   const light = new Float32Array(w * h);
+  /** De cada cápsula, a distância do ponto até ela e a direção. */
+  const spots = new Float64Array(caps.length * 3);
   for (let j = 0; j < h; j++) {
     for (let i = 0; i < w; i++) {
       const u = u0 + i;
       const v = v0 + j;
-      let sum = 0, nx = 0, ny = 0, near = Infinity;
+      let sum = 0, nx = 0, ny = 0, near = Infinity, n = 0;
       for (const [x, y, r, X = x, Y = y, R = r] of caps) {
         const dx = X - x;
         const dy = Y - y;
@@ -46,13 +48,19 @@ export function part(cells: Cells, caps: readonly Cap[], tones: readonly string[
         const cv = v - y - dy * t;
         const cr = r + (R - r) * t;
         const d = Math.sqrt(cu * cu + cv * cv) - cr;
-        near = Math.min(near, d);
-        const k = Math.exp(-d * 0.7);
-        sum += k;
-        nx += (k * cu) / cr;
-        ny += (k * cv) / cr;
+        if (d < near) near = d;
+        spots[n++] = d;
+        spots[n++] = cu / cr;
+        spots[n++] = cv / cr;
       }
+      // Longe de todas não há o que fundir.
       if (near > 3) continue;
+      for (let m = 0; m < n; m += 3) {
+        const k = Math.exp(-spots[m]! * 0.7);
+        sum += k;
+        nx += k * spots[m + 1]!;
+        ny += k * spots[m + 2]!;
+      }
       const d = near - Math.min(1.2, (Math.log(sum) + near * 0.7) * 1.1);
       const rough = tuft ? (hash(Math.floor((u - v) / 2), Math.floor(v / 3)) - 0.5) * tuft : 0;
       if (d + rough >= 0) continue;

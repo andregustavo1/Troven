@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Bear } from '../src/bear';
 import { COMBAT, Combat, handOf, type CombatEvent } from '../src/combat';
-import { Player, touches, type Target } from '../src/player';
+import { Player, TUNING, touches, type Target } from '../src/player';
 import { Skraev } from '../src/skraev';
 import { Wolf } from '../src/wolf';
 
@@ -68,9 +68,17 @@ describe('cabeça dos chefes', () => {
     expect(x1 - x0).toBe(40);
   });
 
+  it('Skraev: de pé, ainda se acerta a cabeça no alto de um pulo comum', () => {
+    const foe = boss('skraev');
+    const away = -foe.facing as 1 | -1;
+    const hits = stab(foe.box, foe.x + foe.facing * 45, away, -TUNING.jumpHeight, [away, 0]);
+    expect(hits).toHaveLength(1);
+    expect(foe.hit(1, 0, hits[0]!.y, hits[0]!.x).critical).toBe(true);
+  });
+
   it('chifres do Skraev contam, como golpe comum', () => {
     const foe = boss('skraev') as Skraev;
-    const horn = [foe.x + foe.facing * 23 + 15, -70] as const;
+    const horn = [foe.x + foe.facing * 3 + 15, -80] as const;
     expect(touches(foe.box, ...horn)).toBe(true);
     expect(foe.hit(1, 0, horn[1], horn[0]).critical).toBe(false);
   });

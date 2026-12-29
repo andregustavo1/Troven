@@ -101,13 +101,13 @@ export function drawDial(plot: Plot, cx: number, cy: number, t: number, time: nu
     const end = Math.PI * Math.min(1, t * 1.5);
     for (let s = 0; s < end; s += 0.025) {
       const a = -Math.PI / 2 + s * side;
-      dot(a, 35, end - s < 0.25 && t < 0.66 ? 2 : 1);
-      if (s < Math.PI * between(t, 0.2, 0.9)) dot(a, 29, 0);
+      dot(a, 24, end - s < 0.25 && t < 0.66 ? 2 : 1);
+      if (s < Math.PI * between(t, 0.2, 0.9)) dot(a, 19, 0);
     }
   }
-  for (let i = 0; i < 12; i++) if (t > 0.35 + i * 0.045) for (let k = 30; k < (i % 3 ? 33 : 38); k += 0.5) dot(-Math.PI / 2 + (i / 12) * Math.PI * 2, k, i % 3 ? 1 : 2);
+  for (let i = 0; i < 12; i++) if (t > 0.35 + i * 0.045) for (let k = i % 3 ? 21 : 19; k < (i % 3 ? 24 : 27); k += 0.5) dot(-Math.PI / 2 + (i / 12) * Math.PI * 2, k, i % 3 ? 1 : 2);
   const spin = time * time * 5;
-  if (t > 0.5) for (const [a, long] of [[spin, 26], [-spin * 0.4, 19]] as const) for (let k = 0; k < long * between(t, 0.5, 0.8); k += 0.5) dot(a, k, 1);
+  if (t > 0.5) for (const [a, long] of [[spin, 17], [-spin * 0.4, 12]] as const) for (let k = 0; k < long * between(t, 0.5, 0.8); k += 0.5) dot(a, k, 1);
   // Faíscas atraídas para o centro.
   for (let i = 0; i < 26; i++) {
     const k = 1 - ((time * 0.9 + hash(i, 11)) % 1);
