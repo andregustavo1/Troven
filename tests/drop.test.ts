@@ -59,3 +59,19 @@ it('toda lança tem o mesmo comprimento, em qualquer direção', () => {
     }
   }
 });
+
+it('a lança do tempo é igual dos dois lados, deitada, em pé e na diagonal', () => {
+  const cells = (angle: number) => {
+    const all = new Set<string>();
+    drawSpear((x, y) => all.add(`${x},${y}`), 0, 0, angle, undefined, undefined, 'horn');
+    return [...all].map((c) => c.split(',').map(Number) as [number, number]);
+  };
+  const same = (angle: number, mirror: (x: number, y: number) => [number, number]) => {
+    const all = cells(angle);
+    const there = new Set(all.map(String));
+    expect(all.every(([x, y]) => there.has(String(mirror(x, y))))).toBe(true);
+  };
+  same(0, (x, y) => [x, -1 - y]);
+  same(-Math.PI / 2, (x, y) => [-1 - x, y]);
+  same(-Math.PI / 4, (x, y) => [-1 - y, -1 - x]);
+});

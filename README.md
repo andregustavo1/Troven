@@ -131,6 +131,7 @@ Adicionar à Tela de Início.
 - `src/flame.ts`: fogo azul das garras do urso
 - `src/run.ts`: o que muda a cada volta (vida e velocidade)
 - `src/wolf.ts`, `src/wolf-art.ts`: os três lobos (regras, em `WOLF`, `SHARDS` e `ECHO`, e desenho)
+- `src/time-spear.ts`: desenho da lança do tempo, do Skraev
 - `src/trophies.ts`: ícones dos chefes, na janela de cajados, e o do pinguim, usado no ícone do app
 - `src/skins.ts`, `src/drop.ts`: os cajados e o que os inimigos largam
 - `src/spectrum.ts`: o espectro, que guarda e repete os últimos instantes do jogador

@@ -391,6 +391,12 @@ export function drawSpear(plot: Plot, cx: number, cy: number, angle: number, out
         along = py / dy;
         side = (px - Math.round(bend(along) * dx)) * -Math.sign(dy) * upright;
       }
+      if (art.shape) {
+        // A 45 graus o eixo passa bem no meio dos pixels: sem arredondar, um lado sairia diferente do outro.
+        const color = art.shape(along + HALF, Math.round(side * 1e6) / 1e6);
+        if (color) paint(x, y, color);
+        continue;
+      }
       let cell = art.rows[Math.floor(side + art.rows.length / 2)]?.[Math.floor(along + HALF)] ?? '.';
       if (art.tilt && Math.abs(Math.abs(dx) - Math.abs(dy)) < TILT) {
         const tx = Math.floor((along + side) * Math.SQRT1_2) - TILT_TIP + art.tilt[0]!.length - 1;

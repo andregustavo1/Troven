@@ -1,4 +1,5 @@
 import type { SkillName } from './skills';
+import { TIME_ORB, timeSpear } from './time-spear';
 
 export type SkinName = 'wood' | 'snow' | 'common' | 'jaw' | 'moon' | 'rose' | 'mammoth' | 'plume' | 'horn' | DuelSkin;
 /** As do combate contra o clone, e só dele: cada pinguim leva as duas. */
@@ -16,6 +17,8 @@ export interface SkinArt {
   tilt?: string[];
   /** Lâmina de dois gumes iguais: meia largura a cada pixel, a partir do ponto `from`. */
   blade?: { from: number; half: number[]; edge: string; face: string; ridge: string };
+  /** Desenho por forma, no lugar de `rows`: a cor a `at` pixels do cabo e `side` do eixo. */
+  shape?: (at: number, side: number) => string | undefined;
   /** Flor sempre de frente, por cima da haste, no ponto `at` a partir do cabo; de lado par, como a haste, para ficar no meio dela. */
   flower?: { at: number; rows: string[]; colors: Record<string, string> };
 }
@@ -207,27 +210,8 @@ export const SKINS: Record<SkinName, SkinArt> = {
       '................rrr.rrrr..........',
     ],
   },
-  /** Chifres do Skraev em volta de um ponteiro de relógio, com um mostrador dourado na base. */
-  horn: {
-    colors: {
-      w: '#e0fffb', c: '#8ff5ee', C: '#45dfe0', d: '#1fb5bd', D: '#0f7f8c', b: '#8d747c', B: '#46363f',
-      g: '#ffd25a', G: '#c98a2e', s: '#3a70cf', S: '#15317f', f: '#dbe8fe',
-    },
-    rows: [
-      '....................dCCCccw.......',
-      '..................bdCCC...........',
-      '.................bdC..............',
-      '...............bbBd...............',
-      '..............fbbggg..............',
-      'sSsssssSssssssfbgwwGgcCccccccccw..',
-      'SSSSSSSSSSSSSSfBgGGGGdCCCCCCCCcccw',
-      '..............fBBGGG..............',
-      '...............BBBD...............',
-      '.................BDd..............',
-      '..................DDddd...........',
-      '....................DddCCcc.......',
-    ],
-  },
+  /** Lança do tempo: os chifres e o astro do Skraev, com uma lâmina de prata em dois andares. */
+  horn: { colors: {}, rows: [], shape: timeSpear, flower: TIME_ORB },
   scarlet: { colors: { ...DUEL_METAL, P: '#ff6b62', p: '#d8343c', Q: '#8f1d33' }, even: true, blade: DUEL_BLADE, rows: DUEL_ROWS },
   azure: { colors: { ...DUEL_METAL, ...DUEL_SILVER, P: '#7fb2ff', p: '#3f74dc', Q: '#1d3f94' }, even: true, blade: DUEL_BLADE, rows: DUEL_ROWS },
 };
