@@ -1,7 +1,7 @@
 import { FLAME, hash, noise } from './flame';
 import type { Mode } from './menu';
 import type { Plot } from './penguin';
-import type { SkinName } from './skins';
+import { SKINS, type DuelSkin, type SkinName } from './skins';
 import { drawSpear } from './spear';
 
 /** Cor que identifica cada modo: a borda do cartão e a luz atrás do desenho. */
@@ -136,52 +136,58 @@ function drawBossSkull(plot: Plot, cx: number, cy: number, time: number) {
   }
 }
 
-interface Metal { shaft: [string, string]; wrap: [string, string]; blade: [string, string, string] }
-const RED: Metal = { shaft: ['#6b4a5e', '#43293f'], wrap: ['#ff6b62', '#b3273a'], blade: ['#ffffff', '#c3c8dc', '#747a96'] };
-const BLUE: Metal = { shaft: ['#3f5fa8', '#26386f'], wrap: ['#ffd25a', '#c98a2b'], blade: ['#ffffff', '#b5dcf6', '#5b8fc4'] };
-
-/** Lança grande, com a ponta em `angle` a partir do meio, e fitas que balançam na amarração. */
-function longSpear(angle: number, metal: Metal, time: number): Sketch {
+/** Uma das lanças do combate, em tamanho de cartaz, com a ponta em `angle` a partir do meio e o estandarte pendurado, balançando. */
+function warSpear(angle: number, skin: DuelSkin, time: number): Sketch {
+  const { colors, blade } = SKINS[skin];
+  const { half, edge, face, ridge } = blade!;
   const sketch = new Sketch();
   const [dx, dy] = [Math.cos(angle), Math.sin(angle)];
-  const HALF = 28;
-  const [from, to] = [HALF - 14, HALF];
-  for (let y = -32; y <= 32; y++) {
-    for (let x = -32; x <= 32; x++) {
-      const along = x * dx + y * dy;
-      const side = x * -dy + y * dx;
-      const left = side * Math.sign(dx) < 0;
-      const wide = Math.abs(side);
-      if (along > from && along <= to) {
-        const t = (along - from) / (to - from);
-        if (wide < 4.4 * Math.min(1, (1 - t) * 1.5) * Math.min(1, 0.45 + t * 3)) sketch.put(x, y, wide < 0.7 ? metal.blade[1] : left ? metal.blade[0] : metal.blade[2]);
-      } else if (along > from - 5 && along <= from) {
-        if (wide < 2.1) sketch.put(x, y, metal.wrap[Math.floor(along) % 2 ? 0 : 1]);
-      } else if (along > -HALF && along <= from && wide < 1.3) sketch.put(x, y, metal.shaft[left ? 0 : 1]);
-      else if (along <= -HALF && along > -HALF - 2 && wide < 1.8) sketch.put(x, y, metal.blade[2]);
+  const HALF = 31;
+  const NECK = 9;
+  // O estandarte voa para fora, com a barra rasgada, para os dois ficarem à vista; fica atrás do cabo.
+  for (let along = -3; along <= NECK - 1; along += 0.5) {
+    const strip = Math.floor((along + 3) / 2.4);
+    const long = 17 - hash(strip + 40, 51) * 5 - (strip % 2) * 3;
+    for (let v = 0; v < long; v += 0.5) {
+      const wave = Math.sin(time * 5 - v * 0.5);
+      const fold = wave + Math.sin(along * 0.9 + 1) * 0.4;
+      sketch.put(along * dx + Math.sign(dx) * v * 0.95, along * dy + v * 0.5 + wave * v * 0.09, colors[along < -1.8 || v > long - 2 ? 'Q' : fold > 0.6 ? 'P' : fold < -0.75 ? 'Q' : 'p']!);
     }
   }
-  for (const tail of [0, 1]) {
-    for (let i = 0; i < 9; i++) {
-      const wave = Math.sin(time * 5 - i * 0.7 + tail * 1.4) * i * 0.22;
-      const x = dx * (from - 4) - Math.sign(dx) * (i * 0.55 + tail * 2);
-      sketch.put(x + wave, dy * (from - 4) + i + tail, metal.wrap[tail]);
+  for (let y = -34; y <= 34; y++) for (let x = -34; x <= 34; x++) {
+    const along = x * dx + y * dy;
+    const side = (y * dx - x * dy) * Math.sign(dx);
+    const wide = Math.abs(side);
+    let color: string | undefined;
+    if (along > NECK + 3 && along <= HALF) {
+      // A mesma lâmina de dois gumes, maior.
+      const t = ((along - NECK - 3) / (HALF - NECK - 3)) * (half.length - 1);
+      const room = (half[Math.floor(t)]! + (half[Math.ceil(t)]! - half[Math.floor(t)]!) * (t % 1)) * 1.4;
+      if (wide < room) color = wide < 0.75 ? ridge : wide > room - 1.2 ? edge : side < 0 ? '#e3e8f4' : face;
+    } else if (along > NECK - 1 && along <= NECK + 3) {
+      if (wide < (along > NECK + 1 ? 3.2 : 2.4)) color = colors[side < -0.8 ? 'Y' : side > 1.2 ? 'o' : 'y'];
+    } else if (along > -HALF && along <= NECK - 1 && wide < 1.7) {
+      const band = Math.floor(along + HALF);
+      if (band < 5) color = colors[side < 0 ? 'g' : 'G'];
+      else if (band === 5 || band === 6 || band === 16 || band === 17 || band === 34) color = colors[side < 0 ? 'Y' : 'y'];
+      else color = colors[side < 0 ? (band % 4 ? 'm' : 'H') : band % 4 ? 'h' : 'd'];
     }
+    if (color) sketch.put(x, y, color);
   }
   return sketch;
 }
 
-/** Combate: a lança do jogador e a do clone se afastam e se chocam. */
+/** Combate: a lança azul e a vermelha se afastam e se chocam. */
 function drawCrossed(plot: Plot, cx: number, cy: number, time: number) {
   const t = time % 2.6;
   // Recuam devagar, voltam de uma vez e tremem com a pancada.
   const back = t < 0.45 ? (t / 0.45) ** 0.6 : t < 0.53 ? 1 - (t - 0.45) / 0.08 : 0;
   const after = t - 0.53;
   const shiver = after > 0 && after < 0.35 ? Math.sin(after * 90) * 0.05 * (1 - after / 0.35) : 0;
-  const lean = 0.95 + back * 0.3 + shiver + (back ? 0 : Math.sin(time * 2) * 0.012);
+  const lean = 0.9 + back * 0.3 + shiver + (back ? 0 : Math.sin(time * 2) * 0.012);
   const gap = Math.round(back * 5);
-  longSpear(-Math.PI + lean, BLUE, time).draw(plot, cx + gap, cy);
-  longSpear(-lean, RED, time).draw(plot, cx - gap, cy);
+  warSpear(-Math.PI + lean, 'azure', time).draw(plot, cx + gap, cy);
+  warSpear(-lean, 'scarlet', time).draw(plot, cx - gap, cy);
   if (after < 0 || after > 0.55) return;
   const fade = after / 0.55;
   if (fade < 0.45) {

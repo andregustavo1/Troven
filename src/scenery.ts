@@ -1,10 +1,11 @@
 import { hash, noise } from './flame';
 import { ROLL, SLACK, Sheet, dither, hills, roll, wave } from './paint';
 import { TENSE, type Tense } from './skraev-art';
-import { mix } from './spear';
+import type { SkinName } from './skins';
+import { drawSpear, mix } from './spear';
 
-/** Um cenário por chefe. */
-export type Place = 'snowman' | 'wolf' | 'hunter' | 'spirit' | 'bear' | 'mammoth' | 'phoenix' | 'skraev';
+/** Um cenário por chefe, a arena do combate e o acampamento da tela de início. */
+export type Place = 'home' | 'arena' | 'snowman' | 'wolf' | 'hunter' | 'spirit' | 'bear' | 'mammoth' | 'phoenix' | 'skraev';
 
 /** Medidas da tela e o que muda a cada quadro. */
 interface Air {
@@ -29,7 +30,7 @@ interface Air {
 }
 type Brush = (x: number, y: number, color: string, w?: number, h?: number) => void;
 /** Camada pintada uma vez ou viva. O cenário não acompanha o jogador: fica parado no lugar. */
-interface Layer { still?: HTMLCanvasElement; hot?: HTMLCanvasElement; live?: (put: Brush, air: Air) => void; roll?: { canvas: HTMLCanvasElement; y: number; speed: number; cold?: boolean }; isles?: Isle[] }
+interface Layer { still?: HTMLCanvasElement; hot?: HTMLCanvasElement; live?: (put: Brush, air: Air) => void; /** O que é vivo também passa da linha do chão. */ low?: boolean; roll?: { canvas: HTMLCanvasElement; y: number; speed: number; cold?: boolean }; isles?: Isle[] }
 /** Pedra solta no ar. */
 interface Isle { canvas: HTMLCanvasElement; x: number; y: number; half: number }
 interface Scene {
@@ -203,6 +204,22 @@ function birds(put: Brush, air: Air, perches: readonly [number, number][], color
 
 const layer = (sheet: Sheet): Layer => ({ still: sheet.canvas() });
 
+/** Labaredas sobre um cesto ou uma fogueira, com faíscas que sobem. */
+function blaze(put: Brush, a: Air, x: number, top: number, i: number) {
+  for (let u = -9; u <= 9; u++) {
+    const tall = (1 - (u / 7.5) ** 2) * (13 + Math.sin(a.time * 11 + i * 3) * 2) + noise(u / 2.2 + i * 9, a.time * 7) * 11 - 5;
+    const lean = a.gust * 4 + Math.sin(a.time * 2.3 + i) * 1.5;
+    for (let v = 0; v < tall; v++) {
+      const heat = v / tall + Math.abs(u) / 9;
+      put(Math.round(x + u + lean * (v / 14) ** 2), top - v, heat < 0.45 ? '#fff4c0' : heat < 0.8 ? '#ffc845' : heat < 1.15 ? '#ff8a2e' : '#d8432a');
+    }
+  }
+  for (let k = 0; k < 7; k++) {
+    const t = mod(a.time * (0.5 + luck(k, 43) * 0.4) + luck(k + i * 7, 44), 1);
+    put(Math.round(x + Math.sin(t * 6 + k + i) * 5 + t * 5), Math.round(top - 10 - t * 30), t < 0.5 ? '#ffd25a' : '#e8643a');
+  }
+}
+
 /** Cúpula de blocos de gelo; `hollow` é a boca escura do túnel. */
 function igloo(s: Sheet, x: number, base: number, r: number, hollow: number) {
   for (let v = 0; v <= r; v++) {
@@ -327,19 +344,7 @@ function village(air: Air): Scene {
       {
         live: (put, a) => {
           torches.forEach((x, i) => {
-            const top = g - 41;
-            for (let u = -9; u <= 9; u++) {
-              const tall = (1 - (u / 7.5) ** 2) * (13 + Math.sin(a.time * 11 + i * 3) * 2) + noise(u / 2.2 + i * 9, a.time * 7) * 11 - 5;
-              const lean = a.gust * 4 + Math.sin(a.time * 2.3 + i) * 1.5;
-              for (let v = 0; v < tall; v++) {
-                const heat = v / tall + Math.abs(u) / 9;
-                put(Math.round(x + u + lean * (v / 14) ** 2), top - v, heat < 0.45 ? '#fff4c0' : heat < 0.8 ? '#ffc845' : heat < 1.15 ? '#ff8a2e' : '#d8432a');
-              }
-            }
-            for (let k = 0; k < 7; k++) {
-              const t = mod(a.time * (0.5 + luck(k, 43) * 0.4) + luck(k + i * 7, 44), 1);
-              put(Math.round(x + Math.sin(t * 6 + k + i) * 5 + t * 5), Math.round(top - 10 - t * 30), t < 0.5 ? '#ffd25a' : '#e8643a');
-            }
+            blaze(put, a, x, g - 41, i);
           });
         },
       },
@@ -1156,7 +1161,464 @@ function clockwork(air: Air): Scene {
   };
 }
 
-const SCENES: Record<Place, (air: Air) => Scene> = { snowman: village, wolf: redwood, hunter: bonewood, spirit: shrine, bear: glacier, mammoth: tundra, phoenix: caldera, skraev: clockwork };
+/** Uma lança velha de cenário, apagada para não se confundir com as da luta; `part` escolhe que pedaço dela sobrou. */
+function relic(s: Sheet, skin: SkinName, x: number, y: number, angle: number, dust: string, part?: (along: number, side: number) => boolean) {
+  const [c, d] = [Math.cos(angle), Math.sin(angle)];
+  drawSpear((px, py, color) => {
+    const [u, v] = [px - x, py - y];
+    if (!part || part(u * c + v * d, v * c - u * d)) s.set(px, py, mix(color, dust, 0.38));
+  }, x, y, angle, undefined, undefined, skin);
+}
+
+const PARTHENON = ['#8f98b8', '#c6cddf', '#f8f9fd'] as const;
+
+/** Arena de um coliseu grego de mármore claro, como um templo: arquibancada cheia, colunata em ruínas e restos de outros combates no piso. */
+function arena(air: Air): Scene {
+  const { width: w, ground: g, height } = air;
+  const mid = w / 2;
+  const up = Math.min(1.5, Math.max(1, g / 125));
+  const bend = (x: number) => ((x - mid) / mid) ** 2;
+  /** Alto da arquibancada e do muro da arena: o fundo do anel fica mais longe, e ele sobe para as pontas da tela. */
+  const rim = (x: number) => Math.round(g - 58 * up - 9 * bend(x));
+  const foot = (x: number) => Math.round(g - 25 - 4 * bend(x));
+
+  const sky = new Sheet(w, g);
+  sky.gradient(0, g, ['#3c68ac', '#5585c0', '#7ba5d2', '#a5c4e0', '#cfdde8'], 0.85);
+  const [sunX, sunY] = [Math.round(w * 0.24), Math.round(rim(w * 0.24) - 17 * up)];
+  sky.disc(sunX, sunY, 24, (dx, dy, far) => (far < 0.42 ? '#fffbe8' : far < 0.5 ? '#ffefc0' : (1 - far) * 1.3 > dither(dx, dy) ? '#cfe0ec' : null));
+
+  // Um templo no morro, visto pelo vão da colunata.
+  const back = new Sheet(w, g);
+  const temple = Math.round(w * 0.71);
+  const crest = (x: number) => rim(temple) - 7 - 13 * Math.exp(-(((x - temple) / 34) ** 2)) + wave(x / 7, 205) * 3;
+  back.across((x) => back.column(x, crest(x), g, (y) => (y - crest(x) < 1.5 ? '#a7b4c8' : wave((x + y) / 5, 206) > 0.55 ? '#7488ac' : '#8196b8')));
+  const base = Math.round(crest(temple)) + 1;
+  for (let u = -15; u <= 15; u++) {
+    for (const v of [0, 1]) back.set(temple + u, base - v, PARTHENON[v ? 2 : 0]);
+    if (Math.abs(u) < 13) for (let v = 2; v < 10; v++) back.set(temple + u, base - v, '#75708f');
+    if (Math.abs(u) < 14 && mod(u + 14, 4) < 2) for (let v = 2; v < 10; v++) back.set(temple + u, base - v, PARTHENON[mod(u + 14, 4) ? 1 : 2]);
+    for (const v of [10, 11]) back.set(temple + u, base - v, PARTHENON[v === 10 ? 0 : 2]);
+    for (let v = 12; v < 12 + (15 - Math.abs(u)) / 3; v++) back.set(temple + u, base - v, PARTHENON[1]);
+  }
+
+  // Colunata no alto, quebrada na direita.
+  const bowl = new Sheet(w, g);
+  const tall = Math.round(19 * up);
+  const count = Math.max(8, Math.round(w / 19));
+  const columns = several(count, (i, all) => {
+    const x = Math.round(((i + 0.5) / all) * w);
+    const lost = x > w * 0.58 && x < w * 0.84;
+    return { x, lost, high: lost ? Math.round(tall * (0.3 + luck(i, 211) * 0.4)) : tall };
+  });
+  columns.forEach(({ x, lost, high }, i) => {
+    const y = rim(x);
+    for (let v = 0; v < high; v++) for (let u = -2; u <= 2; u++) {
+      if (lost && v > high - 3 - hash(u, i + 9) * 3) continue;
+      bowl.set(x + u, y - v, v < 2 ? '#b9bfd0' : u < -1 ? '#ffffff' : u === 0 ? '#b9bfd0' : u > 1 ? '#858ca6' : '#e4e7f0');
+    }
+    if (!lost) for (let u = -4; u <= 4; u++) for (const v of [0, 1]) bowl.set(x + u, y - high + v, v ? '#9299b0' : '#ffffff');
+    const next = columns[i + 1];
+    if (lost || next?.lost || !next) return;
+    // Trave de uma coluna à outra, com frisos.
+    for (let k = x - 4; k <= next.x + 4; k++) {
+      const top = rim(k) - tall;
+      for (let v = 1; v < 7; v++) bowl.set(k, top - v, v === 6 ? '#ffffff' : v === 5 ? '#e4e7f0' : v === 1 ? '#858ca6' : mod(k, 5) < 2 ? '#a3aabf' : '#d3d8e4');
+    }
+  });
+  // Degraus, com as escadas que descem para a arena.
+  const TIERS = Math.round(5 * up);
+  const aisle = (x: number, t: number) => {
+    const k = (x - mid) / (62 * (0.86 + t * 0.14));
+    return Math.abs(k - Math.round(k - 0.5) - 0.5) * 62;
+  };
+  bowl.across((x) => {
+    const [y0, y1] = [rim(x), foot(x)];
+    bowl.column(x, y0, y1, (y) => {
+      const t = (y - y0) / (y1 - y0);
+      const step = mod(t * TIERS, 1) * ((y1 - y0) / TIERS);
+      const shade = t * 0.75 + (x / w) * 0.25;
+      if (aisle(x, t) < 3) return mod(y, 2) ? '#c4c9d8' : '#8b92aa';
+      return step < 1 ? (shade > 0.62 ? '#c2c8d7' : '#e6e9f2') : shade > dither(x, y) * 0.5 + 0.35 ? '#8189a2' : '#9aa1b7';
+    });
+    // Muro da arena, de blocos.
+    bowl.column(x, y1, g, (y) => {
+      const v = y - y1;
+      if (v < 1) return '#ffffff';
+      if (v < 3) return '#c9cedb';
+      if (v === 3) return '#6f7691';
+      const row = Math.floor((v - 4) / 6);
+      if (mod(v - 4, 6) === 5 || mod(Math.round(x) + row * 7, 15) === 0) return '#8990a8';
+      return hash(Math.floor((x + row * 7) / 15), row + 220) > 0.7 ? '#a2a9bd' : '#aeb4c6';
+    });
+  });
+  // O portão por onde se entra.
+  const gate = Math.round(mid);
+  for (let u = -15; u <= 15; u++) for (let v = 0; v < 22; v++) {
+    const arch = Math.hypot(u, Math.max(0, v - 8));
+    if (arch > 14.5) continue;
+    bowl.set(gate + u, g - 1 - v, arch > 11.5 ? (mod(Math.floor(Math.atan2(v - 8, u) * 5), 2) || v < 8 && mod(v, 4) < 1 ? '#9aa1b7' : '#d3d8e4') : mod(u, 4) === 0 || mod(v, 6) === 5 ? (u < 0 ? '#6a7190' : '#4c5272') : '#20243c');
+  }
+
+  // Plateia: cada um no seu lugar, com um cachecol da cor da torcida.
+  const crowd: { x: number; y: number; i: number; tie: string; flag: boolean }[] = [];
+  for (let r = 0; r < TIERS; r++) for (let x = 3 + (r % 2) * 3, i = r * 90; x < w; x += 6, i++) {
+    const t = (r + 0.1) / TIERS;
+    if (luck(i, 231) < 0.24 || aisle(x, t) < 6) continue;
+    crowd.push({ x, y: Math.round(rim(x) + (foot(x) - rim(x)) * ((r + 1) / TIERS)), i, tie: luck(i, 232) < 0.5 ? '#b04a52' : '#4a6aa8', flag: luck(i, 233) > 0.93 });
+  }
+
+  const perches = columns.filter((c) => c.lost).map(({ x, high }): [number, number] => [x, rim(x) - high + 3]);
+  const scared = { at: -99 };
+  const wide = w > 260;
+  const fires = wide ? [0.2, 0.8] : [0.14, 0.86];
+  const banners = (wide ? [0.1, 0.32, 0.68, 0.9] : [0.3, 0.7]).map((at, i) => ({ x: Math.round(w * at), blue: i % 2 === 1 }));
+
+  // Encostado no muro e fincado no piso: o que sobrou de outros combates.
+  const near = new Sheet(w, g);
+  const DUST = '#a3a9bc';
+  const aspis = (s: Sheet, x: number, y: number, r: number, color: string, flat = 1) => {
+    for (let v = -r; v <= r; v++) for (let u = -r; u <= r; u++) {
+      const d = Math.hypot(u, v) / r;
+      if (d > 1.04) continue;
+      const star = Math.abs(u) + Math.abs(v) < r * 0.5;
+      s.set(x + u, y + v * flat, d > 0.8 ? (u + v < 0 ? '#e0b670' : '#8a6238') : star ? '#e2c08a' : u + v < -r * 0.3 ? mix(color, '#ffffff', 0.18) : color);
+    }
+  };
+  const drum = (x: number, high: number, seed: number) => {
+    for (let v = 0; v < high; v++) for (let u = -6; u <= 6; u++) {
+      if (v > high - 2 - hash(u >> 1, seed) * 6) continue;
+      near.set(x + u, g - 1 - v, v < 2 ? '#b9bfd0' : u < -4 ? '#ffffff' : mod(u + 6, 3) === 2 ? '#858ca6' : u > 3 ? '#9ba2b8' : '#d3d8e4');
+    }
+    for (let u = -8; u <= 8; u++) near.set(x + u, g - 1, u < 0 ? '#e6e9f2' : '#858ca6');
+  };
+  const amphora = (x: number) => ['..###..', '...#...', '.#.#.#.', '#.###.#', '.#####.', '.#####.', '..###..', '..###..', '...#...', '..###..'].forEach((row, v) => [...row].forEach((c, u) => c === '#' && near.set(x + u - 3, g - 10 + v, v === 4 ? '#3d2a30' : u < 3 ? '#c98058' : '#9a5842')));
+  // Quase de pé, com a ponta cravada na pedra.
+  relic(near, 'jaw', w * 0.255, g - 9, 1.32, DUST);
+  relic(near, 'mammoth', w * 0.87, g - 10, 1.78, DUST);
+  // Quebrada: ficou só o cabo, com a ponta lascada para cima.
+  relic(near, 'common', w * 0.395, g - 1, 1.25, DUST, (along, side) => along < 0 && along > -14 - side * 1.5);
+  // E a ponta dela, caída logo ao lado.
+  relic(near, 'common', w * 0.395 + 6, g - 4, 0.12, DUST, (along, side) => along > 4 - mod(side, 2) * 2);
+  drum(Math.round(w * 0.045), 17, 241);
+  aspis(near, Math.round(w * 0.59), g - 7, 7, '#8f3a42');
+  if (wide) {
+    relic(near, 'moon', w * 0.45 - 38, g - 8, 1.95, DUST);
+    relic(near, 'wood', w * 0.745, g - 1, 1.95, DUST, (along, side) => along < 0 && along > -13 + side * 1.5);
+    relic(near, 'wood', w * 0.69, g - 2, 0.1, DUST, (along, side) => along > 1 + mod(side, 2));
+    relic(near, 'rose', w * 0.63, g - 9, 1.45, DUST);
+    amphora(Math.round(w * 0.955));
+    amphora(Math.round(w * 0.985));
+    aspis(near, Math.round(w * 0.155), g - 6, 6, '#3d5a94');
+  }
+
+  // Piso de placas de mármore, visto um pouco de cima, e os degraus que descem na frente, cada vez mais escuros.
+  const slab = new Sheet(w, height);
+  const flat = Math.min(17, Math.round((height - g) * 0.22));
+  const riser = 9;
+  const steps = [['#e6e9f2', '#565d7b', '#4c5270', '#3a405c'], ['#7d84a2', '#464c69', '#3b415d', '#30354f'], ['#4f5675', '#323752', '#2b3049', '#24283f']] as const;
+  slab.across((x) => slab.column(x, g, height, (y) => {
+    const v = y - g;
+    if (v < 1) return '#ffffff';
+    if (v < flat) {
+      // As emendas se abrem para quem olha.
+      const far = v / flat;
+      const row = far < 0.38 ? 0 : 1;
+      const across = (x - mid) / (0.8 + far * 0.3) + row * 13 + 400;
+      if (v === Math.round(flat * 0.38) || mod(across, 26) < 1) return '#9299b0';
+      const vein = Math.abs(wave(x / 13 + v * 0.35, 271) - 0.5) < 0.025;
+      const tile = hash(Math.floor(across / 26), row + 272);
+      return vein ? '#b1b7c8' : tile > 0.66 ? '#cfd4e0' : tile > 0.3 ? '#dde1ea' : '#c4cad8';
+    }
+    const n = Math.floor((v - flat) / riser);
+    const d = mod(v - flat, riser);
+    const tones = steps[n];
+    if (!tones) return mix('#23273e', '#181b2e', Math.min(1, (v - flat - riser * 3) / 30 + dither(x, y) * 0.2));
+    if (d === 0) return tones[0];
+    if (d === riser - 1) return tones[3];
+    // Uma grega no primeiro degrau; nos outros, só os blocos.
+    if (!n) {
+      const key_ = ['#######.', '#.....#.', '#.###.#.', '#.#...#.', '#.#####.', '#.......'][d - 2]?.[mod(x, 8)];
+      return key_ === '#' ? '#343a55' : d === 1 ? tones[1] : '#5d6482';
+    }
+    return mod(x + n * 15, 30) === 0 ? tones[3] : d < 3 ? tones[1] : tones[2];
+  }));
+  // Rachaduras onde as lanças entraram.
+  for (const at of wide ? [0.255, 0.395, 0.45 - 38 / w, 0.63, 0.745, 0.87] : [0.255, 0.395, 0.87]) for (const side of [-1, 1]) {
+    let [x, y] = [Math.round(w * at) + side, g];
+    for (let i = 0; i < 6 + luck(Math.round(x), 273) * 5; i++) {
+      slab.set(x, y, '#6f7691');
+      if (hash(i, x) > 0.45) y++;
+      x += side;
+    }
+    near.set(w * at + side * 4, g - 1, '#e4e7f0');
+    near.set(w * at + side * 5, g - 1, '#8990a8');
+  }
+  const deep = Math.round(flat * 0.6);
+  const lying = (skin: SkinName, x: number, y: number, angle: number, gap: number) => {
+    // Partida ao meio: cada pedaço para um lado.
+    relic(slab, skin, x, g + y, angle, '#a3a9bc', gap ? (along, side) => along < -2 + mod(side, 2) : undefined);
+    if (gap) relic(slab, skin, x + gap, g + y + 1, angle + 0.24, '#a3a9bc', (along, side) => along > 1 - mod(side, 2));
+  };
+  lying('horn', w * (wide ? 0.4 : 0.24), deep, 0.08, 7);
+  lying('plume', w * 0.8, deep + 2, -0.16, 0);
+  if (wide) {
+    lying('jaw', w * 0.6, deep, 3.02, -8);
+    aspis(slab, Math.round(w * 0.3), g + deep + 1, 7, '#7d343c', 0.5);
+    aspis(slab, Math.round(w * 0.955), g + deep, 6, '#365081', 0.5);
+  }
+
+  return {
+    wind: 6, air: '#a9b1c6', veil: '#1c2036', shed: ['#e8707a', '#ffffff', '#ffd25a', '#8fb0e8'],
+    layers: [
+      layer(sky),
+      { roll: { canvas: roll(24, ['#6a98cb', '#82abd6', '#a0c2e2'], 6, 0.04, 201, true), y: Math.max(4, sunY - 26), speed: 0.5 } },
+      layer(back),
+      layer(bowl),
+      {
+        live: (put, a) => {
+          // A torcida se levanta em onda de tempos em tempos e pula quando um golpe treme o chão.
+          const ola = mod(a.time, 11) / 3;
+          for (const { x, y, i, tie, flag } of crowd) {
+            const rise = Math.max(0, 1 - Math.abs(ola - x / w - 0.1) * 9);
+            const wild = a.startle > 0.12 ? Math.abs(Math.sin(a.time * (8 + luck(i, 234) * 4) + i)) * Math.min(1, a.startle * 2) : 0;
+            const own = Math.sin(a.time * (1 + luck(i, 235)) + i * 1.7) > 0.93 ? 0.4 : 0;
+            const hop = Math.round(Math.max(rise, wild, own) * 3);
+            const top = y - 5 - hop;
+            put(x - 1, top, '#4b4056', 3, 5);
+            put(x, top + 3, '#e6e8ee', 1, 2);
+            put(x - 1, top + 2, tie, 3);
+            put(x + (x < mid ? 2 : -2), top + 1, '#d08c46');
+            if (hop > 1) {
+              put(x - 2, top + 1, '#4b4056', 1, 2);
+              put(x + 2, top + 1, '#4b4056', 1, 2);
+            }
+            if (!flag) continue;
+            const sway = Math.sin(a.time * (hop ? 9 : 2.4) + i) > 0 ? 1 : 0;
+            put(x + 2, top - 5, '#6d5248', 1, 7);
+            put(x + 3, top - 5, tie, 4, 2);
+            put(x + 3, top - 3 + sway, tie, 3);
+          }
+        },
+      },
+      {
+        live: (put, a) => {
+          for (const [i, { x, blue }] of banners.entries()) {
+            const top = foot(x) + 2;
+            const [light, tone, dark, mark] = blue ? ['#6f90cc', '#46649f', '#2f4575', '#d3dbea'] : ['#d0656a', '#a63f49', '#742a38', '#f0cd84'];
+            put(x - 7, top - 1, '#5a4038', 15);
+            for (let u = -5; u <= 5; u++) {
+              const fold = Math.sin(a.time * 1.9 + u * 0.55 + i * 2);
+              const long = 15 - Math.abs(u) * 0.6 + Math.round(fold * (0.8 + a.startle));
+              put(x + u, top, fold > 0.45 ? light : fold < -0.5 ? dark : tone, 1, Math.round(long));
+              put(x + u, top + 1, mark);
+            }
+            // Coroa de louros.
+            for (const [u, v] of [[-2, 0], [-3, 1], [-3, 2], [-2, 3], [-1, 4], [1, 4], [2, 3], [3, 2], [3, 1], [2, 0]] as const) put(x + u, top + 5 + v, mark);
+          }
+        },
+      },
+      {
+        live: (put, a) => {
+          fires.forEach((at, i) => {
+            const x = Math.round(w * at);
+            const y = foot(x);
+            for (let v = 0; v < 6; v++) put(x - 7 + v, y - 6 + v, v ? '#4a4f68' : '#d9a860', 15 - v * 2);
+            put(x - 2, y - 1, '#2c3048', 5, 2);
+            blaze(put, a, x, y - 7, i + 2);
+          });
+          birds(put, a, perches, '#4b4a68', scared);
+        },
+      },
+      layer(near),
+      {
+        live: (put, a) => {
+          // Folhas de louro que o vento leva rente ao piso.
+          for (let i = 0; i < 12; i++) {
+            const pace = 0.7 + luck(i, 251);
+            const x = mod(luck(i, 252) * (w + 40) + a.blow * 2.6 * pace, w + 40) - 20;
+            const y = g - 2 - luck(i, 253) ** 2 * 22 - Math.abs(Math.sin(a.time * pace * 1.6 + i)) * 5;
+            const turn = Math.sin(a.time * 5 * pace + i) > 0;
+            put(Math.round(x), Math.round(y), i % 3 ? '#5f8a5c' : '#9a9a4e', turn ? 3 : 2, turn ? 1 : 2);
+          }
+        },
+      },
+      layer(slab),
+    ],
+    front: (put, a) => flakes(put, a, 5, 9, 261, ['#ffe9bd']),
+  };
+}
+
+/** Onde fica o acampamento da tela de início: a neve em que se pisa, o pinguim e a fogueira. */
+export function campHome(width: number, ground: number, height: number) {
+  const wide = width > height;
+  return { y: Math.round(ground + (height - ground) * (wide ? 0.44 : 0.4)), x: Math.round(width * (wide ? 0.066 : 0.2)), fire: Math.round(width * (wide ? 0.066 : 0.2)) + (wide ? 22 : 25) };
+}
+
+/** Tela de início: um acampamento na praia gelada, de noite, com a aurora no céu e no mar. */
+function camp(air: Air): Scene {
+  const { width: w, ground: g, height } = air;
+  const { y: shore, fire } = campHome(w, g, height);
+  const wide = w > height;
+  const sea = Math.round(g * (wide ? 0.86 : 0.8));
+  const sky = new Sheet(w, height);
+  sky.gradient(0, sea, ['#070a24', '#0c1438', '#13224e', '#1c3664', '#2a5078'], 1.1);
+  // O mar, escuro perto da praia.
+  sky.across((x) => sky.column(x, sea, height, (y) => {
+    const t = (y - sea) / (shore - sea);
+    return y === sea ? '#4f86a0' : ['#24506f', '#1b3f62', '#143153', '#102746'][Math.min(3, Math.floor(t * 3.4 + dither(x, y)))]!;
+  }));
+  const [moonX, moonY] = [Math.round(w * (wide ? 0.5 : 0.7)), Math.round(sea * (wide ? 0.2 : 0.3))];
+  const moon = new Sheet(w, height);
+  moon.disc(moonX, moonY, 11, (dx, dy, far) => (Math.hypot(dx + 3, dy + 1) < 2.2 || Math.hypot(dx - 4, dy - 4) < 1.8 || Math.hypot(dx - 2, dy + 5) < 1.5 ? '#c3cfe6' : far > 0.9 && dx + dy > 0 ? '#b0bfdd' : '#f4f6ff'));
+
+  const hills_ = new Sheet(w, height);
+  range(hills_, sea, 2, wide ? 26 : 40, 58, 301, '#46709a', '#274a74', ['#b7d3e6', '#6d95b8'], '#2f5a80');
+  const beach = new Sheet(w, height);
+  const lip = (x: number) => shore + Math.round(wave(x / 23, 311) * 3 - 1.5);
+  beach.across((x) => beach.column(x, lip(x) - 1, height, (y) => {
+    const d = y - lip(x);
+    // A neve pega o calor da fogueira de um lado e o frio da noite no resto.
+    const warm = 1 - Math.hypot((x - fire) / 46, (y - shore) / 15);
+    if (d < 0) return '#7fb4c8';
+    if (warm > dither(x, y) * 0.9) return warm > 0.62 + dither(x + 1, y) * 0.3 ? '#ffdca8' : '#d9a898';
+    const t = d / Math.max(12, height - shore);
+    return d < 2 ? '#dbe8f6' : ['#a9bfe0', '#7f97c4', '#5a6fa2', '#3f5082'][Math.min(3, Math.floor(t * 3.6 + dither(x, y) * 0.9 + wave(x / 9, 312) * 0.5))]!;
+  }));
+
+  const near = new Sheet(w, height);
+  // Lenha em cruz e pedras em volta.
+  for (const side of [-1, 1]) near.limb(fire - side * 9, shore + 2, fire + side * 6, shore - 4, 3, 2.4, ['#2a1a20', '#5b3a34', '#8a5a42']);
+  for (const u of [-11, -7, 7, 11]) near.disc(fire + u, shore + 2, 2.4, (dx, dy) => (dy < -0.5 ? '#c99a86' : dx < 0 ? '#7d6f86' : '#544c6a'));
+  // Barraca de pele, com a boca virada para o fogo.
+  const tent = Math.round(w * (wide ? 0.925 : 0.8));
+  const high = wide ? 31 : 36;
+  for (let v = 0; v <= high; v++) {
+    const half = (1 - v / high) * 21 + 1;
+    for (let u = -Math.round(half); u <= half; u++) {
+      const open = u < -half * 0.15 && u > -half * 0.15 - (1 - v / (high * 0.72)) * 10;
+      const seam = mod(Math.round((u / half) * 10), 5) === 0;
+      near.set(tent + u, shore + 1 - v, open ? (v < 7 ? '#e08a4a' : '#8a4538') : u < -half + 1.5 ? '#f0d3b4' : seam ? '#6d5468' : u > half * 0.35 ? '#7d6880' : v < 4 || hash(u >> 2, v >> 2) > 0.85 ? '#a08a9a' : '#b9a0a2');
+    }
+  }
+  for (const side of [-1, 1]) near.limb(tent + side * 2, shore + 2 - high, tent - side * 4, shore - 5 - high, 1.6, 1, ['#2a1a20', '#5b3a34', '#8a5a42']);
+  for (let u = -26; u <= 26; u++) for (let v = 0; v < 3 - Math.abs(u) / 11; v++) near.set(tent + u, shore + 1 - v, v > 1 ? '#eef4fc' : '#a9bfe0');
+  // Duas lanças de reserva, fincadas ao lado da barraca.
+  if (!wide) relic(near, 'wood', tent - 30, shore - 11, 1.42, '#5b4a62');
+
+  // Alturas da cortina de luz: raios que ondulam, cada coluna com a sua.
+  const LIGHTS = [['#1d3f68', '#25607a', '#2f9088', '#57d3a0', '#c8ffe0'], ['#1f2f62', '#38407f', '#5a57a4', '#5aa8b0', '#a8f0d0']] as const;
+  const edge = (x: number, k: number, time: number) => sea * (k ? 0.36 : 0.56) + Math.sin(x / 47 + time * 0.16 + k * 2.4) * sea * 0.1 + Math.sin(x / 19 - time * 0.23 + k) * sea * 0.045;
+  const floes = several(wide ? 5 : 4, (i) => ({ at: luck(i, 321), size: 5 + luck(i, 322) * 9, y: sea + 5 + (i / 5) * (shore - sea - 12), pace: 1.1 + i * 0.5 }));
+
+  return {
+    wind: 5, air: '#4f6f98', veil: '#0b1130', shed: ['#ffffff', '#c9dcf2'],
+    layers: [
+      layer(sky),
+      { live: (put, a) => stars(put, a, wide ? 90 : 120, 331, ['#ffffff', '#b9d4ff', '#ffe9c4'], 0.7) },
+      {
+        live: (put, a) => {
+          for (const k of [1, 0] as const) for (let x = 0; x < w; x++) {
+            const ray = noise(x / 5 + k * 40, a.time * 0.7) * 0.6 + wave(x / 23 + a.time * 0.12, 341 + k) * 0.7;
+            const gap = wave(x / 61 - a.time * 0.05, 343 + k);
+            const tall = Math.round((ray * 0.9 + 0.1) * sea * 0.42 * Math.min(1, Math.max(0, gap * 2.6 - 0.45)));
+            if (tall < 4) continue;
+            const y = Math.round(edge(x, k, a.time));
+            let from = y - tall;
+            // De cima para baixo a luz cresce; as raias desencontradas fazem o esfumado.
+            for (const [i, share] of [0.3, 0.27, 0.23, 0.15, 0.05].entries()) {
+              const part = Math.max(1, Math.round(tall * share + ((x * 7 + i * 3) % 4) - 1.5));
+              if (i || x % 2) put(x, from, LIGHTS[k][i]!, 1, part);
+              from += part;
+            }
+          }
+        },
+      },
+      {
+        live: (put, a) => {
+          const turn = Math.floor(a.time / 9);
+          const t = mod(a.time, 9);
+          if (t > 0.8) return;
+          const [x, y] = [luck(turn, 351) * w * 0.8 + t * 90, 6 + luck(turn, 352) * sea * 0.3 + t * 34];
+          for (let i = 0; i < 16; i++) put(Math.round(x - i * 1.6), Math.round(y - i * 0.6), i < 3 ? '#ffffff' : i < 8 ? '#b9d4ff' : '#4f6fa0');
+        },
+      },
+      layer(moon),
+      layer(hills_),
+      {
+        low: true,
+        live: (put, a) => {
+          // A aurora e a lua no espelho do mar.
+          for (let i = 0; i < (wide ? 150 : 170); i++) {
+            const near_ = luck(i, 361);
+            const y = Math.round(sea + 1 + near_ ** 1.3 * (shore - sea - 3));
+            const x = luck(i, 362) * w + Math.sin(a.time * 0.7 + i) * 2;
+            const shine = Math.sin(a.time * (1 + luck(i, 363) * 1.6) + i * 2.3);
+            if (shine < -0.1) continue;
+            const lit = wave(x / 61 - a.time * 0.05, 343) > 0.4;
+            put(Math.round(x), y, lit ? (shine > 0.75 ? '#57d3a0' : '#2f8a8c') : shine > 0.7 ? '#4d7fa6' : '#2c5a80', 2 + Math.round(near_ * 6));
+          }
+          for (let y = sea + 1; y < shore - 2; y += 2) {
+            const half = 2 + (y - sea) * 0.14 + Math.sin(a.time * 2.2 + y * 1.3) * 2;
+            if (half > 0.5) put(Math.round(moonX - half + Math.sin(a.time * 1.4 + y) * 1.5), y, '#dfe9ff', Math.round(half * 2));
+          }
+          // Uma baleia respira ao longe de vez em quando.
+          const t = mod(a.time + 6, 17);
+          const wx = Math.round(w * (wide ? 0.075 : 0.36) + luck(Math.floor((a.time + 6) / 17), 371) * 14);
+          const wy = Math.round(sea + (shore - sea) * 0.3);
+          if (t < 4.5) {
+            const rise = Math.sin((t / 4.5) * Math.PI);
+            for (let u = -11; u <= 11; u++) {
+              const back = Math.round((1 - (u / 11) ** 2) * 5 * rise);
+              if (back > 0) put(wx + u, wy - back, '#0d1c38', 1, back);
+              if (back > 0) put(wx + u, wy - back, '#3f6a8c');
+            }
+            put(wx - 13, wy, '#8fc4d8', 27);
+            if (t > 1 && t < 3) for (let k = 0; k < 16; k++) {
+              const f = mod((t - 1) * 1.3 + k / 16, 1);
+              put(Math.round(wx - 5 + (luck(k, 372) - 0.5) * 12 * f), Math.round(wy - 5 - Math.sin(Math.min(1, f * 1.3) * Math.PI * 0.6) * 15), f < 0.5 ? '#e6f6ff' : '#8fc4d8');
+            }
+          }
+          for (const [i, { at, size, y, pace }] of floes.entries()) {
+            const x = Math.round(mod(at * (w + 50) + a.time * pace, w + 50) - 25);
+            const by = Math.round(y + Math.sin(a.time * 0.9 + i * 2) * 0.8);
+            const half = Math.round(size);
+            put(x - half, by, '#e6f2fb', half * 2);
+            put(x - half + 2, by - 1, '#ffffff', half * 2 - 5);
+            put(x - half + 1, by + 1, '#6fa3c4', half * 2 - 2);
+            put(x - half + 3, by + 2, '#33648a', half * 2 - 6);
+            if (i % 2) continue;
+            // Carona de um pinguinzinho.
+            put(x - 1, by - 6, '#0d1026', 3, 5);
+            put(x, by - 4, '#eef1fb', 2, 3);
+            put(x + 2, by - 5, '#f39a2d');
+          }
+        },
+      },
+      layer(beach),
+      layer(near),
+      {
+        low: true,
+        live: (put, a) => {
+          // Clarão da fogueira na neve e no ar.
+          const beat = 0.42 + Math.sin(a.time * 8) * 0.05 + Math.sin(a.time * 13.7) * 0.04;
+          for (let u = -20; u <= 20; u++) for (let v = -20; v <= 12; v++) {
+            const far = Math.hypot(u, v) / 20;
+            if ((1 - far) * beat > dither(fire + u, shore - 9 + v)) put(fire + u, shore - 9 + v, far < 0.4 ? '#e88a4a' : '#8a5a6e');
+          }
+          blaze(put, a, fire, shore - 3, 1);
+          // Bandeirola no mastro da barraca.
+          for (let u = 0; u < 9; u++) {
+            const v = Math.round(Math.sin(a.time * 5 - u * 0.7) * u * 0.18);
+            put(tent + 4 + u, shore - 5 - high + v, u % 5 ? '#d8343c' : '#a82438', 1, Math.max(1, 5 - (u >> 1)));
+          }
+        },
+      },
+      { low: true, live: (put, a) => flakes(put, { ...a, ground: height }, 30, 9, 381, ['#ffffff', '#b9cfe8'], 5) },
+    ],
+  };
+}
+
+const SCENES: Record<Place, (air: Air) => Scene> = { home: camp, arena, snowman: village, wolf: redwood, hunter: bonewood, spirit: shrine, bear: glacier, mammoth: tundra, phoenix: caldera, skraev: clockwork };
 
 interface Clump { x: number; y: number; vy: number; color: string; size: number; wait: number }
 
@@ -1242,7 +1704,7 @@ export class Scenery {
   draw(ctx: CanvasRenderingContext2D) {
     const { scene, air } = this;
     if (!scene) return;
-    for (const { still, hot, live, roll: fog, isles } of scene.layers) {
+    for (const { still, hot, live, low, roll: fog, isles } of scene.layers) {
       if (still) ctx.drawImage(still, -SLACK, 0);
       if (hot && air.heat > 0) {
         ctx.globalAlpha = air.heat;
@@ -1255,9 +1717,10 @@ export class Scenery {
       ctx.globalAlpha = 1;
       isles?.forEach((o, i) => ctx.drawImage(o.canvas, o.x - o.half - 2 - SLACK, Math.round(o.y + Math.sin(air.time * 0.7 + i * 2) * 3 + air.startle * Math.sin(air.time * 30 + i) * 2)));
       live?.((x, y, color, w = 1, h = 1) => {
-        if (y >= air.ground) return;
+        const end = low ? air.height : air.ground;
+        if (y >= end) return;
         ctx.fillStyle = color;
-        ctx.fillRect(x, y, w, Math.min(h, air.ground - y));
+        ctx.fillRect(x, y, w, Math.min(h, end - y));
       }, air);
     }
     for (const { x, y, color, size, wait } of this.clumps) {

@@ -18,7 +18,7 @@ const SLOT_STEP = SLOT + 7;
 /** Cartão de cajado: o desenho e, embaixo, o chefe que o larga. */
 const CARD = { width: 68, narrow: 37, least: 28, height: 78, gap: 5 };
 /** Botões da janela de opções, da esquerda para a direita. */
-const OPTIONS = ['restart', 'resume', 'sound'] as const;
+const OPTIONS = ['home', 'restart', 'resume', 'sound'] as const;
 type Option = (typeof OPTIONS)[number];
 const OPTION = { width: 45, height: 45, gap: 6 };
 /** Modos de jogo, cada um com o seu desenho no cartão. */
@@ -235,12 +235,6 @@ export class Menu {
       return 'toggle';
     }
     if (this.home && near(this.pauseHome)) return this.toggleSound();
-    if (this.panel === 'options' && near(this.exitHome)) {
-      this.show(null);
-      this.home = true;
-      this.mode = 'snowman';
-      return 'home';
-    }
     if (near(this.pauseHome)) {
       this.togglePause();
       return 'toggle';
@@ -251,10 +245,8 @@ export class Menu {
         const card = this.modeHome(i);
         return x >= card.x && x < card.x + this.modeWidth && y >= card.y && y < card.y + MODE_CARD.height;
       });
-      if (!mode) return 'none';
-      this.home = false;
-      this.mode = mode;
-      return mode;
+      // Quem entra é `enter`, quando a cortina cobrir a tela.
+      return mode ?? 'none';
     }
     const { left, top, width, height } = this.windowHome;
     const outside = x < left || y < top || x >= left + width || y >= top + height;
@@ -265,9 +257,11 @@ export class Menu {
     if (this.panel === 'options') {
       const option = OPTIONS.find((_, i) => {
         const home = this.optionHome(i);
-        return x >= home.x && x < home.x + OPTION.width && y >= home.y && y < home.y + OPTION.height;
+        return x >= home.x && x < home.x + this.optionWidth && y >= home.y && y < home.y + OPTION.height;
       });
       if (!option) return 'none';
+      // A janela fica até a cortina cobrir tudo.
+      if (option === 'home') return 'home';
       if (option !== 'sound') {
         this.show(null);
         return option === 'resume' ? 'toggle' : 'restart';
@@ -288,9 +282,23 @@ export class Menu {
     return 'mute';
   }
 
-  /** Volta à tela inicial; só aparece com as opções abertas, ao lado da pausa. */
-  private get exitHome() {
-    return { x: this.pauseHome.x - SLOT - 9, y: this.pauseHome.y };
+  /** Sai da tela de início para a luta escolhida. */
+  enter(mode: Mode) {
+    this.home = false;
+    this.mode = mode;
+  }
+
+  /** Volta à tela de início. */
+  leave() {
+    this.show(null);
+    this.home = true;
+    this.mode = 'snowman';
+  }
+
+  /** Os botões da janela estreitam para caber com a tela em pé. */
+  private get optionWidth() {
+    const { width, safe } = this.view;
+    return Math.min(OPTION.width, Math.floor((width - safe.left - safe.right - PAD * 2 - 8 + OPTION.gap) / OPTIONS.length) - OPTION.gap);
   }
 
   /** Os cartões ficam lado a lado; com a tela em pé, estreitam para caber. */
@@ -341,7 +349,7 @@ export class Menu {
     const { view, columns } = this;
     const rows = Math.ceil(SKIN_NAMES.length / columns);
     const options = this.panel === 'options';
-    const width = PAD * 2 + (options ? OPTIONS.length * (OPTION.width + OPTION.gap) - OPTION.gap : columns * (this.cardWidth + CARD.gap) - CARD.gap);
+    const width = PAD * 2 + (options ? OPTIONS.length * (this.optionWidth + OPTION.gap) - OPTION.gap : columns * (this.cardWidth + CARD.gap) - CARD.gap);
     const height = options ? OPTION.height + PAD * 2 : HEADER + PAD + rows * (CARD.height + CARD.gap) - CARD.gap;
     // No meio, mas sem cobrir os botões de cima quando houver espaço embaixo.
     const middle = Math.round((view.height - height) / 2);
@@ -351,7 +359,7 @@ export class Menu {
 
   private optionHome(i: number) {
     const { left, top } = this.windowHome;
-    return { x: left + PAD + i * (OPTION.width + OPTION.gap), y: top + PAD };
+    return { x: left + PAD + i * (this.optionWidth + OPTION.gap), y: top + PAD };
   }
 
   private cardHome(i: number) {
@@ -434,7 +442,6 @@ export class Menu {
     };
     if (this.home) round(this.pauseHome, this.muted ? SYMBOLS.muted : SYMBOLS.sound, this.muted ? MUTED : LIGHT);
     else round(this.pauseHome, this.panel ? SYMBOLS.play : SYMBOLS.pause, LIGHT, 1);
-    if (this.panel === 'options') round(this.exitHome, SYMBOLS.home);
   }
 
   private drawMode(ctx: CanvasRenderingContext2D, mode: Mode, { x, y }: { x: number; y: number }) {
@@ -497,7 +504,8 @@ export class Menu {
   }
 
   private drawOption(ctx: CanvasRenderingContext2D, option: Option, { x, y }: { x: number; y: number }) {
-    const { width, height } = OPTION;
+    const { height } = OPTION;
+    const width = this.optionWidth;
     const muted = option === 'sound' && this.muted;
     // Voltar ao jogo é o principal; o som fica vermelho e riscado quando desligado.
     const color = option === 'resume' ? GOLD : muted ? MUTED : LIGHT;

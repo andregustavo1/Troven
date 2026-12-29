@@ -18,7 +18,7 @@ import { BLUE_TWIN, CHRONOS, CRONUS, SKILLS, SPECTRUM, TWIN_TIME, type SkillName
 import { Ally, CHILL, CHILL_TINT, Snowman, frost, type Ball } from './snowman';
 import { Sound, type SoundName, type SoundOptions } from './sound';
 import { STAFF_SKILL, type SkinName } from './skins';
-import { Scenery, drawVeil } from './scenery';
+import { Scenery, campHome, drawVeil, type Place } from './scenery';
 import { ENTRY } from './entrance';
 import { AIR, CLONE_BINDING, SpearView, TWIN_BINDING, drawSpear, mix } from './spear';
 import { Mammoth, type MammothHit } from './mammoth';
@@ -29,10 +29,6 @@ import { Skraev, type SkraevHit } from './skraev';
 import { TENSE, type Tense } from './skraev-art';
 import { WOLF_MELT, Wolf, type Bite } from './wolf';
 import { WOLF_DESIGNS } from './wolf-art';
-
-const SKY = '#adb1bc';
-const GROUND = '#1f1626';
-const GROUND_EDGE = '#3a3044';
 
 /** Menor lado da tela, em pixels do jogo (aproximado: a escala é sempre inteira). */
 const TARGET_SIZE = 180;
@@ -51,14 +47,21 @@ const bubble = new TimeBubble();
 /** Interrompe o som de fundo do tempo lento, se estiver tocando. */
 let stopSlowmo: (() => void) | null = null;
 const input = new Input(canvas, view, (x, y) => {
+  // Com a cortina fechando, nada mais se escolhe.
+  if (leaving()) return true;
   const [hand, back] = [menu.skin, menu.stowed];
   const action = menu.tap(x, y);
   if (action === 'toggle') onPause();
   if (action === 'restart') {
     onPause();
-    freeze = shake = 0;
-    veil = null;
-    retry();
+    const again = () => {
+      freeze = shake = 0;
+      veil = null;
+      retry();
+    };
+    // Voltar à aldeia troca de cenário.
+    if (mode === 'snowman' && stage !== 'snowman') travel(again);
+    else again();
   }
   if (action === 'mute') {
     sound.setMuted(menu.muted);
@@ -74,13 +77,20 @@ const input = new Input(canvas, view, (x, y) => {
   }
   if (action === 'home') {
     onPause();
-    clearFight();
+    travel(() => {
+      menu.leave();
+      clearFight();
+    });
   }
   if (action === 'snowman' || action === 'clone' || action === 'practice') {
-    mode = action;
-    input.reset();
-    clearFight();
-    restart();
+    sfx('pickup');
+    travel(() => {
+      menu.enter(action);
+      mode = action;
+      input.reset();
+      clearFight();
+      restart();
+    });
   }
   return action !== null;
 });
@@ -99,6 +109,9 @@ interface Actor {
 }
 const me: Actor = { fighter: new Fighter(), penguin: new Penguin(), spear: new SpearView(), spare: new SpearView(), stopAim: null };
 const clone: Actor = { fighter: new Fighter(), penguin: new Penguin(CLONE_PALETTE), spear: new SpearView(CLONE_BINDING), spare: new SpearView(CLONE_BINDING), stopAim: null };
+/** O pinguim da tela de início. */
+const camper = { fighter: new Fighter(), penguin: new Penguin(), spear: new SpearView() };
+camper.spear.skin = 'wood';
 /** Os irmãos em cena; cada um ganha a sua aparência ao entrar. */
 const twins = new Map<Fighter, Actor>();
 const { player, combat } = me.fighter;
@@ -163,7 +176,7 @@ let summon = 0;
 /** Segundos desde que o chefe terminou de entrar: a barra de vida se abre. */
 let shown = 9;
 /** Cortina entre dois lugares: cobre, troca no escuro (`swap`) e descobre. */
-let veil: { t: number; color: string; swap: (() => void) | null } | null = null;
+let veil: { t: number; color: string; swap: (() => void) | null; /** Entre a tela de início e a luta: cobre também os botões, e o jogo espera. */ whole?: boolean } | null = null;
 const VEIL = { cover: 0.42, open: 0.5 };
 /** Espera antes da entrada do chefe: chegando a um lugar novo e recomeçando a luta. */
 const SUMMON = { arrive: 1.3, again: 0.7 };
@@ -298,7 +311,7 @@ function hushAims() {
   }
 }
 addEventListener('keydown', (e) => {
-  if (e.repeat || (e.code !== 'Escape' && e.code !== 'KeyP')) return;
+  if (e.repeat || leaving() || (e.code !== 'Escape' && e.code !== 'KeyP')) return;
   const before = menu.open;
   menu.togglePause();
   if (menu.open !== before) onPause();
@@ -324,10 +337,10 @@ function step() {
       else lower(retry);
     }
   }
-  if (veil) stepVeil(veil);
+  if (veil && !veil.whole) stepVeil(veil, STEP);
   // Todo tremor mexe com o cenário.
   if (shake > before) scenery.jolt(shake);
-  if (mode !== 'clone') scenery.update(STEP * (slowOwner() ? CHRONOS.speed : 1));
+  scenery.update(STEP * (slowOwner() ? CHRONOS.speed : 1));
   dust.update(STEP * (slowOwner() ? CHRONOS.speed : 1));
   const owner = slowOwner() ?? bubbleOwner;
   bubbleOwner = owner;
@@ -339,13 +352,27 @@ function lower(swap: () => void) {
   veil = { t: 0, color: scenery.veil, swap };
 }
 
-function stepVeil(now: NonNullable<typeof veil>) {
-  now.t += STEP / (now.t < 1 ? VEIL.cover : VEIL.open);
+/** Troca a tela toda por trás da cortina. */
+function travel(swap: () => void) {
+  veil = { t: 0, color: scenery.veil, swap, whole: true };
+}
+
+/** A cortina da tela toda ainda está fechando. */
+const leaving = () => veil?.whole === true && veil.t < 1;
+
+/** O lugar que aparece agora. */
+const place = (): Place => (menu.home ? 'home' : mode === 'clone' ? 'arena' : stage);
+
+function stepVeil(now: NonNullable<typeof veil>, dt: number) {
+  now.t += dt / (now.t < 1 ? VEIL.cover : VEIL.open);
   if (now.t >= 1 && now.swap) {
     const { swap } = now;
     now.swap = null;
     swap();
-    scenery.set(stage, view.width, groundY, view.height);
+    // A troca limpa a luta anterior, mas a cortina ainda precisa abrir, já na cor do lugar novo.
+    scenery.set(place(), view.width, groundY, view.height);
+    if (now.whole) Object.assign(now, { t: 1, color: scenery.veil });
+    veil = now;
   }
   if (now.t >= 2) veil = null;
 }
@@ -2065,37 +2092,36 @@ function drawFight() {
   }
 }
 
+/** Na tela de início o pinguim espera ao lado da fogueira. */
+function drawCamper() {
+  const { fighter, penguin, spear } = camper;
+  const home = campHome(view.width, groundY, view.height);
+  fighter.player.x = home.x;
+  penguin.draw(plot, home.x, home.y + 1, fighter.player, spear.held(plot, home.y + 1, fighter.player, penguin, fighter.combat));
+}
+
 function draw() {
-  // O combate contra o clone continua no campo liso.
-  const scenic = menu.home || mode !== 'clone';
-  AIR.color = scenic ? scenery.haze : SKY;
+  scenery.set(place(), view.width, groundY, view.height);
+  AIR.color = scenery.haze;
 
   ctx.save();
   if (shake > 0 && !menu.open) ctx.translate(Math.round(Math.random() * 2 - 1), Math.round(Math.random() * 2 - 1));
-  if (scenic) {
-    scenery.set(menu.home ? 'snowman' : stage, view.width, groundY, view.height);
-    scenery.draw(ctx);
-  } else {
-    ctx.fillStyle = SKY;
-    ctx.fillRect(-1, -1, view.width + 2, groundY + 1);
-    ctx.fillStyle = GROUND;
-    ctx.fillRect(-1, groundY, view.width + 2, view.height - groundY + 1);
-    ctx.fillStyle = GROUND_EDGE;
-    ctx.fillRect(-1, groundY + 2, view.width + 2, 1);
-  }
+  scenery.draw(ctx);
   // Só o cenário muda de cor: personagens e projéteis vêm por cima.
   bubble.draw(ctx, view, groundY);
-  if (!menu.home) {
-    if (scenic) {
-      drawShadow(player.x, -player.y, 8);
+  if (menu.home) drawCamper();
+  else {
+    drawShadow(player.x, -player.y, 8);
+    if (mode === 'clone') drawShadow(clone.fighter.x, -clone.fighter.player.y, 8);
+    else {
       for (const foe of enemies()) if (fighting(foe) && !(foe === wolf && wolf.gone)) drawShadow(foe.x, Math.max(0, -foe.box.y1), foe === snowman ? 8 : foe === wolf ? 22 : foe === mammoth ? 30 : 20);
     }
     if (gate && !veil) drawGate();
     drawFight();
   }
-  if (scenic) scenery.drawFront(ctx);
+  scenery.drawFront(ctx);
   ctx.restore();
-  if (veil && !menu.home) drawVeil(ctx, view.width, view.height, veil.t, veil.color);
+  if (veil && !veil.whole) drawVeil(ctx, view.width, view.height, veil.t, veil.color);
 
   input.off = player.dead;
   const { x: aimX, y: aimY } = input.aim;
@@ -2112,20 +2138,28 @@ function draw() {
     pickup: combat.canPick || dropNear(),
   });
   menu.draw(ctx);
+  if (veil?.whole) drawVeil(ctx, view.width, view.height, veil.t, veil.color);
 }
 
 function frame(now: number) {
   // Depois de uma pausa longa, retoma de onde parou em vez de simular tudo.
   const passed = Math.min(0.1, (now - last) / 1000);
-  if (!menu.open) pending += passed;
+  if (veil?.whole) stepVeil(veil, passed);
+  // A luta espera a cortina; no combate, até ela se abrir toda, para ninguém atacar por trás dela.
+  const held = menu.open || leaving() || (mode === 'clone' && veil?.whole === true);
+  if (!held) pending += passed;
   last = now;
   layout();
-  while (pending >= STEP && !menu.open) {
+  while (pending >= STEP && !held && !menu.open) {
     step();
     pending -= STEP;
   }
   // Na tela de início só o cenário se mexe.
-  if (menu.home) scenery.update(passed);
+  if (menu.home) {
+    scenery.update(passed);
+    camper.penguin.update(passed, camper.fighter.player);
+    camper.spear.update(passed, camper.fighter.player, camper.fighter.combat, camper.penguin);
+  }
   updateSlowmo();
   draw();
   requestAnimationFrame(frame);

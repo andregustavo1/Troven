@@ -68,7 +68,7 @@ Adicionar à Tela de Início.
 - O espaço do cajado (canto superior esquerdo) para o jogo e abre a janela de cajados, cada um com o ícone do chefe que o larga; o que falta ganhar é uma silhueta. Com dois espaços, a janela preenche o que foi tocado: escolher um que está no outro troca os dois de lugar, e tocar no escolhido esvazia o segundo.
 - No combate contra o clone nada disso vale: cada pinguim leva sempre as mesmas duas lanças, uma de estandarte vermelho e uma de azul, que só existem lá. Dá para trocar e arremessar as duas. A vermelha tem detalhes de ouro e a azul, de prata, iguais nos dois pinguins. Os espaços do canto só mostram qual está na mão.
 - Nenhum modo tem habilidades por enquanto. As descritas abaixo continuam no código, desligadas.
-- A pausa (canto superior direito; `Esc` ou `P`) abre a janela de opções: reiniciar a luta, voltar ao jogo e ligar ou desligar o som. A casa, ao lado dela, volta à tela inicial.
+- A pausa (canto superior direito; `Esc` ou `P`) abre a janela de opções: voltar à tela inicial (a casinha), reiniciar a luta, voltar ao jogo e ligar ou desligar o som.
 - Cronus: inimigos e projéteis ficam 2x mais lentos por 4 s.
   Enquanto dura, uma bolha tinge o cenário de azul-violeta e os sons ficam lentos, graves e abafados.
 - Boneco aliado: tem 1 de vida e fica até ser destruído; invocar outro desmancha o antigo. As bolas que ele já jogou seguem até o alvo, mesmo que ele se desmanche. Cada bola tira 1 de vida, empurra e deixa o inimigo 25% mais lento de uma vez, dos ataques aos projéteis, por 3 s; cada bola recomeça a contagem, e a lentidão some quando o inimigo cai. O inimigo ataca quem estiver mais perto; quando está entre os dois, sempre o jogador.

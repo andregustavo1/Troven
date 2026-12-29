@@ -4,7 +4,7 @@ import { BEAR, Bear, nearest } from '../src/bear';
 import { COMBAT } from '../src/combat';
 import { FROST, Ice } from '../src/ice';
 import { Fighter } from '../src/fighter';
-import { Menu } from '../src/menu';
+import { Menu, type Mode } from '../src/menu';
 import { Player } from '../src/player';
 import { Ally, Snowman } from '../src/snowman';
 import type { SkillName } from '../src/skills';
@@ -431,14 +431,19 @@ describe('espaços na tela', () => {
     { width: 168, height: 362, scale: 2, safe: { left: 0, right: 0, top: 25, bottom: 15 } },
   ];
 
-  type Inner = Record<'cornerHome' | 'cardHome' | 'modeHome', (i: number) => { x: number; y: number }>;
+  type Inner = Record<'cornerHome' | 'cardHome' | 'modeHome' | 'optionHome', (i: number) => { x: number; y: number }>;
   const touch = (menu: Menu, view: (typeof views)[number]) => {
     const at = (kind: keyof Inner, i: number, dx: number, dy: number) => {
       const { x, y } = (menu as unknown as Inner)[kind](i);
       expect(x >= 0 && y >= 0 && x + dx < view.width && y + dy < view.height).toBe(true);
       return menu.tap(x + dx, y + dy);
     };
-    return { slot: (i: number) => at('cornerHome', i, 11, 11), card: (i: number) => at('cardHome', i, 9, 70), mode: (i: number) => at('modeHome', i, 20, 40) };
+    return { slot: (i: number) => at('cornerHome', i, 11, 11), card: (i: number) => at('cardHome', i, 9, 70), mode: (i: number) => {
+      // O toque só escolhe; quem entra é o jogo, com a cortina fechada.
+      const chosen = at('modeHome', i, 20, 40);
+      expect(menu.home).toBe(true);
+      menu.enter(chosen as Mode);
+    } };
   };
 
   it('os três modos cabem na tela inicial e abrem ao toque', () => {
@@ -447,6 +452,24 @@ describe('espaços na tela', () => {
       expect(home(0).x).toBeGreaterThanOrEqual(3);
       expect(home(2).x + home(1).x - home(0).x).toBeLessThanOrEqual(view.width + 8);
       (['snowman', 'clone', 'practice'] as const).forEach((mode, i) => expect(new Menu(view).tap(home(i).x + 20, home(i).y + 40)).toBe(mode));
+    }
+  });
+
+  it('a casinha fica na janela de opções, com os outros botões, e volta ao início', () => {
+    for (const view of views) {
+      const menu = new Menu(view);
+      touch(menu, view).mode(0);
+      menu.togglePause();
+      const at = (i: number) => (menu as unknown as Inner).optionHome(i);
+      for (const i of [0, 3]) expect(at(i).x >= 0 && at(i).x + 36 < view.width).toBe(true);
+      expect(menu.tap(at(0).x + 15, at(0).y + 20)).toBe('home');
+      // A janela espera a cortina.
+      expect([menu.home, menu.open]).toEqual([false, true]);
+      menu.leave();
+      expect(menu.home).toBe(true);
+      menu.enter('snowman');
+      menu.togglePause();
+      expect(menu.tap(at(1).x + 15, at(1).y + 20)).toBe('restart');
     }
   });
 
