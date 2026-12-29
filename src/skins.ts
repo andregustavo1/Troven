@@ -14,7 +14,7 @@ export interface SkinArt {
   flower?: { at: number; rows: string[]; colors: Record<string, string> };
 }
 
-/** Lança de guerra do combate: lâmina larga de aço com colar de ouro, cabo de couro escuro com ponteira de aço e um estandarte rasgado, da cor dela. */
+/** Lança de guerra do combate: lâmina larga de aço com colar de ouro, cabo de couro escuro, de 2 pixels, com ponteira de aço e um estandarte rasgado, da cor dela. */
 const DUEL_ROWS = [
   '..................................',
   '..................................',
@@ -24,12 +24,12 @@ const DUEL_ROWS = [
   '..................................',
   '......................kk..........',
   '.....................kwwkkk.......',
-  '...............kkkkkkwwwwwwkkkk...',
-  '.kkkkkkkkkkkkkkPPYYYwwwwwwwwwwwkk.',
-  'kgggYHmmmHmmYHmppyYygggggggggggwwk',
-  'kGGGydhdddhdydhQQyyySSSSSSSSSSSggk',
-  '.kkkkkkkkkkkkkkQQoooGGGGGGGGGGGkk.',
-  '.....kkPPPkkkkPQQkkkkgGGgggkkkk...',
+  '....................kwwwwwwkkkk...',
+  '...............kkkkkwwwwwwwwwwwkk.',
+  'ggggYHmmmHmmYHmPPyYYgggggggggggwwk',
+  'GGGGydhdddhdydhppoyySSSSSSSSSSSggk',
+  '...............PPkkkGGGGGGGGGGGkk.',
+  '.....kkPPPkkkkPQQk..kgGGgggkkkk...',
   '....kPPppPPPPPpQQk...kggkkk.......',
   '.....kpppPpQpPpQk.....kk..........',
   '......kkkPpQpPQk..................',
