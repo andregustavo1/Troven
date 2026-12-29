@@ -32,7 +32,6 @@ Vozes dos chefes, cajados e som ambiente (cada um em `new/<fim do endereço>`):
 - Wind: https://opengameart.org/content/wind1
 - Wind whoosh loop: https://opengameart.org/content/wind-whoosh-loop
 - Storm Arwen 2022: https://opengameart.org/content/storm-arwen-2022
-- Crowd shouting/speaking ambience: https://opengameart.org/content/crowd-shoutingspeaking-ambience
 - Dripping water loop: https://opengameart.org/content/dripping-water-loop
 - Loopable dungeon ambience: https://opengameart.org/content/loopable-dungeon-ambience
 - Crickets ambient noise: https://opengameart.org/content/crickets-ambient-noise-loopable
@@ -47,7 +46,7 @@ Vozes dos chefes, cajados e som ambiente (cada um em `new/<fim do endereço>`):
 - Peacock scream: https://opengameart.org/content/peacock-scream
 - Dragon flap: https://opengameart.org/content/dragon-flap-0
 - Ticking clock: https://opengameart.org/content/ticking-clock
-- They're coming, generic horn sound: https://opengameart.org/content/their-coming-generic-horn-sound
+- T-Rex calls: https://opengameart.org/content/t-rex-calls
 - Ghost breath: https://opengameart.org/content/ghost-breath
 - Ice spells: https://opengameart.org/content/ice-spells
 - Cure magic: https://opengameart.org/content/cure-magic

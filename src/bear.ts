@@ -4,7 +4,7 @@ import { Health, STUN } from './health';
 import type { Plot } from './penguin';
 import { TUNING, type Box, type Target } from './player';
 import { BOSS_LIFE, hasteAt, lifeAt } from './run';
-import { CHILL, frost } from './snowman';
+import { CHILL, drawStars, frost } from './snowman';
 
 export const BEAR = {
   health: BOSS_LIFE,
@@ -463,6 +463,7 @@ export class Bear {
       dazed: dead || state === 'stun',
       swipe: state === 'claw' && since < 1 ? { at: since, far: this.swipes === 2 } : null,
     }, inside ? frozen : tint, Math.max(0, gone));
+    if (state === 'stun') drawStars(plot, this.head.x, groundY + this.head.y - 13, BEAR.stun - time);
     if (!inside) return;
     drawIce(plot, this.x, groundY, 1, true);
     drawCracks(plot, this.x, groundY, bear.cracks.filter((at) => time >= at).length);

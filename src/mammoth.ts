@@ -5,7 +5,7 @@ import { POSES, drawMammoth, drawMask, maskOf, throatOf, tuskOf, type MammothPos
 import type { Plot } from './penguin';
 import { TUNING, type Box } from './player';
 import { BOSS_LIFE, hasteAt, lifeAt } from './run';
-import { CHILL, frost } from './snowman';
+import { CHILL, drawStars, frost } from './snowman';
 
 export const MAMMOTH = {
   health: BOSS_LIFE,
@@ -577,6 +577,7 @@ export class Mammoth {
       dazed: dead || this.state === 'stun',
       sweep: since >= 0 && since < 0.24 ? since / 0.24 : null,
     }, this.entry !== null && this.entry < ENTRY.mammoth.rear ? storm[Math.floor(between(this.entry, ENTRY.mammoth.walk, ENTRY.mammoth.rear) * 5.99)]! : tint, Math.max(0, gone));
+    if (this.state === 'stun') drawStars(plot, this.throat.x - this.facing * 2, groundY + this.throat.y - 28, MAMMOTH.stun - this.time);
   }
 
   /** O tremor e as pedras, na frente de todos. */

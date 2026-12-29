@@ -21,6 +21,7 @@ Projeto pessoal e privado. Responda em português do Brasil.
 ## Modos
 
 - O parry perfeito não tira vida de ninguém, chefe, clone ou jogador: atordoa por 0,5 s e desfaz o ataque.
+- Todo atordoado, chefe ou pinguim, mostra as mesmas estrelas do boneco de neve em volta da cabeça (`drawStars`).
 - O combate contra o clone tem 3 de vida para cada pinguim, sem habilidades. Cada um leva as duas lanças exclusivas do combate (`DUEL_SKINS`), a de pano vermelho e a de pano azul; o cérebro do clone só conhece isso.
 - O treino é a aventura com todos os cajados: quem morre renasce no mesmo chefe e na mesma volta, vencer libera o próximo, e a cada volta os inimigos ganham +1 de vida e velocidade, como na aventura.
 - Novidades entram só no modo aventura (boneco de neve e chefes). O clone não recebe outras habilidades
@@ -41,6 +42,7 @@ Projeto pessoal e privado. Responda em português do Brasil.
 
 - Luta em três tempos: o espectro azul (passado) refaz o rastro do jogador, o dourado (futuro) espera onde ele vai estar, e o corpo ataca o presente. Com metade da vida, os dois juntos.
 - Visual aprovado: de pé, asas fechadas como manto, peitoral de penas em ponta (sem bigode), astro roxo com brilho fino e o vão até os chifres vazio. O astro é sempre roxo; chifres, olhos, asas e relógio avisam o tempo.
+- Ponto fraco: só os chifres e o astro, em cima da cabeça, de qualquer lado.
 - Só o que é cheio e aceso no espectro corta. Lança não os alcança; o parry perfeito quebra todos e atordoa o corpo.
 
 ## Sala de troféus
@@ -50,6 +52,8 @@ Projeto pessoal e privado. Responda em português do Brasil.
 ## Sons
 
 - Cada lugar tem o seu som ambiente e cada chefe, a sua voz; nada exagerado: o ambiente fica sempre abaixo dos passos.
+- O coliseu soa a vento e tochas, sem plateia.
+- Sons do mamute aprovados: curtos e baixos, só um detalhe. Nada longo, alto ou estourando.
 - Cada cajado tem um som próprio ao ser pego, na identidade do chefe.
 - O pinguim não faz nenhum som que pareça de bicho ou de gente. Só gravações CC0 do OpenGameArt, com crédito em `src/sfx/CREDITOS.md`; nunca inventar sons sintetizados.
 

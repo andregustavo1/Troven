@@ -92,12 +92,14 @@ describe('duelo', () => {
     d.wait(0.1);
     expect([d.a.health.current, d.a.alive, d.b.alive]).toEqual([3, true, true]);
     expect(d.a.combat.stabbing).toBe(false);
+    expect([d.a.stunned, d.b.stunned]).toEqual([true, false]);
     expect(d.a.player.stun).toBeGreaterThan(STUN - 0.12);
     // Atordoado, nada do que ele aperta sai.
     d.wait(0.3, { parryPressed: true, attackHeld: true });
     expect(d.a.combat.parrying).toBe(false);
     d.wait(0.2);
     expect(d.a.player.stun).toBeLessThanOrEqual(0);
+    expect(d.a.stunned).toBe(false);
   });
 
   it('o espectro fere de novo, e o parry dele protege sem ativar a habilidade', () => {

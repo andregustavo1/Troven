@@ -2,7 +2,7 @@ import { nearest, type Prey } from './bear';
 import { ENTRY, between, drawDial, drawEyes } from './entrance';
 import { Health, STUN } from './health';
 import type { Plot } from './penguin';
-import { TUNING, type Box, type Target } from './player';
+import { touches, TUNING, type Box, type Target } from './player';
 import { BOSS_LIFE, hasteAt, lifeAt } from './run';
 import { SKRAEV_POSES as POSES, TENSE, drawSkraev, drawSpectre, prepareSpectre, skraevHead, SKRAEV_CLOCK, type SkraevPose, type Tense } from './skraev-art';
 import { CHILL, drawStars, frost } from './snowman';
@@ -46,7 +46,7 @@ export const SKRAEV = {
 
 const HALF = 20;
 const HEIGHT = 58;
-/** Do meio do rosto até a ponta do peitoral, que conta como cabeça. */
+/** Do meio do rosto até a ponta do peitoral. */
 const NECK = 21;
 /** Com a tela deitada, a barra não cobre os espaços das lanças nem a pausa. */
 const BAR = { left: 128, right: 98 };
@@ -131,11 +131,17 @@ export class Skraev {
     return (this.state === 'claw' && this.time > SKRAEV.clawWindup * 0.4) || (this.state === 'dive' && this.spot !== null && this.up > 0);
   }
 
+  /** Os chifres com o astro, em cima do rosto: o ponto fraco. */
+  get crown() {
+    const [u, v] = skraevHead(this.pose);
+    const [x, y] = [this.x + this.facing * u, -v - this.up];
+    return { x0: x - 18, x1: x + 18, y0: y - 36, y1: y - 11 };
+  }
+
   get box(): Target {
     const [u, v] = skraevHead(this.pose);
     const [x, y] = [this.x + this.facing * u, -v - this.up];
-    // O rosto com o peitoral e, em cima dele, os chifres com o astro.
-    const parts = [{ x0: x - 13, x1: x + 13, y0: y - 11, y1: y + NECK }, { x0: x - 18, x1: x + 18, y0: y - 36, y1: y - 11 }];
+    const parts = [{ x0: x - 13, x1: x + 13, y0: y - 11, y1: y + NECK }, this.crown];
     return { x0: this.x - HALF, x1: this.x + HALF, y0: -HEIGHT - this.up, y1: -this.up, parts };
   }
 
@@ -176,12 +182,9 @@ export class Skraev {
     this.become('enter');
   }
 
-  /** Na cabeça tira 2 de vida; no resto, 1. Só o parry perfeito interrompe o que ele faz. */
+  /** Nos chifres ou no astro tira 2 de vida, de qualquer lado; no resto, 1. Só o parry perfeito interrompe o que ele faz. */
   hit(direction: number, power: number, y: number, x = this.x): { critical: boolean; destroyed: boolean } {
-    const [u, v] = skraevHead(this.pose);
-    // Pela frente, a altura basta; pelas costas, o manto protege.
-    const ahead = (x - this.x) * this.facing - u;
-    const critical = y < 0 && ahead > -14 && ahead < 24 && -y - this.up - v < 12 && -y - this.up - v > -NECK;
+    const critical = touches(this.crown, x, y);
     this.health.damage(critical ? 2 : 1);
     this.flash = 0.09;
     this.vx = direction * power * 0.18;

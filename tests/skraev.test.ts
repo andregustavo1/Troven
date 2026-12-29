@@ -162,12 +162,12 @@ describe('Skraev', () => {
     attacks.forEach((name, i) => i && expect(name).not.toBe(attacks[i - 1]));
   });
 
-  it('golpe na cabeça tira 2 e não interrompe; o parry perfeito quebra os espectros', () => {
+  it('golpe no astro tira 2 e não interrompe; o parry perfeito quebra os espectros', () => {
     const f = fight(FUTURE);
     f.until('mark:future');
     const { skraev } = f;
     const before = skraev.health.current;
-    expect(skraev.hit(1, 0, -61, skraev.x + skraev.facing * 3).critical).toBe(true);
+    expect(skraev.hit(1, 0, skraev.crown.y1 - 9, (skraev.crown.x0 + skraev.crown.x1) / 2).critical).toBe(true);
     expect(before - skraev.health.current).toBe(2);
     f.step(1.4);
     const marks = f.seen.filter((t) => t === 'mark:future').length;

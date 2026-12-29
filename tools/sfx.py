@@ -79,7 +79,7 @@ GIANT = R + 'NPC/giant/giant%d.wav'
 SHADE = R + 'NPC/shade/shade%d.wav'
 WOLFMAN = R + 'NPC/misc/wolfman.wav'
 WEREWOLF = 'wolfm/wolf_monster_6.mp3'
-HORN = N + 'their-coming-generic-horn-sound/theircoming3_0.ogg'
+REX = N + 't-rex-calls/t-rex_calls.mp3'
 BONES = N + 'bones-2/bones-2.wav'
 COLD = N + 'ice-spells/icespells/ice.wav'
 PEACOCK = N + 'peacock-scream/peacockscream.flac'
@@ -102,11 +102,11 @@ BOSSES = {
     'bear-strike': (-25, [[L(BEAR % n, 0, 0, 1.1, .5)] for n in (1, 2)]),
     'bear-wound': (-25, [[L(BEAR % n, 0, 0, 1.3, .3), L(ICE % i, -9, 0, 1.2, .4)] for n, i in ((1, '4'), (2, '5'))]),
     'bear-fall': (-18, [[L(BEAR % 1, 0, 0, .8, 1.4), L(ICE % '33', -6, .5, .9, .8)]]),
-    # Mamute: trompa de guerra e o ronco de um gigante
-    'mammoth-cry': (-19, [[L(HORN, 0, 0, 1, 1.8), L(GIANT % 1, -4, .1, .8, 1.3)]]),
-    'mammoth-strike': (-25, [[L(GIANT % n, 0, 0, .85, .6)] for n in (3, 5)]),
-    'mammoth-wound': (-25, [[L(GIANT % n, 0, 0, 1, .4)] for n in (4, 2)]),
-    'mammoth-fall': (-18, [[L('mroar/monster_roar.wav', 0, 0, 1.1, 2), L(GIANT % 2, -4, .1, .7, 1.4), L('metalimp/thud2.wav', -2, 1.25, .7)]]),
+    # Mamute: um ronco curto e baixo, só um detalhe; os graves dele somados estouravam
+    'mammoth-cry': (-25, [[L(REX + '@19.7', 0, 0, 1, .85)]]),
+    'mammoth-strike': (-29, [[L(GIANT % n, 0, 0, .9, .35)] for n in (3, 5)]),
+    'mammoth-wound': (-29, [[L(GIANT % n, 0, 0, 1, .28)] for n in (4, 2)]),
+    'mammoth-fall': (-25, [[L(GIANT % 5, 0, 0, .85, .5), L('metalimp/thud2.wav', 1, .42, .8, .4)]]),
     # Lobo vermelho: uivo de lobo e rosnado
     'wolf-cry': (-20, [[L(HOWL, 0, 0, .9, 1.5), L(WEREWOLF, -7, 0, .9, 1.4)]]),
     'wolf-strike': (-26, [[L(BEAST % n, 0, 0, 1, .5)] for n in (7, 4)]),
@@ -135,7 +135,7 @@ BOSSES = {
     # Prêmios
     'snow-prize': (-22, [[L('avalanche/x/Misc/jingle.ogg', 0), L(DRY % 2, -7, 0, 1, .4)]]),
     'rose-prize': (-22, [[L(CURE % 5, 0, 0, 1, 1.6), L(COLD, -9, 0, 1.1, .8)]]),
-    'mammoth-prize': (-21, [[L(HORN, 0, .12, 1.25, 1.3), L(C + 'wood_hit_01.ogg', -2, 0, .7), L(C + 'wood_hit_01.ogg', -4, .14, .7)]]),
+    'mammoth-prize': (-26, [[L(C + 'wood_hit_01.ogg', -13, 0, 1.1), L(BONES, 0, .1, 1, .55)]]),
     'common-prize': (-21, [[L(A + 'gong_02.ogg', 0, 0, 1, 1.2), L(HOWL, -8, .25, 1, 1.2)]]),
     'jaw-prize': (-21, [[L(BONES, 0, 0, 1.15, .9), L(DING % 4, -2, .45, 1.2, 1.3)]]),
     'moon-prize': (-22, [[L(CURE % 7, 0, 0, .9, 2), L(SHADE % 6, -13, 0, 1, .8)]]),
@@ -143,6 +143,8 @@ BOSSES = {
     'horn-prize': (-20, [[*[L(CLOCK % (1 + i), -4, i * .13) for i in range(4)], L(DING % 3, 0, .5, .9, 1.9), L('avalanche/x/Misc/spell0.ogg', -5, .5, 1, 1.4)]]),
 }
 SFX.update(BOSSES)
+# Sons que não passam deste pico e se desfazem aos poucos, em vez de cortar.
+SOFT = {'mammoth': .2}
 # Segundos e força do eco.
 ROOM = {'bear-cry': (.7, .2), 'bear-fall': (.7, .2), 'wolf-cry': (1, .25), 'wolf-fall': (.8, .2), 'hunter-cry': (.8, .2), 'spirit-cry': (1.4, .5), 'spirit-strike': (.5, .35), 'spirit-wound': (.4, .3), 'spirit-fall': (1.3, .5),
         'phoenix-cry': (.7, .2), 'skraev-cry': (1, .25), 'skraev-fall': (1, .25)}
@@ -158,7 +160,8 @@ TICKING = N + 'ticking-clock/ticking_clock.wav'
 SWAMP = N + 'swamp-environment-audio/swamp_sounds/%s.ogg'
 BEDS = {
     'home': (-43, [(N + 'sea-and-river-wave-sounds/VistulaShort_0.mp3', 0, 1, 10, 3500), (FIRE, -3, 1, 0, 9000)]),
-    'arena': (-46, [(N + 'crowd-shoutingspeaking-ambience/crowd_shouting_0.ogg', 0, .95, 0, 1500), (WIND % 2, -5, 1, 5, 6000)]),
+    # Vento aberto entre as colunas e as tochas; sem plateia, por pedido.
+    'arena': (-46, [(WIND % 4, 0, 1.1, 25, 5000), (WHOOSH, -7, 1.1, 0, 4000), (FIRE, -5, .9, 8, 8000)]),
     'snowman': (-45, [(WIND % 1, 0, 1, 5, 6000), (FIRE, -3, 1.05, 2, 9000)]),
     'bear': (-46, [(N + 'dripping-water-loop/atmosbasement.mp3_.flac', 0, 1, 0, 9000), (WHOOSH, -8, .7, 0, 3000)]),
     'mammoth': (-43, [(N + 'storm-arwen-2022/storm_arwen_2022.flac', 0, 1, 40, 5000), (WIND % 4, -2, .9, 10, 5000)]),
@@ -297,6 +300,10 @@ def main(source):
             if name == 'whirl': mix = swell(mix, target)
             if name in ROOM: mix = echo(mix, *ROOM[name])
             if name in BOSSES: mix *= 10 ** (target / 20) / loudness(mix)
+            if peak := SOFT.get(name.split('-')[0]):
+                tail = int(len(mix) * .45)
+                mix[-tail:] *= np.cos(np.linspace(0, np.pi / 2, tail)) ** 2
+                mix *= min(1, peak / np.abs(mix).max())
             # Picos muito altos são arredondados em vez de estourar.
             mix = np.where(np.abs(mix) > .6, np.sign(mix) * (.6 + .38 * np.tanh((np.abs(mix) - .6) / .38)), mix)
             end = np.nonzero(np.abs(mix) > 10 ** (-60 / 20))[0][-1] + 1

@@ -564,8 +564,9 @@ export function frost(color: string, amount: number): string {
 export function drawStars(plot: Plot, cx: number, cy: number, stun: number) {
   for (let i = 0; i < 3; i++) {
     const a = stun * 22 + (i * Math.PI * 2) / 3;
-    const x = cx + Math.round(Math.cos(a) * 10);
-    const y = cy + Math.round(Math.sin(a) * 3);
+    // Em pixels inteiros: entre dois deles, as estrelas sairiam borradas.
+    const x = Math.round(cx) + Math.round(Math.cos(a) * 10);
+    const y = Math.round(cy) + Math.round(Math.sin(a) * 3);
     for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) plot(x + dx, y + dy, dx || dy ? '#ffd25a' : '#ffffff');
   }
 }

@@ -15,7 +15,7 @@ import { Menu, drawStatuses, type Mode, type Status } from './menu';
 import { CLONE_PALETTE, CLONE_TWIN_PALETTE, Penguin, SPECTRUM_PALETTE, TWIN_PALETTE, type Plot } from './penguin';
 import { jumpKind, type Player, type PlayerEvent } from './player';
 import { BLUE_TWIN, CHRONOS, CRONUS, SKILLS, SPECTRUM, TWIN_TIME, type SkillName } from './skills';
-import { Ally, CHILL, CHILL_TINT, Snowman, frost, type Ball } from './snowman';
+import { Ally, CHILL, CHILL_TINT, Snowman, drawStars, frost, type Ball } from './snowman';
 import { Sound, type BeastSound, type Prize, type SoundName, type SoundOptions } from './sound';
 import { SKIN_NAMES, STAFF_GLOW, STAFF_SKILL, type SkinName } from './skins';
 import { isUpright, TurnScreen } from './turn';
@@ -2162,6 +2162,7 @@ function drawFight() {
     penguin.draw(body, player.x, groundY + player.y, player, spear.held(plot, groundY, player, penguin, combat));
     spear.drawAway(plot, groundY, combat);
   }
+  for (const { fighter } of actors) if (fighter.stunned) drawStars(plot, fighter.x, groundY + fighter.player.y - 27, fighter.player.stun);
   if (mode !== 'clone') snowman.drawMist(plot, groundY);
   if (mode !== 'clone' && onWolves()) wolf.drawShards(plot, groundY);
   dust.draw(plot, groundY);

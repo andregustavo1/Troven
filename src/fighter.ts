@@ -32,6 +32,7 @@ export class Twin {
 export class Fighter {
   readonly player = new Player();
   readonly combat = new Combat();
+  private dazed = false;
   /** As passivas de uma vez por luta que já entraram nesta. */
   private spent = new Set<SkillName>();
   /** Habilidades equipadas: todas se ativam juntas. Contra os inimigos, só há a do cajado que está na mão. */
@@ -168,14 +169,21 @@ export class Fighter {
   hurt(from: 1 | -1) {
     if (!this.alive) return;
     this.health.damage(1);
+    this.dazed = false;
     if (this.health.current === 0) this.fall(from);
     else this.player.knock(-from * 130, -90, HURT_STUN);
+  }
+
+  /** Atordoado por um parry perfeito, e não só empurrado por um golpe. */
+  get stunned() {
+    return this.alive && this.dazed && this.player.stun > 0;
   }
 
   /** O próprio golpe voltou por um parry perfeito: não fere, mas atordoa, e o que ele preparava se perde. */
   daze(from: 1 | -1) {
     if (!this.alive) return;
     this.player.knock(-from * 130, -90, STUN);
+    this.dazed = true;
     this.combat.interrupt();
   }
 
@@ -219,6 +227,7 @@ export class Fighter {
   }
 
   reset(x: number, facing: 1 | -1) {
+    this.dazed = false;
     this.player.revive(x, facing);
     this.combat.reset();
     this.health.refill();
