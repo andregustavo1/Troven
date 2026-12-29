@@ -14,7 +14,7 @@ export interface SkinArt {
   flower?: { at: number; rows: string[]; colors: Record<string, string> };
 }
 
-/** Lança de duelo: ponta branca, cabo de madeira e um pano amarrado no pescoço, da cor dela. */
+/** Lança de guerra do combate: lâmina larga de aço com colar de ouro, cabo de couro escuro com ponteira de aço e um estandarte rasgado, da cor dela. */
 const DUEL_ROWS = [
   '..................................',
   '..................................',
@@ -22,24 +22,29 @@ const DUEL_ROWS = [
   '..................................',
   '..................................',
   '..................................',
-  '........................kkk.......',
-  '...................kkk.kgggkkk....',
-  '.kkkkkkkkkkkkkkkkkkPPPkGwwwgggkkk.',
-  'khhhhmmmmHHHHHmmmmmpppmgwwwwwwwwwk',
-  'kddddhhhmmmmmmmddddQQQdGwwwwwwwwwk',
-  '.kkkkkkkkkkkkkkkkkkQQQkGwwwGGGkkk.',
-  '.................kQppPkkGGGkkk....',
-  '................kQppPk..kkk.......',
-  '...............kQppPk.............',
-  '..............kQpPkkkk............',
-  '..............kQpPkkPpk...........',
-  '...............kpppppQk...........',
-  '...............kQQpQQk............',
-  '................kkkkk.............',
+  '......................kk..........',
+  '.....................kwwkkk.......',
+  '...............kkkkkkwwwwwwkkkk...',
+  '.kkkkkkkkkkkkkkPPYYYwwwwwwwwwwwkk.',
+  'kgggYHmmmHmmYHmppyYygggggggggggwwk',
+  'kGGGydhdddhdydhQQyyySSSSSSSSSSSggk',
+  '.kkkkkkkkkkkkkkQQoooGGGGGGGGGGGkk.',
+  '.....kkPPPkkkkPQQkkkkgGGgggkkkk...',
+  '....kPPppPPPPPpQQk...kggkkk.......',
+  '.....kpppPpQpPpQk.....kk..........',
+  '......kkkPpQpPQk..................',
+  '.......kpPpQpPQk..................',
+  '......kQQQQQQQk...................',
+  '.....kQQQkkkkk....................',
+  '....kQkkk.........................',
+  '.....k............................',
 ];
-const DUEL_WOOD = { k: '#15121d', h: '#8a6d3b', H: '#d0ab74', m: '#b8935a', d: '#5f4a28', w: '#ffffff', g: '#d3d6e0', G: '#a3a7b8' };
-/** A do clone tem o cabo de madeira escura. */
-const DUEL_RIVAL = { h: '#46465e', H: '#80849c', m: '#62657e', d: '#30304a' };
+const DUEL_METAL = {
+  k: '#15121d', m: '#5a3a36', H: '#7d5446', h: '#46292c', d: '#38212a', w: '#ffffff', g: '#d3d8e6', S: '#9aa2ba', G: '#747a96',
+  Y: '#ffdf7e', y: '#e0a53a', o: '#8f5f24',
+};
+/** A do clone tem prata no lugar do ouro e o cabo azul-escuro. */
+const DUEL_RIVAL = { m: '#3f4a6e', H: '#5d6b96', h: '#2c3552', d: '#242b46', Y: '#f0f4ff', y: '#aab4cc', o: '#667090' };
 
 /** Cajados: todos com o mesmo comprimento e os mesmos golpes; o que muda é o desenho e a habilidade. */
 export const SKINS: Record<SkinName, SkinArt | null> = {
@@ -191,8 +196,8 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
       '....................DddCCcc.......',
     ],
   },
-  scarlet: { colors: { ...DUEL_WOOD, P: '#ff6b62', p: '#d8343c', Q: '#8f1d33' }, rival: DUEL_RIVAL, rows: DUEL_ROWS },
-  azure: { colors: { ...DUEL_WOOD, P: '#7fb2ff', p: '#3f74dc', Q: '#1d3f94' }, rival: DUEL_RIVAL, rows: DUEL_ROWS },
+  scarlet: { colors: { ...DUEL_METAL, P: '#ff6b62', p: '#d8343c', Q: '#8f1d33' }, rival: DUEL_RIVAL, rows: DUEL_ROWS },
+  azure: { colors: { ...DUEL_METAL, P: '#7fb2ff', p: '#3f74dc', Q: '#1d3f94' }, rival: DUEL_RIVAL, rows: DUEL_ROWS },
 };
 
 export const DUEL_SKINS: readonly DuelSkin[] = ['scarlet', 'azure'];
