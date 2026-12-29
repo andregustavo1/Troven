@@ -54,7 +54,6 @@ const BODY = [
   '..KKKWWWWWWWWWWK....',
   '..KKKWWWWWWWWWWK....',
   '..KKKWWWWWWWWWWK....',
-  '..KKKWWWWWWWWWWK....',
   '..KKKGWWWWWWWWGK....',
   '..KKKGWWWWWWWWGK....',
   '...KKKGWWWWWWGGK....',

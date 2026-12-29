@@ -47,7 +47,7 @@ Projeto pessoal e privado. Responda em português do Brasil.
 
 - Modelo aprovado pixel a pixel em `src/penguin.ts` (olho branco, bico preto e laranja, cachecol logo abaixo do bico): não redesenhar sem pedido.
 - Empunhadura de uma mão só, recuada: a nadadeira de perto segura a lança em toda pose e golpe; a outra fica livre.
-- O desenho tem 28 pixels de altura, mas o corpo que apanha continua com 22 (`TUNING.height`): o modelo novo não mudou as regras.
+- O desenho tem 27 pixels de altura, mas o corpo que apanha continua com 22 (`TUNING.height`): o modelo novo não mudou as regras.
 - Animação não altera alcance, tempo nem área de acerto; a lança passa de uma pose para outra sem saltos.
 
 ## Estilo

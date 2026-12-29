@@ -73,7 +73,7 @@ describe('pinguim', () => {
     play(5, () => ({}), ({ cells }) => {
       const rows = cells.map(([, y]) => y);
       expect(Math.max(...rows)).toBe(GROUND - 1);
-      expect(Math.min(...rows)).toBe(GROUND - 28);
+      expect(Math.min(...rows)).toBe(GROUND - 27);
     });
   });
 
