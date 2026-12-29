@@ -8,13 +8,19 @@ export type DuelSkin = 'scarlet' | 'azure';
 export interface SkinArt {
   colors: Record<string, string>;
   rows: string[];
-  /** Cores que mudam quando a lança é do clone, para se saber de quem é a que ficou no chão. */
-  rival?: Record<string, string>;
+  /** Quase deitada ou quase em pé, inclina-se em degraus inteiros, para os dois lados da lâmina ficarem iguais. */
+  even?: boolean;
+  /** Letras da amarração, a clara e a escura: levam a cor de quem segura a lança. */
+  tie?: string;
+  /** A lâmina desenhada à parte a 45 graus, com a ponta no canto de cima à direita: vale nas diagonais. */
+  tilt?: string[];
+  /** Lâmina de dois gumes iguais: meia largura a cada pixel, a partir do ponto `from`. */
+  blade?: { from: number; half: number[]; edge: string; face: string; ridge: string };
   /** Flor sempre de frente, por cima da haste, no ponto `at` a partir do cabo; de lado par, como a haste, para ficar no meio dela. */
   flower?: { at: number; rows: string[]; colors: Record<string, string> };
 }
 
-/** Lança de guerra do combate: lâmina larga de aço com colar de ouro, cabo de couro escuro, de 2 pixels, com ponteira de aço e um estandarte rasgado, da cor dela. */
+/** Lança de guerra do combate: lâmina larga de aço, colar e anéis de ouro, cabo de couro escuro, de 2 pixels, com ponteira de aço e um estandarte rasgado, da cor dela. */
 const DUEL_ROWS = [
   '..................................',
   '..................................',
@@ -22,32 +28,29 @@ const DUEL_ROWS = [
   '..................................',
   '..................................',
   '..................................',
-  '......................kk..........',
-  '.....................kwwkkk.......',
-  '....................kwwwwwwkkkk...',
-  '...............kkkkkwwwwwwwwwwwkk.',
-  'ggggYHmmmHmmYHmPPyYYgggggggggggwwk',
-  'GGGGydhdddhdydhppoyySSSSSSSSSSSggk',
-  '...............PPkkkGGGGGGGGGGGkk.',
-  '.....kkPPPkkkkPQQk..kgGGgggkkkk...',
-  '....kPPppPPPPPpQQk...kggkkk.......',
-  '.....kpppPpQpPpQk.....kk..........',
-  '......kkkPpQpPQk..................',
-  '.......kpPpQpPQk..................',
-  '......kQQQQQQQk...................',
-  '.....kQQQkkkkk....................',
-  '....kQkkk.........................',
-  '.....k............................',
+  '..................................',
+  '..................................',
+  'ggggYHmmmHmmYHmPPyYY..............',
+  'GGGGydhdddhdydhppoyy..............',
+  '...............PP.................',
+  '.......PPP....PQQ.................',
+  '.....PPppPPPPPpQQ.................',
+  '......pppPpQpPpQ..................',
+  '.........PpQpPQ...................',
+  '........pPpQpPQ...................',
+  '.......QQQQQQQ....................',
+  '......QQQ.........................',
 ];
+const DUEL_BLADE = { from: 20, half: [2, 3, 4, 3.8, 3.5, 3.2, 2.9, 2.6, 2.4, 2.1, 1.8, 1.45, 1.1, 0.7], edge: '#8f97b2', face: '#c3c9da', ridge: '#ffffff' };
 const DUEL_METAL = {
-  k: '#15121d', m: '#5a3a36', H: '#7d5446', h: '#46292c', d: '#38212a', w: '#ffffff', g: '#d3d8e6', S: '#9aa2ba', G: '#747a96',
+  m: '#5a3a36', H: '#7d5446', h: '#46292c', d: '#38212a', g: '#d3d8e6', G: '#747a96',
   Y: '#ffdf7e', y: '#e0a53a', o: '#8f5f24',
 };
-/** A do clone tem prata no lugar do ouro e o cabo azul-escuro. */
-const DUEL_RIVAL = { m: '#3f4a6e', H: '#5d6b96', h: '#2c3552', d: '#242b46', Y: '#f0f4ff', y: '#aab4cc', o: '#667090' };
+/** Os detalhes da azul são de prata. */
+const DUEL_SILVER = { Y: '#f0f4ff', y: '#aab4cc', o: '#667090' };
 
 /** Cajados: todos com o mesmo comprimento e os mesmos golpes; o que muda é o desenho e a habilidade. */
-export const SKINS: Record<SkinName, SkinArt | null> = {
+export const SKINS: Record<SkinName, SkinArt> = {
   /** Espeto de madeira: o do começo. */
   wood: {
     colors: { h: '#a8744a', H: '#c9955f', d: '#6b4329', D: '#4a2c1e', c: '#f0d2a0', e: '#cfa068' },
@@ -74,8 +77,37 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
       '............r.....GGG.............',
     ],
   },
-  /** Lança do lobo, desenhada em `src/spear.ts`; é também a do clone. */
-  common: null,
+  /** Lança do lobo das sombras: lâmina larga com farpas para trás, das cores do pelo dele, e três brasas na canaleta. */
+  common: {
+    colors: {
+      s: '#453f58', S: '#15121d', b: '#d8343c', B: '#9c2036', W: '#7a648c', L: '#54425f', M: '#372c45', D: '#17131f', X: '#241d30', x: '#17131f',
+      r: '#ff4a50', p: '#ffb08a', R: '#b01c34',
+    },
+    even: true,
+    tie: 'bB',
+    rows: [
+      '.........................WW.......',
+      '.........................LLWWW....',
+      '......................LLMLLLLLWW..',
+      'sssssssssssssssssssbbMMRDpDrDDDDWW',
+      'SSSSSSSSSSSSSSSSSSSBBXXRDpDrDDDDML',
+      '......................XXXMMMMMLL..',
+      '.........................MMLLL....',
+      '.........................LL.......',
+    ],
+    tilt: [
+      '.......WWM',
+      '.....WWLML',
+      '...WWLLDML',
+      '.WWLLLDML.',
+      '..LLMDMML.',
+      '..LMrDML..',
+      '.LMpDMML..',
+      'LMRDXXL...',
+      '.xXx..L...',
+      '..x.......',
+    ],
+  },
   /** Mandíbula do lobo verde, presa a um cabo de ferro com um resto de corrente. */
   jaw: {
     colors: {
@@ -196,8 +228,8 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
       '....................DddCCcc.......',
     ],
   },
-  scarlet: { colors: { ...DUEL_METAL, P: '#ff6b62', p: '#d8343c', Q: '#8f1d33' }, rival: DUEL_RIVAL, rows: DUEL_ROWS },
-  azure: { colors: { ...DUEL_METAL, P: '#7fb2ff', p: '#3f74dc', Q: '#1d3f94' }, rival: DUEL_RIVAL, rows: DUEL_ROWS },
+  scarlet: { colors: { ...DUEL_METAL, P: '#ff6b62', p: '#d8343c', Q: '#8f1d33' }, even: true, blade: DUEL_BLADE, rows: DUEL_ROWS },
+  azure: { colors: { ...DUEL_METAL, ...DUEL_SILVER, P: '#7fb2ff', p: '#3f74dc', Q: '#1d3f94' }, even: true, blade: DUEL_BLADE, rows: DUEL_ROWS },
 };
 
 export const DUEL_SKINS: readonly DuelSkin[] = ['scarlet', 'azure'];

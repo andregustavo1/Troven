@@ -1,16 +1,10 @@
 import { COMBAT, handOf, type Combat } from './combat';
 import type { Carry, Held, Penguin, Plot, Point } from './penguin';
 import type { Player } from './player';
-import { SKINS, type SkinName } from './skins';
+import { SKINS, type SkinArt, type SkinName } from './skins';
 
-const DARK = '#15121d';
-const COLORS = {
-  /** Lado iluminado e lado na sombra de cada parte. */
-  shaft: ['#453f58', DARK],
-  binding: ['#d8343c', '#9c2036'],
-  steel: ['#747a96', '#3b3d58'],
-} as const;
 type Binding = readonly [string, string];
+const RED_BINDING: Binding = ['#d8343c', '#9c2036'];
 /** A do irmão do jogador, da cor do cachecol dele. */
 export const TWIN_BINDING: Binding = ['#3f9be8', '#2361a8'];
 export const CLONE_BINDING: Binding = ['#4a83dc', '#1d3f94'];
@@ -61,7 +55,7 @@ export class SpearView {
   skin: SkinName = 'common';
 
   /** `binding` são as cores da amarração, que dizem de quem é a lança. */
-  constructor(private binding: Binding = COLORS.binding, private dots = true) {}
+  constructor(private binding: Binding = RED_BINDING, private dots = true) {}
 
   update(dt: number, player: Player, combat: Combat, penguin: Penguin) {
     this.time += dt;
@@ -348,18 +342,27 @@ function drawWind(plot: Plot, x: number, y: number, angle: number, t: number) {
   }
 }
 
-/** Meia largura da lança a `t` pixels da ponta: lâmina em folha, amarração e haste. */
-function profile(t: number): number {
-  if (t < 0 || t > COMBAT.spearLength) return 0;
-  if (t < 3) return 1;
-  if (t < 5) return 2;
-  if (t < 8) return 3;
-  if (t < 11) return 2;
-  return 1;
+/** Cor da lâmina a `at` pixels do cabo e `side` do eixo: gume claro, face e nervura; nada fora dela. */
+function bladeColor({ from, half, edge, face, ridge }: NonNullable<SkinArt['blade']>, at: number, side: number): string | undefined {
+  const t = at - from - 0.5;
+  if (t < -0.5 || t > half.length - 0.5) return undefined;
+  const i = Math.min(half.length - 1, Math.max(0, Math.floor(t)));
+  const wide = half[i]! + ((half[i + 1] ?? half[i]!) - half[i]!) * Math.max(0, t - i);
+  return side >= wide ? undefined : wide > 1.5 && side > wide - 1 ? edge : side < 1 ? ridge : face;
 }
 
+/** Até que inclinação (seno do ângulo) a lança simétrica anda em degraus em vez de girar. */
+const EVEN = 0.16;
+/** Os degraus ficam no cabo: a lâmina inteira segue a altura do meio dela. */
+const bend = (along: number) => (along > HALF - 14 ? HALF - 7 : along);
+
+/** Até que diferença entre seno e cosseno vale a lâmina desenhada a 45 graus: metade do caminho até a reta. */
+const TILT = 0.54;
+/** Coluna em que cai a ponta da lança a 45 graus. */
+const TILT_TIP = Math.floor(HALF * Math.SQRT1_2) - 1;
+
 /** `outline` é a cor de um contorno de um pixel; sem ela, não há contorno. */
-export function drawSpear(plot: Plot, cx: number, cy: number, angle: number, outline?: string, binding: Binding = COLORS.binding, skin: SkinName = 'common') {
+export function drawSpear(plot: Plot, cx: number, cy: number, angle: number, outline?: string, binding: Binding = RED_BINDING, skin: SkinName = 'common') {
   const dx = Math.cos(angle);
   const dy = Math.sin(angle);
   // O eixo passa sempre entre dois pixels: reta, a lança mantém os dois lados e a lâmina.
@@ -379,20 +382,27 @@ export function drawSpear(plot: Plot, cx: number, cy: number, angle: number, out
     for (let x = -reach; x <= reach; x++) {
       const px = x + 0.5;
       const py = y + 0.5;
-      const along = px * dx + py * dy;
-      const side = (py * dx - px * dy) * upright;
-      if (art) {
-        const cell = art.rows[Math.floor(side + art.rows.length / 2)]?.[Math.floor(along + HALF)] ?? '.';
-        const color = (binding === CLONE_BINDING && art.rival?.[cell]) || art.colors[cell];
-        if (color) paint(x, y, color);
-        continue;
+      let along = px * dx + py * dy;
+      let side = (py * dx - px * dy) * upright;
+      if (art.even && Math.abs(dy) < EVEN) {
+        along = px / dx;
+        side = py - Math.round(bend(along) * dy);
+      } else if (art.even && Math.abs(dx) < EVEN) {
+        along = py / dy;
+        side = (px - Math.round(bend(along) * dx)) * -Math.sign(dy) * upright;
       }
-      const t = HALF - along;
-      if (Math.abs(side) >= profile(t)) continue;
-      paint(x, y, (t < 11 ? COLORS.steel : t < 13 ? binding : COLORS.shaft)[side < 0 ? 0 : 1]);
+      let cell = art.rows[Math.floor(side + art.rows.length / 2)]?.[Math.floor(along + HALF)] ?? '.';
+      if (art.tilt && Math.abs(Math.abs(dx) - Math.abs(dy)) < TILT) {
+        const tx = Math.floor((along + side) * Math.SQRT1_2) - TILT_TIP + art.tilt[0]!.length - 1;
+        const tilted = art.tilt[Math.floor((side - along) * Math.SQRT1_2) + TILT_TIP + 1]?.[tx] ?? '.';
+        if (tilted !== '.' || along > 5) cell = tilted;
+      }
+      const tie = art.tie?.indexOf(cell) ?? -1;
+      const color = (art.blade && bladeColor(art.blade, along + HALF, Math.abs(side))) ?? (tie < 0 ? art.colors[cell] : binding[tie]);
+      if (color) paint(x, y, color);
     }
   }
-  if (art?.flower) {
+  if (art.flower) {
     const { at, rows, colors } = art.flower;
     const fx = Math.round(dx * (at - HALF) - rows.length / 2);
     const fy = Math.round(dy * (at - HALF) - rows.length / 2);

@@ -17,12 +17,10 @@ const PALETTE: Palette = {
   S: '#9c2036',
 };
 
-/** O clone: penas azuis e cachecol dourado. */
-export const CLONE_PALETTE: Palette = {
-  K: '#1d3f94', N: '#4a83dc', W: '#e4f0fc', G: '#a9c6ea', E: '#ffffff', O: '#f39a2d', D: '#c4661f', R: '#f2bd42', S: '#b9782a',
-};
+/** O clone: igual ao jogador, só o cachecol é azul. */
+export const CLONE_PALETTE: Palette = { ...PALETTE, R: '#3f74dc', S: '#1d3f94' };
 
-/** O irmão que o clone chama: azul mais claro, com o cachecol dourado dele. */
+/** O irmão que o clone chama: penas azuis, com o cachecol dele. */
 export const CLONE_TWIN_PALETTE: Palette = { ...PALETTE, K: '#2a6fb0', N: '#74bdf0', G: '#bcd3ec', R: CLONE_PALETTE.R, S: CLONE_PALETTE.S };
 
 /** O irmão do jogador: igual a ele, de cachecol azul. */
