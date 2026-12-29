@@ -1,5 +1,6 @@
 import { hash, noise } from './flame';
 import { ROLL, SLACK, Sheet, dither, hills, roll, wave } from './paint';
+import { TENSE, type Tense } from './skraev-art';
 import { mix } from './spear';
 
 /** Um cenário por chefe. */
@@ -20,6 +21,9 @@ interface Air {
   startle: number;
   /** Quanto o lugar já pegou fogo, de 0 a 1. */
   heat: number;
+  /** O tempo que o Skraev chama, e quanto isso já girou o ponteiro comprido e o curto do relógio. */
+  tide: Tense | 'both' | null;
+  hands: [long: number, short: number];
 }
 type Brush = (x: number, y: number, color: string, w?: number, h?: number) => void;
 /** Camada pintada uma vez ou viva. O cenário não acompanha o jogador: fica parado no lugar. */
@@ -1110,8 +1114,10 @@ function clockwork(air: Air): Scene {
         live: (put, a) => {
           // Anda aos trancos, como um relógio cansado; o tremor o faz disparar.
           const tick = Math.floor(a.time) + Math.min(1, mod(a.time, 1) * 7) ** 2;
-          hand(put, tick * (Math.PI / 30) * 2 - 1.2, cr * 0.74, 1, '#ffe9b0');
-          hand(put, -tick * (Math.PI / 30) * 0.4 - 2.4, cr * 0.46, 1, '#ffd98a');
+          // Chamado o passado, os ponteiros correm para trás, azuis; o futuro, para a frente, dourados.
+          const { tide, hands: [long, short] } = a;
+          hand(put, tick * (Math.PI / 30) * 2 - 1.2 + long, cr * 0.74, 1, tide ? TENSE[tide === 'past' ? 'past' : 'future'].color : '#ffe9b0');
+          hand(put, -tick * (Math.PI / 30) * 0.4 - 2.4 + short, cr * 0.46, 1, tide ? TENSE[tide === 'future' ? 'future' : 'past'].color : '#ffd98a');
           for (let u = -3; u <= 3; u++) for (let v = -3; v <= 3; v++) if (u * u + v * v < 11) put(cx + u, cy + v, u + v < 0 ? '#fff4d0' : '#e8b75a');
         },
       },
@@ -1155,13 +1161,16 @@ interface Clump { x: number; y: number; vy: number; color: string; size: number;
 export class Scenery {
   private place: Place | null = null;
   private scene: Scene | null = null;
-  private air: Air = { width: 0, ground: 0, height: 0, time: 0, blow: 0, gust: 0, startle: 0, heat: 0 };
+  private air: Air = { width: 0, ground: 0, height: 0, time: 0, blow: 0, gust: 0, startle: 0, heat: 0, tide: null, hands: [0, 0] };
   private clumps: Clump[] = [];
   /** Quanto o vento aperta e quanto o cenário escurece, de 0 a 1; mudam aos poucos. */
   gust = 0;
   gloom = 0;
   /** A fênix renasceu: o lugar gelado acorda em lava. */
   heat = 0;
+  /** O tempo que o Skraev chama: o relógio do fundo corre junto. */
+  tide: Tense | 'both' | null = null;
+  private spin = [0, 0];
   private dark = 0;
 
   /** Troca de lugar ou de tamanho; só repinta quando algo mudou. */
@@ -1171,6 +1180,7 @@ export class Scenery {
     if (place !== this.place) {
       this.clumps = [];
       this.gust = this.gloom = this.heat = this.dark = air.gust = air.startle = air.heat = 0;
+      this.tide = null;
     }
     this.place = place;
     Object.assign(air, { width, ground, height });
@@ -1197,6 +1207,12 @@ export class Scenery {
     this.dark += (this.gloom - this.dark) * ease;
     air.heat += Math.sign(this.heat - air.heat) * Math.min(Math.abs(this.heat - air.heat), dt * 0.8);
     air.startle = Math.max(0, air.startle - dt * 0.55);
+    air.tide = this.tide;
+    for (const i of [0, 1] as const) {
+      const pull = !this.tide ? 0 : this.tide === 'past' || (this.tide === 'both' && i) ? -7 : 7;
+      this.spin[i]! += (pull * (i ? 0.6 : 1) - this.spin[i]!) * ease;
+      air.hands[i] += this.spin[i]! * dt;
+    }
     air.blow += dt * (this.scene?.wind ?? 0) * (1 + Math.sin(air.time * 0.37) * 0.35 + air.gust * 2.4);
     for (const c of this.clumps) {
       c.wait -= dt;

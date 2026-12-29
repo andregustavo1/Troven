@@ -9,6 +9,7 @@ import { Ally, Snowman } from '../src/snowman';
 import type { SkillName } from '../src/skills';
 import { WOLF_DESIGNS, type WolfKind } from '../src/wolf-art';
 import { ECHO, SHARDS, WOLF, WOLF_MELT, Wolf, type Bite } from '../src/wolf';
+import { BOSS_LIFE } from '../src/run';
 
 const DT = 1 / 120;
 const WIDTH = 363;
@@ -251,7 +252,7 @@ describe('voltas', () => {
     bear.level = snowman.level = 2;
     bear.enter(60, WIDTH);
     snowman.reset();
-    expect([snowman.health.max, hunt(2).wolf.health.max, bear.health.max]).toEqual([5, 5, 5]);
+    expect([snowman.health.max, hunt(2).wolf.health.max, bear.health.max]).toEqual([BOSS_LIFE + 2, BOSS_LIFE + 2, BOSS_LIFE + 2]);
   });
 
   it('e deixa os ataques 1,1x mais rápidos, acumulando', () => {

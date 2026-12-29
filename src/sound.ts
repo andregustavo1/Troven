@@ -17,6 +17,8 @@ export interface SoundOptions {
   from?: number;
   /** Não é afetado pela câmera lenta. */
   raw?: boolean;
+  /** De trás para a frente. */
+  reverse?: boolean;
 }
 
 const FILES = import.meta.glob<string>('./sfx/*.wav', { query: '?url', import: 'default', eager: true });
@@ -38,6 +40,7 @@ export class Sound {
   private playing = new Map<AudioBufferSourceNode, number>();
   private buffers = new Map<string, AudioBuffer[]>();
   private lastPick = new Map<string, number>();
+  private backwards = new Map<AudioBuffer, AudioBuffer>();
 
   constructor(private muted = false) {
     if (typeof AudioContext === 'undefined') return;
@@ -101,8 +104,19 @@ export class Sound {
     for (const [source, rate] of this.playing) source.playbackRate.setTargetAtTime(slowed ? rate * SLOW_RATE : rate, ctx.currentTime, 0.12);
   }
 
+  /** O mesmo som tocado de trás para a frente, montado na primeira vez. */
+  private reversed(ctx: AudioContext, buffer: AudioBuffer): AudioBuffer {
+    let turned = this.backwards.get(buffer);
+    if (!turned) {
+      turned = ctx.createBuffer(buffer.numberOfChannels, buffer.length, buffer.sampleRate);
+      for (let c = 0; c < buffer.numberOfChannels; c++) turned.getChannelData(c).set(buffer.getChannelData(c).slice().reverse());
+      this.backwards.set(buffer, turned);
+    }
+    return turned;
+  }
+
   /** Toca uma variação e devolve como interrompê-la. */
-  play(name: SoundName, { volume = 1, rate = 1, pan = 0, from = 0, raw = false }: SoundOptions = {}): () => void {
+  play(name: SoundName, { volume = 1, rate = 1, pan = 0, from = 0, raw = false, reverse = false }: SoundOptions = {}): () => void {
     const { ctx, out, muffle } = this;
     const list = this.buffers.get(name);
     // Com o áudio bloqueado, tocar acumularia sons para sair todos de uma vez.
@@ -112,7 +126,7 @@ export class Sound {
     this.lastPick.set(name, pick);
 
     const source = ctx.createBufferSource();
-    source.buffer = list[pick]!;
+    source.buffer = reverse ? this.reversed(ctx, list[pick]!) : list[pick]!;
     const natural = raw ? rate : rate * (1 + (Math.random() * 2 - 1) * JITTER);
     source.playbackRate.value = this.slowed && !raw ? natural * SLOW_RATE : natural;
     if (!raw) {

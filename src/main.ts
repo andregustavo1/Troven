@@ -272,7 +272,8 @@ function layout() {
   phoenix.balls = [];
   phoenix.room = Math.min(106, groundY - view.safe.top - 32);
   if (old) skraev.x *= width / old;
-  skraev.rends = [];
+  skraev.spectres = [];
+  skraev.trail.clear();
   if (old) mammoth.x *= width / old;
   mammoth.quakes = [];
   mammoth.rocks = [];
@@ -774,6 +775,10 @@ function stepEntry() {
   const { rebirth } = phoenix;
   // Ao morrer, a fênix leva a luz embora; do ovo em diante, o vulcão acorda com ela.
   scenery.gloom = (entry !== null && (stage === 'skraev' || stage === 'wolf')) || (rebirth !== null && rebirth > REBIRTH.shatter * 0.5 && rebirth < REBIRTH.burst) ? 1 : 0;
+  // O relógio do fundo obedece ao Skraev, e o lugar escurece para os espectros brilharem; partido o tempo, não clareia mais.
+  const time = stage === 'skraev' && skraev.alive;
+  scenery.tide = time ? skraev.tide : null;
+  if (time && entry === null) scenery.gloom = skraev.tide ? 0.7 : skraev.split ? 0.4 : 0;
   scenery.heat = stage === 'phoenix' && phoenix.form === 'fire' ? 1 : 0;
 }
 
@@ -1105,18 +1110,38 @@ function stepSkraev(dt: number) {
       dust.spark(x, -3, 20, 150, -Math.PI / 2, 2.4, TENSE.future.color);
       shake = 0.3;
     }
-    // O passado soa grave; o futuro, agudo.
+    if (type === 'split') {
+      // O tempo se parte: dali em diante os dois espectros lutam juntos.
+      sfx('critical', x, { rate: 0.45 });
+      sfx('crumble', x, { rate: 0.5 });
+      sfx('revive', x, { rate: 0.4 });
+      for (const [i, tense] of (['past', 'future', 'past', 'future'] as const).entries()) dust.ring(x, -62, i * 0.12, TENSE[tense].color);
+      dust.star(x, -62, 27, '#ffffff');
+      for (const tense of ['past', 'future'] as const) dust.spark(x, -50, 34, 220, tense === 'past' ? Math.PI : 0, 1.2, TENSE[tense].color);
+      freeze = 0.14;
+      shake = 0.5;
+    }
+    if (!('tense' in event)) continue;
+    // O passado soa grave e de trás para a frente; o futuro, agudo.
+    const past = event.tense === 'past';
+    const { color, light } = TENSE[event.tense];
     if (type === 'call') {
-      sfx('recall', x, { rate: event.tense === 'past' ? 0.55 : 1.25 });
-      dust.ring(x, y, 0, TENSE[event.tense].color);
+      sfx('recall', x, { rate: past ? 0.6 : 1.25, reverse: past });
+      dust.ring(x, y, 0, color);
+    }
+    if (type === 'chase') {
+      sfx('dash', x, { rate: 0.5, reverse: true });
+      dust.spark(x, y, 18, 130, -Math.PI / 2, 2.4, color);
     }
     if (type === 'mark') {
-      sfx('turn', x, { rate: event.tense === 'past' ? 0.7 : 1.5 });
-      dust.spark(x, y - 11, 5, 50, 0, Math.PI, TENSE[event.tense].color);
+      sfx('turn', x, { rate: past ? 0.7 : 1.5, reverse: past });
+      sfx('perfect', x, { rate: past ? 0.6 : 1.1, volume: 0.25, reverse: past });
+      dust.spark(x, y - 11, 8, 60, 0, Math.PI, color);
     }
-    if (type === 'rend') {
-      sfx('throw', x, { rate: event.tense === 'past' ? 0.8 : 1.3, volume: 0.8 });
-      dust.spark(x, y - 12, 10, 130, -Math.PI / 2, 2, TENSE[event.tense].color);
+    if (type === 'cut') {
+      sfx('throw', x, { rate: past ? 0.7 : 1.3, volume: 0.9 });
+      dust.spark(x, y - 12, 14, 150, -Math.PI / 2, 2.2, light);
+      if (y > -4) dust.burst(x, 8, 90);
     }
   }
   for (const hit of hits) onSkraevHit(hit);
@@ -1253,8 +1278,8 @@ function onPhoenixHit({ kind, victim, from: side, x, y, ball }: PhoenixHit<Victi
   if (defense === 'perfect' && !ball) showStrike(phoenix, phoenix.punish(Math.sign(phoenix.x - victim.x) || -from), phoenix.x, -phoenix.up);
 }
 
-/** A garra, o mergulho ou um rasgo no tempo chegaram em alguém. */
-function onSkraevHit({ kind, victim, from: side, x, y, rend }: SkraevHit<Victim>) {
+/** A garra, o mergulho ou um espectro chegaram em alguém. */
+function onSkraevHit({ kind, victim, from: side, x, y, spectre }: SkraevHit<Victim>) {
   if (victim instanceof Ally) {
     breakAlly();
     return;
@@ -1265,16 +1290,25 @@ function onSkraevHit({ kind, victim, from: side, x, y, rend }: SkraevHit<Victim>
   }
   const actor = actorOf(victim);
   // Em cima do corpo não há lado: vale para onde ele olha.
-  const source = rend ? rend.x : skraev.x;
+  const source = spectre ? spectre.x : skraev.x;
   const from = kind !== 'claw' && Math.abs(source - victim.x) < 10 ? victim.player.facing : side;
   const defense = actor === me ? defendMe(from) : victim.combat.defend(victim.player.facing, from);
-  if (defense && rend) rend.spent = true;
-  if (victim.suffer(defense, from, rend ? 70 : 140) && actor === me) die();
+  if (victim.suffer(defense, from, spectre ? 100 : 140) && actor === me) die();
   showClash(actor, defense, from, x, y);
-  // A garra que atravessa o tempo é a dele mesmo: devolvida, fere e atordoa de longe.
-  if (defense === 'perfect') {
-    if (rend) dust.spark(rend.x, rend.y - 14, 18, 150, 0, Math.PI, TENSE[rend.tense].color);
-    showStrike(skraev, skraev.punish(Math.sign(skraev.x - victim.x) || 1), skraev.x, -30 - skraev.up);
+  if (defense !== 'perfect') return;
+  // O espectro é ele mesmo, em outro tempo: quebrado, fere e atordoa o corpo de longe.
+  shatterSpectres();
+  showStrike(skraev, skraev.punish(Math.sign(skraev.x - victim.x) || 1), skraev.x, -30 - skraev.up);
+}
+
+/** Os espectros em cena estilhaçam. */
+function shatterSpectres() {
+  for (const { x, up, tense } of skraev.spectres) {
+    if (up > 120) continue;
+    const { color, light } = TENSE[tense];
+    dust.star(x, -up - 22, 21, light);
+    for (const tone of [color, light]) dust.spark(x, -up - 22, 22, 190, 0, Math.PI, tone);
+    sfx('stick', x, { rate: tense === 'past' ? 0.8 : 1.4 });
   }
 }
 
@@ -1353,14 +1387,14 @@ function freezeFoe(foe: Foe) {
 
 /** Desfaz tudo o que o chefe já tinha lançado. */
 function clearShots(foe: Foe, color: string) {
-  const shots = foe instanceof Snowman ? foe.balls : foe instanceof Bear ? foe.waves.flatMap((w) => w.spikes.map(({ x }) => ({ x, y: -8 }))) : foe instanceof Wolf ? foe.shards : foe instanceof Mammoth ? foe.rocks : foe instanceof Phoenix ? foe.balls : foe.rends;
+  const shots = foe instanceof Snowman ? foe.balls : foe instanceof Bear ? foe.waves.flatMap((w) => w.spikes.map(({ x }) => ({ x, y: -8 }))) : foe instanceof Wolf ? foe.shards : foe instanceof Mammoth ? foe.rocks : foe instanceof Phoenix ? foe.balls : foe.spectres.map(({ x, up }) => ({ x, y: -up - 14 }));
   for (const { x, y } of shots) dust.spark(x, y, 6, 70, 0, Math.PI, color);
   if (foe instanceof Snowman) foe.balls = [];
   else if (foe instanceof Bear) foe.waves = [];
   else if (foe instanceof Wolf) foe.shards = foe.echoes = [];
   else if (foe instanceof Mammoth) foe.quakes = foe.rocks = [];
   else if (foe instanceof Phoenix) foe.balls = [];
-  else foe.rends = [];
+  else foe.spectres = [];
 }
 
 /** Quebra o gelo em pedaços, por um golpe ou porque o tempo acabou. */

@@ -4,8 +4,9 @@ import { Health } from './health';
 import type { Plot } from './penguin';
 import { TUNING, type Box, type Target } from './player';
 import { BOSS_LIFE, hasteAt, lifeAt } from './run';
-import { SKRAEV_POSES as POSES, TENSE, drawRend, drawSkraev, skraevHead, SKRAEV_CLOCK, type SkraevPose, type Tense } from './skraev-art';
+import { SKRAEV_POSES as POSES, TENSE, drawSkraev, drawSpectre, prepareSpectre, skraevHead, SKRAEV_CLOCK, type SkraevPose, type Tense } from './skraev-art';
 import { CHILL, drawStars, frost } from './snowman';
+import { HIGH, SPECTRE, Trail, chaser, clawer, drawOne, drawTrail, faller, over, reach, stepSpectre, type Spectre } from './spectre';
 
 export const SKRAEV = {
   health: BOSS_LIFE,
@@ -19,9 +20,16 @@ export const SKRAEV = {
   clawHit: 0.12,
   clawEnd: 0.5,
   reach: 50,
-  /** Asas abertas chamando o tempo, antes do primeiro rasgo e depois do último. */
-  callWindup: 0.45,
-  callEnd: 0.5,
+  /** Asas abertas, com o espectro se soltando do corpo; na primeira vez dos dois juntos, mais demorado. */
+  callWindup: 0.5,
+  splitWindup: 1.4,
+  callEnd: 0.2,
+  /** Garras do futuro: quantas, de quanto em quanto tempo. */
+  future: { every: 0.66, count: 4 },
+  /** Passado atrás e futuro à frente: por quanto tempo o azul persegue e quando o dourado aparece. */
+  both: { chase: 3.5, first: 0.8, every: 1, count: 3 },
+  /** Com metade da vida, toda garra dele se repete no mesmo lugar, no passado. */
+  echo: 0.5,
   /** Mergulho: agacha, some no alto, trava onde o alvo vai estar e cai ali. */
   crouch: 0.4,
   rise: 0.3,
@@ -30,44 +38,32 @@ export const SKRAEV = {
   fall: 0.14,
   landEnd: 0.8,
   splash: 27,
-  /** Com esta parte da vida ou menos, chama os dois tempos de uma vez. */
+  /** Três tempos: o quanto olha para trás, quanto depois dos espectros trava no presente e o espaço que cada um deixa a quem corria. */
+  trio: { ago: 0.6, after: 0.5, gap: 52 },
+  /** Com esta parte da vida ou menos, o tempo se parte e os dois espectros lutam juntos. */
   rageAt: 0.5,
-};
-
-/**
- * Rasgos no tempo. O do passado abre onde o alvo estava quando foi marcado; o do futuro, onde ele
- * estará se continuar como está. Entre a marca e o corte, só a silhueta dele avisa.
- */
-export const REND = {
-  past: { delay: 0.55, every: 0.22, count: 5 },
-  future: { delay: 0.55, every: 0.4, count: 4 },
-  both: { delay: 0.58, every: 0.27, count: 7 },
-  hit: 0.1,
-  fade: 0.26,
-  half: 13,
-  height: 30,
 };
 
 const HALF = 20;
 const HEIGHT = 58;
-/** Fora da tela, mesmo com ela em pé. */
-const HIGH = 320;
 /** Altura em que o corpo se junta, ao entrar. */
 const HOVER = 12;
 const ROAR = 1;
 /** Um passo maior que isto é teletransporte, e não velocidade. */
 const JUMP = 9;
+/** Quanto o espectro se afasta do corpo ao se soltar. */
+const PEEL = 34;
 
-export interface Rend { x: number; y: number; tense: Tense; delay: number; age: number; spent: boolean; struck: Set<unknown> }
-export interface SkraevHit<T> { kind: 'claw' | 'dive' | 'rend'; victim: T; from: 1 | -1; x: number; y: number; rend?: Rend }
+export interface SkraevHit<T> { kind: 'claw' | 'dive' | 'spectre'; victim: T; from: 1 | -1; x: number; y: number; spectre?: Spectre }
+/** `split`: o tempo se partiu. Dos espectros: `call` se solta do corpo, `chase` sai atrás do rastro, `mark` avisa e `cut` corta. */
 export type SkraevEvent =
-  | { type: 'step' | 'roar' | 'claw' | 'crouch' | 'rise' | 'lock' | 'land'; x: number; y: number }
-  | { type: 'call' | 'mark' | 'rend'; x: number; y: number; tense: Tense };
+  | { type: 'step' | 'roar' | 'claw' | 'crouch' | 'rise' | 'lock' | 'land' | 'split'; x: number; y: number }
+  | { type: 'call' | 'chase' | 'mark' | 'cut'; x: number; y: number; tense: Tense };
 
 type State = 'enter' | 'roar' | 'walk' | 'claw' | 'past' | 'future' | 'both' | 'dive' | 'stun' | 'dead';
 type Attack = 'claw' | 'past' | 'future' | 'both' | 'dive';
 
-/** Último chefe: ataca onde o jogador esteve e onde ele vai estar. */
+/** Último chefe: o espectro do passado ataca onde o jogador esteve, o do futuro, onde ele vai estar, e o corpo, o presente. */
 export class Skraev {
   x = 0;
   /** Volta atual: mais vida e mais velocidade. */
@@ -75,7 +71,11 @@ export class Skraev {
   health = new Health(SKRAEV.health);
   chill = 0;
   facing: 1 | -1 = -1;
-  rends: Rend[] = [];
+  spectres: Spectre[] = [];
+  /** Por onde o jogador passou: é o que o espectro azul refaz. */
+  readonly trail = new Trail();
+  /** O tempo já se partiu: daqui em diante os dois espectros lutam juntos. */
+  split = false;
   /** Altura em que está, no mergulho. */
   up = 0;
   /** Onde o mergulho vai cair, depois de travado. */
@@ -95,6 +95,12 @@ export class Skraev {
   /** Alvo no passo anterior e a velocidade dele, para prever onde estará. */
   private seen: { who: unknown; x: number } | null = null;
   private speed = 0;
+  /** Quanto ele corre mais que o mundo, neste passo. */
+  private rate = 1;
+  /** Espera antes de chamar os espectros. */
+  private windup = SKRAEV.callWindup;
+  /** Este mergulho é o dos três tempos. */
+  private trio = false;
 
   constructor(private random: () => number = Math.random) {}
 
@@ -133,12 +139,21 @@ export class Skraev {
     return this.health.current <= this.health.max * SKRAEV.rageAt;
   }
 
+  /** O tempo que ele chama agora: o relógio do cenário corre junto. */
+  get tide(): Tense | 'both' | null {
+    const { state } = this;
+    if (state === 'past' || state === 'future' || state === 'both') return state;
+    return state === 'dive' ? (this.trio ? 'both' : 'future') : null;
+  }
+
   hide() {
     this.state = 'dead';
     this.time = 99;
     this.up = 0;
     this.spot = null;
-    this.rends = [];
+    this.spectres = [];
+    this.split = false;
+    this.trail.clear();
   }
 
   /** O tempo se abre do lado da tela mais longe do alvo, e ele sai de dentro. */
@@ -147,7 +162,9 @@ export class Skraev {
     this.x = this.facing < 0 ? width - margin(width) - 6 : margin(width) + 6;
     this.up = HOVER;
     this.health = new Health(lifeAt(SKRAEV.health, this.level));
-    this.rends = [];
+    this.spectres = [];
+    this.split = false;
+    this.trail.clear();
     this.chill = this.vx = this.flash = this.stride = this.speed = 0;
     this.spot = this.seen = this.before = null;
     this.pose = POSES.up;
@@ -166,7 +183,7 @@ export class Skraev {
     if (destroyed) {
       this.become('dead');
       this.chill = 0;
-      this.rends = [];
+      this.spectres = [];
       this.spot = null;
     }
     return { critical, destroyed };
@@ -183,9 +200,10 @@ export class Skraev {
     this.health.update(dt);
   }
 
-  /** O próprio golpe voltou contra ele: dano e atordoamento no mesmo instante. */
+  /** O próprio golpe voltou contra ele: dano e atordoamento no mesmo instante, e os espectros se quebram. */
   punish(direction: number) {
     const result = this.hit(direction, 160, 0);
+    this.spectres = [];
     if (this.alive) this.become('stun');
     return result;
   }
@@ -199,8 +217,11 @@ export class Skraev {
     this.chill = Math.max(0, this.chill - dt);
     const alive = prey.filter((p) => p.alive !== false);
     const target = nearest(alive, this.x);
+    this.rate = own / dt;
     this.watch(target, dt);
-    this.stepRends(own, alive, hits, events);
+    // O rastro é sempre o do jogador: um ajudante parado não deixa caminho.
+    this.trail.record(alive.find((p) => !p.helper && !p.shade) ?? null, dt);
+    this.stepSpectres(own, alive, hits, events);
 
     this.vx *= Math.exp(-7 * dt);
     if (this.state !== 'enter') this.x = within(this.x + this.vx * dt, width);
@@ -232,15 +253,15 @@ export class Skraev {
         this.done = true;
         this.vx = this.facing * 70;
         say('claw');
-        // Enfurecido, a garra corta de novo no futuro de quem recuou.
-        if (this.enraged && target) this.mark('future', target, REND.future.delay, width, events);
+        // O passado repete a garra no mesmo lugar, em cima de quem veio revidar.
+        if (this.split) this.spectres.push(clawer('past', this.x + this.facing * SPECTRE.claw.far, this.facing, SKRAEV.echo));
       }
       if (since >= 0 && since < SKRAEV.clawHit) {
         const [a, b] = [this.x + this.facing * 6, this.x + this.facing * SKRAEV.reach];
         this.maul('claw', { x0: Math.min(a, b), x1: Math.max(a, b), y0: -46, y1: -2 }, alive, hits);
       } else if (since >= SKRAEV.clawHit + SKRAEV.clawEnd) this.finish();
     } else if (state === 'past' || state === 'future' || state === 'both') this.call(state, target, width, events);
-    else if (state === 'dive') this.dive(target, alive, width, hits, say);
+    else if (state === 'dive') this.dive(target, alive, width, hits, events, say);
     else if (state === 'walk') this.walk(own, target, width, say, events);
     return { hits, events };
   }
@@ -274,44 +295,69 @@ export class Skraev {
     return Math.max(TUNING.halfWidth, Math.min(width - TUNING.halfWidth, target.x + this.speed * after));
   }
 
-  private mark(tense: Tense, target: Prey, delay: number, width: number, events: SkraevEvent[]) {
-    const x = tense === 'past' ? target.x : this.foresee(target, delay, width);
-    // O passado guarda também a altura; o futuro espera por ele no chão.
-    const y = tense === 'past' ? target.box.y1 : 0;
-    this.rends.push({ x, y, tense, delay, age: 0, spent: false, struck: new Set() });
-    events.push({ type: 'mark', x, y, tense });
+  /** O dourado espera no ponto em que o alvo vai estar, de frente para ele. */
+  private ambush(target: Prey, width: number, events: SkraevEvent[]) {
+    const { delay, far } = SPECTRE.claw;
+    const x = this.foresee(target, delay / this.rate, width);
+    const ahead = Math.abs(this.speed) > 12 ? Math.sign(this.speed) : x < this.x ? -1 : 1;
+    // Sem lugar além do ponto, ele espera do outro lado.
+    const beyond = x + ahead * far;
+    const facing = (beyond > 12 && beyond < width - 12 ? -ahead : ahead) as 1 | -1;
+    this.spectres.push(clawer('future', x, facing, delay));
+    events.push({ type: 'mark', x, y: 0, tense: 'future' });
   }
 
   private call(state: 'past' | 'future' | 'both', target: Prey | null, width: number, events: SkraevEvent[]) {
-    const { delay, every, count } = REND[state];
-    const since = this.time - SKRAEV.callWindup;
-    if (target && since >= this.made * every && this.made < count) {
-      const tense = state === 'both' ? (this.made % 2 ? 'past' : 'future') : state;
-      this.made++;
-      this.mark(tense, target, delay, width, events);
+    const { future, both, callEnd } = SKRAEV;
+    const since = this.time - this.windup;
+    if (since < 0) return;
+    if (state !== 'future' && !this.done) {
+      this.done = true;
+      this.spectres.push(chaser(this.x - PEEL, this.up, this.facing, state === 'both' ? both.chase : SPECTRE.chase.time));
+      events.push({ type: 'chase', x: this.x - PEEL, y: -30, tense: 'past' });
     }
-    if (since >= (count - 1) * every + SKRAEV.callEnd) this.finish();
+    const { first, every, count } = state === 'both' ? both : { first: 0, ...future };
+    if (state !== 'past' && target && this.made < count && since >= first + this.made * every) {
+      this.made++;
+      this.ambush(target, width, events);
+    }
+    const last = state === 'future' ? (count - 1) * every + SPECTRE.claw.delay : SPECTRE.chase.fly + (state === 'both' ? both.chase : SPECTRE.chase.time);
+    if (since >= last + callEnd) this.finish();
   }
 
-  private dive<T extends Prey>(target: T | null, prey: T[], width: number, hits: SkraevHit<T>[], say: (type: 'rise' | 'lock' | 'land', x?: number) => void) {
-    const { crouch, rise, hover, locked, fall, landEnd, splash } = SKRAEV;
+  private dive<T extends Prey>(target: T | null, prey: T[], width: number, hits: SkraevHit<T>[], events: SkraevEvent[], say: (type: 'rise' | 'lock' | 'land', x?: number) => void) {
+    const { crouch, rise, hover, locked, fall, landEnd, splash, trio } = SKRAEV;
     const t = this.time - crouch;
     if (t < 0) return;
     if (this.made === 0) {
       this.made = 1;
       say('rise');
     }
+    // Primeiro o passado e o futuro, dos dois lados de quem corre; depois ele, no presente.
+    if (this.trio && this.made === 1 && t >= rise + hover) {
+      this.made = 2;
+      const { delay, drop } = SPECTRE.fall;
+      if (target) {
+        const way = Math.abs(this.speed) > 12 ? Math.sign(this.speed) : 0;
+        const [past, future] = [this.trail.at(trio.ago)?.x ?? target.x, this.foresee(target, (delay + drop) / this.rate, width)];
+        // Correndo, o presente é o vão entre os dois; parado, os três são o mesmo lugar.
+        const apart = (x: number, side: number) => (way ? Math.max(8, Math.min(width - 8, target.x + side * Math.max(trio.gap, (x - target.x) * side))) : x);
+        this.plunge('past', apart(past, -way), target, events);
+        this.plunge('future', apart(future, way), target, events);
+      }
+    }
+    const lock = rise + hover + (this.trio ? trio.after : 0);
     if (t < rise) this.up = HIGH * (t / rise) ** 2;
-    else if (t < rise + hover) this.up = HIGH;
-    else if (t < rise + hover + locked + fall) {
+    else if (t < lock) this.up = HIGH;
+    else if (t < lock + locked + fall) {
       if (this.spot === null) {
-        const x = target ? this.foresee(target, locked + fall, width) : this.x;
+        const x = !target ? this.x : this.trio ? target.x : this.foresee(target, (locked + fall) / this.rate, width);
         this.spot = within(x, width);
         this.facing = target && target.x < this.spot ? -1 : target ? 1 : this.facing;
         this.x = this.spot;
         say('lock', this.spot);
       }
-      this.up = HIGH * (1 - Math.max(0, (t - rise - hover - locked) / fall));
+      this.up = HIGH * (1 - Math.max(0, (t - lock - locked) / fall));
       if (this.up < 70) this.maul('dive', { x0: this.x - HALF, x1: this.x + HALF, y0: -this.up - 34, y1: -this.up }, prey, hits);
     } else {
       this.up = 0;
@@ -320,9 +366,14 @@ export class Skraev {
         say('land');
         this.maul('dive', { x0: this.x - splash, x1: this.x + splash, y0: -26, y1: 0 }, prey, hits);
       }
-      if (t > rise + hover + locked + fall + 0.1) this.spot = null;
-      if (t >= rise + hover + locked + fall + landEnd) this.finish();
+      if (t > lock + locked + fall + 0.1) this.spot = null;
+      if (t >= lock + locked + fall + landEnd) this.finish();
     }
+  }
+
+  private plunge(tense: Tense, x: number, target: Prey | null, events: SkraevEvent[]) {
+    this.spectres.push(faller(tense, x, target && target.x < x ? -1 : 1));
+    events.push({ type: 'mark', x, y: 0, tense });
   }
 
   private walk(own: number, target: Prey | null, width: number, say: (type: 'step' | 'crouch') => void, events: SkraevEvent[]) {
@@ -335,8 +386,16 @@ export class Skraev {
       const attack = this.choose(gap);
       this.before = attack;
       this.become(attack);
+      this.trio = attack === 'dive' && this.split;
       if (attack === 'dive') say('crouch');
-      else if (attack !== 'claw') events.push({ type: 'call', x: this.x, y: -60, tense: attack === 'past' ? 'past' : 'future' });
+      if (attack === 'dive' || attack === 'claw') return;
+      this.windup = SKRAEV.callWindup;
+      if (attack === 'both' && !this.split) {
+        this.split = true;
+        this.windup = SKRAEV.splitWindup;
+        events.push({ type: 'split', x: this.x, y: -60 });
+      }
+      for (const tense of ['past', 'future'] as const) if (attack === tense || attack === 'both') events.push({ type: 'call', x: this.x, y: -60, tense });
       return;
     }
     const off = gap - SKRAEV.near;
@@ -350,14 +409,15 @@ export class Skraev {
     if (Math.floor(this.stride / Math.PI) !== from) say('step');
   }
 
-  /** Nunca o mesmo ataque duas vezes seguidas. */
+  /** Nunca o mesmo ataque duas vezes seguidas. Assim que perde metade da vida, o tempo se parte. */
   private choose(gap: number): Attack {
+    if (this.enraged && !this.split) return 'both';
     const odds: [Attack, number][] = [
       ['claw', gap < SKRAEV.near + 7 ? 5 : 0],
-      ['past', this.enraged ? 1.5 : 3],
-      ['future', this.enraged ? 1.5 : 3],
-      ['dive', 3],
-      ['both', this.enraged ? 4 : 0],
+      ['past', this.split ? 1 : 3],
+      ['future', this.split ? 1.5 : 3],
+      ['dive', this.split ? 3.5 : 3],
+      ['both', this.split ? 4 : 0],
     ];
     const open = odds.filter(([name, odd]) => odd > 0 && name !== this.before);
     let roll = this.random() * open.reduce((sum, [, odd]) => sum + odd, 0);
@@ -374,21 +434,22 @@ export class Skraev {
     }
   }
 
-  private stepRends<T extends Prey>(own: number, prey: T[], hits: SkraevHit<T>[], events: SkraevEvent[]) {
-    for (const r of this.rends) {
-      const before = r.age;
-      r.age += own;
-      if (before < r.delay && r.age >= r.delay) events.push({ type: 'rend', x: r.x, y: r.y, tense: r.tense });
-      if (r.spent || r.age < r.delay || r.age > r.delay + REND.hit) continue;
-      const area = { x0: r.x - REND.half, x1: r.x + REND.half, y0: r.y - REND.height, y1: r.y };
+  private stepSpectres<T extends Prey>(own: number, prey: T[], hits: SkraevHit<T>[], events: SkraevEvent[]) {
+    for (const s of this.spectres) {
+      if (stepSpectre(s, own, this.trail, this.rate)) events.push({ type: 'cut', x: s.x, y: -s.up, tense: s.tense });
+      const area = reach(s);
+      if (!area) continue;
       for (const victim of prey) {
-        if (r.struck.has(victim) || !overlap(area, victim.box)) continue;
-        r.struck.add(victim);
+        const last = s.struck.get(victim);
+        // Quem aparou a perseguição tem um instante para sair da frente dela.
+        if (last !== undefined && (s.act !== 'chase' || s.age - last < SPECTRE.chase.again)) continue;
+        if (!overlap(area, victim.box)) continue;
+        s.struck.set(victim, s.age);
         const { y0, y1 } = victim.box;
-        hits.push({ kind: 'rend', victim, from: r.x > victim.x ? 1 : -1, x: victim.x, y: (y0 + y1) / 2, rend: r });
+        hits.push({ kind: 'spectre', victim, from: s.x > victim.x ? 1 : -1, x: victim.x, y: (y0 + y1) / 2, spectre: s });
       }
     }
-    this.rends = this.rends.filter((r) => r.age < r.delay + REND.fade);
+    this.spectres = this.spectres.filter((s) => !over(s));
   }
 
   private animate(dt: number) {
@@ -416,15 +477,15 @@ export class Skraev {
       return since < 0 ? [POSES.raise, 14] : since < 0.34 ? [POSES.swipe, 40] : [POSES.rest, 8];
     }
     if (state === 'past' || state === 'future' || state === 'both') {
-      const { every, count } = REND[state];
-      return time - SKRAEV.callWindup < (count - 1) * every + 0.1 ? [{ ...POSES.call, nod: POSES.call.nod + Math.sin(time * 26) * 0.8 }, 10] : [POSES.rest, 8];
+      return [{ ...POSES.call, nod: POSES.call.nod + Math.sin(time * 26) * 0.8 }, 10];
     }
     if (state === 'dive') {
       const t = time - SKRAEV.crouch;
       if (t < 0) return [POSES.crouch, 14];
-      if (t < SKRAEV.rise + SKRAEV.hover) return [POSES.up, 30];
+      const lock = SKRAEV.rise + SKRAEV.hover + (this.trio ? SKRAEV.trio.after : 0);
+      if (t < lock) return [POSES.up, 30];
       if (this.up > 0) return [POSES.dive, 40];
-      return this.time < SKRAEV.crouch + SKRAEV.rise + SKRAEV.hover + SKRAEV.locked + SKRAEV.fall + SKRAEV.landEnd * 0.7 ? [POSES.landed, 40] : [POSES.rest, 8];
+      return t < lock + SKRAEV.locked + SKRAEV.fall + SKRAEV.landEnd * 0.7 ? [POSES.landed, 40] : [POSES.rest, 8];
     }
     return [POSES.rest, 9];
   }
@@ -444,10 +505,12 @@ export class Skraev {
     drawSkraev(plot, this.x, groundY, this.facing, {
       ...this.pose,
       time: this.clock,
-      glow: state === 'both' || state === 'future' || state === 'past' ? state : state === 'dive' ? 'future' : null,
+      // Partido o tempo, ele nunca mais apaga as duas cores.
+      glow: this.tide ?? (this.split ? 'both' : null),
       dazed,
       sweep: since >= 0 && since < 0.24 ? since / 0.24 : null,
     }, tint, this.up, Math.max(0, gone));
+    this.drawPeel(plot, groundY);
     if (state === 'stun') {
       const [u, v] = skraevHead(this.pose);
       drawStars(plot, this.x + this.facing * u, groundY - this.up - v - 18, SKRAEV.stun - this.time);
@@ -460,6 +523,8 @@ export class Skraev {
     const [u, v] = skraevHead(this.pose);
     const [x, y] = [this.x + this.facing * u, groundY - this.up - v];
     const [a, b] = [TENSE.future, TENSE.past].map(({ dark, color, light }) => [dark, color, light] as const) as [readonly [string, string, string], readonly [string, string, string]];
+    // Uma pose por vez, enquanto só há o relógio na tela.
+    prepareSpectre(Math.floor(time / 0.3));
     if (time < formed) drawDial(plot, x, y - SKRAEV_CLOCK, between(time, 0, dial), time, a, b);
     if (time >= form) drawSkraev(plot, this.x, groundY, this.facing, { ...this.pose, time: clock, glow: null, dazed: false, sweep: null }, null, this.up, 1 - between(time, form, formed));
     // Os olhos chegam antes do corpo: primeiro os grandes, depois os pequenos.
@@ -468,24 +533,48 @@ export class Skraev {
     drawEyes(plot, x, y - 7, between(time, eyes2, eyes2 + 0.2), 9, 3, TENSE.past.light, TENSE.past.dark);
   }
 
-  /**
-   * As marcas e os rasgos. `ghost` desenha a silhueta do alvo ali, na cor do tempo; quanto maior `near`,
-   * de 0 a 1, mais perto do corte.
-   */
+  /** Chamando, cada espectro se solta para o seu lado: o passado para trás, o futuro para a frente. */
+  private drawPeel(plot: Plot, groundY: number) {
+    const { state, time, windup } = this;
+    if ((state !== 'past' && state !== 'future' && state !== 'both') || time >= windup + 0.25) return;
+    const k = Math.min(1, time / windup);
+    const off = PEEL * k * k * (3 - 2 * k);
+    for (const tense of ['past', 'future'] as const) {
+      if (state !== 'both' && state !== tense) continue;
+      // O azul sai dali para perseguir; o dourado se desfaz para reaparecer adiante.
+      if (tense === 'past' && time >= windup) continue;
+      drawSpectre(plot, this.x + (tense === 'past' ? -off : off), groundY, this.facing, tense, { pose: 'call', time: this.clock, near: 0.2 + k * 0.4, gone: Math.max(0, (time - windup) / 0.25) }, this.up);
+    }
+  }
+
+  /** As marcas e os espectros. `ghost` desenha a silhueta do alvo ali, na cor do tempo; quanto maior `near`, de 0 a 1, mais perto do corte. */
   drawThreats(plot: Plot, groundY: number, ghost: (x: number, y: number, tense: Tense, near: number) => void) {
-    if (this.spot !== null) {
-      const { crouch, rise, hover, locked, fall, splash } = SKRAEV;
-      const near = Math.max(0, Math.min(1, (this.time - crouch - rise - hover) / (locked + fall)));
-      if (this.up > 0) {
-        ghost(this.spot, 0, 'future', near);
-        // As beiradas da queda se fecham até onde ele cai.
-        const half = Math.round(splash + (1 - near) * 22);
-        for (const side of [1, -1]) for (let i = 0; i < 5; i++) for (let k = 0; k < 5 - i; k++) plot(Math.round(this.spot) + side * (half - i), groundY - 1 - k, k === 4 - i ? TENSE.future.light : TENSE.future.color);
+    /** As beiradas do golpe no chão, que se fecham até a hora do corte. */
+    const brackets = (x: number, near: number, color: string, light: string, reach = SKRAEV.splash) => {
+      const half = Math.round(reach + (1 - near) * 22);
+      for (const side of [1, -1]) for (let i = 0; i < 5; i++) for (let k = 0; k < 5 - i; k++) plot(Math.round(x) + side * (half - i), groundY - 1 - k, k === 4 - i ? light : color);
+    };
+    if (this.spot !== null && this.up > 0) {
+      const { crouch, rise, hover, locked, fall, trio } = SKRAEV;
+      const near = Math.max(0, Math.min(1, (this.time - crouch - rise - hover - (this.trio ? trio.after : 0)) / (locked + fall)));
+      if (this.trio) brackets(this.spot, near, '#d0d0ee', '#ffffff');
+      else {
+        // O futuro já o mostra caído ali.
+        drawSpectre(plot, this.spot, groundY, this.facing, 'future', { pose: 'landed', time: this.clock, near: near * 0.7, gone: 1 - Math.min(1, near * 3) });
+        brackets(this.spot, near, TENSE.future.color, TENSE.future.light);
       }
     }
-    for (const r of this.rends) {
-      if (r.age < r.delay) ghost(r.x, r.y, r.tense, r.age / r.delay);
-      else drawRend(plot, r.x, groundY + r.y, r.tense, (r.age - r.delay) / REND.fade);
+    for (const s of this.spectres) {
+      const near = s.age / s.from;
+      if (s.act === 'chase') drawTrail(plot, this.trail, s, groundY);
+      if (s.act === 'fall' && s.up > 0) {
+        ghost(s.x, 0, s.tense, Math.min(1, near));
+        brackets(s.x, Math.min(1, near), TENSE[s.tense].color, TENSE[s.tense].light);
+      }
+      drawOne(plot, s, groundY, this.clock);
+      if (s.act !== 'claw' || near >= 1) continue;
+      if (s.tense === 'future') ghost(s.x, 0, 'future', near);
+      brackets(s.x, near, TENSE[s.tense].color, TENSE[s.tense].light, SPECTRE.claw.half);
     }
   }
 

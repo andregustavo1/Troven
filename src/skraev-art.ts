@@ -30,6 +30,8 @@ export interface SkraevLook extends SkraevPose {
   dazed: boolean;
   /** Risco do golpe, de 0 a 1. */
   sweep: number | null;
+  /** Sem o relógio de luz atrás da cabeça. */
+  bare?: boolean;
 }
 
 /** Passado azul, futuro dourado. */
@@ -52,6 +54,10 @@ export const SKRAEV_POSES = {
   dive: { near: [22, 7, -1.3, 2.2, 3], far: [32, 8, -1.2, 1.8, 2.6], dip: 0, lean: 9, nod: -5, tuck: 0.7 },
   landed: { near: [26, 6, -0.7, -3.1, -2.5], far: [37, 7, -0.5, -2.8, -2.2], dip: 12, lean: 10, nod: -6, tuck: 0 },
   stun: { near: [-8, 20, -1.9, -2.6, -2], far: [25, 20, -1.2, -2, -1.5], dip: 5, lean: -7, nod: 5, tuck: 0 },
+  /** Rente ao chão, de garras na frente e penas para trás: o espectro que corre atrás do rastro. */
+  glide: { near: [41, 13, -0.15, 2.5, 3.3], far: [47, 19, -0.1, 2.3, 3], dip: 19, lean: 17, nod: -7, tuck: 1 },
+  /** O espectro que espera: garras abertas à frente, por cima de quem vem, e a outra asa erguida atrás. */
+  loom: { near: [-32, 58, 2.3, 4.4, 3.1], far: [52, 47, -1.1, 2.2, 0.9], dip: -2, lean: 7, nod: 1, tuck: 0 },
   fallen: { near: [24, 5, -0.2, -3, -2.7], far: [36, 5, 0, -2.9, -2.6], dip: 17, lean: 9, nod: -14, tuck: 0 },
 } satisfies Record<string, SkraevPose>;
 
@@ -169,7 +175,7 @@ function compose(look: SkraevLook): Cells {
   const h = (u: number, v: number): P => [hu + u, hv + breath + v];
 
   // Do fundo para a frente. Atordoado, o relógio se apaga.
-  if (!dazed) drawClock(out, h, time, lit);
+  if (!dazed && !look.bare) drawClock(out, h, time, lit);
   layer(far.plumes, false);
   layer(far.nails, false);
   layer(far.limb, false);
@@ -322,17 +328,68 @@ export function drawSkraev(plot: Plot, x: number, groundY: number, facing: 1 | -
   }
 }
 
-/** Rasgo no tempo: três garras que cortam de cima para baixo em (x, y); `t` vai de 0 a 1. */
-export function drawRend(plot: Plot, x: number, y: number, tense: Tense, t: number) {
-  const { color, light, dark } = TENSE[tense];
-  const [from, to] = [Math.max(0, (t - 0.35) / 0.65), Math.min(1, t / 0.3)];
-  // O passado corta para trás; o futuro, para a frente.
-  const side = tense === 'past' ? -1 : 1;
-  for (let i = -1; i <= 1; i++) {
-    for (let k = from; k < to; k += 0.02) {
-      const half = 2.2 * Math.sin(k * Math.PI);
-      const cx = x + i * 8 + side * (Math.sin(k * Math.PI) * 5 - 3);
-      for (let o = -half; o <= half; o += 0.7) plot(Math.round(cx + o), Math.round(y - 29 + k * 28), Math.abs(o) < half * 0.45 ? light : o * side > 0 ? color : dark);
-    }
+/** Poses dos espectros. Cada uma é montada uma vez só: o que se mexe neles é a luz. */
+export type SpectrePose = 'call' | 'glide' | 'loom' | 'raise' | 'swipe' | 'dive' | 'landed';
+/** Quanto de luz cada ponto do corpo tem, de 0 a 3; 4 é o que corta e o que olha: garras, olhos e pontas. */
+interface Shade { u: number; v: number; lit: number; edge: boolean }
+
+const LIT = new Set(ICE);
+const shades = new Map<SpectrePose, Shade[]>();
+
+function shadeOf(pose: SpectrePose): Shade[] {
+  let list = shades.get(pose);
+  if (!list) {
+    const cells = compose({ ...SKRAEV_POSES[pose], time: 0.4, glow: null, dazed: false, sweep: null, bare: true });
+    list = [...cells].map(([k, color]) => {
+      const n = parseInt(color.slice(1), 16);
+      const light = ((n >> 16) * 2 + ((n >> 8) & 255) * 3 + (n & 255)) / 6;
+      return { u: uOf(k), v: vOf(k), lit: LIT.has(color) ? 4 : color === OUTLINE ? 0 : light > 225 ? 3 : light > 160 ? 2 : 1, edge: [k + 1, k - 1, k + 1024, k - 1024].some((near) => !cells.has(near)) };
+    });
+    shades.set(pose, list);
   }
+  return list;
+}
+
+const SPECTRE_POSES: readonly SpectrePose[] = ['call', 'glide', 'loom', 'swipe', 'raise', 'dive', 'landed'];
+/** Monta a pose de número `i` antes da hora, para a luta não engasgar na primeira vez que ela aparece. */
+export function prepareSpectre(i: number) {
+  const pose = SPECTRE_POSES[i];
+  if (pose) shadeOf(pose);
+}
+
+export interface SpectreLook {
+  pose: SpectrePose;
+  time: number;
+  /** De 0, quase transparente, a 1, na hora em que corta. */
+  near: number;
+  /** De 0, inteiro, a 1, desfeito. */
+  gone: number;
+  sweep?: number | null;
+}
+
+/**
+ * O Skraev de outro tempo, só de luz: o corpo é pontilhado e o que corta é cheio. O do passado se desfaz para
+ * trás, como fumaça; o do futuro se junta a partir da frente.
+ */
+export function drawSpectre(plot: Plot, x: number, groundY: number, facing: 1 | -1, tense: Tense, { pose, time, near, gone, sweep }: SpectreLook, up = 0) {
+  const { color, light, dark } = TENSE[tense];
+  const ox = Math.round(x);
+  const oy = groundY - 1 - Math.round(up);
+  const drift = tense === 'past' ? -1 : 1;
+  const at = (u: number, v: number, tone: string) => plot(ox + (facing > 0 ? u : -u - 1), oy - v, tone);
+  for (const { u, v, lit, edge } of shadeOf(pose)) {
+    if (gone > 0 && hash(u, v) * 0.55 + (0.5 + (u * drift) / 130) * 0.45 < gone * 1.05) continue;
+    // A luz corre pelo corpo em faixas: para baixo no passado, para cima no futuro.
+    const band = Math.sin(v * 0.42 + time * 11 * -drift) > 0.75;
+    const wave = v < 16 ? Math.round(Math.sin(v * 0.6 + time * 9) * (1 - v / 16) * 2) : 0;
+    const spot = (u + v) & 1;
+    if (lit === 4) at(u + wave, v, near > 0.8 ? '#ffffff' : light);
+    else if (edge) at(u + wave, v, near > 0.8 ? light : color);
+    else if (lit === 3 ? spot || near > 0.8 : lit === 2 ? spot && (near > 0.35 || v & 1) : lit === 1 && spot && near > 0.8) at(u + wave, v, band ? light : lit === 3 && near > 0.35 ? color : dark);
+    else if (band && spot) at(u + wave, v, color);
+  }
+  if (sweep === null || sweep === undefined) return;
+  const cells: Cells = new Map();
+  drawSweep(cells, [-1, 39], sweep);
+  for (const [k, tone] of cells) at(uOf(k), vOf(k), tone === ICE[4] ? '#ffffff' : light);
 }

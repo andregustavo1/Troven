@@ -49,17 +49,17 @@ Adicionar à Tela de Início.
   - fênix: a pena, com o renascimento: o golpe que derrubaria o pinguim o queima e o traz de volta em chamas, uma vez por luta, com um instante sem que nada o derrube;
   - Skraev: a lança dos chifres, com o Cronus: o primeiro dano deixa o chefe 30% mais lento até a luta acabar.
 - A cada mudança de cenário tudo o que estava ativo acaba: na luta nova, cada passiva só volta com o cajado dela na mão.
-- Todos os chefes têm 3 de vida na primeira volta, e 1 a mais a cada volta.
+- Todos os chefes têm 7 de vida na primeira volta, e 1 a mais a cada volta.
 - Com dois cajados, um fica na mão e o outro nas costas. Dá para trocar também depois de arremessar: a lança solta segue o caminho dela, com a habilidade do cajado dela, e o outro vai para a mão e pode ser arremessado também. Nada é equipado sozinho. Com um em punho, o botão de troca pega o outro do chão, de perto; de mão vazia, o de ataque pega qualquer um dos dois. O do teleporte pode ser retomado de longe: trocar para ele e atacar leva até a lança. Não dá para trocar no meio de um golpe, da mira ou do parry. A troca não encerra o efeito ativo; tirar o cajado do espaço, sim.
 - O treino é a aventura inteira com todos os cajados e um ponto de retorno em cada chefe: quem cai recomeça na luta em que estava, com o chefe inteiro, na mesma volta e com os mesmos cajados. Vencer abre o próximo, e depois do Skraev começa outra volta, com inimigos mais fortes como na aventura. Reiniciar pela pausa também volta ao mesmo chefe; sair para a tela inicial recomeça do boneco de neve. A escolha dos cajados fica guardada, e cair não conta como morte.
-- O lobo das sombras tem 3 de vida (2 por golpe na cabeça). Ronda e escolhe entre dois ataques:
+- O lobo das sombras perde 2 por golpe na cabeça. Ronda e escolhe entre dois ataques:
   - teleporte: some, e a aura avisa por 0,38 s onde ele surge, já com as garras no alto: 7 em cada 10 vezes nas costas do alvo, senão na frente. Sumido, nada o acerta;
   - bote: encolhe-se por 0,42 s e salta de boca aberta. O pulo alto passa por cima, e o deslize, por baixo.
   - Parry perfeito nos dois fere e atordoa na hora.
-- O lobo caçador, de aura verde, tem 3 de vida. De longe arremessa três garras e presas (quatro com metade da vida), cada uma numa altura:
+- O lobo caçador, de aura verde, de longe arremessa três garras e presas (quatro com metade da vida), cada uma numa altura:
   a de cima passa sobre quem se abaixa, e a de baixo, sob quem pula. Elas voltam em arco por cima, ferindo quem estiver no caminho, e até recolher todas ele só se afasta.
   Parry perfeito numa delas a devolve ao lobo. De perto, golpeia com a pata ou dá o bote.
-- O lobo espírito, branco de aura roxa, tem 3 de vida e um bote mais longo. Cada bote deixa no ponto de partida uma cópia, que o repete 0,5 s depois; com metade da vida são duas.
+- O lobo espírito, branco de aura roxa, tem um bote mais longo. Cada bote deixa no ponto de partida uma cópia, que o repete 0,5 s depois; com metade da vida são duas.
   O parry perfeito desfaz a cópia, mas só fere o lobo se for no golpe dele mesmo.
 - O urso polar perde 2 por golpe na cabeça.
   De perto ele ergue a pata e golpeia com a garra; de longe se ergue, bate no chão, e espinhos de gelo sobem um a um até onde o alvo estava.
@@ -76,13 +76,17 @@ Adicionar à Tela de Início.
 - Boneco aliado: tem 1 de vida e fica até ser destruído; invocar outro desmancha o antigo. As bolas que ele já jogou seguem até o alvo, mesmo que ele se desmanche. Cada bola tira 1 de vida, empurra e deixa o inimigo 25% mais lento de uma vez, dos ataques aos projéteis, por 3 s; cada bola recomeça a contagem, e a lentidão some quando o inimigo cai. O inimigo ataca quem estiver mais perto; quando está entre os dois, sempre o jogador.
 - Lealdade: cada parry perfeito soma 1 (até 3) e cada arremesso gasta 1; a lança desse arremesso cai no chão e volta sozinha para a mão. Voltando, ela não causa dano.
 - Irmão gêmeo: o irmão entra na luta por 3 s, com a própria lança, 1 de vida e o mesmo cérebro do clone. Outro parry perfeito chama um novo; o parry dele não ativa habilidades.
-- O Skraev, coruja anciã branca de quatro olhos, perde 2 por golpe na cabeça e ataca o passado e o futuro. Uma silhueta do pinguim mostra onde o corte vai abrir, e o ponteiro em cima dela, quando:
-  - passado (azul): 5 rasgos, cada um onde o jogador estava 0,55 s antes, na mesma altura. Pede para não parar nem voltar pelo mesmo caminho;
-  - futuro (dourado): 4 rasgos onde o jogador vai estar se seguir no mesmo ritmo. Pede para mudar de direção a cada marca;
-  - mergulho: some no alto e cai onde o jogador vai estar. Caído, fica exposto por 0,8 s;
-  - garra, de perto; com metade da vida, ela abre também um rasgo no futuro;
-  - com metade da vida, os dois tempos de uma vez, alternados.
-  - Nunca repete o ataque anterior. O parry perfeito em qualquer um deles o fere e atordoa; o bloqueio também para todos.
+- O Skraev, coruja anciã branca de quatro olhos, perde 2 por golpe na cabeça e luta em três tempos: o corpo ataca o presente, e dois espectros dele mesmo atacam os outros dois. Neles, só o que é cheio e aceso corta; o resto é luz. Nenhuma lança os alcança, mas o parry perfeito em qualquer um quebra todos, fere e atordoa o corpo.
+  - Passado (azul): o espectro se solta do corpo e refaz o caminho do jogador, pulos inclusive, 0,75 s atrás, por 2,8 s. Uma linha de luz mostra o que falta percorrer. Pede para não parar, e para voltar só por cima dele;
+  - futuro (dourado): 4 vezes, o espectro surge onde o jogador vai estar se seguir no mesmo ritmo e corta 0,6 s depois. Pede para mudar de direção a cada sinal;
+  - enquanto chama os espectros, o corpo fica parado, de asas abertas: é a hora de feri-lo;
+  - mergulho: some no alto e cai onde o jogador vai estar; o espectro dourado já o mostra caído ali. Depois, fica exposto por 0,8 s;
+  - garra, de perto.
+  - Com metade da vida o tempo se parte, e ele não apaga mais as duas cores:
+    - os dois espectros juntos: o azul persegue por trás e o dourado espera na frente;
+    - mergulho dos três tempos: o azul cai onde o jogador esteve e o dourado onde vai estar, ao mesmo tempo; o lugar seguro é o presente, no vão entre os dois. Logo depois o corpo cai no presente, e é preciso sair;
+    - cada garra se repete no mesmo lugar 0,5 s depois, no passado, em cima de quem veio revidar.
+  - O relógio do fundo corre para trás, azul, ou para a frente, dourado, conforme o tempo chamado; os sons do passado tocam ao contrário. Nunca repete o ataque anterior.
 - A fênix voa: do chão o espeto não a alcança; no pulo, no arremesso e quando ela desce, sim (2 por golpe na cabeça).
   - Investida: ergue-se, trava no ponto onde o jogador está (as pontas no chão se fecham) e desce 0,34 s depois. Ou bate no chão e fica exposta por 0,8 s, ou passa rasante e sobe do outro lado.
   - Começa imperial, vermelha e dourada. Na primeira morte vira carvão, desaba em cinzas e renasce de um ovo de fogo com a vida cheia e outra forma, de quatro asas e coroa de sol, e o vulcão ao fundo acorda. Durante os 5 s do renascimento ninguém a fere.
@@ -123,7 +127,8 @@ Adicionar à Tela de Início.
 - `src/bear-art.ts`: desenho do urso, montado sobre um esqueleto, com a aura de fogo azul da segunda fase
 - `src/mammoth.ts`, `src/mammoth-art.ts`: mamute (regras, em `MAMMOTH`, `QUAKE` e `ROCK`, e desenho)
 - `src/phoenix.ts`, `src/phoenix-art.ts`: a fênix (regras, em `PHOENIX`, `FIREBALL` e `REBIRTH`, e desenho das duas formas), com as asas de fogo do pinguim que renasce
-- `src/skraev.ts`, `src/skraev-art.ts`: o Skraev (regras, em `SKRAEV` e `REND`, e desenho)
+- `src/skraev.ts`, `src/skraev-art.ts`: o Skraev (regras, em `SKRAEV`, e desenho, inclusive o dos espectros)
+- `src/spectre.ts`: os espectros do Skraev, do passado e do futuro, e o rastro do jogador (números em `SPECTRE`)
 - `src/cells.ts`: peças comuns do desenho dos chefes
 - `src/flame.ts`: fogo azul das garras do urso
 - `src/run.ts`: o que muda a cada volta (vida e velocidade)

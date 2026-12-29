@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAMMOTH, Mammoth, type MammothEvent, type MammothHit } from '../src/mammoth';
 import { Player } from '../src/player';
+import { BOSS_LIFE } from '../src/run';
 
 const DT = 1 / 120;
 const WIDTH = 363;
@@ -40,14 +41,14 @@ function arena(gap: number, luck = 0.1, bare = false, width = WIDTH) {
 }
 
 describe('mamute', () => {
-  it('entra sem atacar, com 5 de vida; a cabeça e as presas não sofrem dano', () => {
+  it('entra sem atacar e com a vida de todo chefe; a cabeça e as presas não sofrem dano', () => {
     const { boss, entrance } = arena(200);
     expect(entrance).toBe(0);
-    expect(boss.health.current).toBe(3);
+    expect(boss.health.current).toBe(BOSS_LIFE);
     expect(boss.hit(1, 70, -50, boss.x - 26)).toMatchObject({ blocked: true, critical: false });
-    expect(boss.health.current).toBe(3);
+    expect(boss.health.current).toBe(BOSS_LIFE);
     boss.hit(1, 70, -14, boss.x - 26);
-    expect(boss.health.current).toBe(2);
+    expect(boss.health.current).toBe(BOSS_LIFE - 1);
   });
 
   it('erguido para pisar, a garganta fica exposta e vale 2, sem interromper o ataque', () => {
@@ -58,7 +59,7 @@ describe('mamute', () => {
     const { throat, box } = a.boss;
     // O golpe chega pela frente do corpo, e o ponto fraco precisa alcançar essa borda.
     expect(a.boss.hit(1, 70, throat.y, box.x0 + 1)).toMatchObject({ critical: true, blocked: false });
-    expect(a.boss.health.current).toBe(1);
+    expect(a.boss.health.current).toBe(BOSS_LIFE - 2);
     expect(a.until('stomp')).toBe(true);
   });
 
@@ -91,7 +92,7 @@ describe('mamute', () => {
 
   it('com metade da vida ou menos a máscara cai, uma vez só, e as presas alcançam mais', () => {
     const calm = arena(70, 0.1);
-    calm.boss.health.current = 3;
+    calm.boss.health.current = Math.floor(BOSS_LIFE / 2) + 1;
     calm.step(240);
     expect(calm.boss.bare).toBe(false);
     const a = arena(200, 0.1, true);
@@ -154,7 +155,7 @@ describe('mamute', () => {
     expect(a.hits).toHaveLength(0);
     a.boss.level = 2;
     a.boss.enter(60, WIDTH);
-    expect(a.boss.health.current).toBe(5);
+    expect(a.boss.health.current).toBe(BOSS_LIFE + 2);
     expect(MAMMOTH.walk).toBeLessThan(42);
   });
 
