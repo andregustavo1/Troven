@@ -95,7 +95,7 @@ Adicionar à Tela de Início.
 - Teleporte Ninja: com a lança fora da mão, no ar ou no chão, leva o pinguim até ela, já armado. Na aventura é o próprio botão de habilidade que faz isso; no combate, o parry perfeito dá uma carga, que não acumula, e o botão de ataque a usa. O boneco de neve que preparava o arremesso e o urso que se erguia para bater no chão e o mamute que preparava a investida ou a pedra recomeçam a preparação.
 - Spectrum: por 5 s, um espectro roxo repete o jogador com 0,1 s de atraso. Os golpes dele também ferem, e o parry dele (com o perfeito) protege o jogador, o que dobra a janela. Só o parry perfeito do próprio jogador recomeça o tempo.
 - O cajado largado se forma com as partículas do corpo de quem caiu e espera até ser pego, com o botão de ataque ao chegar perto; já vem equipado, e o jogo segue.
-- A lança da rosa gélida tem uma aura de fogo azul, que cresce ao carregar e arremessar.
+- As lanças não têm aura, brilho nem fantasmas, na mão ou no ar; só o contorno claro na que está no chão, quando já dá para pegar.
 - O status ativo aparece acima da entidade que o sofre.
 - Os golpes saem na última direção apontada, mesmo com o direcional solto.
 - O parry só vale de frente para o ataque. Errar custa 0,5 s; acertar, no perfeito, no normal ou pelo Spectrum, libera outro na hora.
@@ -124,7 +124,7 @@ Adicionar à Tela de Início.
 - `src/phoenix.ts`, `src/phoenix-art.ts`: a fênix (regras, em `PHOENIX`, `FIREBALL` e `REBIRTH`, e desenho das duas formas), com as asas de fogo do pinguim que renasce
 - `src/skraev.ts`, `src/skraev-art.ts`: o Skraev (regras, em `SKRAEV` e `REND`, e desenho)
 - `src/cells.ts`: peças comuns do desenho dos chefes
-- `src/flame.ts`: fogo azul, das garras do urso e da lança da rosa gélida
+- `src/flame.ts`: fogo azul das garras do urso
 - `src/run.ts`: o que muda a cada volta (vida e velocidade)
 - `src/wolf.ts`, `src/wolf-art.ts`: os três lobos (regras, em `WOLF`, `SHARDS` e `ECHO`, e desenho)
 - `src/skins.ts`, `src/drop.ts`: os cajados, com a habilidade de cada um, e o que os inimigos largam

@@ -1,10 +1,9 @@
 import { MODE_COLORS, drawEmblem } from './emblems';
 import { disc, drawTally, icon, tallyWidth } from './hud';
 import type { View } from './input';
-import { drawFlame } from './flame';
 import { MAX_STAFFS } from './run';
-import { SKINS, SKIN_NAMES, STAFF_SKILL, type SkinName } from './skins';
-import { AURA, drawSpear } from './spear';
+import { SKIN_NAMES, STAFF_SKILL, type SkinName } from './skins';
+import { drawSpear } from './spear';
 import { OFFERED_SKILLS, SKILLS, type SkillName } from './skills';
 
 const LIGHT = '#f6f4ef';
@@ -624,7 +623,6 @@ function drawWeapon(ctx: CanvasRenderingContext2D, skin: SkinName, x: number, y:
     ctx.fillStyle = flat ?? color;
     ctx.fillRect(px, py, 1, 1);
   };
-  if (!flat && SKINS[skin]?.fire) drawFlame(plot, x, y, -Math.PI / 4, performance.now() / 1000, AURA);
   drawSpear(plot, x, y, -Math.PI / 4, undefined, undefined, skin);
 }
 

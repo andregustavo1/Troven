@@ -8,8 +8,6 @@ export interface SkinArt {
   rows: string[];
   /** Flor sempre de frente, por cima da haste, no ponto `at` a partir do cabo; de lado par, como a haste, para ficar no meio dela. */
   flower?: { at: number; rows: string[]; colors: Record<string, string> };
-  /** Aura de fogo azul na lâmina, que cresce ao carregar e arremessar. */
-  fire: boolean;
 }
 
 /** Cajados: todos com o mesmo comprimento e os mesmos golpes; o que muda é o desenho e a habilidade. */
@@ -23,7 +21,6 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
       'dddddddddDddddddddDddddeeee.',
       '............................',
     ],
-    fire: false,
   },
   /** Cajado do boneco de neve: galho, cachecol e uma cenoura por lâmina. */
   snow: {
@@ -38,7 +35,6 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
       '...........rRr.GGWGOOOOO....',
       '..........rr....GG.qq.......',
     ],
-    fire: false,
   },
   /** Lança do lobo, desenhada em `src/spear.ts`; é também a do clone. */
   common: null,
@@ -59,7 +55,6 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
       '..............I.............',
       '.............i..............',
     ],
-    fire: false,
   },
   /** Lua do lobo roxo, com a lâmina atravessada. */
   moon: {
@@ -76,7 +71,6 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
       '.............sSSkkk.SSS.....',
       '...............SSSSSS.......',
     ],
-    fire: false,
   },
   /** Lança da rosa gélida: largada pelo urso polar. */
   rose: {
@@ -94,7 +88,6 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
       rows: ['.00.', '0341', '1432', '.12.'],
       colors: { '0': '#ffffff', '1': '#bdeaff', '2': '#6fc0f2', '3': '#2447d8', '4': '#35c8ff' },
     },
-    fire: true,
   },
   /** Pena da cauda da fênix, com a pedra dela no meio. */
   plume: {
@@ -113,7 +106,6 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
       '..............rr.rrr........',
       '............................',
     ],
-    fire: false,
   },
   /** Chifres do Skraev em volta de um ponteiro de relógio, com um mostrador dourado na base. */
   horn: {
@@ -133,7 +125,6 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
       '..............BDdd..........',
       '................DddCCc......',
     ],
-    fire: false,
   },
 };
 

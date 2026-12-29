@@ -1,7 +1,6 @@
-import { drawFlame } from './flame';
 import type { Plot } from './penguin';
-import { SKINS, STAFF_GLOW, type SkinName } from './skins';
-import { AURA, drawSpear, mix } from './spear';
+import { STAFF_GLOW, type SkinName } from './skins';
+import { drawSpear, mix } from './spear';
 
 /** O corpo do urso se desfaz entre estes instantes depois da queda (ver `Bear.draw`). */
 const MELT = { from: 1.6, time: 0.9 };
@@ -83,7 +82,6 @@ export class Drop {
     }
     const age = this.time - this.done;
     const y = groundY + FLOAT + Math.round(Math.sin(age * 2.6) * 1.5);
-    if (SKINS[this.skin]?.fire) drawFlame(plot, ox, y, -Math.PI / 2, age, AURA);
     drawSpear(plot, ox, y, -Math.PI / 2, near ? mix(glow, '#ffffff', 0.5 + Math.sin(age * 9) * 0.5) : undefined, undefined, this.skin);
     // Brilhos em cruz, um de cada vez.
     const turn = Math.floor(age / 0.45);

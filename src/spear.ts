@@ -1,7 +1,6 @@
 import { COMBAT, handOf, type Combat } from './combat';
 import type { Carry, Held, Penguin, Plot, Point } from './penguin';
 import type { Player } from './player';
-import { FLAME, drawFlame } from './flame';
 import { SKINS, type SkinName } from './skins';
 
 const DARK = '#15121d';
@@ -18,15 +17,6 @@ export const CLONE_BINDING: Binding = ['#4a83dc', '#1d3f94'];
 /** Cor do ar atrás dos rastros, que somem nela; cada cenário tem a sua. */
 export const AIR = { color: '#adb1bc' };
 const WHITE = '#ffffff';
-/** Brilho da lealdade. */
-const LOYAL = '#35d9c0';
-const LOYAL_LIGHT = '#a6fff0';
-/** Brilho de quem pode se teleportar até ela. */
-const NINJA = '#ff5a6a';
-const NINJA_LIGHT = '#ffc2c8';
-const TRAIL = 9;
-/** Força do fogo com a lança quieta. */
-export const AURA = 0.45;
 /** Pontos da mira: distância entre eles e velocidade com que correm pela trajetória. */
 const DOT_GAP = 9;
 const HALF = COMBAT.spearLength / 2;
@@ -68,11 +58,6 @@ export class SpearView {
   private away: { x: number; y: number; angle: number } | null = null;
   private time = 0;
   private flow = 0;
-  /** Últimas posições da lança leal no ar, da mais nova para a mais antiga. */
-  private trail: { x: number; y: number; angle: number }[] = [];
-  private tick = 0;
-  /** Força do fogo na lâmina: queima sempre, cresce ao carregar, até 1, e mais ainda no ar. */
-  private fire = AURA;
   skin: SkinName = 'common';
 
   /** `binding` são as cores da amarração, que dizem de quem é a lança. */
@@ -80,14 +65,6 @@ export class SpearView {
 
   update(dt: number, player: Player, combat: Combat, penguin: Penguin) {
     this.time += dt;
-    const { spear } = combat;
-    if (combat.armed || !spear.loyal) this.trail = [];
-    else if (++this.tick % 2 === 0) {
-      this.trail.unshift({ x: spear.x, y: spear.y, angle: spear.angle });
-      this.trail.length = Math.min(this.trail.length, TRAIL);
-    }
-    const heat = combat.aiming ? 0.35 + combat.power * 0.65 : !combat.armed && spear.state === 'flying' ? 1.5 : AURA;
-    this.fire += Math.max(-5 * dt, Math.min(9 * dt, heat - this.fire));
     this.flow = combat.aiming ? this.flow + (14 + combat.power * 40) * dt : 0;
     this.settle(dt, player, combat, penguin);
   }
@@ -234,30 +211,9 @@ export class SpearView {
     const above: Plot = (x, y, color) => {
       if (y < groundY) plot(x, y, color);
     };
-    if (spear.state === 'flying' && !spear.loyal) this.drawStreak(plot, groundY, combat);
-    if (spear.state === 'flying' || spear.state === 'returning') {
-      // Fantasmas azul-esverdeados que se apagam para trás.
-      for (let i = this.trail.length - 1; i > 0; i -= 2) {
-        const ghost = this.trail[i]!;
-        const color = mix(AIR.color, LOYAL, 0.75 * (1 - i / TRAIL));
-        drawSpear((x, y) => above(x, y, color), ghost.x, groundY + ghost.y, ghost.angle, undefined, this.binding, this.skin);
-      }
-    }
-    // No ar, o vento sopra o fogo para trás.
-    const back = spear.state === 'flying' ? 0.75 : 0;
-    this.burn(above, spear.x, groundY + spear.y, spear.angle, -Math.cos(spear.angle) * back, -Math.sin(spear.angle) * back - 1 + back * 0.35);
-    drawSpear(above, spear.x, groundY + spear.y, spear.angle, spear.loyal || (combat.charged && !spear.reflected) ? this.glow(combat) : combat.reach === 'spear' ? mix(AIR.color, WHITE, 0.6 + Math.sin(this.time * 4) * 0.2) : undefined, this.binding, this.skin);
-  }
-
-  private burn(plot: Plot, x: number, y: number, angle: number, rx = 0, ry = -1) {
-    if (this.fire <= 0 || !SKINS[this.skin]?.fire) return;
-    const long = Math.hypot(rx, ry) || 1;
-    drawFlame(plot, x, y, angle, this.time, this.fire, rx / long, ry / long);
-  }
-
-  /** Contorno que pulsa entre os dois tons. */
-  private glow({ charged }: Combat) {
-    return mix(charged ? NINJA : LOYAL, charged ? NINJA_LIGHT : LOYAL_LIGHT, 0.5 + Math.sin(this.time * 7) * 0.5);
+    if (spear.state === 'flying') this.drawStreak(plot, groundY, combat);
+    // O contorno só avisa que já dá para pegar.
+    drawSpear(above, spear.x, groundY + spear.y, spear.angle, combat.reach === 'spear' ? mix(AIR.color, WHITE, 0.6 + Math.sin(this.time * 4) * 0.2) : undefined, this.binding, this.skin);
   }
 
   /** `hand` é relativo ao ponto entre os pés, e o meio da lança fica `ahead` pixels adiante dela. */
@@ -273,10 +229,8 @@ export class SpearView {
       const from = handOf(player);
       drawWind(above, from.x, groundY + from.y, angle, combat.stabAge / COMBAT.stabTime);
     } else if (combat.guarding || this.coast) this.drawGuard(above, x, y, player.facing, angle, combat);
-    const glow = !combat.guarding && (combat.loyalty > 0 || combat.charged) ? this.glow(combat) : undefined;
     const [cx, cy] = [x + Math.cos(angle) * ahead, y + Math.sin(angle) * ahead];
-    this.burn(above, cx, cy, angle);
-    drawSpear(above, cx, cy, angle, glow, this.binding, this.skin);
+    drawSpear(above, cx, cy, angle, undefined, this.binding, this.skin);
   }
 
   /** O disco do giro: borrão das duas metades da lança e linhas de vento em volta do punho. No perfeito, um anel se abre. */
@@ -320,7 +274,7 @@ export class SpearView {
       const d = HALF + 1 + i;
       const x = Math.round(s.x - Math.cos(s.angle) * d);
       const y = Math.round(groundY + s.y - Math.sin(s.angle) * d);
-      if (y < groundY) plot(x, y, SKINS[this.skin]?.fire ? FLAME[i < length / 3 ? 3 : i < length * 0.65 ? 2 : 1]! : i < length / 2 ? '#dfe2ea' : '#c6cad3');
+      if (y < groundY) plot(x, y, i < length / 2 ? '#dfe2ea' : '#c6cad3');
     }
   }
 }
