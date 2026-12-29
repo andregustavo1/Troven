@@ -39,18 +39,15 @@ Adicionar à Tela de Início.
 - Cada fase tem o seu lugar: aldeia de iglus, gruta de gelo, mata morta, bosque de ossos, santuário ao luar, cemitério de mamutes e ruínas do tempo. Vencido o chefe (e pego o cajado, se ele largar um), setas mostram a saída: o pinguim sai andando pela direita e surge pela esquerda da tela seguinte.
 - Pouco depois o chefe entra em cena, sempre na direita. Durante a entrada ninguém o fere nem é ferido, e ela dura o mesmo em qualquer volta.
 - Vencer as oito sem cair começa outra volta: cada inimigo ganha 1 de vida e fica 1,1x mais rápido (ataques e movimento, acumulando). Os cajados ganhos seguem junto. Quem cai volta à primeira volta e perde todos.
-- As habilidades são dos cajados e agem sozinhas, com o cajado na mão; não há botão nem espera. Cada tentativa começa com o espeto de madeira, sem habilidade, e o segundo espaço aberto, mas vazio. Cada inimigo larga o seu cajado ao cair, e ele vale até o jogador morrer, recomeçar ou sair; nada disso é guardado:
-  - boneco de neve: cajado de galho e cenoura, com o boneco aliado, que entra no começo da luta, uma vez só;
-  - urso: a lança da rosa gélida: o arremesso com a carga completa prende o chefe no gelo por 5 s ou até o próximo golpe. O golpe que quebra o gelo não congela de novo;
-  - lobo das sombras: a lança, com o teleporte sem limite: com ela longe, o botão de ataque leva até ela;
-  - lobo caçador: a mandíbula, com a lealdade: a lança volta sempre, 1 s depois de parar no chão;
-  - lobo espírito: a lua, com o Spectrum, que entra no começo da luta e repete o jogador até levar um golpe; quebrado, só volta na próxima luta. O parry do jogador e o dele o protegem, mesmo que o golpe chegue ao espectro um instante antes;
-  - mamute: a máscara dele entre duas presas, com pontas de pedra, ainda sem habilidade;
-  - fênix: a pena, com o renascimento: o golpe que derrubaria o pinguim o queima e o traz de volta em chamas, uma vez por luta, com um instante sem que nada o derrube;
-  - Skraev: a lança dos chifres, com o Cronus: o primeiro dano deixa o chefe 30% mais lento até a luta acabar.
-- A cada mudança de cenário tudo o que estava ativo acaba: na luta nova, cada passiva só volta com o cajado dela na mão.
+- Por enquanto nenhum cajado tem habilidade: todos ferem, alcançam e voam igual, e mudam só o visual (`STAFF_SKILL`, em `src/skins.ts`). Cada tentativa começa com o espeto de madeira e o segundo espaço aberto, mas vazio. Cada inimigo larga o seu cajado ao cair, e ele vale até o jogador morrer, recomeçar ou sair; nada disso é guardado:
+  - boneco de neve: galho e cenoura;
+  - urso: a rosa gélida;
+  - lobo das sombras: a lança negra; lobo caçador: a mandíbula; lobo espírito: a lua;
+  - mamute: a máscara dele entre duas presas, com pontas de pedra;
+  - fênix: a pena;
+  - Skraev: a lança dos chifres.
 - Todos os chefes têm 7 de vida na primeira volta, e 1 a mais a cada volta.
-- Com dois cajados, um fica na mão e o outro nas costas. Dá para trocar também depois de arremessar: a lança solta segue o caminho dela, com a habilidade do cajado dela, e o outro vai para a mão e pode ser arremessado também. Nada é equipado sozinho. Com um em punho, o botão de troca pega o outro do chão, de perto; de mão vazia, o de ataque pega qualquer um dos dois. O do teleporte pode ser retomado de longe: trocar para ele e atacar leva até a lança. Não dá para trocar no meio de um golpe, da mira ou do parry. A troca não encerra o efeito ativo; tirar o cajado do espaço, sim.
+- Com dois cajados, um fica na mão e o outro nas costas. Dá para trocar também depois de arremessar: a lança solta segue o caminho dela, e o outro vai para a mão e pode ser arremessado também. Nada é equipado sozinho. Com um em punho, o botão de troca pega o outro do chão, de perto; de mão vazia, o de ataque pega qualquer um dos dois. O do teleporte pode ser retomado de longe: trocar para ele e atacar leva até a lança. Não dá para trocar no meio de um golpe, da mira ou do parry. A troca não encerra o efeito ativo; tirar o cajado do espaço, sim.
 - O treino é a aventura inteira com todos os cajados e um ponto de retorno em cada chefe: quem cai recomeça na luta em que estava, com o chefe inteiro, na mesma volta e com os mesmos cajados. Vencer abre o próximo, e depois do Skraev começa outra volta, com inimigos mais fortes como na aventura. Reiniciar pela pausa também volta ao mesmo chefe; sair para a tela inicial recomeça do boneco de neve. A escolha dos cajados fica guardada, e cair não conta como morte.
 - O lobo das sombras perde 2 por golpe na cabeça. Ronda e escolhe entre dois ataques:
   - teleporte: some, e a aura avisa por 0,38 s onde ele surge, já com as garras no alto: 7 em cada 10 vezes nas costas do alvo, senão na frente. Sumido, nada o acerta;
@@ -69,7 +66,7 @@ Adicionar à Tela de Início.
 - Ele não desvia. Quando alguém chega perto, solta em volta de si, no máximo uma vez a cada 3 s, uma névoa gélida, baixa e larga (38 pixels para cada lado), por 1,3 s. Quem encosta nela fica 25% mais lento por 3 s, do movimento aos golpes e à lança no ar, como o inimigo atingido pelo boneco aliado; só a janela do parry e a espera da habilidade seguem no tempo normal. Dá para recuar ou pular por cima; o parry não a para. Preparando o arremesso ou atordoado, não solta névoa.
 - O boneco mira onde o pinguim está ao jogar, inclusive abaixado; abaixar depois do arremesso desvia.
 - O espaço do cajado (canto superior esquerdo) para o jogo e abre a janela de cajados, cada um com o ícone do chefe que o larga; o que falta ganhar é uma silhueta. Com dois espaços, a janela preenche o que foi tocado: escolher um que está no outro troca os dois de lugar, e tocar no escolhido esvazia o segundo.
-- No combate contra o clone nada disso vale: um espaço de habilidade e um de lança (só o visual), e a habilidade se ativa no parry perfeito. As seis abaixo existem lá; na aventura falta o irmão gêmeo.
+- No combate contra o clone nada disso vale: um espaço de habilidade e um de lança (só o visual), e a habilidade se ativa no parry perfeito. As seis abaixo só existem lá.
 - A pausa (canto superior direito; `Esc` ou `P`) abre a janela de opções: reiniciar a luta, voltar ao jogo e ligar ou desligar o som. A casa, ao lado dela, volta à tela inicial.
 - Cronus: inimigos e projéteis ficam 2x mais lentos por 4 s.
   Enquanto dura, uma bolha tinge o cenário de azul-violeta e os sons ficam lentos, graves e abafados.
@@ -96,7 +93,7 @@ Adicionar à Tela de Início.
   - Ataques: golpe de presas, investida curta e pisada, cujo tremor corre pelo chão para os dois lados (dá para pular).
   - Com metade da vida a máscara cai, as presas crescem e alcançam mais, e de longe ele crava as presas no chão e arremessa uma pedra em quem estiver na mira.
   - Parry perfeito nas presas fere e atordoa na hora; o tremor e a pedra voltam até ele.
-- Teleporte Ninja: com a lança fora da mão, no ar ou no chão, leva o pinguim até ela, já armado. Na aventura é o próprio botão de habilidade que faz isso; no combate, o parry perfeito dá uma carga, que não acumula, e o botão de ataque a usa. O boneco de neve que preparava o arremesso e o urso que se erguia para bater no chão e o mamute que preparava a investida ou a pedra recomeçam a preparação.
+- Teleporte Ninja: com a lança fora da mão, no ar ou no chão, leva o pinguim até ela, já armado. No combate, o parry perfeito dá uma carga, que não acumula, e o botão de ataque a usa. O boneco de neve que preparava o arremesso e o urso que se erguia para bater no chão e o mamute que preparava a investida ou a pedra recomeçam a preparação.
 - Spectrum: por 5 s, um espectro roxo repete o jogador com 0,1 s de atraso. Os golpes dele também ferem, e o parry dele (com o perfeito) protege o jogador, o que dobra a janela. Só o parry perfeito do próprio jogador recomeça o tempo.
 - O cajado largado se forma com as partículas do corpo de quem caiu e espera até ser pego, com o botão de ataque ao chegar perto; já vem equipado, e o jogo segue.
 - Toda lança tem 34 pixels, na proporção do pinguim, e o espeto alcança até onde a ponta chega.
@@ -134,7 +131,7 @@ Adicionar à Tela de Início.
 - `src/run.ts`: o que muda a cada volta (vida e velocidade)
 - `src/wolf.ts`, `src/wolf-art.ts`: os três lobos (regras, em `WOLF`, `SHARDS` e `ECHO`, e desenho)
 - `src/trophies.ts`: ícones dos chefes, na janela de cajados
-- `src/skins.ts`, `src/drop.ts`: os cajados, com a habilidade de cada um, e o que os inimigos largam
+- `src/skins.ts`, `src/drop.ts`: os cajados e o que os inimigos largam
 - `src/spectrum.ts`: o espectro, que guarda e repete os últimos instantes do jogador
 - `src/health.ts`: vida e barras (`normal` para os pinguins no combate, `boss` para os inimigos)
 - `src/penguin.ts`: desenho do pinguim (em texto, um caractere por pixel) e animação

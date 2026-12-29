@@ -541,7 +541,7 @@ function stepEnemies() {
   const blows = strikeEnemies(me, controls, own);
   // O parry corre no tempo normal: mais lento, a janela dele ficaria maior.
   combat.parryAge += STEP - own;
-  if (spectrum.active || menu.carried.includes('moon')) spectrum.record(player, combat, moves, blows, STEP);
+  if (spectrum.active || menu.carried.some((staff) => STAFF_SKILL[staff] === 'spectrum')) spectrum.record(player, combat, moves, blows, STEP);
   if (spectrum.active) stepSpectrum();
   // No tempo lento, inimigos e projéteis andam menos a cada passo; o pinguim, não.
   const pace = fighter.chronos > 0 ? 1 - CRONUS.slow : 1;

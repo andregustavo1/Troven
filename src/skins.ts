@@ -165,7 +165,7 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
 /** Na ordem dos chefes que as largam: é a do inventário. */
 export const SKIN_NAMES: readonly SkinName[] = ['wood', 'snow', 'rose', 'common', 'jaw', 'moon', 'mammoth', 'plume', 'horn'];
 
-/** A habilidade passiva de cada um. */
-export const STAFF_SKILL: Record<SkinName, SkillName | null> = { wood: null, snow: 'ally', common: 'ninja', jaw: 'loyalty', moon: 'spectrum', rose: 'frost', mammoth: null, plume: 'rebirth', horn: 'chronos' };
+/** A habilidade passiva de cada um. Por enquanto nenhum tem: os cajados mudam só o visual. */
+export const STAFF_SKILL: Record<SkinName, SkillName | null> = { wood: null, snow: null, rose: null, common: null, jaw: null, moon: null, mammoth: null, plume: null, horn: null };
 /** Cor da luz de cada um ao ser largado por um chefe. */
 export const STAFF_GLOW: Record<SkinName, string> = { wood: '#f0d2a0', snow: '#ffcf8a', common: '#ff8a8f', jaw: '#a8ffd8', moon: '#e2b4ff', rose: '#a5e2ff', mammoth: '#ffd98a', plume: '#ffb03a', horn: '#8ff5ee' };
