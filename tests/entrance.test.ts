@@ -30,7 +30,7 @@ function arrivals(width: number, x: number, level = 0) {
 }
 
 describe('entrada dos chefes', () => {
-  for (const [width, x] of [[363, 320], [363, 40], [167, 150]] as const) {
+  for (const [width, x] of [[363, 320], [363, 40]] as const) {
     it(`numa tela de ${width}, com o jogador em ${x}: entram do outro lado, sem ferir nem esbarrar`, () => {
       for (const { foe, step } of arrivals(width, x)) {
         let time = 0;

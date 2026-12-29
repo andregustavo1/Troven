@@ -13,7 +13,7 @@ export const AIR = { color: '#adb1bc' };
 const WHITE = '#ffffff';
 /** Pontos da mira: distância entre eles e velocidade com que correm pela trajetória. */
 const DOT_GAP = 9;
-const HALF = COMBAT.spearLength / 2;
+export const HALF = COMBAT.spearLength / 2;
 /**
  * Parry: a lança gira como uma hélice em volta do punho, em radianos por segundo. Ela nunca para de repente: aparado o
  * golpe, segue girando (embalada no perfeito, perdendo força no bloqueio) e no fim freia até a ponta voltar para a frente.

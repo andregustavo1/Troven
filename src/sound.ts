@@ -1,3 +1,6 @@
+import { Ambience } from './ambience';
+import type { Place } from './scenery';
+
 /** Efeitos sonoros. Os arquivos em `src/sfx` são montados por `tools/sfx.py`. */
 
 export type SoundName =
@@ -5,7 +8,14 @@ export type SoundName =
   | 'stab' | 'aim' | 'full' | 'throw' | 'stick' | 'drop' | 'pickup' | 'recall'
   | 'hit' | 'critical' | 'crumble' | 'rebuild'
   | 'guard' | 'whirl' | 'block' | 'perfect' | 'toss' | 'splat' | 'hurt' | 'revive'
-  | 'slowmo';
+  | 'slowmo'
+  | `${Beast}-${BeastSound}` | `${Prize}-prize`;
+
+/** Quem tem voz própria: `cry` ao entrar e na fúria, `strike` ao armar um ataque, `wound` ao ser ferido e `fall` ao cair. */
+export type Beast = 'snowman' | 'bear' | 'mammoth' | 'wolf' | 'hunter' | 'spirit' | 'phoenix' | 'skraev';
+export type BeastSound = 'cry' | 'strike' | 'wound' | 'fall';
+/** Os cajados ganhos dos chefes: cada um soa do seu jeito ao ser pego. */
+export type Prize = 'snow' | 'rose' | 'mammoth' | 'common' | 'jaw' | 'moon' | 'plume' | 'horn';
 
 export interface SoundOptions {
   volume?: number;
@@ -21,7 +31,7 @@ export interface SoundOptions {
   reverse?: boolean;
 }
 
-const FILES = import.meta.glob<string>('./sfx/*.wav', { query: '?url', import: 'default', eager: true });
+const FILES = import.meta.glob<string>('./sfx/*.{wav,mp3}', { query: '?url', import: 'default', eager: true });
 
 /** Variação leve de tom, para sons repetidos não parecerem uma máquina. */
 const JITTER = 0.05;
@@ -36,6 +46,7 @@ export class Sound {
   private master: GainNode | null = null;
   private muffle: BiquadFilterNode | null = null;
   private slowed = false;
+  private ambience: Ambience | null = null;
   /** Sons tocando agora, com a velocidade normal de cada um. */
   private playing = new Map<AudioBufferSourceNode, number>();
   private buffers = new Map<string, AudioBuffer[]>();
@@ -62,6 +73,7 @@ export class Sound {
     muffle.type = 'lowpass';
     muffle.frequency.value = OPEN_CUT;
     muffle.connect(limiter);
+    this.ambience = new Ambience(ctx, muffle, (name) => this.buffers.get(`ambient-${name}`)?.[0]);
     void this.load(ctx);
 
     // O navegador só libera o áudio num toque; no iPhone, uma ligação volta a bloqueá-lo.
@@ -79,7 +91,7 @@ export class Sound {
     await Promise.all(Object.entries(FILES).map(async ([path, url]) => {
       try {
         const buffer = await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer());
-        const name = path.replace(/^.*\/|-\d+\.wav$/g, '');
+        const name = path.replace(/^.*\/|(-\d+)?\.(wav|mp3)$/g, '');
         const list = this.buffers.get(name);
         if (list) list.push(buffer);
         else this.buffers.set(name, [buffer]);
@@ -87,6 +99,17 @@ export class Sound {
         // Um som que não carregou só fica mudo.
       }
     }));
+  }
+
+  /** Cala ou devolve tudo, sem mexer na escolha de som ligado ou não. */
+  hush(on: boolean) {
+    if (this.ctx) this.master?.gain.setTargetAtTime(on || this.muted ? 0 : 1, this.ctx.currentTime, 0.05);
+  }
+
+  /** O fundo sonoro do lugar; `gust` e `heat` são o vento e a lava do cenário. */
+  surround(place: Place, gust: number, heat: number) {
+    // Bloqueado ou sem som, nem monta.
+    if (this.ctx?.state === 'running' && !this.muted) this.ambience?.update(place, gust, heat);
   }
 
   setMuted(muted: boolean) {

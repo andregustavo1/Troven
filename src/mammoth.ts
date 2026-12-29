@@ -1,6 +1,6 @@
 import { nearest, type Prey } from './bear';
 import { ENTRY, between, veiled } from './entrance';
-import { Health } from './health';
+import { Health, STUN } from './health';
 import { POSES, drawMammoth, drawMask, maskOf, throatOf, tuskOf, type MammothPose } from './mammoth-art';
 import type { Plot } from './penguin';
 import { TUNING, type Box } from './player';
@@ -18,7 +18,7 @@ export const MAMMOTH = {
   turn: 0.28,
   /** Descanso entre um ataque e outro. */
   rest: 0.85,
-  stun: 0.2,
+  stun: STUN,
   /** Golpe de presas, de baixo para cima: aviso, trecho em que machuca e descanso. */
   slashWindup: 0.58,
   slashHit: 0.13,
@@ -202,11 +202,11 @@ export class Mammoth {
     this.health.update(dt);
   }
 
-  /** O próprio golpe voltou contra ele: dano e atordoamento no mesmo instante. */
+  /** O próprio golpe voltou contra ele: não fere, mas atordoa, e o ataque se perde. */
   punish(direction: number) {
-    const result = this.hit(direction, 160, 0);
-    if (this.alive) this.become('stun');
-    return result;
+    if (!this.alive) return;
+    this.vx = direction * 160 * 0.12;
+    this.become('stun');
   }
 
   /** Parry perfeito no tremor: ele volta pelo chão. */

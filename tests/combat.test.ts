@@ -375,8 +375,8 @@ describe('inimigo', () => {
     };
     expect(nextToss((s) => s.hit(1, 70, -8))).toBeLessThan(0.15);
     expect(nextToss((s) => s.hit(1, 70, -20))).toBeLessThan(0.15);
-    // 0,2 s atordoado mais uma contagem inteira.
-    expect(nextToss((s) => s.daze())).toBeCloseTo(2.3, 1);
+    // 0,5 s atordoado mais uma contagem inteira.
+    expect(nextToss((s) => s.daze())).toBeCloseTo(2.6, 1);
   });
 
   /** Joga uma bola a cada distância; `duckAt` é quando ele se abaixa em relação ao arremesso (nulo: fica de pé). */

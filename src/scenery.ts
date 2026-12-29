@@ -1,11 +1,12 @@
 import { hash, noise } from './flame';
+import { stands } from './hall';
 import { ROLL, SLACK, Sheet, dither, hills, roll, wave } from './paint';
 import { TENSE, type Tense } from './skraev-art';
 import type { SkinName } from './skins';
 import { drawSpear, mix } from './spear';
 
-/** Um cenário por chefe, a arena do combate e o acampamento da tela de início. */
-export type Place = 'home' | 'arena' | 'snowman' | 'wolf' | 'hunter' | 'spirit' | 'bear' | 'mammoth' | 'phoenix' | 'skraev';
+/** Um cenário por chefe, a sala de troféus, a arena do combate e o acampamento da tela de início. */
+export type Place = 'home' | 'arena' | 'snowman' | 'wolf' | 'hunter' | 'spirit' | 'bear' | 'mammoth' | 'phoenix' | 'skraev' | 'hall';
 
 /** Medidas da tela e o que muda a cada quadro. */
 interface Air {
@@ -1269,9 +1270,8 @@ function arena(air: Air): Scene {
 
   const perches = columns.filter((c) => c.lost).map(({ x, high }): [number, number] => [x, rim(x) - high + 3]);
   const scared = { at: -99 };
-  const wide = w > 260;
-  const fires = wide ? [0.2, 0.8] : [0.14, 0.86];
-  const banners = (wide ? [0.1, 0.32, 0.68, 0.9] : [0.3, 0.7]).map((at, i) => ({ x: Math.round(w * at), blue: i % 2 === 1 }));
+  const fires = [0.2, 0.8];
+  const banners = [0.1, 0.32, 0.68, 0.9].map((at, i) => ({ x: Math.round(w * at), blue: i % 2 === 1 }));
 
   // Encostado no muro e fincado no piso: o que sobrou de outros combates.
   const near = new Sheet(w, g);
@@ -1301,15 +1301,13 @@ function arena(air: Air): Scene {
   relic(near, 'common', w * 0.395 + 6, g - 4, 0.12, DUST, (along, side) => along > 4 - mod(side, 2) * 2);
   drum(Math.round(w * 0.045), 17, 241);
   aspis(near, Math.round(w * 0.59), g - 7, 7, '#8f3a42');
-  if (wide) {
-    relic(near, 'moon', w * 0.45 - 38, g - 8, 1.95, DUST);
-    relic(near, 'wood', w * 0.745, g - 1, 1.95, DUST, (along, side) => along < 0 && along > -13 + side * 1.5);
-    relic(near, 'wood', w * 0.69, g - 2, 0.1, DUST, (along, side) => along > 1 + mod(side, 2));
-    relic(near, 'rose', w * 0.63, g - 9, 1.45, DUST);
-    amphora(Math.round(w * 0.955));
-    amphora(Math.round(w * 0.985));
-    aspis(near, Math.round(w * 0.155), g - 6, 6, '#3d5a94');
-  }
+  relic(near, 'moon', w * 0.45 - 38, g - 8, 1.95, DUST);
+  relic(near, 'wood', w * 0.745, g - 1, 1.95, DUST, (along, side) => along < 0 && along > -13 + side * 1.5);
+  relic(near, 'wood', w * 0.69, g - 2, 0.1, DUST, (along, side) => along > 1 + mod(side, 2));
+  relic(near, 'rose', w * 0.63, g - 9, 1.45, DUST);
+  amphora(Math.round(w * 0.955));
+  amphora(Math.round(w * 0.985));
+  aspis(near, Math.round(w * 0.155), g - 6, 6, '#3d5a94');
 
   // Piso de placas de mármore, visto um pouco de cima, e os degraus que descem na frente, cada vez mais escuros.
   const slab = new Sheet(w, height);
@@ -1343,7 +1341,7 @@ function arena(air: Air): Scene {
     return mod(x + n * 15, 30) === 0 ? tones[3] : d < 3 ? tones[1] : tones[2];
   }));
   // Rachaduras onde as lanças entraram.
-  for (const at of wide ? [0.255, 0.395, 0.45 - 38 / w, 0.63, 0.745, 0.87] : [0.255, 0.395, 0.87]) for (const side of [-1, 1]) {
+  for (const at of [0.255, 0.395, 0.45 - 38 / w, 0.63, 0.745, 0.87]) for (const side of [-1, 1]) {
     let [x, y] = [Math.round(w * at) + side, g];
     for (let i = 0; i < 6 + luck(Math.round(x), 273) * 5; i++) {
       slab.set(x, y, '#6f7691');
@@ -1359,13 +1357,11 @@ function arena(air: Air): Scene {
     relic(slab, skin, x, g + y, angle, '#a3a9bc', gap ? (along, side) => along < -2 + mod(side, 2) : undefined);
     if (gap) relic(slab, skin, x + gap, g + y + 1, angle + 0.24, '#a3a9bc', (along, side) => along > 1 - mod(side, 2));
   };
-  lying('horn', w * (wide ? 0.4 : 0.24), deep, 0.08, 7);
+  lying('horn', w * 0.4, deep, 0.08, 7);
   lying('plume', w * 0.8, deep + 2, -0.16, 0);
-  if (wide) {
-    lying('jaw', w * 0.6, deep, 3.02, -8);
-    aspis(slab, Math.round(w * 0.3), g + deep + 1, 7, '#7d343c', 0.5);
-    aspis(slab, Math.round(w * 0.955), g + deep, 6, '#365081', 0.5);
-  }
+  lying('jaw', w * 0.6, deep, 3.02, -8);
+  aspis(slab, Math.round(w * 0.3), g + deep + 1, 7, '#7d343c', 0.5);
+  aspis(slab, Math.round(w * 0.955), g + deep, 6, '#365081', 0.5);
 
   return {
     wind: 6, air: '#a9b1c6', veil: '#1c2036', shed: ['#e8707a', '#ffffff', '#ffd25a', '#8fb0e8'],
@@ -1448,18 +1444,106 @@ function arena(air: Air): Scene {
   };
 }
 
+const LIGHTS = [['#1d3f68', '#25607a', '#2f9088', '#57d3a0', '#c8ffe0'], ['#1f2f62', '#38407f', '#5a57a4', '#5aa8b0', '#a8f0d0']] as const;
+
+/** Aurora num céu que vai até `low`: duas cortinas de raios que ondulam, cada coluna com a sua altura. */
+function aurora(w: number, low: number) {
+  const edge = (x: number, k: number, time: number) => low * (k ? 0.36 : 0.56) + Math.sin(x / 47 + time * 0.16 + k * 2.4) * low * 0.1 + Math.sin(x / 19 - time * 0.23 + k) * low * 0.045;
+  return (put: Brush, a: Air) => {
+    for (const k of [1, 0] as const) for (let x = 0; x < w; x++) {
+      const ray = noise(x / 5 + k * 40, a.time * 0.7) * 0.6 + wave(x / 23 + a.time * 0.12, 341 + k) * 0.7;
+      const gap = wave(x / 61 - a.time * 0.05, 343 + k);
+      const tall = Math.round((ray * 0.9 + 0.1) * low * 0.42 * Math.min(1, Math.max(0, gap * 2.6 - 0.45)));
+      if (tall < 4) continue;
+      const y = Math.round(edge(x, k, a.time));
+      let from = y - tall;
+      // De cima para baixo a luz cresce; as raias desencontradas fazem o esfumado.
+      for (const [i, share] of [0.3, 0.27, 0.23, 0.15, 0.05].entries()) {
+        const part = Math.max(1, Math.round(tall * share + ((x * 7 + i * 3) % 4) - 1.5));
+        if (i || x % 2) put(x, from, LIGHTS[k][i]!, 1, part);
+        from += part;
+      }
+    }
+  };
+}
+
+/** Sala de troféus: um salão de pedra sem teto, sob a aurora, com um pedestal para cada lança. */
+function trophyHall(air: Air): Scene {
+  const { width: w, ground: g } = air;
+  const top = g - 62;
+  const sky = new Sheet(w, g);
+  sky.gradient(0, g, ['#070a24', '#0c1438', '#13224e', '#1c3664', '#2a5078'], 1.1);
+  const far = new Sheet(w, g);
+  range(far, top + 8, 4, 18, 52, 401, '#46709a', '#274a74', ['#b7d3e6', '#6d95b8'], '#2f5a80');
+
+  const all = stands(w);
+  const fires = [0.075, 0.5, 0.925].map((at) => Math.round(w * at));
+  const wall = new Sheet(w, g);
+  wall.across((x) => wall.column(x, top, g, (y) => {
+    const v = y - top;
+    if (v < 2) return v ? '#c3d2ee' : '#f1f6ff';
+    if (v < 6) return v === 5 ? '#2c3560' : '#6f7eae';
+    const row = Math.floor((v - 6) / 8);
+    const across = Math.round(x) + row * 9;
+    // As tochas aquecem a pedra em volta.
+    const warm = Math.max(...fires.map((f) => 1 - Math.hypot((x - f) / 30, (y - top) / 24)));
+    const cold = mod(v - 6, 8) === 7 || mod(across, 18) === 0 ? '#36406c' : hash(Math.floor(across / 18), row + 410) > 0.66 ? '#4d5988' : '#455080';
+    return warm > dither(x, y) * 1.1 ? mix(cold, '#c98058', 0.4) : cold;
+  }));
+  // Neve que sobra na borda do muro.
+  for (let i = 0; i < w / 14; i++) for (let u = -5; u <= 5; u++) for (let v = 0; v < 2.4 - Math.abs(u) / 3; v++) wall.set(luck(i, 411) * w + u, top - 1 - v, '#f1f6ff');
+  // Um nicho claro atrás de cada lança, para ela se destacar.
+  for (const { x, high } of all) {
+    const half = 11;
+    const crest = g - high - 34;
+    for (let u = -half - 2; u <= half + 1; u++) for (let y = crest - half - 2; y < g; y++) {
+      const out = Math.hypot(u + 0.5, Math.min(0, y - crest - 3));
+      if (out > half + 1.6) continue;
+      const rim = out > half - 0.4;
+      wall.set(x + u, y, rim ? (u < 0 ? '#a9b9dd' : '#7383b2') : (y - crest) / (g - crest) + 0.1 > dither(x + u, y) ? '#7d8cb8' : '#6675a4');
+    }
+    // Pedestal de mármore.
+    const [cap, body] = [8, 6];
+    for (let v = 0; v < high; v++) for (let u = -cap; u < cap; u++) {
+      const slab = v > high - 3 || v < 2;
+      if (!slab && (u < -body || u >= body)) continue;
+      wall.set(x + u, g - 1 - v, v === high - 1 ? '#ffffff' : slab ? (u < 0 ? '#d3dcf0' : '#a3afd0') : u < -body + 2 ? '#c6d0ea' : u > body - 3 ? '#7886b0' : '#a7b3d4');
+    }
+  }
+  // Cestos de ferro das tochas.
+  for (const x of fires) for (let v = 0; v < 5; v++) for (let u = -5 + (v >> 1); u <= 5 - (v >> 1); u++) wall.set(x + u, top - 5 + v, v === 0 ? '#6d6480' : mod(u, 3) ? '#2a2438' : '#4a4260');
+  // Estandartes vermelhos, da cor do cachecol, onde sobra parede.
+  for (const x of [Math.round(w * 0.045), Math.round(w * 0.955)]) for (let v = 0; v < 38; v++) for (let u = -7; u <= 7; u++) {
+    if (v > 37 - Math.abs(Math.abs(u) - 3.5) * 1.6) continue;
+    wall.set(x + u, top + 9 + v, Math.abs(u) === 7 || v < 2 ? '#e8b84a' : u < -3 ? '#d23c46' : u > 3 ? '#8f2434' : '#b52f3d');
+  }
+
+  const base = floor(air, 71, ['#e8b84a', '#c9404a', '#a52c3a'], ['#4a5584', '#39426c', '#2a3156'], '#171b36');
+  return {
+    wind: 3, air: '#5f6d9c', veil: '#0b1130', shed: ['#ffffff', '#c9dcf2'],
+    layers: [
+      layer(sky),
+      { live: (put, a) => stars(put, a, 70, 421, ['#ffffff', '#b9d4ff', '#ffe9c4'], 0.6) },
+      { live: aurora(w, top * 1.25) },
+      layer(far),
+      layer(wall),
+      { live: (put, a) => fires.forEach((x, i) => blaze(put, a, x, top - 6, i)) },
+      layer(base),
+      { live: (put, a) => flakes(put, a, 18, 8, 431, ['#ffffff', '#b9cfe8']) },
+    ],
+  };
+}
+
 /** Onde fica o acampamento da tela de início: a neve em que se pisa, o pinguim e a fogueira. */
 export function campHome(width: number, ground: number, height: number) {
-  const wide = width > height;
-  return { y: Math.round(ground + (height - ground) * (wide ? 0.44 : 0.4)), x: Math.round(width * (wide ? 0.066 : 0.2)), fire: Math.round(width * (wide ? 0.066 : 0.2)) + (wide ? 22 : 25) };
+  return { y: Math.round(ground + (height - ground) * 0.44), x: Math.round(width * 0.066), fire: Math.round(width * 0.066) + 22 };
 }
 
 /** Tela de início: um acampamento na praia gelada, de noite, com a aurora no céu e no mar. */
 function camp(air: Air): Scene {
   const { width: w, ground: g, height } = air;
   const { y: shore, fire } = campHome(w, g, height);
-  const wide = w > height;
-  const sea = Math.round(g * (wide ? 0.86 : 0.8));
+  const sea = Math.round(g * 0.86);
   const sky = new Sheet(w, height);
   sky.gradient(0, sea, ['#070a24', '#0c1438', '#13224e', '#1c3664', '#2a5078'], 1.1);
   // O mar, escuro perto da praia.
@@ -1467,12 +1551,12 @@ function camp(air: Air): Scene {
     const t = (y - sea) / (shore - sea);
     return y === sea ? '#4f86a0' : ['#24506f', '#1b3f62', '#143153', '#102746'][Math.min(3, Math.floor(t * 3.4 + dither(x, y)))]!;
   }));
-  const [moonX, moonY] = [Math.round(w * (wide ? 0.5 : 0.7)), Math.round(sea * (wide ? 0.2 : 0.3))];
+  const [moonX, moonY] = [Math.round(w * 0.5), Math.round(sea * 0.2)];
   const moon = new Sheet(w, height);
   moon.disc(moonX, moonY, 11, (dx, dy, far) => (Math.hypot(dx + 3, dy + 1) < 2.2 || Math.hypot(dx - 4, dy - 4) < 1.8 || Math.hypot(dx - 2, dy + 5) < 1.5 ? '#c3cfe6' : far > 0.9 && dx + dy > 0 ? '#b0bfdd' : '#f4f6ff'));
 
   const hills_ = new Sheet(w, height);
-  range(hills_, sea, 2, wide ? 26 : 40, 58, 301, '#46709a', '#274a74', ['#b7d3e6', '#6d95b8'], '#2f5a80');
+  range(hills_, sea, 2, 26, 58, 301, '#46709a', '#274a74', ['#b7d3e6', '#6d95b8'], '#2f5a80');
   const beach = new Sheet(w, height);
   const lip = (x: number) => shore + Math.round(wave(x / 23, 311) * 3 - 1.5);
   beach.across((x) => beach.column(x, lip(x) - 1, height, (y) => {
@@ -1490,8 +1574,8 @@ function camp(air: Air): Scene {
   for (const side of [-1, 1]) near.limb(fire - side * 9, shore + 2, fire + side * 6, shore - 4, 3, 2.4, ['#2a1a20', '#5b3a34', '#8a5a42']);
   for (const u of [-11, -7, 7, 11]) near.disc(fire + u, shore + 2, 2.4, (dx, dy) => (dy < -0.5 ? '#c99a86' : dx < 0 ? '#7d6f86' : '#544c6a'));
   // Barraca de pele, com a boca virada para o fogo.
-  const tent = Math.round(w * (wide ? 0.925 : 0.8));
-  const high = wide ? 31 : 36;
+  const tent = Math.round(w * 0.925);
+  const high = 31;
   for (let v = 0; v <= high; v++) {
     const half = (1 - v / high) * 21 + 1;
     for (let u = -Math.round(half); u <= half; u++) {
@@ -1502,37 +1586,15 @@ function camp(air: Air): Scene {
   }
   for (const side of [-1, 1]) near.limb(tent + side * 2, shore + 2 - high, tent - side * 4, shore - 5 - high, 1.6, 1, ['#2a1a20', '#5b3a34', '#8a5a42']);
   for (let u = -26; u <= 26; u++) for (let v = 0; v < 3 - Math.abs(u) / 11; v++) near.set(tent + u, shore + 1 - v, v > 1 ? '#eef4fc' : '#a9bfe0');
-  // Duas lanças de reserva, fincadas ao lado da barraca.
-  if (!wide) relic(near, 'wood', tent - 30, shore - 11, 1.42, '#5b4a62');
 
-  // Alturas da cortina de luz: raios que ondulam, cada coluna com a sua.
-  const LIGHTS = [['#1d3f68', '#25607a', '#2f9088', '#57d3a0', '#c8ffe0'], ['#1f2f62', '#38407f', '#5a57a4', '#5aa8b0', '#a8f0d0']] as const;
-  const edge = (x: number, k: number, time: number) => sea * (k ? 0.36 : 0.56) + Math.sin(x / 47 + time * 0.16 + k * 2.4) * sea * 0.1 + Math.sin(x / 19 - time * 0.23 + k) * sea * 0.045;
-  const floes = several(wide ? 5 : 4, (i) => ({ at: luck(i, 321), size: 5 + luck(i, 322) * 9, y: sea + 5 + (i / 5) * (shore - sea - 12), pace: 1.1 + i * 0.5 }));
+  const floes = several(5, (i) => ({ at: luck(i, 321), size: 5 + luck(i, 322) * 9, y: sea + 5 + (i / 5) * (shore - sea - 12), pace: 1.1 + i * 0.5 }));
 
   return {
     wind: 5, air: '#4f6f98', veil: '#0b1130', shed: ['#ffffff', '#c9dcf2'],
     layers: [
       layer(sky),
-      { live: (put, a) => stars(put, a, wide ? 90 : 120, 331, ['#ffffff', '#b9d4ff', '#ffe9c4'], 0.7) },
-      {
-        live: (put, a) => {
-          for (const k of [1, 0] as const) for (let x = 0; x < w; x++) {
-            const ray = noise(x / 5 + k * 40, a.time * 0.7) * 0.6 + wave(x / 23 + a.time * 0.12, 341 + k) * 0.7;
-            const gap = wave(x / 61 - a.time * 0.05, 343 + k);
-            const tall = Math.round((ray * 0.9 + 0.1) * sea * 0.42 * Math.min(1, Math.max(0, gap * 2.6 - 0.45)));
-            if (tall < 4) continue;
-            const y = Math.round(edge(x, k, a.time));
-            let from = y - tall;
-            // De cima para baixo a luz cresce; as raias desencontradas fazem o esfumado.
-            for (const [i, share] of [0.3, 0.27, 0.23, 0.15, 0.05].entries()) {
-              const part = Math.max(1, Math.round(tall * share + ((x * 7 + i * 3) % 4) - 1.5));
-              if (i || x % 2) put(x, from, LIGHTS[k][i]!, 1, part);
-              from += part;
-            }
-          }
-        },
-      },
+      { live: (put, a) => stars(put, a, 90, 331, ['#ffffff', '#b9d4ff', '#ffe9c4'], 0.7) },
+      { live: aurora(w, sea) },
       {
         live: (put, a) => {
           const turn = Math.floor(a.time / 9);
@@ -1548,7 +1610,7 @@ function camp(air: Air): Scene {
         low: true,
         live: (put, a) => {
           // A aurora e a lua no espelho do mar.
-          for (let i = 0; i < (wide ? 150 : 170); i++) {
+          for (let i = 0; i < 150; i++) {
             const near_ = luck(i, 361);
             const y = Math.round(sea + 1 + near_ ** 1.3 * (shore - sea - 3));
             const x = luck(i, 362) * w + Math.sin(a.time * 0.7 + i) * 2;
@@ -1563,7 +1625,7 @@ function camp(air: Air): Scene {
           }
           // Uma baleia respira ao longe de vez em quando.
           const t = mod(a.time + 6, 17);
-          const wx = Math.round(w * (wide ? 0.075 : 0.36) + luck(Math.floor((a.time + 6) / 17), 371) * 14);
+          const wx = Math.round(w * 0.075 + luck(Math.floor((a.time + 6) / 17), 371) * 14);
           const wy = Math.round(sea + (shore - sea) * 0.3);
           if (t < 4.5) {
             const rise = Math.sin((t / 4.5) * Math.PI);
@@ -1618,7 +1680,7 @@ function camp(air: Air): Scene {
   };
 }
 
-const SCENES: Record<Place, (air: Air) => Scene> = { home: camp, arena, snowman: village, wolf: redwood, hunter: bonewood, spirit: shrine, bear: glacier, mammoth: tundra, phoenix: caldera, skraev: clockwork };
+const SCENES: Record<Place, (air: Air) => Scene> = { home: camp, arena, snowman: village, wolf: redwood, hunter: bonewood, spirit: shrine, bear: glacier, mammoth: tundra, phoenix: caldera, skraev: clockwork, hall: trophyHall };
 
 interface Clump { x: number; y: number; vy: number; color: string; size: number; wait: number }
 

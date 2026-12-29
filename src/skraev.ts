@@ -1,6 +1,6 @@
 import { nearest, type Prey } from './bear';
 import { ENTRY, between, drawDial, drawEyes } from './entrance';
-import { Health } from './health';
+import { Health, STUN } from './health';
 import type { Plot } from './penguin';
 import { TUNING, type Box, type Target } from './player';
 import { BOSS_LIFE, hasteAt, lifeAt } from './run';
@@ -14,7 +14,7 @@ export const SKRAEV = {
   /** Distância que ele procura manter entre um ataque e outro. */
   near: 62,
   rest: 0.6,
-  stun: 0.2,
+  stun: STUN,
   /** Golpe de garra, de perto. */
   clawWindup: 0.44,
   clawHit: 0.12,
@@ -49,7 +49,7 @@ const HEIGHT = 58;
 /** Do meio do rosto até a ponta do peitoral, que conta como cabeça. */
 const NECK = 21;
 /** Com a tela deitada, a barra não cobre os espaços das lanças nem a pausa. */
-const BAR = { wide: 300, left: 128, right: 98 };
+const BAR = { left: 128, right: 98 };
 /** Altura em que o corpo se junta, ao entrar. */
 const HOVER = 4;
 const ROAR = 1;
@@ -206,12 +206,12 @@ export class Skraev {
     this.health.update(dt);
   }
 
-  /** O próprio golpe voltou contra ele: dano e atordoamento no mesmo instante, e os espectros se quebram. */
+  /** O próprio golpe voltou contra ele: não fere, mas atordoa, e o ataque se perde, com os espectros. */
   punish(direction: number) {
-    const result = this.hit(direction, 160, 0);
+    if (!this.alive) return;
+    this.vx = direction * 160 * 0.18;
     this.spectres = [];
-    if (this.alive) this.become('stun');
-    return result;
+    this.become('stun');
   }
 
   step<T extends Prey>(dt: number, prey: readonly T[], width: number): { hits: SkraevHit<T>[]; events: SkraevEvent[] } {
@@ -605,7 +605,7 @@ export class Skraev {
   /** Meio da barra de vida, sempre inteira na tela. */
   barX(width: number) {
     const x = this.health.barX(this.x, width);
-    return width < BAR.wide ? x : Math.max(BAR.left, Math.min(width - BAR.right, x));
+    return Math.max(BAR.left, Math.min(width - BAR.right, x));
   }
 
   get barTop() {

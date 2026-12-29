@@ -15,7 +15,9 @@ export type DuelEvent =
   | { type: 'swap'; who: Fighter; drawn: boolean }
   | { type: 'combat'; who: Fighter; event: CombatEvent }
   /** Um ataque chegou em `victim`, vindo do lado `from`; `defense` nulo é um golpe certeiro. */
-  | { type: 'clash'; kind: 'stab' | 'throw' | 'backfire' | 'ball'; victim: Fighter; defense: Defense; from: 1 | -1; power: number; x: number; y: number; angle: number; /** O parry foi do espectro. */ echoed?: boolean }
+  | { type: 'clash'; kind: 'stab' | 'throw' | 'ball'; victim: Fighter; defense: Defense; from: 1 | -1; power: number; x: number; y: number; angle: number; /** O parry foi do espectro. */ echoed?: boolean }
+  /** O golpe de `who` voltou por um parry perfeito: sem ferir, atordoa e desfaz o que ele preparava. */
+  | { type: 'daze'; who: Fighter; x: number; y: number }
   | { type: 'skill'; who: Fighter; skill: SkillName; replaced: number | null }
   /** O espectro de `who` repetiu um passo, acertou algo ou sumiu. */
   | { type: 'echo'; who: Fighter; body: PlayerEvent[]; hit: EchoHit | null }
@@ -58,8 +60,8 @@ export function stepDuel(dt: number, pair: readonly [Fighter, Fighter], buttons:
       events.push({ type: 'combat', who: f, event });
       if (event.type === 'backfire') {
         const from = event.angle > -Math.PI / 2 && event.angle < Math.PI / 2 ? -1 : 1;
-        f.hurt(from);
-        events.push({ type: 'clash', kind: 'backfire', victim: f, defense: null, from, power: 1, x: event.x, y: event.y, angle: event.angle });
+        f.daze(from);
+        events.push({ type: 'daze', who: f, x: event.x, y: event.y });
       }
       if (event.type === 'hit') strike(event, false, event.stray);
     }
@@ -99,9 +101,8 @@ export function stepDuel(dt: number, pair: readonly [Fighter, Fighter], buttons:
         if (echo) return;
         if (blow.kind === 'throw') combat.reflect(player, blow.x, blow.y, stray);
         else {
-          const back = -from as 1 | -1;
-          f.hurt(back);
-          events.push({ type: 'clash', kind: 'backfire', victim: f, defense: null, from: back, power: 0, x: player.x, y: player.y - 11, angle: blow.angle + Math.PI });
+          f.daze(-from as 1 | -1);
+          events.push({ type: 'daze', who: f, x: player.x, y: player.y - 11 });
         }
       }
     }

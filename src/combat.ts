@@ -353,6 +353,14 @@ export class Combat {
     });
   }
 
+  /** Desfaz o golpe, a mira e o parry em andamento; as esperas de cada um continuam contando. */
+  interrupt() {
+    this.hold = -1;
+    this.stabQueued = 0;
+    this.stabAge = Math.max(this.stabAge, COMBAT.stabTime);
+    this.parryAge = Math.max(this.parryAge, COMBAT.parryWindow);
+  }
+
   /** Derrubado: a lança escapa da mão. */
   disarm(player: Player) {
     this.hold = -1;

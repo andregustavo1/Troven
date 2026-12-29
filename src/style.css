@@ -26,3 +26,12 @@ body {
   image-rendering: pixelated;
   touch-action: none;
 }
+
+/* Com o celular em pé, cobre o jogo, que fica parado por baixo. */
+#turn {
+  position: absolute;
+  left: 0;
+  top: 0;
+  image-rendering: pixelated;
+  touch-action: none;
+}

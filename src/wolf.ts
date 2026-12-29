@@ -1,6 +1,6 @@
 import { nearest, type Prey } from './bear';
 import { ENTRY, between, drawEyes, drawShade, drawSmoke, veiled } from './entrance';
-import { Health } from './health';
+import { Health, STUN } from './health';
 import type { Plot } from './penguin';
 import { TUNING, touches, type Box, type Target } from './player';
 import { BOSS_LIFE, hasteAt, lifeAt } from './run';
@@ -35,7 +35,7 @@ export const WOLF = {
   recover: 0.5,
   /** Descanso entre um ataque e outro. */
   rest: 0.9,
-  stun: 0.2,
+  stun: STUN,
 };
 
 /** Garras e presas que o lobo caçador arremessa: elas voltam em arco por cima, e só então ele ataca de novo. */
@@ -220,14 +220,12 @@ export class Wolf {
     this.health.update(dt);
   }
 
-  /** O golpe voltou contra ele: dano e atordoamento no mesmo instante. */
+  /** O próprio golpe voltou contra ele: não fere, mas atordoa, e o ataque se perde. */
   punish(direction: number) {
-    const result = this.hit(direction, 260, 0);
-    if (this.alive) {
-      this.wait = WOLF.rest;
-      this.become('stun');
-    }
-    return result;
+    if (!this.alive) return;
+    this.vx = direction * 260 * 0.35;
+    this.wait = WOLF.rest;
+    this.become('stun');
   }
 
   /** Parry perfeito numa garra ou presa: ela volta reta e fere o próprio lobo. */
@@ -628,7 +626,7 @@ export class Wolf {
   }
 }
 
-/** De onde o caçador despenca: fora da tela, mesmo com ela em pé. */
+/** De onde o caçador despenca: bem acima da tela. */
 const HIGH = 300;
 const HOWL: WolfPose = { ...WOLF_POSES.rear, pitch: 0.2, drop: 0, head: [-5, 7], open: 1, foreNear: WOLF_POSES.rest.foreNear, foreFar: WOLF_POSES.rest.foreFar, hindNear: WOLF_POSES.rest.hindNear, hindFar: WOLF_POSES.rest.hindFar };
 const SMOKE = ['#120610', '#220a16', '#3a101e', '#64202c'];

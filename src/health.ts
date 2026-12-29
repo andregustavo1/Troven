@@ -9,6 +9,9 @@ const LOST = ['#ffffff', '#ffffff', '#ffd9d6'];
 /** `normal`: barra compacta, dos pinguins no combate. `boss`: fina, com pontas de lança, de todos os inimigos. */
 export type BarStyle = 'normal' | 'boss';
 
+/** Segundos que qualquer um, chefe ou pinguim, fica atordoado quando um parry perfeito devolve o golpe dele: não perde vida, mas perde o ataque. */
+export const STUN = 0.5;
+
 /** Vida com um rastro branco da parte recém-perdida. */
 export class Health {
   current: number;

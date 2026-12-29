@@ -17,7 +17,7 @@ export const SPECTRE = {
   fade: 0.3,
 };
 
-/** Fora da tela, mesmo com ela em pé. */
+/** Bem acima da tela. */
 export const HIGH = 320;
 
 export interface Spectre {

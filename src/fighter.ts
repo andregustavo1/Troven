@@ -1,6 +1,6 @@
 import { Brain } from './brain';
 import { Combat, type Defense } from './combat';
-import { Health } from './health';
+import { Health, STUN } from './health';
 import { Player } from './player';
 import { CHRONOS, TWIN_TIME, type SkillName } from './skills';
 import { Ally } from './snowman';
@@ -170,6 +170,13 @@ export class Fighter {
     this.health.damage(1);
     if (this.health.current === 0) this.fall(from);
     else this.player.knock(-from * 130, -90, HURT_STUN);
+  }
+
+  /** O próprio golpe voltou por um parry perfeito: não fere, mas atordoa, e o que ele preparava se perde. */
+  daze(from: 1 | -1) {
+    if (!this.alive) return;
+    this.player.knock(-from * 130, -90, STUN);
+    this.combat.interrupt();
   }
 
   /** O golpe seria o fim: com o cajado da fênix na mão, uma vez por luta, ele renasce. */

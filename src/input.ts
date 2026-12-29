@@ -128,9 +128,8 @@ export class Input {
     const gap = BUTTON_RADIUS * 2 + 7;
     if (name === 'jump') return { x, y };
     if (name === 'attack') return { x: x - gap, y };
-    // Com a tela em pé não cabem três lado a lado: o parry sobe.
-    const parry = width / 2 < gap * 3 + safe.right + 14 ? { x: x - gap / 2, y: y - gap } : { x: x - gap * 2, y };
-    return name === 'parry' ? parry : { x: parry.x - BUTTON_RADIUS - SWAP_RADIUS - 6, y: parry.y };
+    if (name === 'parry') return { x: x - gap * 2, y };
+    return { x: x - gap * 2 - BUTTON_RADIUS - SWAP_RADIUS - 6, y };
   }
 
   held(name: ButtonName) {

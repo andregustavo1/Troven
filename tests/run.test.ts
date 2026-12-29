@@ -78,7 +78,7 @@ describe('lobo', () => {
   });
 
   it('fica na tela em qualquer largura, e pulando alto nenhum ataque pega', () => {
-    for (const width of [167, WIDTH]) {
+    for (const width of [330, WIDTH]) {
       const g = hunt(0, width / 2, width);
       g.step(3);
       g.step(20, () => { expect(g.wolf.x > 20 && g.wolf.x < width - 20).toBe(true); });
@@ -103,7 +103,7 @@ describe('lobo', () => {
       const { wolf } = g;
       if (parry) wolf.punish(-wolf.facing);
       else expect(wolf.hit(-wolf.facing, 0, -38, wolf.x + wolf.facing * 28).critical).toBe(true);
-      expect(wolf.health.current).toBe(WOLF.health - (parry ? 1 : 2));
+      expect(wolf.health.current).toBe(WOLF.health - (parry ? 0 : 2));
       g.step(WOLF.windup * 0.8);
       expect(wolf.clawing).toBe(!parry);
     }
@@ -169,7 +169,7 @@ describe('lobo caçador', () => {
     }
   });
 
-  it('o parry perfeito devolve a garra, que fere o lobo', () => {
+  it('o parry perfeito devolve a garra até o lobo', () => {
     const g = hunt(0, 100, WIDTH, () => 0.6, 'hunter');
     let returned = 0;
     for (let i = 0; i < 10 / DT; i++) {
@@ -428,7 +428,7 @@ describe('espectro como alvo', () => {
 describe('espaços na tela', () => {
   const views = [
     { width: 362, height: 168, scale: 2, safe: { left: 25, right: 25, top: 0, bottom: 9 } },
-    { width: 168, height: 362, scale: 2, safe: { left: 0, right: 0, top: 25, bottom: 15 } },
+    { width: 333, height: 188, scale: 2, safe: { left: 0, right: 0, top: 0, bottom: 0 } },
   ];
 
   type Inner = Record<'cornerHome' | 'cardHome' | 'modeHome' | 'optionHome', (i: number) => { x: number; y: number }>;

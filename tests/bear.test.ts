@@ -95,7 +95,7 @@ describe('urso polar', () => {
     }
   });
 
-  it('parry perfeito nos espinhos os manda de volta, com dano e atordoamento só na chegada', () => {
+  it('parry perfeito nos espinhos os manda de volta, e na chegada só o atordoa', () => {
     const a = arena(170);
     a.until('slam');
     while (!a.hits.length) a.step();
@@ -103,7 +103,7 @@ describe('urso polar', () => {
     expect(a.bear.health.current).toBe(BOSS_LIFE);
     expect(a.until('returned')).toBeDefined();
     a.bear.punish(1);
-    expect(a.bear.health.current).toBe(BOSS_LIFE - 1);
+    expect(a.bear.health.current).toBe(BOSS_LIFE);
     expect(a.hits).toHaveLength(1);
   });
 

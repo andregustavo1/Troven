@@ -34,7 +34,7 @@ function fight(width = 363, x = 80, random = () => 0.5) {
 }
 
 describe('fênix', () => {
-  for (const width of [363, 167]) {
+  for (const width of [363, 330]) {
     it(`numa tela de ${width}, voa alto e só ataca descendo, com aviso antes`, () => {
       const { phoenix, hits, events, run, seen } = fight(width, width * 0.3);
       expect(-phoenix.box.y1).toBeGreaterThan(30);
@@ -101,7 +101,7 @@ describe('fênix', () => {
     run(() => events.filter((e) => e.type === 'mark').length === PHOENIX.balls);
   });
 
-  it('a bola aparada volta e o golpe a alcança no ar', () => {
+  it('a bola aparada volta e a derruba sem ferir', () => {
     const { phoenix, hits, run, reborn, seen } = fight();
     reborn();
     hits.length = 0;
@@ -109,7 +109,7 @@ describe('fênix', () => {
     phoenix.returnBall(hits.find((h) => h.kind === 'ball')!.ball!);
     expect(run(() => seen('returned'))).toBeLessThan(1.5);
     phoenix.punish(1);
-    expect(phoenix.health.current).toBe(PHOENIX.health - 1);
+    expect(phoenix.health.current).toBe(PHOENIX.health);
   });
 
   it('em cada volta a vida das duas formas cresce', () => {

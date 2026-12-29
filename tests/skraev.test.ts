@@ -172,7 +172,9 @@ describe('Skraev', () => {
     f.step(1.4);
     const marks = f.seen.filter((t) => t === 'mark:future').length;
     expect(marks).toBeGreaterThan(2);
+    const left = skraev.health.current;
     skraev.punish(1);
+    expect(skraev.health.current).toBe(left);
     expect(skraev.spectres).toHaveLength(0);
     f.step(0.4);
     expect(f.seen.filter((t) => t === 'mark:future')).toHaveLength(marks);

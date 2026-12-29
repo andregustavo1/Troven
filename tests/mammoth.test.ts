@@ -129,7 +129,7 @@ describe('mamute', () => {
     }
   });
 
-  it('parry perfeito na pedra e no tremor os manda de volta, e o dano vem na chegada', () => {
+  it('parry perfeito na pedra e no tremor os manda de volta, e o golpe chega nele', () => {
     const a = arena(170, 0.1, true);
     a.until('heave');
     while (!a.hits.length) a.step();
@@ -151,21 +151,12 @@ describe('mamute', () => {
     const a = arena(48, 0.1);
     while (!a.boss.clawing) a.step();
     a.boss.punish(1);
+    expect(a.boss.health.current).toBe(BOSS_LIFE);
     a.step(Math.round((MAMMOTH.stun - 0.05) / DT));
     expect(a.hits).toHaveLength(0);
     a.boss.level = 2;
     a.boss.enter(60, WIDTH);
     expect(a.boss.health.current).toBe(BOSS_LIFE + 2);
     expect(MAMMOTH.walk).toBeLessThan(42);
-  });
-
-  it('em pé, na tela estreita, sempre sobra espaço para o pinguim', () => {
-    const a = arena(60, 0.9, true, 167);
-    a.step(3000, () => {
-      a.player.collide(a.boss.box);
-      expect(a.boss.x).toBeGreaterThanOrEqual(28 + 10);
-      expect(a.boss.x).toBeLessThanOrEqual(167 - 28 - 10);
-    });
-    expect(a.hits.length).toBeGreaterThan(3);
   });
 });

@@ -19,3 +19,36 @@ e nivela os arquivos; o nome da pasta que ele espera está entre parênteses.
 - 9 wet snow steps, de qubodup (`wetsnow`): https://opengameart.org/content/9-wet-snow-steps
 - 4 dry snow steps, de qubodup (`drysnow`): https://opengameart.org/content/4-dry-snow-steps
 - Ice Breaking/Shattering (`ice`): https://opengameart.org/content/ice-breakingshattering
+- Bear growls (`bear`): https://opengameart.org/content/bear-growls
+- 25 sounds from Avalanche minigame (`avalanche`): https://opengameart.org/content/25-sounds-from-avalanche-minigame
+- 80 CC0 creature SFX (`creature`): https://opengameart.org/content/80-cc0-creature-sfx
+- Wolf Monster (`wolfm`): https://opengameart.org/content/wolf-monster-sound
+- Deep monster roar (`mroar`): https://opengameart.org/content/cc0-deep-monster-roar
+
+Vozes dos chefes, cajados e som ambiente (cada um em `new/<fim do endereço>`):
+
+- Sea and river wave sounds: https://opengameart.org/content/sea-and-river-wave-sounds
+- Fireplace Sound Loop: https://opengameart.org/content/fireplace-sound-loop
+- Wind: https://opengameart.org/content/wind1
+- Wind whoosh loop: https://opengameart.org/content/wind-whoosh-loop
+- Storm Arwen 2022: https://opengameart.org/content/storm-arwen-2022
+- Crowd shouting/speaking ambience: https://opengameart.org/content/crowd-shoutingspeaking-ambience
+- Dripping water loop: https://opengameart.org/content/dripping-water-loop
+- Loopable dungeon ambience: https://opengameart.org/content/loopable-dungeon-ambience
+- Crickets ambient noise: https://opengameart.org/content/crickets-ambient-noise-loopable
+- Swamp environment audio: https://opengameart.org/content/swamp-environment-audio
+- Rumble FX: https://opengameart.org/content/rumble-fx
+- Tree creaking: https://opengameart.org/content/tree-creaking
+- Bones rattle: https://opengameart.org/content/bones-rattle
+- Bones: https://opengameart.org/content/bones-2
+- Crows singing: https://opengameart.org/content/crows-singing
+- Crow: https://opengameart.org/content/crow
+- Crow caw: https://opengameart.org/content/crow-caw
+- Peacock scream: https://opengameart.org/content/peacock-scream
+- Dragon flap: https://opengameart.org/content/dragon-flap-0
+- Ticking clock: https://opengameart.org/content/ticking-clock
+- They're coming, generic horn sound: https://opengameart.org/content/their-coming-generic-horn-sound
+- Ghost breath: https://opengameart.org/content/ghost-breath
+- Ice spells: https://opengameart.org/content/ice-spells
+- Cure magic: https://opengameart.org/content/cure-magic
+- Bell dings/chimes: https://opengameart.org/content/bell-dingschimes

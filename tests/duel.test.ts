@@ -3,7 +3,7 @@ import { Brain } from '../src/brain';
 import { COMBAT } from '../src/combat';
 import { stepDuel, type Buttons, type DuelEvent } from '../src/duel';
 import { Fighter } from '../src/fighter';
-import { Health } from '../src/health';
+import { Health, STUN } from '../src/health';
 import { CHRONOS, TWIN_TIME } from '../src/skills';
 
 const DT = 1 / 120;
@@ -58,16 +58,17 @@ describe('duelo', () => {
     expect(d.b.alive).toBe(true);
   });
 
-  it('parry normal bloqueia o espeto; o perfeito derruba quem atacou e ativa a habilidade', () => {
-    for (const [early, attackerAlive] of [[0.12, true], [0.02, false]] as const) {
+  it('parry normal bloqueia o espeto; o perfeito não fere quem atacou, e ativa a habilidade', () => {
+    for (const [early, perfect] of [[0.12, false], [0.02, true]] as const) {
       const d = arena(35);
       d.b.skill = 'chronos';
       d.step({}, { parryPressed: true });
       d.wait(early);
       d.stab();
       d.wait(0.1);
-      expect([d.a.alive, d.b.alive]).toEqual([attackerAlive, true]);
-      expect(d.b.chronos > 0).toBe(!attackerAlive);
+      expect([d.a.alive, d.b.alive]).toEqual([true, true]);
+      expect(d.b.chronos > 0).toBe(perfect);
+      expect(d.a.player.stun > 0).toBe(perfect);
     }
   });
 
@@ -83,14 +84,20 @@ describe('duelo', () => {
     }
   });
 
-  it('errar para um parry perfeito custa 1 de vida e a lança devolvida também', () => {
+  it('o parry perfeito atordoa quem atacou por 0,5 s e desfaz o golpe, sem tirar vida', () => {
     const d = arena(35);
     d.a.health = new Health(3);
     d.step({}, { parryPressed: true });
     d.stab();
     d.wait(0.1);
-    expect([d.a.health.current, d.a.alive, d.b.alive]).toEqual([2, true, true]);
-    expect(d.a.player.stun).toBeGreaterThan(0);
+    expect([d.a.health.current, d.a.alive, d.b.alive]).toEqual([3, true, true]);
+    expect(d.a.combat.stabbing).toBe(false);
+    expect(d.a.player.stun).toBeGreaterThan(STUN - 0.12);
+    // Atordoado, nada do que ele aperta sai.
+    d.wait(0.3, { parryPressed: true, attackHeld: true });
+    expect(d.a.combat.parrying).toBe(false);
+    d.wait(0.2);
+    expect(d.a.player.stun).toBeLessThanOrEqual(0);
   });
 
   it('o espectro fere de novo, e o parry dele protege sem ativar a habilidade', () => {
@@ -113,7 +120,7 @@ describe('duelo', () => {
     const left = g.b.spectrum.left;
     g.stab();
     g.wait(0.1);
-    expect([g.a.alive, g.b.alive]).toEqual([false, true]);
+    expect([g.a.alive, g.a.player.stun > 0, g.b.alive]).toEqual([true, true, true]);
     expect(g.b.spectrum.left).toBeLessThan(left);
   });
 
@@ -131,7 +138,8 @@ describe('duelo', () => {
         d.step(dodge && d.a.combat.spear.reflected ? { aimY: 1, jumpPressed: !d.a.player.ducking, jumpHeld: true } : {}, near ? { parryPressed: true } : {});
       }
       expect(d.b.alive).toBe(true);
-      expect(d.a.alive).toBe(dodge);
+      expect(d.a.alive).toBe(true);
+      expect(d.events.some((e) => e.type === 'daze')).toBe(!dodge);
     }
   });
 
@@ -154,7 +162,7 @@ describe('duelo', () => {
     }
     expect([first.reflected, d.a.combat.armed, d.b.health.current]).toEqual([true, true, 3]);
     d.wait(0.5);
-    expect(d.a.health.current).toBe(2);
+    expect([d.a.health.current, d.events.some((e) => e.type === 'daze')]).toEqual([3, true]);
     expect(d.events.filter((e) => e.type === 'swap')).toHaveLength(1);
   });
 

@@ -1,6 +1,6 @@
 import { ENTRY, between, drawCracks, drawIce, veiled } from './entrance';
 import { HEAD, REST, SHOULDER, drawBear, type BearPose } from './bear-art';
-import { Health } from './health';
+import { Health, STUN } from './health';
 import type { Plot } from './penguin';
 import { TUNING, type Box, type Target } from './player';
 import { BOSS_LIFE, hasteAt, lifeAt } from './run';
@@ -25,7 +25,7 @@ export const BEAR = {
   /** Descanso entre um ataque e outro. */
   rest: 0.8,
   /** Atordoado pelo próprio golpe, devolvido num parry perfeito. */
-  stun: 0.2,
+  stun: STUN,
 };
 
 export const SPIKES = {
@@ -194,11 +194,11 @@ export class Bear {
     this.health.update(dt);
   }
 
-  /** O próprio golpe voltou contra ele: dano e atordoamento no mesmo instante. */
+  /** O próprio golpe voltou contra ele: não fere, mas atordoa, e o ataque se perde. */
   punish(direction: number) {
-    const result = this.hit(direction, 160, 0);
-    if (this.alive) this.become('stun');
-    return result;
+    if (!this.alive) return;
+    this.vx = direction * 160 * 0.2;
+    this.become('stun');
   }
 
   /** Parry perfeito nos espinhos: eles refazem o caminho até o urso. */

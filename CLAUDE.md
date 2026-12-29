@@ -16,10 +16,11 @@ Projeto pessoal e privado. Responda em português do Brasil.
 
 - O jogo é para ser difícil e mecânico: não facilitar golpes, tempos ou recomeços por conta própria.
 - Na aventura, quem morre volta à fase 1 da primeira volta e perde todos os cajados. Todos os inimigos são chefes, o boneco de neve também:
-  só o parry perfeito atordoa (0,2 s) e zera o ataque; o crítico tira 2 e não interrompe nada.
+  só o parry perfeito atordoa (0,5 s) e zera o ataque, devolvendo o golpe sem tirar vida; o crítico tira 2 e não interrompe nada.
 
 ## Modos
 
+- O parry perfeito não tira vida de ninguém, chefe, clone ou jogador: atordoa por 0,5 s e desfaz o ataque.
 - O combate contra o clone tem 3 de vida para cada pinguim, sem habilidades. Cada um leva as duas lanças exclusivas do combate (`DUEL_SKINS`), a de pano vermelho e a de pano azul; o cérebro do clone só conhece isso.
 - O treino é a aventura com todos os cajados: quem morre renasce no mesmo chefe e na mesma volta, vencer libera o próximo, e a cada volta os inimigos ganham +1 de vida e velocidade, como na aventura.
 - Novidades entram só no modo aventura (boneco de neve e chefes). O clone não recebe outras habilidades
@@ -41,6 +42,16 @@ Projeto pessoal e privado. Responda em português do Brasil.
 - Luta em três tempos: o espectro azul (passado) refaz o rastro do jogador, o dourado (futuro) espera onde ele vai estar, e o corpo ataca o presente. Com metade da vida, os dois juntos.
 - Visual aprovado: de pé, asas fechadas como manto, peitoral de penas em ponta (sem bigode), astro roxo com brilho fino e o vão até os chifres vazio. O astro é sempre roxo; chifres, olhos, asas e relógio avisam o tempo.
 - Só o que é cheio e aceso no espectro corta. Lança não os alcança; o parry perfeito quebra todos e atordoa o corpo.
+
+## Sala de troféus
+
+- Depois do Skraev, sem luta: todas as lanças em pé, e dá para trocar a da mão por qualquer uma. Ao sair pela direita, começa a volta seguinte, com os cajados mantidos e os chefes mais fortes.
+
+## Sons
+
+- Cada lugar tem o seu som ambiente e cada chefe, a sua voz; nada exagerado: o ambiente fica sempre abaixo dos passos.
+- Cada cajado tem um som próprio ao ser pego, na identidade do chefe.
+- O pinguim não faz nenhum som que pareça de bicho ou de gente. Só gravações CC0 do OpenGameArt, com crédito em `src/sfx/CREDITOS.md`; nunca inventar sons sintetizados.
 
 ## Cenários
 
@@ -65,6 +76,8 @@ Projeto pessoal e privado. Responda em português do Brasil.
 ## Estilo
 
 - Pixel art de verdade: tudo na mesma grade de pixels, em escala inteira, sem suavização.
+- O jogo é só deitado: não há layout em pé. Com o celular em pé, o jogo para e uma tela sem textos mostra um celular girando com duas setas (`src/turn.ts`).
+- O caminho livre depois do chefe é avisado por três setas meio transparentes no alto, sob a contagem de mortes, com uma luz branca da esquerda para a direita.
 - Interface discreta, pensada para toque e para a área segura do iPhone.
 - Na tela, ícones em vez de palavras; só números aparecem escritos. Os ícones
   são desenhados no canvas, em `src/hud.ts`.

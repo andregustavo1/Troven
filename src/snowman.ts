@@ -1,6 +1,6 @@
 import { ENTRY, between } from './entrance';
 import { noise } from './flame';
-import { Health } from './health';
+import { Health, STUN } from './health';
 import type { Plot } from './penguin';
 import { TUNING, type Box, type Player } from './player';
 import { BOSS_LIFE, hasteAt, lifeAt } from './run';
@@ -52,7 +52,6 @@ const HEAD_Y = -13;
 /** Quanto depois de cair ele some de vez. */
 const GONE = 1.2;
 const MELT = 0.3;
-const STUN_TIME = 0.2;
 /** Intervalo entre os ataques. */
 const ATTACK_EVERY = 2.1;
 /** Duas bolas por ataque: em sequência, com este intervalo, ou juntas, com a segunda mais alta e lenta. */
@@ -200,9 +199,9 @@ export class Snowman {
     this.down = GONE;
   }
 
-  /** Atordoado pelo contragolpe de um parry perfeito, sempre junto com o dano: perde o ataque que preparava e recomeça a contagem. */
+  /** Atordoado pela bola que o parry perfeito devolveu, sem perder vida: perde o ataque que preparava e recomeça a contagem. */
   daze() {
-    this.stun = STUN_TIME;
+    this.stun = STUN;
     this.wait = ATTACK_EVERY;
     this.swing = this.swingBack = this.second = 0;
   }

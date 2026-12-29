@@ -16,7 +16,7 @@ const SLOT = 23;
 /** Distância entre um espaço e o próximo. */
 const SLOT_STEP = SLOT + 7;
 /** Cartão de cajado: o desenho e, embaixo, o chefe que o larga. */
-const CARD = { width: 68, narrow: 37, least: 28, height: 78, gap: 5 };
+const CARD = { width: 68, height: 78, gap: 5 };
 /** Botões da janela de opções, da esquerda para a direita. */
 const OPTIONS = ['home', 'restart', 'resume', 'sound'] as const;
 type Option = (typeof OPTIONS)[number];
@@ -188,6 +188,12 @@ export class Menu {
     this.staffs[this.hand] = skin;
   }
 
+  /** Troca o cajado da mão por outro que já é dele, na sala de troféus. */
+  take(skin: SkinName) {
+    this.unlock(skin);
+    this.keep();
+  }
+
   /** Guarda a escolha, menos na aventura. */
   private keep() {
     if (this.mode === 'snowman') return;
@@ -244,7 +250,7 @@ export class Menu {
     if (!this.panel) {
       const mode = MODES.find((_, i) => {
         const card = this.modeHome(i);
-        return x >= card.x && x < card.x + this.modeWidth && y >= card.y && y < card.y + MODE_CARD.height;
+        return x >= card.x && x < card.x + MODE_CARD.width && y >= card.y && y < card.y + MODE_CARD.height;
       });
       // Quem entra é `enter`, quando a cortina cobrir a tela.
       return mode ?? 'none';
@@ -258,7 +264,7 @@ export class Menu {
     if (this.panel === 'options') {
       const option = OPTIONS.find((_, i) => {
         const home = this.optionHome(i);
-        return x >= home.x && x < home.x + this.optionWidth && y >= home.y && y < home.y + OPTION.height;
+        return x >= home.x && x < home.x + OPTION.width && y >= home.y && y < home.y + OPTION.height;
       });
       if (!option) return 'none';
       // A janela fica até a cortina cobrir tudo.
@@ -296,20 +302,9 @@ export class Menu {
     this.mode = 'snowman';
   }
 
-  /** Os botões da janela estreitam para caber com a tela em pé. */
-  private get optionWidth() {
-    const { width, safe } = this.view;
-    return Math.min(OPTION.width, Math.floor((width - safe.left - safe.right - PAD * 2 - 8 + OPTION.gap) / OPTIONS.length) - OPTION.gap);
-  }
-
-  /** Os cartões ficam lado a lado; com a tela em pé, estreitam para caber. */
-  private get modeWidth() {
-    return Math.min(MODE_CARD.width, Math.floor((this.view.width - 8 - MODE_CARD.gap * (MODES.length - 1)) / MODES.length));
-  }
-
   private modeHome(i: number) {
     const { height, gap } = MODE_CARD;
-    const width = this.modeWidth;
+    const width = MODE_CARD.width;
     const left = Math.round((this.view.width - width * MODES.length - gap * (MODES.length - 1)) / 2);
     return { x: left + i * (width + gap), y: Math.round((this.view.height - height) / 2) };
   }
@@ -328,30 +323,17 @@ export class Menu {
     return { x: this.view.width - Math.round(this.view.safe.right) - 12 - SLOT, y: this.slotHome.y };
   }
 
-  /** Com a tela em pé só cabem duas cartas lado a lado. */
-  private get columns() {
-    const fit = Math.max(1, Math.min(SKIN_NAMES.length, Math.floor(this.room / (CARD.narrow + CARD.gap))));
-    // Sem altura para outra linha abaixo dos botões de cima, os cajados se apertam numa só.
-    const tall = HEADER + PAD + Math.ceil(SKIN_NAMES.length / fit) * (CARD.height + CARD.gap);
-    return tall > this.view.height - this.slotHome.y - SLOT - 8 && Math.floor(this.room / SKIN_NAMES.length) - CARD.gap >= CARD.least ? SKIN_NAMES.length : fit;
-  }
-
-  private get room() {
-    const { width, safe } = this.view;
-    return width - safe.left - safe.right - PAD * 2 + CARD.gap;
-  }
-
-  /** As cartas estreitam para caberem todas numa linha com a tela deitada. */
+  /** As cartas estreitam para caberem todas numa linha. */
   private get cardWidth() {
-    return Math.min(CARD.width, Math.floor(this.room / this.columns) - CARD.gap);
+    const { width, safe } = this.view;
+    return Math.min(CARD.width, Math.floor((width - safe.left - safe.right - PAD * 2 + CARD.gap) / SKIN_NAMES.length) - CARD.gap);
   }
 
   private get windowHome() {
-    const { view, columns } = this;
-    const rows = Math.ceil(SKIN_NAMES.length / columns);
+    const { view } = this;
     const options = this.panel === 'options';
-    const width = PAD * 2 + (options ? OPTIONS.length * (this.optionWidth + OPTION.gap) - OPTION.gap : columns * (this.cardWidth + CARD.gap) - CARD.gap);
-    const height = options ? OPTION.height + PAD * 2 : HEADER + PAD + rows * (CARD.height + CARD.gap) - CARD.gap;
+    const width = PAD * 2 + (options ? OPTIONS.length * (OPTION.width + OPTION.gap) - OPTION.gap : SKIN_NAMES.length * (this.cardWidth + CARD.gap) - CARD.gap);
+    const height = options ? OPTION.height + PAD * 2 : HEADER + PAD + CARD.height;
     // No meio, mas sem cobrir os botões de cima quando houver espaço embaixo.
     const middle = Math.round((view.height - height) / 2);
     const top = Math.max(middle, Math.min(this.slotHome.y + SLOT + 4, view.height - height - 4));
@@ -360,17 +342,12 @@ export class Menu {
 
   private optionHome(i: number) {
     const { left, top } = this.windowHome;
-    return { x: left + PAD + i * (this.optionWidth + OPTION.gap), y: top + PAD };
+    return { x: left + PAD + i * (OPTION.width + OPTION.gap), y: top + PAD };
   }
 
   private cardHome(i: number) {
-    const { columns } = this;
-    const { left, top, width } = this.windowHome;
-    const row = Math.floor(i / columns);
-    // Uma linha incompleta fica no centro.
-    const inRow = Math.min(columns, SKIN_NAMES.length - row * columns);
-    const start = Math.round((width - inRow * (this.cardWidth + CARD.gap) + CARD.gap) / 2);
-    return { x: left + start + (i % columns) * (this.cardWidth + CARD.gap), y: top + HEADER + row * (CARD.height + CARD.gap) };
+    const { left, top } = this.windowHome;
+    return { x: left + PAD + i * (this.cardWidth + CARD.gap), y: top + HEADER };
   }
 
   countDeath() {
@@ -447,7 +424,7 @@ export class Menu {
 
   private drawMode(ctx: CanvasRenderingContext2D, mode: Mode, { x, y }: { x: number; y: number }) {
     const { height } = MODE_CARD;
-    const width = this.modeWidth;
+    const width = MODE_CARD.width;
     const color = MODE_COLORS[mode];
     const [cx, cy] = [Math.round(x + width / 2), y + height / 2];
     ctx.globalAlpha = 0.88;
@@ -506,7 +483,7 @@ export class Menu {
 
   private drawOption(ctx: CanvasRenderingContext2D, option: Option, { x, y }: { x: number; y: number }) {
     const { height } = OPTION;
-    const width = this.optionWidth;
+    const width = OPTION.width;
     const muted = option === 'sound' && this.muted;
     // Voltar ao jogo é o principal; o som fica vermelho e riscado quando desligado.
     const color = option === 'resume' ? GOLD : muted ? MUTED : LIGHT;

@@ -1,7 +1,7 @@
 import { nearest, type Prey } from './bear';
 import { ENTRY, between } from './entrance';
 import { hash, lerp } from './flame';
-import { Health } from './health';
+import { Health, STUN } from './health';
 import type { Plot } from './penguin';
 import { FIRE, ROYAL, PIVOT, drawEgg, drawPhoenix, drawPillar, phoenixCells, phoenixHead, type Form, type PhoenixPose } from './phoenix-art';
 import { TUNING, type Box, type Target } from './player';
@@ -18,7 +18,7 @@ export const PHOENIX = {
   /** Distância do alvo de onde ela gosta de investir. */
   aside: 74,
   rest: { royal: 0.95, fire: 0.6 },
-  stun: 0.2,
+  stun: STUN,
   /** Investida: ergue-se mirando, trava onde vai passar e desce. */
   aim: 0.36,
   again: 0.16,
@@ -48,7 +48,7 @@ export const REBIRTH = { crash: 0.5, shatter: 0.95, ember: 1.45, egg: 2.1, beats
 
 const HALF = 15;
 const EGG = 44;
-/** Muito acima da tela, mesmo com ela em pé. */
+/** Muito acima da tela. */
 const SKY = -330;
 
 export interface Fireball {
@@ -199,11 +199,11 @@ export class Phoenix {
     this.health.update(dt);
   }
 
-  /** O próprio golpe voltou contra ela: dano e atordoamento no mesmo instante. */
+  /** O próprio golpe voltou contra ela: não fere, mas atordoa, e o ataque se perde. */
   punish(direction: number) {
-    const result = this.hit(direction, 160, 0);
-    if (this.alive && this.entry === null) this.become('stun');
-    return result;
+    if (!this.alive || this.entry !== null) return;
+    this.vx = direction * 160 * 0.2;
+    this.become('stun');
   }
 
   /** Parry perfeito numa bola de fogo: ela volta voando até a dona. */

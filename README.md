@@ -36,7 +36,7 @@ Adicionar à Tela de Início.
 - O pulo alto atravessa o corpo dos inimigos, para buscar uma lança que caiu atrás deles; os golpes deles continuam acertando. Os outros pulos esbarram.
 - Escorado na parede no ar, o botão de pulo dá um segundo pulo, que joga para longe dela. Vale um por vez até voltar ao chão e não espera os 0,75 s, mas reinicia a contagem. O clone também usa.
 - A aventura tem oito fases: boneco de neve, urso polar, mamute, os lobos das sombras, caçador e espírito, fênix e Skraev, todos com barra de chefe. Quem cai em qualquer uma volta à primeira. Caído, os botões se apagam na hora e não respondem até a luta recomeçar.
-- Cada fase tem o seu lugar: aldeia de iglus, gruta de gelo, cemitério de mamutes, mata morta, bosque de ossos, santuário ao luar, vulcão e ruínas do tempo. Vencido o chefe (e pego o cajado, se ele largar um), setas mostram a saída: o pinguim sai andando pela direita e surge pela esquerda da tela seguinte.
+- Cada fase tem o seu lugar: aldeia de iglus, gruta de gelo, cemitério de mamutes, mata morta, bosque de ossos, santuário ao luar, vulcão e ruínas do tempo. Vencido o chefe (e pego o cajado, se ele largar um), três setas claras no alto da tela, por onde passa uma luz, avisam que o caminho abriu: o pinguim sai andando pela direita e surge pela esquerda da tela seguinte.
 - Pouco depois o chefe entra em cena, sempre na direita. Durante a entrada ninguém o fere nem é ferido, e ela dura o mesmo em qualquer volta.
 - Vencer as oito sem cair começa outra volta: cada inimigo ganha 1 de vida e fica 1,1x mais rápido (ataques e movimento, acumulando). Os cajados ganhos seguem junto. Quem cai volta à primeira volta e perde todos.
 - Por enquanto nenhum cajado tem habilidade: todos ferem, alcançam e voam igual, e mudam só o visual (`STAFF_SKILL`, em `src/skins.ts`). Cada tentativa começa com o espeto de madeira e o segundo espaço aberto, mas vazio. Cada inimigo larga o seu cajado ao cair, e ele vale até o jogador morrer, recomeçar ou sair; nada disso é guardado:
@@ -53,15 +53,15 @@ Adicionar à Tela de Início.
 - O lobo das sombras perde 2 por golpe na cabeça. Ronda e escolhe entre dois ataques:
   - teleporte: some, e a aura avisa por 0,38 s onde ele surge, já com as garras no alto: 7 em cada 10 vezes nas costas do alvo, senão na frente. Sumido, nada o acerta;
   - bote: encolhe-se por 0,42 s e salta de boca aberta. O pulo alto passa por cima, e o deslize, por baixo.
-  - Parry perfeito nos dois fere e atordoa na hora.
+  - Parry perfeito nos dois atordoa na hora.
 - O lobo caçador, de aura verde, de longe arremessa três garras e presas (quatro com metade da vida), cada uma numa altura:
   a de cima passa sobre quem se abaixa, e a de baixo, sob quem pula. Elas voltam em arco por cima, ferindo quem estiver no caminho, e até recolher todas ele só se afasta.
   Parry perfeito numa delas a devolve ao lobo. De perto, golpeia com a pata ou dá o bote.
 - O lobo espírito, branco de aura roxa, tem um bote mais longo. Cada bote deixa no ponto de partida uma cópia, que o repete 0,5 s depois; com metade da vida são duas.
-  O parry perfeito desfaz a cópia, mas só fere o lobo se for no golpe dele mesmo.
+  O parry perfeito desfaz a cópia, mas só atordoa o lobo se for no golpe dele mesmo.
 - O urso polar perde 2 por golpe na cabeça.
   De perto ele ergue a pata e golpeia com a garra; de longe se ergue, bate no chão, e espinhos de gelo sobem um a um até onde o alvo estava.
-  Parry perfeito na garra fere e atordoa o urso na hora; nos espinhos, eles voltam até ele. O bloqueio também para os dois.
+  Parry perfeito na garra atordoa o urso na hora; nos espinhos, eles voltam até ele. O bloqueio também para os dois.
   Com metade da vida ou menos ele ataca 1,5x mais rápido e a garra vira um golpe duplo.
 - O boneco de neve anda para manter distância e ataca a cada 2,1 s com duas bolas, uma em cada braço: em sequência (0,34 s entre elas) ou juntas, com a segunda mais alta e lenta. Para arremessar, fica parado.
 - Ele não desvia. Quando alguém chega perto, solta em volta de si, no máximo uma vez a cada 3 s, uma névoa gélida, baixa e larga (38 pixels para cada lado), por 1,3 s. Quem encosta nela fica 25% mais lento por 3 s, do movimento aos golpes e à lança no ar, como o inimigo atingido pelo boneco aliado; só a janela do parry e a espera da habilidade seguem no tempo normal. Dá para recuar ou pular por cima; o parry não a para. Preparando o arremesso ou atordoado, não solta névoa.
@@ -75,7 +75,7 @@ Adicionar à Tela de Início.
 - Boneco aliado: tem 1 de vida e fica até ser destruído; invocar outro desmancha o antigo. As bolas que ele já jogou seguem até o alvo, mesmo que ele se desmanche. Cada bola tira 1 de vida, empurra e deixa o inimigo 25% mais lento de uma vez, dos ataques aos projéteis, por 3 s; cada bola recomeça a contagem, e a lentidão some quando o inimigo cai. O inimigo ataca quem estiver mais perto; quando está entre os dois, sempre o jogador.
 - Lealdade: cada parry perfeito soma 1 (até 3) e cada arremesso gasta 1; a lança desse arremesso cai no chão e volta sozinha para a mão. Voltando, ela não causa dano.
 - Irmão gêmeo: o irmão entra na luta por 3 s, com a própria lança, 1 de vida e o mesmo cérebro do clone. Outro parry perfeito chama um novo; o parry dele não ativa habilidades.
-- O Skraev, coruja anciã branca de quatro olhos, luta de pé, com as asas fechadas como um manto e um astro roxo entre os chifres. Perde 2 por golpe na cabeça, do peitoral para cima e pela frente, e ataca em três tempos: o corpo ataca o presente, e dois espectros dele mesmo atacam os outros dois. Neles, só o que é cheio e aceso corta; o resto é luz. Nenhuma lança os alcança, mas o parry perfeito em qualquer um quebra todos, fere e atordoa o corpo.
+- O Skraev, coruja anciã branca de quatro olhos, luta de pé, com as asas fechadas como um manto e um astro roxo entre os chifres. Perde 2 por golpe na cabeça, do peitoral para cima e pela frente, e ataca em três tempos: o corpo ataca o presente, e dois espectros dele mesmo atacam os outros dois. Neles, só o que é cheio e aceso corta; o resto é luz. Nenhuma lança os alcança, mas o parry perfeito em qualquer um quebra todos e atordoa o corpo.
   - Passado (azul): o espectro se solta do corpo e refaz o caminho do jogador, pulos inclusive, 0,75 s atrás, por 2,8 s. Uma linha de luz mostra o que falta percorrer. Pede para não parar, e para voltar só por cima dele;
   - futuro (dourado): 4 vezes, o espectro surge onde o jogador vai estar se seguir no mesmo ritmo e corta 0,6 s depois. Pede para mudar de direção a cada sinal;
   - enquanto chama os espectros, o corpo fica parado, de asas abertas: é a hora de feri-lo;
@@ -90,11 +90,12 @@ Adicionar à Tela de Início.
   - Investida: ergue-se, trava no ponto onde o jogador está (as pontas no chão se fecham) e desce 0,34 s depois. Ou bate no chão e fica exposta por 0,8 s, ou passa rasante e sobe do outro lado.
   - Começa imperial, vermelha e dourada. Na primeira morte vira carvão, desaba em cinzas e renasce de um ovo de fogo com a vida cheia e outra forma, de quatro asas e coroa de sol, e o vulcão ao fundo, até então só pedra e neve, entra em erupção: a lava transborda da cratera e escorre até o pé. Durante os 5 s do renascimento ninguém a fere.
   - Em chamas, começa cuspindo 6 bolas de fogo no céu (8 com metade da vida), que caem nas marcas do chão: uma em cada três em cima do jogador. Depois alterna com as investidas, e um rasante pode emendar em outra.
-  - Parry perfeito na investida a fere e atordoa; numa bola, a bola volta até ela.
+  - Parry perfeito na investida a atordoa; numa bola, a bola volta até ela.
 - O mamute é lento. A cabeça e as presas o protegem: golpes ali não tiram nada. O ponto fraco é a garganta (2 por golpe), que só abre quando ele se ergue para pisar.
   - Ataques: golpe de presas, investida curta e pisada, cujo tremor corre pelo chão para os dois lados (dá para pular).
   - Com metade da vida a máscara cai, as presas crescem e alcançam mais, e de longe ele crava as presas no chão e arremessa uma pedra em quem estiver na mira.
-  - Parry perfeito nas presas fere e atordoa na hora; o tremor e a pedra voltam até ele.
+  - Parry perfeito nas presas atordoa na hora; o tremor e a pedra voltam até ele.
+- Depois do Skraev vem a sala de troféus (`src/hall.ts`), sem luta: as nove lanças ficam em pé nos pedestais e se acendem uma a uma. Perto de uma, aparece o ícone do chefe dela, e o botão de ataque a troca pela da mão; as que o jogador carrega deixam só a sombra no lugar. Saindo pela direita começa a volta seguinte, com os mesmos cajados e os chefes com +1 de vida e mais velozes.
 - Teleporte Ninja: com a lança fora da mão, no ar ou no chão, leva o pinguim até ela, já armado. No combate, o parry perfeito dá uma carga, que não acumula, e o botão de ataque a usa. O boneco de neve que preparava o arremesso e o urso que se erguia para bater no chão e o mamute que preparava a investida ou a pedra recomeçam a preparação.
 - Spectrum: por 5 s, um espectro roxo repete o jogador com 0,1 s de atraso. Os golpes dele também ferem, e o parry dele (com o perfeito) protege o jogador, o que dobra a janela. Só o parry perfeito do próprio jogador recomeça o tempo.
 - O cajado largado se forma com as partículas do corpo de quem caiu e espera até ser pego, com o botão de ataque ao chegar perto; já vem equipado, e o jogo segue.
@@ -104,12 +105,12 @@ Adicionar à Tela de Início.
 - Os golpes saem na última direção apontada, mesmo com o direcional solto.
 - O parry só vale de frente para o ataque. Errar custa 0,5 s; acertar, no perfeito, no normal ou pelo Spectrum, libera outro na hora.
 - Contra os inimigos, golpes no corpo tiram 1; na cabeça são críticos e tiram 2. A cabeça dos chefes, que passa do corpo sólido, também conta, e nela não se esbarra.
-- Só o parry perfeito atordoa um inimigo (0,2 s) e zera o ataque que ele preparava, o boneco de neve também; o crítico não interrompe nada.
+- Só o parry perfeito atordoa um inimigo: devolve o golpe ou o projétil, para o chefe por 0,5 s (`STUN` em `src/health.ts`) e zera o ataque que ele preparava, sem tirar vida; vale para o boneco de neve também, e o crítico não interrompe nada.
 - No combate, o jogador e o clone têm 3 de vida. Cada golpe não aparado tira 1, joga para trás e atordoa por 0,2 s; o terceiro derruba. Ninguém tem habilidades.
 - O placar no centro, em cima, conta vitórias e derrotas contra o clone, e fica guardado ao fechar o jogo.
 - O clone tem os mesmos golpes, esperas, parry e as mesmas duas lanças do jogador: arremessa uma, puxa a outra e avança atrás dela, e recolhe a do chão quando o caminho está livre.
   Ele tem tempo de reação e erra; também aprende se o adversário costuma dar parry de perto.
-- No duelo, um parry perfeito contra o espeto fere e atordoa quem atacou; contra o arremesso, devolve a lança pelo ar (dá para desviar).
+- No duelo, um parry perfeito contra o espeto atordoa quem atacou por 0,5 s e desfaz o que ele preparava, sem tirar vida; contra o arremesso, devolve a lança pelo ar (dá para desviar), com o mesmo efeito em quem a jogou.
 - Abaixado, o espeto e o arremesso reto de quem está de pé passam por cima.
 - Personagens são sólidos: pelos lados barram, por cima o pinguim escorrega.
 
@@ -144,6 +145,8 @@ Adicionar à Tela de Início.
   por `tools/sfx.py`, onde ficam as camadas e o volume de cada um
 - `src/input.ts`: toque e teclado
 - `src/scenery.ts`: os cenários em camadas, com tudo o que se mexe neles, e a cortina entre as telas; as ferramentas de pintura ficam em `src/paint.ts`
+- `src/ambience.ts`: o som ambiente de cada lugar, uma gravação em volta sem fim (`src/sfx/ambient-*.mp3`); reage ao vento, à lava e ao tempo lento
+- `src/turn.ts`: o jogo é só deitado; com o celular em pé ele para, em silêncio, e esta tela mostra um celular girando
 - `src/entrance.ts`: tempos (`ENTRY`) e efeitos das entradas dos chefes; os sons e tremores de cada uma ficam em `CUES`, em `src/main.ts`
 - `src/ice.ts`: o gelo da rosa gélida em volta do chefe (tempos em `FROST`), os cristais e os pedaços
 - `src/bubble.ts`: ambiente do tempo lento

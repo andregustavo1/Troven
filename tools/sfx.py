@@ -2,7 +2,8 @@
 
 Uso: python3 tools/sfx.py <pasta com os packs extraídos>   (precisa de ffmpeg e numpy)
 Cada efeito tem um volume alvo e variações; cada variação é uma lista de camadas:
-(arquivo, ganho em dB, atraso em s, velocidade, duração máxima em s).
+(arquivo, ganho em dB, atraso em s, velocidade, duração máxima em s); `arquivo@3.5` começa em 3,5 s.
+O som ambiente de cada lugar (BEDS) é uma volta sem emenda, em mp3.
 """
 import subprocess, sys
 from pathlib import Path
@@ -66,10 +67,178 @@ SFX = {
     'revive': (-25, [[L(MEGA % 1, 0, 0, .9), L(WET % 6, -2, .12, 1.1), L('ding/ding.4.ogg', -9, .16, .9, .5)]]),
 }
 
-def load(path, speed, length):
+# Chefes: a voz da entrada e da fúria (cry), o aviso de ataque (strike), o golpe levado (wound) e a queda (fall).
+# Uma gravação conduz cada som, perto da velocidade original; as outras só dão a textura do lugar dele.
+# Pegar o cajado de cada um pela primeira vez (prize) junta um som de vitória ao material do chefe.
+N = 'new/'
+BEAR = 'bear/x/ogg/bear_0%d.ogg'
+HOWL = 'avalanche/x/Misc/howl.ogg'
+GUST = 'avalanche/x/Misc/gust.ogg'
+BEAST = R + 'NPC/gutteral beast/mnstr%d.wav'
+GIANT = R + 'NPC/giant/giant%d.wav'
+SHADE = R + 'NPC/shade/shade%d.wav'
+WOLFMAN = R + 'NPC/misc/wolfman.wav'
+WEREWOLF = 'wolfm/wolf_monster_6.mp3'
+HORN = N + 'their-coming-generic-horn-sound/theircoming3_0.ogg'
+BONES = N + 'bones-2/bones-2.wav'
+COLD = N + 'ice-spells/icespells/ice.wav'
+PEACOCK = N + 'peacock-scream/peacockscream.flac'
+CROW = N + 'crow/crow_0.ogg'
+CAW = N + 'crow-caw/crow_caw.wav'
+FLAP = N + 'dragon-flap-0/dragonflap.wav'
+FLAME = B + 'spell_fire_0%d.ogg'
+CLOCK = N + 'ticking-clock/ticks/ticking clock - tick%d.wav'
+DING = N + 'bell-dingschimes/bell_ding%d.wav'
+CURE = N + 'cure-magic/curemagic/Cure%d.wav'
+
+BOSSES = {
+    # Neve e madeira: não tem voz nenhuma
+    'snowman-cry': (-24, [[L(DRY % 1, 0, 0, .8, .6), L(GUST, -3, 0, 1, 1.8), L(C + 'wood_hit_02.ogg', -5, .3)]]),
+    'snowman-strike': (-29, [[L(DRY % n, 0, 0, 1.3, .3), L(WET % w, -4, .05, 1.2, .2)] for n, w in ((2, 5), (4, 8))]),
+    'snowman-wound': (-25, [[L(WET % w, 0, 0, .9, .3), L(C + f'wood_hit_0{n}.ogg', -3)] for w, n in ((4, 1), (7, 3))]),
+    'snowman-fall': (-21, [[L(C + 'falling_05.ogg', 0), L(WET % 9, -1, .1, .8, .6), L(DRY % 3, -2, .4, .8, .6)]]),
+    # Urso: rosnados de urso e gelo que estala
+    'bear-cry': (-18, [[L(BEAR % 2, 0, 0, .9, 1.4), L(COLD, -14, .2, 1, 1)]]),
+    'bear-strike': (-25, [[L(BEAR % n, 0, 0, 1.1, .5)] for n in (1, 2)]),
+    'bear-wound': (-25, [[L(BEAR % n, 0, 0, 1.3, .3), L(ICE % i, -9, 0, 1.2, .4)] for n, i in ((1, '4'), (2, '5'))]),
+    'bear-fall': (-18, [[L(BEAR % 1, 0, 0, .8, 1.4), L(ICE % '33', -6, .5, .9, .8)]]),
+    # Mamute: trompa de guerra e o ronco de um gigante
+    'mammoth-cry': (-19, [[L(HORN, 0, 0, 1, 1.8), L(GIANT % 1, -4, .1, .8, 1.3)]]),
+    'mammoth-strike': (-25, [[L(GIANT % n, 0, 0, .85, .6)] for n in (3, 5)]),
+    'mammoth-wound': (-25, [[L(GIANT % n, 0, 0, 1, .4)] for n in (4, 2)]),
+    'mammoth-fall': (-18, [[L('mroar/monster_roar.wav', 0, 0, 1.1, 2), L(GIANT % 2, -4, .1, .7, 1.4), L('metalimp/thud2.wav', -2, 1.25, .7)]]),
+    # Lobo vermelho: uivo de lobo e rosnado
+    'wolf-cry': (-20, [[L(HOWL, 0, 0, .9, 1.5), L(WEREWOLF, -7, 0, .9, 1.4)]]),
+    'wolf-strike': (-26, [[L(BEAST % n, 0, 0, 1, .5)] for n in (7, 4)]),
+    'wolf-wound': (-26, [[L(BEAST % n, 0, 0, 1.2, .3)] for n in (1, 12)]),
+    'wolf-fall': (-20, [[L(WEREWOLF, 0, 0, .85, 1.7), L(HOWL, -7, .5, .75, 1.6)]]),
+    # Lobo verde: o uivo mais seco, com ossos que chacoalham
+    'hunter-cry': (-20, [[L(HOWL, 0, 0, 1.12, 1.2), L(BONES, -6, .15, 1, 1)]]),
+    'hunter-strike': (-26, [[L(WOLFMAN, 0, 0, 1.1, .45), L(BONES + at, -6, 0, 1.1, .25)] for at in ('', '@0.5')]),
+    'hunter-wound': (-26, [[L(BEAST % n, 0, 0, 1.35, .25), L(BONES + at, -3, 0, .9, .25)] for n, at in ((1, '@0.3'), (12, '@0.6'))]),
+    'hunter-fall': (-20, [[L(WOLFMAN, 0, 0, .85, 1.2), L(BONES, -2, .35, .85, 1.1)]]),
+    # Lobo roxo: o uivo longe, com eco, e sopros de fantasma
+    'spirit-cry': (-21, [[L(HOWL, 0, 0, 1.02, 1.3), L(N + 'ghost-breath/ghostbreath.flac', -8, 0, 1, 2)]]),
+    'spirit-strike': (-27, [[L(SHADE % n, 0, 0, 1.1, .5)] for n in (1, 11)]),
+    'spirit-wound': (-26, [[L(SHADE % n, 0, 0, 1.3, .3)] for n in (3, 9)]),
+    'spirit-fall': (-21, [[L(SHADE % 12, 0, 0, .85, 1.2), L(HOWL, -5, .2, .85, 1.5)]]),
+    # Fênix: grito de pavão, asas e fogo
+    'phoenix-cry': (-20, [[L(PEACOCK, 0, 0, 1.15, .9), L(FLAME % 3, -4, .1, 1, 1.6)]]),
+    'phoenix-strike': (-26, [[L(FLAP, 0, 0, 1.2, .5), L(FLAME % n, -3, 0, 1.1, .5)] for n in (1, 2)]),
+    'phoenix-wound': (-26, [[L(PEACOCK, 0, 0, r, .25), L(FLAME % 7, -5, 0, 1.2, .3)] for r in (1.35, 1.45)]),
+    'phoenix-fall': (-20, [[L(PEACOCK, 0, 0, .85, 1.1), L(FLAME % 4, -2, .4, .9, 1.7)]]),
+    # Skraev: gongo, corvo e relógio
+    'skraev-cry': (-19, [[L(A + 'gong_01.ogg', 0, 0, .75, 1.8), L(CROW, -3, .15, .8, .8)]]),
+    'skraev-strike': (-26, [[*[L(CLOCK % t, 0, i * .11) for i, t in enumerate(order)], L('timehit/qubodup-slomo1.wav', -6, 0, 1.5, .5)] for order in ((1, 2, 3, 4), (2, 4, 1, 3))]),
+    'skraev-wound': (-26, [[L(CAW, 0, 0, r, .35), L(A + 'gong_02.ogg', -6, 0, 1.2, .4)] for r in (.9, .8)]),
+    'skraev-fall': (-18, [[L(CROW, 0, 0, .65, 1), L(DING % 2, -1, .35, .8, 1.5), L(A + 'gong_01.ogg', -1, .8, .6, 2), *[L(CLOCK % (1 + i % 4), -5, t) for i, t in enumerate((.2, .36, .58, .88, 1.3))]]]),
+    # Prêmios
+    'snow-prize': (-22, [[L('avalanche/x/Misc/jingle.ogg', 0), L(DRY % 2, -7, 0, 1, .4)]]),
+    'rose-prize': (-22, [[L(CURE % 5, 0, 0, 1, 1.6), L(COLD, -9, 0, 1.1, .8)]]),
+    'mammoth-prize': (-21, [[L(HORN, 0, .12, 1.25, 1.3), L(C + 'wood_hit_01.ogg', -2, 0, .7), L(C + 'wood_hit_01.ogg', -4, .14, .7)]]),
+    'common-prize': (-21, [[L(A + 'gong_02.ogg', 0, 0, 1, 1.2), L(HOWL, -8, .25, 1, 1.2)]]),
+    'jaw-prize': (-21, [[L(BONES, 0, 0, 1.15, .9), L(DING % 4, -2, .45, 1.2, 1.3)]]),
+    'moon-prize': (-22, [[L(CURE % 7, 0, 0, .9, 2), L(SHADE % 6, -13, 0, 1, .8)]]),
+    'plume-prize': (-21, [[L(FLAME % 5, 0, 0, 1.1, 1), L(CURE % 2, 0, .2, 1, 1.2)]]),
+    'horn-prize': (-20, [[*[L(CLOCK % (1 + i), -4, i * .13) for i in range(4)], L(DING % 3, 0, .5, .9, 1.9), L('avalanche/x/Misc/spell0.ogg', -5, .5, 1, 1.4)]]),
+}
+SFX.update(BOSSES)
+# Segundos e força do eco.
+ROOM = {'bear-cry': (.7, .2), 'bear-fall': (.7, .2), 'wolf-cry': (1, .25), 'wolf-fall': (.8, .2), 'hunter-cry': (.8, .2), 'spirit-cry': (1.4, .5), 'spirit-strike': (.5, .35), 'spirit-wound': (.4, .3), 'spirit-fall': (1.3, .5),
+        'phoenix-cry': (.7, .2), 'skraev-cry': (1, .25), 'skraev-fall': (1, .25)}
+
+# Ambiente de cada lugar: volume médio e as camadas (arquivo, ganho em dB, velocidade, começo em s, corte dos agudos em Hz).
+# Cada camada é repetida com emenda cruzada até encher a volta toda.
+LOOP = 24
+MARGIN = .5
+FIRE = N + 'fireplace-sound-loop/fire.wav'
+WIND = N + 'wind1/wind%d.wav'
+WHOOSH = N + 'wind-whoosh-loop/wind_woosh_loop.ogg'
+TICKING = N + 'ticking-clock/ticking_clock.wav'
+SWAMP = N + 'swamp-environment-audio/swamp_sounds/%s.ogg'
+BEDS = {
+    'home': (-43, [(N + 'sea-and-river-wave-sounds/VistulaShort_0.mp3', 0, 1, 10, 3500), (FIRE, -3, 1, 0, 9000)]),
+    'arena': (-46, [(N + 'crowd-shoutingspeaking-ambience/crowd_shouting_0.ogg', 0, .95, 0, 1500), (WIND % 2, -5, 1, 5, 6000)]),
+    'snowman': (-45, [(WIND % 1, 0, 1, 5, 6000), (FIRE, -3, 1.05, 2, 9000)]),
+    'bear': (-46, [(N + 'dripping-water-loop/atmosbasement.mp3_.flac', 0, 1, 0, 9000), (WHOOSH, -8, .7, 0, 3000)]),
+    'mammoth': (-43, [(N + 'storm-arwen-2022/storm_arwen_2022.flac', 0, 1, 40, 5000), (WIND % 4, -2, .9, 10, 5000)]),
+    'wolf': (-46, [(WIND % 3, 0, .85, 10, 4000), (N + 'tree-creaking/tree_creak.flac', -5, .9, 0, 5000), (N + 'crows-singing/Crows.ogg', -13, .9, 0, 5000)]),
+    'hunter': (-47, [(WIND % 5, 0, .8, 5, 3500), (SWAMP % 'cricket_1', -8, .9, 1, 9000), (N + 'bones-rattle/chimes', -9, 1, 0, 6000)]),
+    'spirit': (-48, [(N + 'crickets-ambient-noise-loopable/crickets_1.mp3', 0, .9, 0, 7000), (WHOOSH, -3, .8, 0, 3000)]),
+    'phoenix': (-45, [(WIND % 2, 0, .75, 20, 4000), (N + 'rumble-fx/rumble.wav', -4, 1, 1, 3000)]),
+    'lava': (-42, [(SWAMP % 'bubbling_2', 0, .8, 2.5, 5000), (FIRE, 0, .8, 0, 9000)]),
+    'skraev': (-46, [(N + 'loopable-dungeon-ambience/dungeon_ambient_1_0.ogg', 0, 1, 0, 5000), (TICKING, 0, 1, 0, 6000)]),
+    'hall': (-46, [(FIRE, 0, .95, 5, 9000), (WHOOSH, -5, .6, 0, 2500)]),
+}
+
+def decode(path):
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'],
                          capture_output=True, check=True).stdout
-    x = np.frombuffer(raw, dtype='<f4').astype(float)
+    return np.frombuffer(raw, dtype='<f4').astype(float)
+
+def echo(x, time, amount):
+    """Sala grande e escura em volta da gravação."""
+    n = int(time * SR)
+    room = np.random.default_rng(9).normal(size=n)
+    f = np.fft.rfftfreq(n, 1 / SR)
+    room = np.fft.irfft(np.fft.rfft(room) * ((f > 250) & (f < 3200)), n) * np.exp(-np.arange(n) / SR * 5 / time)
+    size = len(x) + n
+    wet = np.fft.irfft(np.fft.rfft(x, size) * np.fft.rfft(room, size), size)
+    return np.pad(x, (0, n)) + wet / (np.abs(wet).max() + 1e-9) * np.abs(x).max() * amount
+
+def rattle(source, size):
+    """Os ossos soltos do pack, um toque aqui e outro ali, como pendurados ao vento."""
+    luck = np.random.default_rng(4)
+    out = np.zeros(size)
+    for at in np.arange(1, size / SR - 2, 3.1):
+        for k in range(luck.integers(2, 5)):
+            hit = decode(source / N / 'bones-rattle/bones_rattle' / f'{luck.integers(10)}.ogg')
+            i = int((at + luck.uniform(0, 1.2) + k * .13) * SR)
+            out[i:i + len(hit)] += hit[:max(0, size - i)] * luck.uniform(.3, 1)
+    return out
+
+def bed(source, layers):
+    """Uma volta de LOOP segundos que emenda em si mesma, com MARGIN de sobra em cada ponta."""
+    size = LOOP * SR
+    mix = np.zeros(size)
+    for file, gain, speed, start, cut in layers:
+        if file.endswith('chimes'): x = rattle(source, size)
+        else:
+            x = decode(source / file)[int(start * SR):]
+            x = np.interp(np.arange(0, len(x) - 1, speed), np.arange(len(x)), x)
+        if file == TICKING:
+            # O relógio entra inteiro na volta: 24 batidas, sem emenda no meio de uma.
+            x = np.interp(np.linspace(0, len(x) - 1, LOOP // 3 * SR), np.arange(len(x)), x)
+            loop = np.tile(x, 3)
+        elif file.endswith('chimes'): loop = x
+        else:
+            fade = min(2 * SR, len(x) // 4)
+            ramp = np.sin(np.linspace(0, np.pi / 2, fade))
+            loop = np.zeros(size)
+            # Voltas inteiras da gravação dentro da volta maior, cada emenda cruzada com a seguinte.
+            piece = min(len(x), size + fade)
+            turns = -(-size // (piece - fade))
+            hop = size / turns
+            piece = int(hop) + fade
+            part = x[:piece].copy()
+            part[:fade] *= ramp
+            part[-fade:] *= ramp[::-1]
+            for t in range(turns): np.add.at(loop, (int(t * hop) + np.arange(len(part))) % size, part)
+        f = np.fft.rfftfreq(size, 1 / SR)
+        loop = np.fft.irfft(np.fft.rfft(loop) * f ** 4 / (f ** 4 + 130 ** 4) / (1 + (f / cut) ** 4), size)
+        mix += loop / average(loop) * 10 ** (gain / 20)
+    edge = int(MARGIN * SR)
+    return np.concatenate([mix[-edge:], mix, mix[:edge]])
+
+def average(x):
+    """Volume médio, com pouco peso aos graves que o celular não reproduz."""
+    f = np.fft.rfftfreq(len(x), 1 / SR)
+    y = np.fft.irfft(np.fft.rfft(x) * f ** 4 / (f ** 4 + 450 ** 4), len(x))
+    return np.sqrt((y ** 2).mean())
+
+def load(path, speed, length):
+    file, _, start = str(path).partition('@')
+    x = decode(file)[int(float(start or 0) * SR):]
     x = np.interp(np.arange(0, len(x) - 1, speed), np.arange(len(x)), x)
     # Corta o silêncio do começo, para o som sair junto com o golpe.
     loud = np.abs(x) > np.abs(x).max() * .08
@@ -113,7 +282,7 @@ def swell(x, target):
 
 def main(source):
     out = Path(__file__).resolve().parent.parent / 'src' / 'sfx'
-    for old in out.glob('*.wav'): old.unlink()
+    for old in [*out.glob('*.wav'), *out.glob('*.mp3')]: old.unlink()
     total = 0
     for name, (target, variants) in SFX.items():
         for i, layers in enumerate(variants, 1):
@@ -126,6 +295,8 @@ def main(source):
             mix *= 10 ** (target / 20) / loudness(mix)
             if name == 'slowmo': mix = level(mix, target)
             if name == 'whirl': mix = swell(mix, target)
+            if name in ROOM: mix = echo(mix, *ROOM[name])
+            if name in BOSSES: mix *= 10 ** (target / 20) / loudness(mix)
             # Picos muito altos são arredondados em vez de estourar.
             mix = np.where(np.abs(mix) > .6, np.sign(mix) * (.6 + .38 * np.tanh((np.abs(mix) - .6) / .38)), mix)
             end = np.nonzero(np.abs(mix) > 10 ** (-60 / 20))[0][-1] + 1
@@ -135,6 +306,17 @@ def main(source):
                             '-bitexact', '-c:a', 'pcm_s16le', str(file)], input=mix.astype('<f4').tobytes(), check=True)
             total += file.stat().st_size
             print(f'{file.name:16} {end / SR:.2f}s pico {np.abs(mix).max():.2f} vol {20 * np.log10(loudness(mix)):.1f}')
+    for name, (target, layers) in BEDS.items():
+        x = bed(source, layers)
+        x *= 10 ** (target / 20) / average(x)
+        # Estalos isolados não passam do resto.
+        top = 10 ** ((target + 17) / 20)
+        x = top * np.tanh(x / top)
+        file = out / f'ambient-{name}.mp3'
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-bitexact', '-map_metadata', '-1', '-c:a', 'libmp3lame', '-b:a', '56k', str(file)],
+                       input=(x * 8).astype('<f4').tobytes(), check=True)
+        total += file.stat().st_size
+        print(f'{file.name:22} pico {np.abs(x).max():.3f} vol {20 * np.log10(average(x)):.1f}')
     print(f'{total / 1024:.0f} KB')
 
 main(Path(sys.argv[1]))

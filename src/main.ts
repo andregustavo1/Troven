@@ -16,8 +16,11 @@ import { CLONE_PALETTE, CLONE_TWIN_PALETTE, Penguin, SPECTRUM_PALETTE, TWIN_PALE
 import { jumpKind, type Player, type PlayerEvent } from './player';
 import { BLUE_TWIN, CHRONOS, CRONUS, SKILLS, SPECTRUM, TWIN_TIME, type SkillName } from './skills';
 import { Ally, CHILL, CHILL_TINT, Snowman, frost, type Ball } from './snowman';
-import { Sound, type SoundName, type SoundOptions } from './sound';
-import { STAFF_SKILL, type SkinName } from './skins';
+import { Sound, type BeastSound, type Prize, type SoundName, type SoundOptions } from './sound';
+import { SKIN_NAMES, STAFF_GLOW, STAFF_SKILL, type SkinName } from './skins';
+import { TurnScreen } from './turn';
+import { Hall, stands, type Stand } from './hall';
+import { STAFF_BOSS, drawTrophy } from './trophies';
 import { Scenery, campHome, drawVeil, type Place } from './scenery';
 import { ENTRY } from './entrance';
 import { AIR, CLONE_BINDING, SpearView, TWIN_BINDING, drawSpear, mix } from './spear';
@@ -160,12 +163,16 @@ const ice = new Ice<Foe>();
 /** Quem os chefes podem atingir. */
 type Victim = Fighter | Ally | Spectrum;
 /** Quem está em cena na luta contra os inimigos. */
-type Stage = 'snowman' | keyof typeof WOLVES | 'bear' | 'mammoth' | 'phoenix' | 'skraev';
+type Boss = 'snowman' | keyof typeof WOLVES | 'bear' | 'mammoth' | 'phoenix' | 'skraev';
+/** Os lugares da aventura: o de cada chefe e, no fim, a sala de troféus, onde não há luta. */
+type Stage = Boss | 'hall';
 let stage: Stage = 'snowman';
 /** Quantas vezes todas as fases já foram vencidas sem cair. */
 let level = 0;
 /** Tempo até a saída da direita se abrir, depois de vencer a etapa. */
 let advance = 0;
+/** A sala de troféus desta volta. */
+let hall = new Hall();
 /** A saída está aberta: dá para sair andando pela direita. */
 let gate = false;
 /** Segundos com a saída aberta, para a seta. */
@@ -218,6 +225,10 @@ let shake = 0;
 /** Tempo até recomeçar depois de ser derrubado. */
 let respawn = 0;
 
+/** O celular está em pé: o jogo para, e só se vê o aviso de girar. */
+let upright = false;
+const turn = new TurnScreen();
+
 /** Medidas usadas no último layout, para só refazê-lo quando algo mudar. */
 let measured = '';
 
@@ -228,8 +239,19 @@ let measured = '';
  */
 function layout() {
   const dpr = devicePixelRatio || 1;
-  const w = innerWidth * dpr;
-  const h = innerHeight * dpr;
+  // O jogo só existe deitado: em pé, o espaço é medido como se já tivesse girado.
+  const w = Math.max(innerWidth, innerHeight) * dpr;
+  const h = Math.min(innerWidth, innerHeight) * dpr;
+  const standing = innerHeight > innerWidth;
+  if (standing !== upright) {
+    upright = standing;
+    turn.show(standing);
+    sound.hush(standing);
+    if (standing) {
+      input.reset();
+      hushAims();
+    }
+  }
   if (!w || !h) return;
   const { paddingLeft, paddingRight, paddingTop, paddingBottom } = getComputedStyle(document.body);
   const now = [w, h, dpr, paddingLeft, paddingRight, paddingTop, paddingBottom].join();
@@ -431,7 +453,8 @@ function stepClone() {
         respawn = 1.5;
         menu.countDuel(victim === clone.fighter);
       }
-    } else if (event.type === 'leave') leave(event.who);
+    } else if (event.type === 'daze') showDaze(event.x, event.y);
+    else if (event.type === 'leave') leave(event.who);
     else if (event.type === 'fade') fadeSpectrum(actorOf(event.who));
     else if (event.type === 'echo') showEcho(actorOf(event.who), event.body, event.hit);
     else {
@@ -545,8 +568,10 @@ function stepEnemies() {
   // Entre uma tela e outra ele anda sozinho.
   const travelling = walkIn || (veil !== null && !player.dead && gate);
   const controls = travelling ? { ...pressed, ...WALK_ON } : pressed;
-  if (controls.attackPressed && dropNear()) {
-    collect();
+  const stand = standNear();
+  if (controls.attackPressed && (stand || dropNear())) {
+    if (stand) takeStand(stand);
+    else collect();
     // O toque foi para pegar, não para golpear.
     controls.attackPressed = false;
   }
@@ -560,7 +585,11 @@ function stepEnemies() {
   fighter.chill = Math.max(0, fighter.chill - STEP);
   fighter.grace = Math.max(0, fighter.grace - STEP);
   const moves = player.step(own, controls, walkIn ? -40 : 0, view.width + (gate ? 40 : 0));
-  if (walkIn && player.x > 34) walkIn = false;
+  if (walkIn && player.x > 34) {
+    walkIn = false;
+    if (stage === 'hall') openGate();
+  }
+  if (stage === 'hall') stepHall();
   if (gate && !veil && player.x > view.width + 6) leaveScreen();
   for (const event of moves) onBody(me, event);
   touchEnemies(me);
@@ -597,14 +626,17 @@ function stepEnemies() {
   if (onWolves() && !ice.holds(wolf)) stepWolf(STEP * pace);
   stepEntry();
   if (drop) stepDrop(drop, STEP * pace);
-  if (tossed) sfx('toss', snowman.x);
+  if (tossed) {
+    sfx('toss', snowman.x);
+    voice('strike', snowman.x);
+  }
   // Primeiro o jogador: a bola que ele apara não chega ao espectro.
   if (hitPlayer) onBall(hitPlayer);
   if (spectrum.active) for (const ball of snowman.balls) guardBall(ball);
   if (hitSelf) {
     dust.spark(hitSelf.x, hitSelf.y, 16, 130);
     freeze = 0.05;
-    showStrike(snowman, snowman.hit(Math.sign(hitSelf.vx), 130, hitSelf.y), hitSelf.x, hitSelf.y);
+    showDaze(hitSelf.x, hitSelf.y);
   }
   for (const ball of broken) {
     // As que saem da tela somem em silêncio.
@@ -616,11 +648,7 @@ function stepEnemies() {
   updateActor(me, own);
   if (advance > 0 && !player.dead) {
     advance -= STEP;
-    if (advance <= 0) {
-      gate = true;
-      gateAge = 0;
-      sfx('full', view.width, { rate: 1.3, volume: 0.6 });
-    }
+    if (advance <= 0) openGate();
   }
   if (gate) gateAge += STEP;
   if (summon > 0 && !walkIn && !veil && !player.dead) {
@@ -630,7 +658,14 @@ function stepEnemies() {
 }
 
 const WALK_ON = { axis: 1, aimX: 0, aimY: 0, jumpPressed: false, jumpHeld: false, attackPressed: false, attackHeld: false, attackReleased: false, parryPressed: false, swapPressed: false };
-const ORDER: readonly Stage[] = ['snowman', 'bear', 'mammoth', 'wolf', 'hunter', 'spirit', 'phoenix', 'skraev'];
+const ORDER: readonly Stage[] = ['snowman', 'bear', 'mammoth', 'wolf', 'hunter', 'spirit', 'phoenix', 'skraev', 'hall'];
+
+/** Abre a saída da direita. */
+function openGate() {
+  gate = true;
+  gateAge = 0;
+  sfx('full', view.width, { rate: 1.3, volume: 0.6 });
+}
 
 /** Saiu pela direita: a cortina cobre e ele surge pela esquerda do lugar do próximo chefe. */
 function leaveScreen() {
@@ -643,7 +678,8 @@ function leaveScreen() {
     } else restart(level + 1);
     gate = false;
     walkIn = true;
-    summon = SUMMON.arrive;
+    summon = stage === 'hall' ? 0 : SUMMON.arrive;
+    hall = new Hall();
     const from = player.x;
     player.x = -14;
     player.facing = 1;
@@ -687,6 +723,11 @@ function callBoss() {
   cued = -1;
 }
 
+/** A voz do chefe em cena. */
+function voice(kind: BeastSound, x: number, options?: SoundOptions) {
+  sfx(`${stage as Boss}-${kind}`, x, options);
+}
+
 /** Um instante da entrada: som, poeira e tremor. */
 type Cue = readonly [at: number, play: (x: number) => void];
 const thud = (power: number, count: number) => (x: number) => {
@@ -695,19 +736,19 @@ const thud = (power: number, count: number) => (x: number) => {
   shake = power;
 };
 const howl = (x: number) => {
-  sfx('revive', x, { rate: 0.45 });
+  voice('cry', x);
   dust.ring(x, -40, 0, wolfAura());
   dust.ring(x, -40, 0.12, wolfAura());
   dust.ring(x, -40, 0.24, '#ffffff');
   shake = 0.22;
 };
-const CUES: Record<Stage, readonly Cue[]> = {
+const CUES: Record<Boss, readonly Cue[]> = {
   snowman: [
     ...[0, 0.32, 0.63].map((at): Cue => [at, (x) => sfx('step', x, { rate: 0.7 })]),
     [ENTRY.snowman.roll, (x) => { sfx('land', x); dust.burst(x, 12, 90); }],
     [ENTRY.snowman.head, (x) => { sfx('splat', x, { rate: 0.8 }); dust.spark(x, -13, 14, 100, 0, Math.PI, '#f6f8ff'); }],
     [ENTRY.snowman.hat, (x) => { sfx('duck', x); dust.spark(x, -21, 7, 70, 0, Math.PI, '#dfe7fb'); }],
-    [ENTRY.snowman.arms, (x) => { sfx('guard', x, { rate: 1.2 }); dust.burst(x, 10, 80); shake = 0.08; }],
+    [ENTRY.snowman.arms, (x) => { voice('cry', x); dust.burst(x, 10, 80); shake = 0.08; }],
   ],
   wolf: [
     [0, (x) => sfx('recall', x, { rate: 0.4, volume: 0.8 })],
@@ -762,7 +803,6 @@ const CUES: Record<Stage, readonly Cue[]> = {
     [ENTRY.phoenix.swoop, (x) => { sfx('dash', x, { rate: 0.55 }); dust.burst(x, 26, 170); shake = 0.12; }],
     [ENTRY.phoenix.open, (x) => {
       sfx('full', x, { rate: 0.7 });
-      sfx('revive', x, { rate: 0.55 });
       dust.star(x, -66, 27, '#ffffff');
       dust.ring(x, -66, 0, ROYAL[2]);
       dust.ring(x, -66, 0.12, ROYAL[3]);
@@ -777,7 +817,7 @@ const CUES: Record<Stage, readonly Cue[]> = {
     [ENTRY.skraev.eyes2, (x) => sfx('full', x, { rate: 0.75 })],
     [ENTRY.skraev.form, (x) => sfx('revive', x, { rate: 0.4 })],
     [ENTRY.skraev.formed, (x) => {
-      sfx('recall', x, { rate: 0.5 });
+      voice('cry', x);
       dust.star(x, -66, 27, TENSE.past.light);
       dust.ring(x, -66, 0, TENSE.past.color);
       dust.ring(x, -66, 0.12, TENSE.future.color);
@@ -791,6 +831,7 @@ let cued = Infinity;
 
 /** Toca o que aconteceu na entrada; o cenário acompanha. */
 function stepEntry() {
+  if (stage === 'hall') return;
   const [foe] = enemies() as [Foe];
   const { entry } = foe;
   if (entry === null) shown += STEP;
@@ -841,12 +882,46 @@ function collect() {
   dust.ring(player.x, player.y - 11, 0, glow);
   dust.ring(player.x, player.y - 11, 0.1);
   dust.spark(player.x, player.y - 11, 26, 140, 0, Math.PI, glow);
-  sfx('pickup');
-  sfx('revive', player.x, { rate: 1.2 });
+  sfx('pickup', player.x, { volume: 0.6 });
+  sfx(`${skin as Prize}-prize`, player.x);
   freeze = 0.08;
   drop = null;
   advance = 0.7;
 }
+
+/** As lanças da sala se acendem uma a uma, como uma escala. */
+function stepHall() {
+  const stand = hall.step(STEP, view.width);
+  if (!stand) return;
+  const at = SKIN_NAMES.indexOf(stand.skin);
+  const y = -stand.high - 17;
+  dust.star(stand.x, y, 9, mix(STAFF_GLOW[stand.skin], '#ffffff', 0.6));
+  dust.spark(stand.x, y, 6, 60, -Math.PI / 2, 2, STAFF_GLOW[stand.skin]);
+  sfx('full', stand.x, { rate: 0.7 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19][at]! / 12), volume: 0.35 });
+}
+
+/** A lança do pedestal mais perto, se dá para trocar por ela. */
+function standNear(): Stand | null {
+  return stage === 'hall' && mode !== 'clone' && !walkIn && !veil ? hall.near(player.x, view.width, menu.carried) : null;
+}
+
+/** Troca a lança da mão pela do pedestal; a antiga volta para o lugar dela. */
+function takeStand({ skin, x, high }: Stand) {
+  const old = menu.stowed ? menu.skin : null;
+  menu.take(skin);
+  wield();
+  combat.equip();
+  const glow = STAFF_GLOW[skin];
+  dust.star(x, -high - 17, 15, mix(glow, '#ffffff', 0.6));
+  dust.ring(player.x, player.y - 11, 0, glow);
+  dust.spark(player.x, player.y - 11, 20, 130, 0, Math.PI, glow);
+  const home = old && stands(view.width).find((s) => s.skin === old);
+  if (home) dust.spark(home.x, -home.high - 17, 14, 80, 0, Math.PI, STAFF_GLOW[old]);
+  sfx('pickup');
+}
+
+/** Dá para pegar algo daqui: a arma que o chefe largou ou uma da sala. */
+const canTake = () => dropNear() || standNear() !== null;
 
 /** Quem os inimigos podem atacar. */
 function prey(): Victim[] {
@@ -862,6 +937,7 @@ function stepWolf(dt: number) {
   for (const { type, x, y } of events) {
     if (type === 'step') sfx('step', x, { rate: 0.65, volume: 0.8 });
     if (type === 'windup') {
+      voice('strike', x);
       sfx('duck', x, { rate: 0.7 });
       dust.burst(x, 6, 55);
     }
@@ -874,7 +950,7 @@ function stepWolf(dt: number) {
       dust.spark(x, -20, 22, 110, 0, Math.PI, wolfAura());
     }
     if (type === 'appear') {
-      sfx('revive', x, { rate: 0.6, volume: 0.8 });
+      voice('strike', x);
       dust.spark(x, -3, 16, 120, -Math.PI / 2, 1.2, wolfAura());
     }
     if (type === 'hurl') {
@@ -891,7 +967,7 @@ function stepWolf(dt: number) {
     }
     if (type === 'returned') {
       dust.spark(x, y, 16, 140, 0, Math.PI, '#fffaf0');
-      showStrike(wolf, wolf.punish(Math.sign(wolf.x - player.x) || 1), x, y);
+      dazeFoe(wolf, Math.sign(wolf.x - player.x) || 1, x, y);
     }
     if (type === 'swipe') {
       sfx('throw', x, { rate: 0.75 });
@@ -1008,10 +1084,10 @@ function onBite({ victim, from, x, y, shard, echo }: Bite<Victim>) {
   if (defense !== 'perfect') return;
   if (shard) wolf.returnShard(shard);
   else if (echo) {
-    // A cópia se desfaz; ferir, só devolvendo o golpe do próprio lobo.
+    // A cópia se desfaz; atordoar, só devolvendo o golpe do próprio lobo.
     echo.broken = true;
     dust.spark(echo.x, -20, 34, 130, 0, Math.PI, wolfAura());
-  } else showStrike(wolf, wolf.punish(from), wolf.x - from * 14, -26);
+  } else dazeFoe(wolf, from, wolf.x - from * 14, -26);
 }
 
 function stepMammoth(dt: number) {
@@ -1025,10 +1101,12 @@ function stepMammoth(dt: number) {
       sfx('landHard', x, { rate: 0.6, volume: 0.35 });
     }
     if (event.type === 'roar') {
-      sfx('landHard', x, { rate: 0.5 });
+      voice('cry', x);
+      sfx('landHard', x, { rate: 0.5, volume: 0.7 });
       dust.burst(x, 26, 140);
       shake = 0.4;
     }
+    if (event.type === 'slash' || event.type === 'charge' || event.type === 'dig') voice('strike', x);
     if (event.type === 'slash') sfx('throw', x, { rate: 0.6 });
     if (event.type === 'charge') {
       sfx('dash', x, { rate: 0.6 });
@@ -1077,7 +1155,7 @@ function stepMammoth(dt: number) {
     }
     if (event.type === 'returned') {
       dust.spark(event.x, event.y, 18, 140, -Math.PI / 2, 1.6, '#c3bccb');
-      showStrike(mammoth, mammoth.punish(Math.sign(x - player.x) || 1), event.x, event.y);
+      dazeFoe(mammoth, Math.sign(x - player.x) || 1, event.x, event.y);
     }
   }
   for (const hit of hits) onMammothHit(hit);
@@ -1106,7 +1184,7 @@ function onMammothHit({ kind, victim, from, x, y, quake, rock }: MammothHit<Vict
   }
   if (victim.suffer(defense, from, kind === 'tusk' ? 150 : 80) && actor === me) die();
   showClash(actor, defense, from, x, y);
-  if (defense === 'perfect' && kind === 'tusk') showStrike(mammoth, mammoth.punish(-from), mammoth.x - from * -24, -16);
+  if (defense === 'perfect' && kind === 'tusk') dazeFoe(mammoth, -from, mammoth.x - from * -24, -16);
 }
 
 function stepSkraev(dt: number) {
@@ -1118,11 +1196,11 @@ function stepSkraev(dt: number) {
     // Ele flutua: em vez de passos, um sopro.
     if (type === 'step') sfx('turn', x, { rate: 0.45, volume: 0.35 });
     if (type === 'roar') {
-      sfx('revive', x, { rate: 0.5 });
       dust.ring(x, -40, 0, TENSE.past.color);
       dust.ring(x, -40, 0.14, TENSE.future.color);
       shake = 0.35;
     }
+    if (type === 'claw' || type === 'crouch') voice('strike', x);
     if (type === 'claw') sfx('throw', x, { rate: 0.7 });
     if (type === 'crouch') sfx('duck', x, { rate: 0.6 });
     if (type === 'rise') {
@@ -1140,7 +1218,7 @@ function stepSkraev(dt: number) {
       // O tempo se parte: dali em diante os dois espectros lutam juntos.
       sfx('critical', x, { rate: 0.45 });
       sfx('crumble', x, { rate: 0.5 });
-      sfx('revive', x, { rate: 0.4 });
+      voice('cry', x, { rate: 0.8 });
       for (const [i, tense] of (['past', 'future', 'past', 'future'] as const).entries()) dust.ring(x, -62, i * 0.12, TENSE[tense].color);
       dust.star(x, -62, 27, '#ffffff');
       for (const tense of ['past', 'future'] as const) dust.spark(x, -50, 34, 220, tense === 'past' ? Math.PI : 0, 1.2, TENSE[tense].color);
@@ -1153,6 +1231,7 @@ function stepSkraev(dt: number) {
     const { color, light } = TENSE[event.tense];
     if (type === 'call') {
       sfx('recall', x, { rate: past ? 0.6 : 1.25, reverse: past });
+      voice('strike', x, { rate: past ? 0.8 : 1.2, reverse: past });
       dust.ring(x, y, 0, color);
     }
     if (type === 'chase') {
@@ -1182,12 +1261,13 @@ function stepPhoenix(dt: number) {
   for (const { type, x, y, power = 0 } of events) {
     if (type === 'flap') sfx('duck', x, { rate: 0.55, volume: 0.45 });
     if (type === 'cry') {
-      sfx('revive', x, { rate: hot ? 0.4 : 0.6 });
+      voice('cry', x, { rate: hot ? 0.85 : 1 });
       for (const [i, c] of [tone, light, '#ffffff'].entries()) dust.ring(x, y, i * 0.1, c);
       shake = hot ? 0.45 : 0.2;
     }
     if (type === 'aim') {
       sfx('aim', x, { rate: hot ? 0.75 : 0.95 });
+      voice('strike', x, { rate: hot ? 0.85 : 1 });
       dust.spark(x, y, 9, 80, 0, Math.PI, light);
     }
     if (type === 'lock') {
@@ -1228,7 +1308,7 @@ function stepPhoenix(dt: number) {
     }
     if (type === 'returned') {
       dust.spark(x, y, 24, 170, 0, Math.PI, light);
-      showStrike(phoenix, phoenix.punish(Math.sign(phoenix.x - player.x) || 1), x, y);
+      dazeFoe(phoenix, Math.sign(phoenix.x - player.x) || 1, x, y);
     }
     if (type === 'crash') {
       sfx('landHard', x, { rate: 0.5 });
@@ -1258,7 +1338,6 @@ function stepPhoenix(dt: number) {
     if (type === 'blaze') {
       sfx('critical', x, { rate: 0.5 });
       sfx('crumble', x, { rate: 0.6 });
-      sfx('revive', x, { rate: 0.35 });
       dust.star(x, y, 27, '#ffffff');
       for (const [i, c] of ['#ffffff', FIRE[3], FIRE[2], FIRE[1]].entries()) {
         dust.ring(x, y, i * 0.07, c);
@@ -1301,7 +1380,7 @@ function onPhoenixHit({ kind, victim, from: side, x, y, ball }: PhoenixHit<Victi
   }
   if (victim.suffer(defense, from, kind === 'dive' ? 150 : 80) && actor === me) die();
   showClash(actor, defense, from, x, y);
-  if (defense === 'perfect' && !ball) showStrike(phoenix, phoenix.punish(Math.sign(phoenix.x - victim.x) || -from), phoenix.x, -phoenix.up);
+  if (defense === 'perfect' && !ball) dazeFoe(phoenix, Math.sign(phoenix.x - victim.x) || -from, phoenix.x, -phoenix.up);
 }
 
 /** A garra, o mergulho ou um espectro chegaram em alguém. */
@@ -1324,7 +1403,7 @@ function onSkraevHit({ kind, victim, from: side, x, y, spectre }: SkraevHit<Vict
   if (defense !== 'perfect') return;
   // O espectro é ele mesmo, em outro tempo: quebrado, fere e atordoa o corpo de longe.
   shatterSpectres();
-  showStrike(skraev, skraev.punish(Math.sign(skraev.x - victim.x) || 1), skraev.x, -30 - skraev.up);
+  dazeFoe(skraev, Math.sign(skraev.x - victim.x) || 1, skraev.x, -30 - skraev.up);
 }
 
 /** Os espectros em cena estilhaçam. */
@@ -1561,9 +1640,11 @@ function stepBear(dt: number) {
       dust.burst(bear.x, 3, 40);
       sfx('step', bear.x, { rate: 0.55 });
     }
+    if (event.type === 'swipe' || event.type === 'slam') voice('strike', bear.x);
     if (event.type === 'swipe') sfx('throw', bear.x, { rate: 0.75 });
     if (event.type === 'roar') {
-      sfx('landHard', bear.x, { rate: 0.6 });
+      voice('cry', bear.x);
+      sfx('landHard', bear.x, { rate: 0.6, volume: 0.7 });
       dust.burst(bear.x, 24, 130);
       shake = 0.35;
     }
@@ -1579,7 +1660,7 @@ function stepBear(dt: number) {
     }
     if (event.type === 'returned') {
       dust.spark(event.x, -10, 16, 130, -Math.PI / 2, 1.6, '#bfe4fa');
-      showStrike(bear, bear.punish(Math.sign(bear.x - player.x) || 1), event.x, -12);
+      dazeFoe(bear, Math.sign(bear.x - player.x) || 1, event.x, -12);
     }
   }
   for (const hit of hits) onBearHit(hit);
@@ -1605,7 +1686,7 @@ function onBearHit({ kind, victim, from, x, y, wave }: BearHit<Victim>) {
   if (victim.suffer(defense, from, kind === 'claw' ? 120 : 70) && actor === me) die();
   showClash(actor, defense, from, x, y);
   // O golpe físico volta na hora: dano e atordoamento juntos.
-  if (defense === 'perfect' && !wave) showStrike(bear, bear.punish(-from), bear.x + from * 20, -16);
+  if (defense === 'perfect' && !wave) dazeFoe(bear, -from, bear.x + from * 20, -16);
 }
 
 function onCombat({ fighter: { player, combat } }: Actor, event: CombatEvent) {
@@ -1669,7 +1750,7 @@ function onCombat({ fighter: { player, combat } }: Actor, event: CombatEvent) {
 }
 
 /** O cajado que cada um larga ao cair pela primeira vez. */
-const PRIZES: Record<Stage, SkinName | null> = { snowman: 'snow', wolf: 'common', hunter: 'jaw', spirit: 'moon', bear: 'rose', mammoth: 'mammoth', phoenix: 'plume', skraev: 'horn' };
+const PRIZES: Record<Boss, SkinName | null> = { snowman: 'snow', wolf: 'common', hunter: 'jaw', spirit: 'moon', bear: 'rose', mammoth: 'mammoth', phoenix: 'plume', skraev: 'horn' };
 
 /** Destaque para golpes no ponto fraco e para o último. */
 function showStrike(foe: Foe, { critical, destroyed, blocked }: { critical: boolean; destroyed: boolean; blocked?: boolean }, x: number, y: number) {
@@ -1681,6 +1762,7 @@ function showStrike(foe: Foe, { critical, destroyed, blocked }: { critical: bool
     return;
   }
   sfx(critical ? 'critical' : 'hit', x);
+  voice(destroyed ? 'fall' : 'wound', foe.x);
   // O eco do arremesso que acabou de congelar não conta como outro golpe.
   if (ice.holds(foe) && (!fighting(foe) || ice.age > SPECTRUM.delay * 2)) shatterIce();
   if (mode !== 'clone' && !destroyed && me.fighter.wound()) {
@@ -1708,9 +1790,22 @@ function showStrike(foe: Foe, { critical, destroyed, blocked }: { critical: bool
   }
   snowman.balls = [];
   // Quem ainda não tem o cajado dele precisa pegá-lo para seguir.
-  const prize = PRIZES[stage];
-  if (!prize || menu.owns(prize)) advance = { snowman: 1.4, wolf: 2.8, hunter: 2.8, spirit: 2.8, bear: 4, mammoth: 4, phoenix: 4, skraev: 4 }[stage];
+  const prize = PRIZES[stage as Boss];
+  if (!prize || menu.owns(prize)) advance = { snowman: 1.4, wolf: 2.8, hunter: 2.8, spirit: 2.8, bear: 4, mammoth: 4, phoenix: 4, skraev: 4 }[stage as Boss];
   else drop = new Drop(Math.max(24, Math.min(view.width - 24, foe.x)), prize, () => foe.ashes(), stage === 'bear' || foe === mammoth || foe === skraev || foe === phoenix ? undefined : foe === wolf ? WOLF_MELT : { from: 0.9, time: 0.5 });
+}
+
+/** O golpe que o parry perfeito devolveu: o chefe não perde vida, mas fica atordoado e perde o ataque. */
+function dazeFoe(foe: Exclude<Foe, Snowman>, direction: number, x: number, y: number) {
+  foe.punish(direction);
+  showDaze(x, y);
+}
+
+function showDaze(x: number, y: number) {
+  sfx('block', x, { rate: 0.7 });
+  dust.star(x, y, 13, '#ffe9a8');
+  dust.spark(x, y, 12, 130, 0, Math.PI, '#ffd25a');
+  freeze = Math.max(freeze, 0.05);
 }
 
 /** Mostra a habilidade que acabou de ser ativada. */
@@ -1858,9 +1953,10 @@ function restart(next = 0, place: Stage = 'snowman') {
     [clone.spear.skin, clone.spare!.skin] = ['azure', 'scarlet'];
     clone.fighter.reset(view.width * 0.78, -1);
     brain.reset();
-  } else {
-    summon = SUMMON.again;
-  }
+  } else if (stage === 'hall') {
+    hall = new Hall();
+    openGate();
+  } else summon = SUMMON.again;
   sfx('revive');
   for (const { fighter: { player } } of mode === 'clone' ? [me, clone] : [me]) {
     dust.burst(player.x, 14, 80);
@@ -1984,17 +2080,30 @@ function barPlot(foe: Foe): Plot {
   return (x, y, color) => Math.abs(x - middle) < (shown / 0.4) * 90 && plot(x, y, color);
 }
 
-/** Setas que correm para a direita: o caminho está aberto. */
+/** As lanças nos pedestais e, sobre a que está ao alcance, o ícone do chefe dela; a do começo é do próprio pinguim. */
+function drawHall() {
+  const near = standNear();
+  hall.draw(plot, groundY, view.width, menu.carried, near);
+  if (near) drawTrophy(ctx, STAFF_BOSS[near.skin] ?? 'penguin', near.x, groundY - near.high - 54);
+}
+
+/** O caminho está aberto: no alto, sob a contagem de mortes, setas meio transparentes por onde uma luz branca passa da esquerda para a direita. */
 function drawGate() {
-  const right = Math.round(view.width - Math.max(8, view.safe.right + 6));
-  for (let i = 0; i < 3; i++) {
-    const lit = (3 - i + Math.floor(gateAge * 6)) % 4 === 0;
-    const x = right - i * 8 + Math.round(Math.sin(gateAge * 5));
-    for (let v = -5; v <= 5; v++) for (let u = 0; u < 5; u++) {
-      const edge = u === 0 || u === 4 || Math.abs(v) === 5;
-      plot(x - Math.abs(v) - u, groundY - 34 + v, edge ? '#1b1a2c' : lit ? '#ffffff' : '#ffd25a');
-    }
+  const [count, step, thick, half] = [3, 9, 4, 6];
+  const left = Math.round((view.width - (step * (count - 1) + half + thick)) / 2);
+  const cy = Math.round(view.safe.top) + 42;
+  // A luz atravessa inclinada como a ponta da seta, some e volta depois de uma pausa.
+  const light = ((gateAge * 52) % 62) - 8;
+  const fade = Math.min(1, gateAge / 0.3);
+  for (let i = 0; i < count; i++) for (let v = -half - 1; v <= half + 1; v++) for (let u = -1; u <= thick; u++) {
+    const along = i * step + half - Math.abs(v) + u;
+    const rim = u < 0 || u === thick || Math.abs(v) > half;
+    if (Math.abs(v) > half && (u < 0 || u === thick)) continue;
+    const far = Math.abs(i * step + u - light);
+    ctx.globalAlpha = fade * (rim ? 0.22 : far < 3 ? 0.95 : far < 6 ? 0.62 : 0.34);
+    plot(left + along, cy + v, rim ? '#1b1a2c' : '#ffffff');
   }
+  ctx.globalAlpha = 1;
 }
 
 /** Sombra de contato, que encolhe quando ele sobe. */
@@ -2117,7 +2226,7 @@ function draw() {
     else {
       for (const foe of enemies()) if (fighting(foe) && !(foe === wolf && wolf.gone)) drawShadow(foe.x, Math.max(0, -foe.box.y1), foe === snowman ? 8 : foe === wolf ? 22 : foe === mammoth ? 30 : 20);
     }
-    if (gate && !veil) drawGate();
+    if (mode !== 'clone' && stage === 'hall') drawHall();
     drawFight();
   }
   scenery.drawFront(ctx);
@@ -2128,15 +2237,16 @@ function draw() {
   const { x: aimX, y: aimY } = input.aim;
   const jump = jumpKind(aimX, aimY);
   input.swaps = menu.stowed !== null;
+  if (gate && !veil && !menu.open) drawGate();
   if (!menu.open) drawHud(ctx, input, {
     jump,
     parryTurn: combat.parrying ? Math.floor((combat.parryAge / COMBAT.parryWindow) * 4) : 0,
     jumpSide: aimX < 0 ? -1 : 1,
     fill: { jump: 1, attack: combat.power, parry: 1 },
-    ready: { jump: !player.dead && (jump === 'duck' || player.jumpReady || player.wallReady), attack: !player.dead && (combat.armed ? combat.stabReady || dropNear() : combat.canPick || combat.blink || dropNear()), parry: !player.dead && combat.armed && combat.parryReady },
+    ready: { jump: !player.dead && (jump === 'duck' || player.jumpReady || player.wallReady), attack: !player.dead && (combat.armed ? combat.stabReady || canTake() : combat.canPick || combat.blink || canTake()), parry: !player.dead && combat.armed && combat.parryReady },
     swap: me.fighter.canSwap,
     swapPicks: combat.reach === 'other',
-    pickup: combat.canPick || dropNear(),
+    pickup: combat.canPick || canTake(),
   });
   menu.draw(ctx);
   if (veil?.whole) drawVeil(ctx, view.width, view.height, veil.t, veil.color);
@@ -2145,6 +2255,13 @@ function draw() {
 function frame(now: number) {
   // Depois de uma pausa longa, retoma de onde parou em vez de simular tudo.
   const passed = Math.min(0.1, (now - last) / 1000);
+  if (upright) {
+    last = now;
+    layout();
+    turn.draw(passed);
+    requestAnimationFrame(frame);
+    return;
+  }
   if (veil?.whole) stepVeil(veil, passed);
   // A luta espera a cortina; no combate, até ela se abrir toda, para ninguém atacar por trás dela.
   const held = menu.open || leaving() || (mode === 'clone' && veil?.whole === true);
@@ -2162,6 +2279,7 @@ function frame(now: number) {
     camper.spear.update(passed, camper.fighter.player, camper.fighter.combat, camper.penguin);
   }
   updateSlowmo();
+  sound.surround(place(), scenery.gust, scenery.heat);
   draw();
   requestAnimationFrame(frame);
 }
