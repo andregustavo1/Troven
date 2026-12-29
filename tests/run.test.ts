@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { SKIN_NAMES } from '../src/skins';
 import { BEAR, Bear, nearest } from '../src/bear';
 import { COMBAT } from '../src/combat';
 import { FROST, Ice } from '../src/ice';
@@ -475,14 +476,14 @@ describe('espaços na tela', () => {
     expect([menu.swap(), menu.skin, menu.stowed]).toEqual([true, 'snow', 'common']);
     // Escolher um que está no outro espaço troca os dois de lugar.
     t.slot(0);
-    expect(t.card(1)).toBe('staff');
+    expect(t.card(SKIN_NAMES.indexOf('snow'))).toBe('staff');
     expect(menu.carried).toEqual(['snow', 'common']);
     // O segundo pode ficar vazio; o primeiro, não.
-    expect(t.card(1)).toBe('none');
+    expect(t.card(SKIN_NAMES.indexOf('snow'))).toBe('none');
     t.slot(1);
-    expect(t.card(2)).toBe('staff');
+    expect(t.card(SKIN_NAMES.indexOf('common'))).toBe('staff');
     expect([menu.carried, menu.stowed]).toEqual([['snow'], null]);
-    expect(t.card(1)).toBe('none');
+    expect(t.card(SKIN_NAMES.indexOf('snow'))).toBe('none');
   });
 
   it('nova tentativa perde todos os cajados, e nem fechar o jogo os guarda; no treino há todos', () => {
@@ -505,7 +506,7 @@ describe('espaços na tela', () => {
     touch(again, view).mode(2);
     again.begin();
     touch(again, view).slot(1);
-    expect(touch(again, view).card(5)).toBe('staff');
+    expect(touch(again, view).card(SKIN_NAMES.indexOf('rose'))).toBe('staff');
     expect(again.stowed).toBe('rose');
     vi.unstubAllGlobals();
   });

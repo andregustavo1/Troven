@@ -162,7 +162,8 @@ export const SKINS: Record<SkinName, SkinArt | null> = {
   },
 };
 
-export const SKIN_NAMES = Object.keys(SKINS) as SkinName[];
+/** Na ordem dos chefes que as largam: é a do inventário. */
+export const SKIN_NAMES: readonly SkinName[] = ['wood', 'snow', 'rose', 'common', 'jaw', 'moon', 'mammoth', 'plume', 'horn'];
 
 /** A habilidade passiva de cada um. */
 export const STAFF_SKILL: Record<SkinName, SkillName | null> = { wood: null, snow: 'ally', common: 'ninja', jaw: 'loyalty', moon: 'spectrum', rose: 'frost', mammoth: null, plume: 'rebirth', horn: 'chronos' };
