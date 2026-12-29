@@ -1,5 +1,5 @@
 /** Vida de todos os chefes na primeira volta. */
-export const BOSS_LIFE = 5;
+export const BOSS_LIFE = 3;
 
 /** Cada vez que o jogador vence todas as fases sem cair, os inimigos voltam mais fortes. */
 export const RUN = {

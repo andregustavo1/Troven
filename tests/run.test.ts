@@ -251,7 +251,7 @@ describe('voltas', () => {
     bear.level = snowman.level = 2;
     bear.enter(60, WIDTH);
     snowman.reset();
-    expect([snowman.health.max, hunt(2).wolf.health.max, bear.health.max]).toEqual([7, 7, 7]);
+    expect([snowman.health.max, hunt(2).wolf.health.max, bear.health.max]).toEqual([5, 5, 5]);
   });
 
   it('e deixa os ataques 1,1x mais rápidos, acumulando', () => {

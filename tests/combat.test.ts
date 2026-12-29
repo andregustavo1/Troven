@@ -356,8 +356,7 @@ describe('inimigo', () => {
   it('perde 1 no corpo e 2 na cabeça', () => {
     const { snowman } = setup();
     expect(snowman.hit(1, 70, -8)).toEqual({ critical: false, destroyed: false });
-    expect(snowman.health.current).toBe(4);
-    expect(snowman.hit(1, 70, -20)).toEqual({ critical: true, destroyed: false });
+    expect(snowman.health.current).toBe(2);
     expect(snowman.hit(1, 70, -20)).toEqual({ critical: true, destroyed: true });
     expect(snowman.alive).toBe(false);
   });
@@ -556,7 +555,7 @@ describe('habilidades', () => {
       }
       expect(hits).toBe(2);
       expect(snowman.chill).toBeGreaterThan(CHILL.time - 0.1);
-      expect(snowman.health.current).toBe(3);
+      expect(snowman.health.current).toBe(1);
       expect(Math.sign(snowman.x - start)).toBe(x < 300 ? 1 : -1);
     }
   });
@@ -611,8 +610,7 @@ describe('habilidades', () => {
   it('o congelamento some quando o inimigo cai ou a luta recomeça', () => {
     const { snowman } = duel();
     snowman.freeze(1);
-    expect([snowman.chill, snowman.health.current]).toEqual([CHILL.time, 4]);
-    snowman.hit(1, 50, -20);
+    expect([snowman.chill, snowman.health.current]).toEqual([CHILL.time, 2]);
     snowman.hit(1, 50, -20);
     expect([snowman.alive, snowman.chill]).toEqual([false, 0]);
     snowman.reset();

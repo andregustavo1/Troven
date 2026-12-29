@@ -49,17 +49,17 @@ Adicionar à Tela de Início.
   - fênix: a pena, com o renascimento: o golpe que derrubaria o pinguim o queima e o traz de volta em chamas, uma vez por luta, com um instante sem que nada o derrube;
   - Skraev: a lança dos chifres, com o Cronus: o primeiro dano deixa o chefe 30% mais lento até a luta acabar.
 - A cada mudança de cenário tudo o que estava ativo acaba: na luta nova, cada passiva só volta com o cajado dela na mão.
-- Todos os chefes têm 5 de vida na primeira volta.
+- Todos os chefes têm 3 de vida na primeira volta, e 1 a mais a cada volta.
 - Com dois cajados, um fica na mão e o outro nas costas. Dá para trocar também depois de arremessar: a lança solta segue o caminho dela, com a habilidade do cajado dela, e o outro vai para a mão e pode ser arremessado também. Nada é equipado sozinho. Com um em punho, o botão de troca pega o outro do chão, de perto; de mão vazia, o de ataque pega qualquer um dos dois. O do teleporte pode ser retomado de longe: trocar para ele e atacar leva até a lança. Não dá para trocar no meio de um golpe, da mira ou do parry. A troca não encerra o efeito ativo; tirar o cajado do espaço, sim.
 - O treino é a aventura inteira com todos os cajados e um ponto de retorno em cada chefe: quem cai recomeça na luta em que estava, com o chefe inteiro, na mesma volta e com os mesmos cajados. Vencer abre o próximo, e depois do Skraev começa outra volta, com inimigos mais fortes como na aventura. Reiniciar pela pausa também volta ao mesmo chefe; sair para a tela inicial recomeça do boneco de neve. A escolha dos cajados fica guardada, e cair não conta como morte.
-- O lobo das sombras tem 5 de vida (2 por golpe na cabeça). Ronda e escolhe entre dois ataques:
+- O lobo das sombras tem 3 de vida (2 por golpe na cabeça). Ronda e escolhe entre dois ataques:
   - teleporte: some, e a aura avisa por 0,38 s onde ele surge, já com as garras no alto: 7 em cada 10 vezes nas costas do alvo, senão na frente. Sumido, nada o acerta;
   - bote: encolhe-se por 0,42 s e salta de boca aberta. O pulo alto passa por cima, e o deslize, por baixo.
   - Parry perfeito nos dois fere e atordoa na hora.
-- O lobo caçador, de aura verde, tem 5 de vida. De longe arremessa três garras e presas (quatro com metade da vida), cada uma numa altura:
+- O lobo caçador, de aura verde, tem 3 de vida. De longe arremessa três garras e presas (quatro com metade da vida), cada uma numa altura:
   a de cima passa sobre quem se abaixa, e a de baixo, sob quem pula. Elas voltam em arco por cima, ferindo quem estiver no caminho, e até recolher todas ele só se afasta.
   Parry perfeito numa delas a devolve ao lobo. De perto, golpeia com a pata ou dá o bote.
-- O lobo espírito, branco de aura roxa, tem 5 de vida e um bote mais longo. Cada bote deixa no ponto de partida uma cópia, que o repete 0,5 s depois; com metade da vida são duas.
+- O lobo espírito, branco de aura roxa, tem 3 de vida e um bote mais longo. Cada bote deixa no ponto de partida uma cópia, que o repete 0,5 s depois; com metade da vida são duas.
   O parry perfeito desfaz a cópia, mas só fere o lobo se for no golpe dele mesmo.
 - O urso polar perde 2 por golpe na cabeça.
   De perto ele ergue a pata e golpeia com a garra; de longe se ergue, bate no chão, e espinhos de gelo sobem um a um até onde o alvo estava.

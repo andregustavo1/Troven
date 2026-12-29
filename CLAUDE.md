@@ -29,7 +29,7 @@ Projeto pessoal e privado. Responda em português do Brasil.
 
 - Fora do combate contra o clone, a habilidade é do cajado e é passiva: só vale com ele na mão, sem botão nem espera. O pedido já foi e voltou entre passiva e botão; a passiva é a decisão atual.
 - Tudo zera a cada cenário. Aliado e Spectrum entram uma vez por luta; o Cronus (30%) começa no primeiro dano e dura a luta.
-- Todos os chefes começam com 5 de vida (`BOSS_LIFE`); a fênix tem 5 em cada uma das duas formas.
+- Todos os chefes têm 3 de vida na primeira volta (`BOSS_LIFE`), +1 a cada volta; a fênix tem isso em cada uma das duas formas.
 - A pena da fênix faz o pinguim renascer uma vez por luta.
 - Os cajados são ganhos dentro de cada tentativa e nunca guardados: morrer, recomeçar ou sair perde todos. Só o treino e o combate têm todos.
 - No máximo dois cajados, com os dois espaços abertos desde o começo; o segundo começa vazio. Cada um tem a sua lança: com uma arremessada, a troca põe a outra na mão (nunca sozinha), e a solta mantém a habilidade do cajado dela. Trocar durante a luta não encerra o efeito; tirar do espaço, sim.
