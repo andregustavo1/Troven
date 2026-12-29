@@ -43,6 +43,13 @@ Projeto pessoal e privado. Responda em português do Brasil.
 - Atrás da luta, tons médios: pinguim, chefes e golpes precisam se destacar. Na frente de todos, só poucos pontos.
 - A aldeia do boneco de neve tem iglus e tochas medievais, sem casas nem postes de luz.
 
+## Pinguim
+
+- Modelo aprovado pixel a pixel em `src/penguin.ts` (olho branco, bico preto e laranja, cachecol logo abaixo do bico): não redesenhar sem pedido.
+- Empunhadura de uma mão só, recuada: a nadadeira de perto segura a lança em toda pose e golpe; a outra fica livre.
+- O desenho tem 28 pixels de altura, mas o corpo que apanha continua com 22 (`TUNING.height`): o modelo novo não mudou as regras.
+- Animação não altera alcance, tempo nem área de acerto; a lança passa de uma pose para outra sem saltos.
+
 ## Estilo
 
 - Pixel art de verdade: tudo na mesma grade de pixels, em escala inteira, sem suavização.

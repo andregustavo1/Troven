@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import { COMBAT, Combat, type CombatControls } from '../src/combat';
+import { Penguin, type Act } from '../src/penguin';
+import { Player, type Controls } from '../src/player';
+import { SpearView } from '../src/spear';
+
+const DT = 1 / 120;
+const GROUND = 100;
+const IDLE = { axis: 0, aimX: 0, aimY: 0, jumpPressed: false, jumpHeld: false, attackPressed: false, attackHeld: false, attackReleased: false, parryPressed: false };
+type Input = Partial<Controls & CombatControls>;
+
+/** Roda `steps` passos com o pinguim desenhado em cada um; `see` recebe o que saiu na tela. */
+function play(steps: number, input: (n: number) => Input, see: (f: { n: number; cells: [number, number][]; player: Player; combat: Combat; hand: { x: number; y: number } | null }) => void) {
+  const player = new Player();
+  const combat = new Combat();
+  const penguin = new Penguin();
+  const spear = new SpearView();
+  player.x = 200;
+  for (let n = 0; n < steps; n++) {
+    const controls = { ...IDLE, ...input(n), slow: combat.aiming };
+    for (const event of player.step(DT, controls, 0, 400)) penguin.react(event, player);
+    combat.step(DT, controls, player, 400, []);
+    const ahead = player.facing > 0 ? 0 : Math.PI;
+    const act: Act | null = combat.stabbing ? { kind: 'stab', angle: combat.stabAngle, power: combat.stabReach / COMBAT.stabReach }
+      : combat.aiming ? { kind: 'aim', angle: combat.aim, power: combat.power }
+      : combat.guarding ? { kind: 'guard', angle: ahead, power: 1 } : null;
+    penguin.act = act;
+    penguin.update(DT, player);
+    spear.update(DT, player, combat, penguin);
+    const cells: [number, number][] = [];
+    const held = spear.held(() => {}, GROUND, player, penguin, combat);
+    penguin.draw((x, y) => cells.push([x, y]), player.x, GROUND + player.y, player, held);
+    see({ n, cells, player, combat, hand: held && held.hand });
+  }
+}
+
+const tap = (n: number, at: number) => ({ attackPressed: n === at, attackHeld: n >= at && n < at + 3, attackReleased: n === at + 3 });
+const SCENES: Record<string, (n: number) => Input> = {
+  parado: () => ({}),
+  andando: (n) => ({ axis: n < 60 ? 1 : -1, aimX: n < 60 ? 1 : -1 }),
+  espeto: (n) => tap(n, 10),
+  'espeto para cima': (n) => ({ ...tap(n, 10), aimX: -0.7, aimY: -0.7 }),
+  parry: (n) => ({ parryPressed: n === 10 }),
+  'pulo alto': (n) => ({ aimY: -1, jumpPressed: n === 10 }),
+  'pulo alto correndo': (n) => ({ axis: 1, aimX: 0.7, aimY: -0.7, jumpPressed: n === 20 }),
+  impulso: (n) => ({ aimX: 1, jumpPressed: n === 10 }),
+  deslize: (n) => ({ aimX: 0.7, aimY: 0.7, jumpPressed: n === 10 }),
+  abaixado: (n) => ({ aimY: 1, jumpPressed: n === 10, jumpHeld: n >= 10 && n < 80 }),
+  mirando: (n) => ({ aimX: 0.9, aimY: -0.4, attackPressed: n === 10, attackHeld: n >= 10 }),
+};
+
+describe('pinguim', () => {
+  for (const [name, input] of Object.entries(SCENES)) {
+    it(`${name}: na grade de pixels, sem entrar no chão, com a mão na lança`, () => {
+      let last: { x: number; y: number } | null = null;
+      play(160, input, ({ cells, player, combat, hand }) => {
+        expect(cells.length).toBeGreaterThan(200);
+        for (const [x, y] of cells) {
+          if (!Number.isInteger(x) || !Number.isInteger(y) || y >= GROUND) throw new Error(`pixel em ${x}, ${y}`);
+        }
+        expect(combat.armed).toBe(true);
+        // Ao alcance do braço, que sai do meio do corpo.
+        expect(Math.hypot(hand!.x, hand!.y + 14)).toBeLessThan(22);
+        // Sem saltos de um quadro para o outro, a não ser quando ele se vira.
+        const forward = { x: hand!.x * player.facing, y: hand!.y };
+        if (last && Math.sign(last.x) === Math.sign(forward.x)) expect(Math.hypot(forward.x - last.x, forward.y - last.y)).toBeLessThan(9);
+        last = forward;
+      });
+    });
+  }
+
+  it('de pé e parado tem a altura do modelo e fica com os pés no chão', () => {
+    play(5, () => ({}), ({ cells }) => {
+      const rows = cells.map(([, y]) => y);
+      expect(Math.max(...rows)).toBe(GROUND - 1);
+      expect(Math.min(...rows)).toBe(GROUND - 28);
+    });
+  });
+
+  it('abaixado cabe no corpo que pode ser atingido, com no máximo a cabeça passando', () => {
+    play(60, SCENES.abaixado!, ({ n, cells }) => {
+      if (n < 40) return;
+      expect(GROUND - Math.min(...cells.map(([, y]) => y))).toBeLessThanOrEqual(17);
+    });
+  });
+
+  it('sem a lança, não há o que segurar', () => {
+    play(200, (n) => ({ aimX: 1, attackPressed: n === 10, attackHeld: n >= 10 && n < 60, attackReleased: n === 60 }), ({ combat, hand, cells }) => {
+      expect(hand === null).toBe(!combat.armed);
+      expect(cells.length).toBeGreaterThan(200);
+    });
+  });
+});

@@ -1,5 +1,5 @@
 import { COMBAT, handOf, type Combat } from './combat';
-import type { Penguin, Plot } from './penguin';
+import type { Carry, Held, Penguin, Plot, Point } from './penguin';
 import type { Player } from './player';
 import { FLAME, drawFlame } from './flame';
 import { SKINS, type SkinName } from './skins';
@@ -30,20 +30,32 @@ export const AURA = 0.45;
 /** Pontos da mira: distância entre eles e velocidade com que correm pela trajetória. */
 const DOT_GAP = 9;
 const HALF = COMBAT.spearLength / 2;
-/** Parry: a lança dá uma volta completa; no perfeito, emenda num corte de cima para baixo. */
-const TWIRL_FROM = -1.9;
+/** Parry: a lança dá uma volta completa, saindo do descanso e voltando a ele; no perfeito, emenda num corte de cima para baixo. */
+const TWIRL_FROM = -0.08;
 const SLASH_FROM = -2.5;
 const SLASH_TO = 0.75;
 const SLASH_TIME = 0.1;
 
 /** Ângulo relativo ao lado para onde o pinguim olha: 0 é a frente, negativo é para cima. */
 const facingAngle = (angle: number, facing: 1 | -1) => (facing > 0 ? angle : Math.PI - angle);
+/** A mesma volta, entre -π e π. */
+const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
+/** Mola do ângulo da lança carregada: passa um pouco do ponto e assenta, como algo com peso. */
+const SPRING = { pull: 460, drag: 27 };
+/** Segundos em que a mão sai do descanso e entra no golpe. */
+const DRAW_IN = 0.03;
 const easeOut = (t: number) => 1 - (1 - Math.min(1, t)) ** 2;
 
 /** Desenha a lança na mão, no ar e no chão. */
 export class SpearView {
-  /** Inclinação de descanso, suavizada; o giro dos mortais é somado por cima. */
-  private rest = -2;
+  /** Como a lança está sendo carregada; o giro dos mortais é somado por cima. */
+  private carry: Carry = { x: -4, y: -9, angle: -0.08, ahead: 1 };
+  private swing = 0;
+  private facing: 1 | -1 = 1;
+  /** Último golpe: terminado, a lança volta ao descanso a partir de onde ele parou. */
+  private struck: Carry | null = null;
+  /** Onde ela estava fora da mão, para voltar dali. */
+  private away: { x: number; y: number; angle: number } | null = null;
   private time = 0;
   private flow = 0;
   /** Últimas posições da lança leal no ar, da mais nova para a mais antiga. */
@@ -56,7 +68,7 @@ export class SpearView {
   /** `binding` são as cores da amarração, que dizem de quem é a lança. */
   constructor(private binding: Binding = COLORS.binding, private dots = true) {}
 
-  update(dt: number, player: Player, combat: Combat) {
+  update(dt: number, player: Player, combat: Combat, penguin: Penguin) {
     this.time += dt;
     const { spear } = combat;
     if (combat.armed || !spear.loyal) this.trail = [];
@@ -67,27 +79,117 @@ export class SpearView {
     const heat = combat.aiming ? 0.35 + combat.power * 0.65 : !combat.armed && spear.state === 'flying' ? 1.5 : AURA;
     this.fire += Math.max(-5 * dt, Math.min(9 * dt, heat - this.fire));
     this.flow = combat.aiming ? this.flow + (14 + combat.power * 40) * dt : 0;
-    const f = player.facing;
-    let target = -Math.PI / 2 - 0.42 * f;
-    if (!player.grounded) target = -Math.PI / 2 + 0.9 * f;
-    else if (Math.abs(player.vx) > 20) target = -Math.PI / 2 + 1.35 * f;
-    if (player.ducking) target = -Math.PI / 2 + (player.sliding ? -0.85 : 1.35) * f;
-    const delta = Math.atan2(Math.sin(target - this.rest), Math.cos(target - this.rest));
-    this.rest += delta * (1 - Math.exp(-(player.sliding ? 45 : 18) * dt));
-    // Terminado o parry, a lança volta ao descanso a partir de onde parou.
-    if (combat.guarding) this.rest = facingAngle(guardAngle(combat), f);
+    this.settle(dt, player, combat, penguin);
   }
 
-  draw(plot: Plot, groundY: number, player: Player, penguin: Penguin, combat: Combat) {
+  /** Tira das costas: parte de trás do ombro, com a ponta para cima. */
+  unsheathe() {
+    this.carry = { x: -5, y: -19, angle: -2.2, ahead: 0 };
+    this.swing = 0;
+    this.struck = this.away = null;
+  }
+
+  /** Leva a lança carregada para o descanso desta pose, a partir de onde ela estiver. */
+  private settle(dt: number, player: Player, combat: Combat, penguin: Penguin) {
+    const f = player.facing;
+    if (f !== this.facing) {
+      // Ao se virar, ela passa por cima, de um lado para o outro.
+      this.facing = f;
+      const { x, angle } = this.carry;
+      this.carry = { ...this.carry, x: -x, angle: -Math.PI - wrap(angle) };
+      this.swing = -this.swing;
+    }
+    if (!combat.armed) {
+      const { x, y, angle } = combat.spear;
+      this.away = { x, y, angle };
+      this.struck = null;
+      return;
+    }
+    const target = penguin.carry(player);
+    if (this.away) {
+      // Do chão ou do ar para a mão; de longe demais, já aparece nela.
+      const x = (this.away.x - player.x) * f;
+      const y = this.away.y - player.y;
+      this.carry = Math.hypot(x, y + 9) < 36 ? { x, y, angle: wrap(facingAngle(this.away.angle, f)), ahead: 0 } : target;
+      this.swing = 0;
+      this.away = null;
+    }
+    const strike = this.strike(player, combat);
+    if (strike) {
+      this.struck = strike;
+      return;
+    }
+    if (this.struck) {
+      this.carry = { ...this.struck, angle: wrap(this.struck.angle - penguin.place(player, 0, 0).spin * f) };
+      this.swing = 0;
+      this.struck = null;
+    }
+    const { carry } = this;
+    const near = 1 - Math.exp(-(player.sliding || player.dashing ? 45 : 22) * dt);
+    carry.x += (target.x - carry.x) * near;
+    carry.y += (target.y - carry.y) * near;
+    carry.ahead += (target.ahead - carry.ahead) * near;
+    this.swing += ((target.angle - carry.angle) * SPRING.pull - this.swing * SPRING.drag) * dt;
+    carry.angle += this.swing * dt;
+  }
+
+  /** Mão e lança durante um golpe, em relação ao lado para onde o pinguim olha; nulo quando ela só é carregada. */
+  private strike(player: Player, combat: Combat): Carry | null {
+    const high = handOf(player).y - player.y;
+    const blend = (to: Carry, t: number): Carry => {
+      const k = easeOut(t);
+      const { carry } = this;
+      return {
+        x: carry.x + (to.x - carry.x) * k, y: carry.y + (to.y - carry.y) * k,
+        angle: carry.angle + wrap(to.angle - carry.angle) * k, ahead: carry.ahead + (to.ahead - carry.ahead) * k,
+      };
+    };
+    if (combat.aiming) {
+      // Dardo: o braço recua com a força, e a lança com ele.
+      const { power } = combat;
+      const angle = facingAngle(combat.aim, player.facing);
+      const back = 5 + power * 4;
+      const shake = power === 1 && Math.sin(this.time * 70) > 0 ? 1 : 0;
+      return blend({ x: -Math.cos(angle) * back, y: high - 3 + shake - Math.sin(angle) * back, angle, ahead: 6 }, power * 9);
+    }
+    if (combat.stabbing) {
+      const angle = facingAngle(combat.stabAngle, player.facing);
+      const middle = 4 + combat.stabReach;
+      // A mão acompanha até onde o braço alcança; o cabo corre dentro dela.
+      const hand = 2 + combat.stabReach * 0.55;
+      return blend({ x: Math.cos(angle) * hand, y: high + Math.sin(angle) * hand, angle, ahead: middle - hand }, combat.stabAge / DRAW_IN);
+    }
+    if (!combat.guarding) return null;
+    const perfect = combat.recovering && combat.defense === 'perfect';
+    const jolt = combat.recovering && !perfect ? Math.round(3 * (1 - combat.defenseAge / 0.16)) : 0;
+    // A lâmina do corte sai do punho e alcança mais longe.
+    const pose = { x: perfect ? 5 : 9 - jolt, y: high - 2, angle: guardAngle(combat), ahead: perfect ? 8 : 0 };
+    return combat.recovering ? pose : { ...blend(pose, combat.parryAge / DRAW_IN), angle: pose.angle };
+  }
+
+  /** A lança na mão, para o pinguim desenhar no meio do próprio corpo; nulo quando ela está fora dela. */
+  held(plot: Plot, groundY: number, player: Player, penguin: Penguin, combat: Combat): Held | null {
+    if (!combat.armed) return null;
+    const f = player.facing;
+    const strike = this.strike(player, combat);
+    const pose = strike ?? this.carry;
+    const at = strike ? { x: f * pose.x, y: pose.y, spin: 0 } : penguin.place(player, pose.x, pose.y);
+    return {
+      hand: at,
+      // Mirando, aparando ou apontada para cima, ela passa atrás da cabeça.
+      behind: combat.aiming || combat.guarding || Math.sin(pose.angle) < (strike ? -0.3 : -0.6),
+      draw: () => this.draw(plot, groundY, player, at, facingAngle(pose.angle, f) + at.spin, pose.ahead, combat),
+    };
+  }
+
+  /** Fora da mão: no ar, voltando ou no chão. */
+  drawAway(plot: Plot, groundY: number, combat: Combat) {
+    if (combat.armed) return;
     const { spear } = combat;
-    // O que passa do chão some dentro dele: cabo na mão ou ponta enterrada.
+    // O que passa do chão some dentro dele: a ponta enterrada.
     const above: Plot = (x, y, color) => {
       if (y < groundY) plot(x, y, color);
     };
-    if (combat.armed) {
-      this.drawHeld(above, groundY, player, penguin, combat);
-      return;
-    }
     if (spear.state === 'flying' && !spear.loyal) this.drawStreak(plot, groundY, combat);
     if (spear.state === 'flying' || spear.state === 'returning') {
       // Fantasmas azul-esverdeados que se apagam para trás.
@@ -114,43 +216,29 @@ export class SpearView {
     return mix(charged ? NINJA : LOYAL, charged ? NINJA_LIGHT : LOYAL_LIGHT, 0.5 + Math.sin(this.time * 7) * 0.5);
   }
 
-  private drawHeld(plot: Plot, groundY: number, player: Player, penguin: Penguin, combat: Combat) {
-    const hand = handOf(player);
-    const outline = combat.loyalty > 0 || combat.charged ? this.glow(combat) : undefined;
+  /** `hand` é relativo ao ponto entre os pés, e o meio da lança fica `ahead` pixels adiante dela. */
+  private draw(plot: Plot, groundY: number, player: Player, hand: Point, angle: number, ahead: number, combat: Combat) {
+    const above: Plot = (x, y, color) => {
+      if (y < groundY) plot(x, y, color);
+    };
+    const x = player.x + hand.x;
+    const y = groundY + player.y + hand.y;
     if (combat.aiming) {
-      const { aim, power } = combat;
-      const shake = power === 1 && Math.sin(this.time * 70) > 0 ? 1 : 0;
-      const back = 7 - power * 6;
-      if (this.dots) this.drawDots(plot, groundY, player, combat);
-      const x = hand.x + Math.cos(aim) * back;
-      const y = groundY + hand.y - 2 + shake + Math.sin(aim) * back;
-      this.burn(plot, x, y, aim);
-      drawSpear(plot, x, y, aim, outline, this.binding, this.skin);
+      if (this.dots) this.drawDots(above, groundY, player, combat);
     } else if (combat.stabbing) {
-      const a = combat.stabAngle;
-      const d = 4 + combat.stabReach;
-      drawWind(plot, hand.x, groundY + hand.y, a, combat.stabAge / COMBAT.stabTime);
-      this.burn(plot, hand.x + Math.cos(a) * d, groundY + hand.y + Math.sin(a) * d, a);
-      drawSpear(plot, hand.x + Math.cos(a) * d, groundY + hand.y + Math.sin(a) * d, a, outline, this.binding, this.skin);
-    } else if (combat.guarding) {
-      this.drawGuard(plot, groundY, player, penguin, combat);
-    } else {
-      const { x, y, angle } = penguin.grip(player, -2);
-      this.burn(plot, x, groundY + y, this.rest + angle);
-      drawSpear(plot, x, groundY + y, this.rest + angle, outline, this.binding, this.skin);
-    }
+      const from = handOf(player);
+      drawWind(above, from.x, groundY + from.y, angle, combat.stabAge / COMBAT.stabTime);
+    } else if (combat.guarding) this.drawGuard(above, x, y, player.facing, combat);
+    const glow = !combat.guarding && (combat.loyalty > 0 || combat.charged) ? this.glow(combat) : undefined;
+    const [cx, cy] = [x + Math.cos(angle) * ahead, y + Math.sin(angle) * ahead];
+    this.burn(above, cx, cy, angle);
+    drawSpear(above, cx, cy, angle, glow, this.binding, this.skin);
   }
 
-  private drawGuard(plot: Plot, groundY: number, player: Player, penguin: Penguin, combat: Combat) {
-    const f = player.facing;
+  /** Rastros do parry em volta do punho. */
+  private drawGuard(plot: Plot, x: number, y: number, f: 1 | -1, combat: Combat) {
     const now = guardAngle(combat);
-    const perfect = combat.recovering && combat.defense === 'perfect';
-    const jolt = combat.recovering && !perfect ? Math.round(3 * (1 - combat.defenseAge / 0.16)) : 0;
-    const { x, y } = penguin.grip(player, (perfect ? 4 : 9) - jolt);
-    // A lâmina do corte sai do punho e alcança mais longe.
-    const push = perfect ? 8 : 0;
-    const at = facingAngle(now, f);
-    if (perfect) this.drawSlash(plot, x, groundY + y, now, combat.defenseAge, f);
+    if (combat.recovering && combat.defense === 'perfect') this.drawSlash(plot, x, y, now, combat.defenseAge, f);
     else if (!combat.recovering) {
       const strength = combat.parryAge < COMBAT.perfectWindow ? 1 : 0.5;
       const swept = now - TWIRL_FROM;
@@ -158,11 +246,9 @@ export class SpearView {
       const front: Plot = (px, py, color) => {
         if ((px - Math.round(x)) * f > 1) plot(px, py, color);
       };
-      drawArc(front, x, groundY + y, now, Math.min(swept, 2.4), HALF, 4, strength, f);
-      drawArc(front, x, groundY + y, now + Math.PI, Math.min(swept, 1.8), HALF - 1, 2, strength * 0.7, f);
+      drawArc(front, x, y, now, Math.min(swept, 2.4), HALF, 4, strength, f);
+      drawArc(front, x, y, now + Math.PI, Math.min(swept, 1.8), HALF - 1, 2, strength * 0.7, f);
     }
-    this.burn(plot, x + Math.cos(at) * push, groundY + y + Math.sin(at) * push, at);
-    drawSpear(plot, x + Math.cos(at) * push, groundY + y + Math.sin(at) * push, at, undefined, this.binding, this.skin);
   }
 
   /** Meia-lua do contragolpe: cresce com o corte e se desfaz a partir do começo. */

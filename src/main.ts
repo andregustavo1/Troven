@@ -114,8 +114,10 @@ const brain = new Brain();
 const { spectrum } = me.fighter;
 /** A outra lança passa a ser a da vez, com o rastro e o fogo dela. */
 function exchange() {
+  const stowed = combat.other.state === 'held';
   combat.swap();
   [me.spear, me.spare] = [me.spare!, me.spear];
+  if (stowed) me.spear.unsheathe();
 }
 
 /** Põe na mão do jogador o cajado escolhido, com a habilidade dele. */
@@ -430,14 +432,16 @@ function stepClone() {
   pair.forEach(({ twin }, i) => twin && updateActor(actorOf(twin.fighter), STEP * paces[i]!));
 }
 
-/** Braço e corpo acompanham a lança. */
+/** O corpo acompanha a lança. */
 function pose(penguin: Penguin, player: Player, combat: Combat) {
-  penguin.arm = combat.stabbing ? combat.stabAngle
-    : combat.aiming ? combat.aim
-    : combat.guarding ? (player.facing > 0 ? 0 : Math.PI)
+  const { act } = penguin;
+  if (act?.kind === 'aim' && !combat.armed) penguin.release(act.angle);
+  const ahead = player.facing > 0 ? 0 : Math.PI;
+  penguin.act = combat.stabbing ? { kind: 'stab', angle: combat.stabAngle, power: combat.stabReach / COMBAT.stabReach }
+    : combat.aiming ? { kind: 'aim', angle: combat.aim, power: combat.power }
+    // No perfeito o corpo entra no contragolpe; no bloqueio, recua com a pancada.
+    : combat.guarding ? { kind: !combat.recovering ? 'guard' : combat.defense === 'perfect' ? 'counter' : 'block', angle: ahead, power: 1 }
     : null;
-  // No perfeito o corpo entra no contragolpe; no bloqueio, recua com a pancada.
-  penguin.brace = !combat.guarding ? null : !combat.recovering ? 0.5 : combat.defense === 'perfect' ? 4 : -3;
 }
 
 /** Som, pose e lança acompanham o que o lutador faz. */
@@ -453,8 +457,8 @@ function updateActor(actor: Actor, dt: number) {
   // O deslize espirra neve para trás.
   if (player.sliding && Math.random() < 0.3) dust.burst(player.x - player.facing * 6, 1, 70, -player.facing);
   if (penguin.stepped) sfx('step', player.x, { rate: combat.aiming ? 0.92 : 1 });
-  spear.update(dt, player, combat);
-  actor.spare?.update(dt, player, combat.stray);
+  spear.update(dt, player, combat, penguin);
+  actor.spare?.update(dt, player, combat.stray, penguin);
 }
 
 function onBounce({ fighter: { player } }: Actor) {
@@ -950,7 +954,7 @@ function drawRise(now: number, clock: number) {
   if (since < 0.5) drawPillar(plot, x, groundY, since / 0.5, clock);
   // Ergue-se do chão e pousa de novo no fim.
   const lift = Math.round(Math.sin(t * Math.PI) * 9);
-  drawFireWings(plot, x, y - 13 - lift, 1 - (1 - Math.min(1, t * 1.7)) ** 3, 0, clock);
+  drawFireWings(plot, x, y - 15 - lift, 1 - (1 - Math.min(1, t * 1.7)) ** 3, 0, clock);
   body((color) => (t < 0.3 ? '#ffffff' : t < 0.45 ? '#fff3b0' : t < 0.6 ? mix(color, '#ffc53a', 0.55) : color), lift);
 }
 
@@ -1288,7 +1292,7 @@ function drawTense(x: number, y: number, tense: Tense, near: number) {
   for (let i = 0; i < 20; i++) {
     if (i / 20 > near) break;
     const a = -Math.PI / 2 + (i / 20) * Math.PI * 2 * (tense === 'past' ? -1 : 1);
-    plot(Math.round(cx + Math.cos(a) * 5), Math.round(cy - 34 + Math.sin(a) * 5), near > 0.75 ? light : color);
+    plot(Math.round(cx + Math.cos(a) * 5), Math.round(cy - 38 + Math.sin(a) * 5), near > 0.75 ? light : color);
   }
 }
 
@@ -1451,7 +1455,7 @@ function showEcho(actor: Actor, body: PlayerEvent[], hit: EchoHit | null) {
     for (const event of body) penguin.react(event, spectrum.player);
     pose(penguin, spectrum.player, spectrum.combat);
     penguin.update(STEP, spectrum.player);
-    spear.update(STEP, spectrum.player, spectrum.combat);
+    spear.update(STEP, spectrum.player, spectrum.combat, penguin);
   }
   if (!hit) return;
   dust.spark(hit.x, hit.y, 10 + hit.power * 10, 110, hit.angle + Math.PI, 1, SKILLS.spectrum.color);
@@ -1898,9 +1902,8 @@ function drawSpectrum({ fighter: { spectrum }, shade }: Actor) {
   const at = (x: number, y: number) => (x + 512) * 4096 + y + 1024;
   const keep: Plot = (x, y, color) => cells.set(at(x, y), color);
   const weapon: Plot = (x, y, color) => keep(x, y, violet(color));
-  if (arms.aiming) spear.draw(weapon, groundY, body, penguin, arms);
-  penguin.draw(keep, body.x, groundY + body.y, body);
-  if (!arms.aiming) spear.draw(weapon, groundY, body, penguin, arms);
+  penguin.draw(keep, body.x, groundY + body.y, body, spear.held(weapon, groundY, body, penguin, arms));
+  spear.drawAway(weapon, groundY, arms);
   const aura = Math.sin(age * 14) > 0 ? '#c27bff' : '#9a45f0';
   const paint = (key: number, color: string) => plot(Math.floor(key / 4096) - 512, (key % 4096) - 1024, color);
   for (const key of cells.keys()) {
@@ -1971,18 +1974,16 @@ function drawFight() {
       drawRise(rising, scenery.time);
       continue;
     }
-    if (grace > 0) drawFireWings(plot, player.x, groundY + player.y - 13, 1, 1 - grace / RISE.fade, scenery.time);
+    if (grace > 0) drawFireWings(plot, player.x, groundY + player.y - 15, 1, 1 - grace / RISE.fade, scenery.time);
     const body: Plot = health.struck ? (x, y) => plot(x, y, '#e0525a') : chill > 0 ? (x, y, color) => plot(x, y, frost(color, CHILL_TINT)) : plot;
-    // Mirando, a lança passa por trás para não cobrir o rosto.
-    if (combat.aiming) spear.draw(plot, groundY, player, penguin, combat);
-    if (spare && combat.other.state !== 'held') spare.draw(plot, groundY, player, penguin, combat.stray);
+    if (spare && combat.other.state !== 'held') spare.drawAway(plot, groundY, combat.stray);
     else if (penguin === me.penguin && menu.stowed) {
       const { x, y, angle } = penguin.back(player);
       // Nada do cajado guardado entra no chão.
       drawSpear((px, py, color) => py < groundY && plot(px, py, color), x, groundY + y, angle, undefined, undefined, menu.stowed);
     }
-    penguin.draw(body, player.x, groundY + player.y, player);
-    if (!combat.aiming) spear.draw(plot, groundY, player, penguin, combat);
+    penguin.draw(body, player.x, groundY + player.y, player, spear.held(plot, groundY, player, penguin, combat));
+    spear.drawAway(plot, groundY, combat);
   }
   if (mode !== 'clone') snowman.drawMist(plot, groundY);
   if (mode !== 'clone' && onWolves()) wolf.drawShards(plot, groundY);
@@ -2003,7 +2004,7 @@ function drawFight() {
     if (mode === 'clone' && fighter.combat.blink) statuses.push({ skill: 'ninja' });
     if (fighter.spectrum.active && !fighter.spectrum.endless) statuses.push({ skill: 'spectrum', left: fighter.spectrum.left / SPECTRUM.time });
     if (mode === 'clone' && foe.chronos > 0) statuses.push({ skill: 'chronos', left: foe.chronos / CHRONOS.time });
-    let top = Math.round(groundY + fighter.player.y) - 32;
+    let top = Math.round(groundY + fighter.player.y) - 38;
     if (owner === fighter && fighter.health.max > 1) {
       fighter.health.draw(plot, fighter.x, top - 3);
       top -= 7;
