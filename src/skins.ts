@@ -1,5 +1,5 @@
 import type { SkillName } from './skills';
-import { PLUME_GEM, jawSpear, mammothSpear, plumeSpear, roseSpear, snowSpear } from './spear-shapes';
+import { PLUME_GEM, jawSpear, mammothSpear, moonSpear, plumeSpear, roseSpear, snowSpear } from './spear-shapes';
 import { TIME_ORB, timeSpear } from './time-spear';
 
 export type SkinName = 'wood' | 'snow' | 'common' | 'jaw' | 'moon' | 'rose' | 'mammoth' | 'plume' | 'horn' | DuelSkin;
@@ -100,24 +100,8 @@ export const SKINS: Record<SkinName, SkinArt> = {
   },
   /** Mandíbula do lobo verde, de dentes virados para trás, num cabo de ferro. */
   jaw: { colors: {}, rows: [], shape: jawSpear },
-  /** Lua do lobo roxo, com a lâmina atravessada. */
-  moon: {
-    colors: { w: '#ffffff', s: '#c3cae4', S: '#98a0c4', k: '#5a5f8a', p: '#b45cff', P: '#7a2fe0', V: '#3a1688', L: '#e2b4ff' },
-    rows: [
-      '..................wwwwwww.........',
-      '...............wwwwsSSS.www.......',
-      '..............wwwsS.......ww......',
-      '.............wwsS..........w......',
-      '.............wwsS..p.......w......',
-      'VpVVVVpVVVVVVwwsSPPpLpppppppppppp.',
-      'VPVVVVPVVVVVVsssSPPPLPPPPPPPPPPPPP',
-      '.............sssk..P.......S......',
-      '.............ssSk..........S......',
-      '..............ssSkk.......SS......',
-      '...............sSSSkkk..SSS.......',
-      '..................SSSSSSS.........',
-    ],
-  },
+  /** Lua do lobo roxo, aberta na frente, com a lâmina fina saindo dela. */
+  moon: { colors: {}, rows: [], shape: moonSpear },
   /** Lança da rosa gélida: largada pelo urso polar. */
   rose: {
     colors: {},

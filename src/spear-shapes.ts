@@ -150,3 +150,23 @@ export function plumeSpear(at: number, side: number): string | undefined {
   }
   return shaft(at, side, 14, ['#ffcf4a', '#c9781e', '#5ae0d0', '#c0301f'], [4.6, 8.2]);
 }
+
+const MOON = { at: 19.6, radius: 6.1 };
+const MOON_BLADE: Line = [[21, 1], [24, 1.75], [28, 1.6], [34.4, 0.5]];
+
+/** Lua do lobo roxo: círculo de prata aberto na frente, mais grosso do lado do cabo, com a lâmina fina saindo pela abertura. */
+export function moonSpear(at: number, side: number): string | undefined {
+  const off = Math.abs(side);
+  if (off > 7 || pastTip(at, off)) return undefined;
+  if (off < 1 && at > 17.2 && at <= 22) return at < 20 ? '#b45cff' : '#e2b4ff';
+  const [ahead, far] = [at - MOON.at, Math.hypot(at - MOON.at, off)];
+  if (Math.atan2(off, ahead) > (33 * Math.PI) / 180) {
+    const thick = 0.4 + 3.8 * Math.max(0, Math.min(1, 0.5 - (ahead / MOON.radius) * 0.5));
+    if (far < MOON.radius && far >= MOON.radius - thick) {
+      return far > MOON.radius - 1.05 ? '#ffffff' : far < MOON.radius - thick + 0.9 ? '#8d96bd' : '#c3cae4';
+    }
+  }
+  if (off < 1 && at > 15 && at <= 22) return at < 20 ? '#b45cff' : '#e2b4ff';
+  if (at > 21 && off < height(MOON_BLADE, at)) return at > 32.6 ? '#ffffff' : off >= 1 ? '#e2b4ff' : '#7a2fe0';
+  return shaft(at, side, 15, ['#7a2fe0', '#3a1688', '#c3cae4', '#c3cae4'], [4.6, 8.4]);
+}
