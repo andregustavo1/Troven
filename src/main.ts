@@ -447,7 +447,7 @@ function pose(penguin: Penguin, player: Player, combat: Combat) {
 /** Som, pose e lança acompanham o que o lutador faz. */
 function updateActor(actor: Actor, dt: number) {
   const { penguin, spear, fighter: { player, combat } } = actor;
-  if (combat.aiming && !actor.stopAim) actor.stopAim = sfx('aim', player.x);
+  if (combat.aiming && !actor.stopAim) actor.stopAim = sfx('aim', player.x, { rate: 1.4 });
   else if (!combat.aiming && actor.stopAim) {
     actor.stopAim();
     actor.stopAim = null;
@@ -456,7 +456,7 @@ function updateActor(actor: Actor, dt: number) {
   penguin.update(dt, player);
   // O deslize espirra neve para trás.
   if (player.sliding && Math.random() < 0.3) dust.burst(player.x - player.facing * 6, 1, 70, -player.facing);
-  if (penguin.stepped) sfx('step', player.x, { rate: combat.aiming ? 0.92 : 1 });
+  if (penguin.stepped) sfx('step', player.x);
   spear.update(dt, player, combat, penguin);
   actor.spare?.update(dt, player, combat.stray, penguin);
 }

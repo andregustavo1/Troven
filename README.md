@@ -20,7 +20,7 @@ npm run preview  # serve dist/, com service worker
 |---|---|---|
 | Andar e mirar | direcional fixo à esquerda | A D W S / setas |
 | Pular, conforme o direcional: solto, médio; para cima ou na diagonal para cima, alto com mortal; para baixo, abaixa (segure para continuar abaixado); na diagonal para baixo, deslize rasteiro; só para os lados, médio com impulso | botão da seta | espaço |
-| Espetar (16 direções): toque; arremessar (360°, mais força até 1 s): segurar e soltar; pegar a lança caída: toque perto dela | botão da lança | J / F |
+| Espetar (16 direções): toque; arremessar (360°, a partir de 0,15 s, mais força até 0,5 s; parado enquanto carrega): segurar e soltar; pegar a lança caída: toque perto dela | botão da lança | J / F |
 | Parry, com a lança na mão (0,2 s; perfeito nos primeiros 0,1 s) | botão da lança girando | K / G |
 | Passar ao outro cajado: das costas ou, chegando perto, do chão | botão pequeno das setas | I / Q |
 

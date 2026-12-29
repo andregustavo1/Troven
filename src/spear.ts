@@ -165,7 +165,7 @@ export class SpearView {
       const angle = facingAngle(combat.aim, player.facing);
       const back = 5 + power * 4;
       const shake = power === 1 && Math.sin(this.time * 70) > 0 ? 1 : 0;
-      return blend({ x: -Math.cos(angle) * back, y: high - 3 + shake - Math.sin(angle) * back, angle, ahead: 6 }, power * 9);
+      return blend({ x: -Math.cos(angle) * back, y: high - 3 + shake - Math.sin(angle) * back, angle, ahead: 6 }, power * 4);
     }
     if (combat.stabbing) {
       const angle = facingAngle(combat.stabAngle, player.facing);

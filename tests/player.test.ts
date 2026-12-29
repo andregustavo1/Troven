@@ -209,14 +209,19 @@ describe('carregando o arremesso', () => {
     for (let t = 0; t < seconds; t += 1 / 120) p.step(1 / 120, { axis: 1, jumpPressed: false, slow }, 0, 5000);
   };
 
-  it('anda a 25% da velocidade', () => {
+  it('para de andar, mas ainda pode se virar', () => {
     const p = new Player();
     run(p, 1, false);
+    run(p, 0.15, true);
+    expect(p.vx).toBe(0);
+    const { x } = p;
+    p.facing = -1;
     run(p, 1, true);
-    expect(p.vx).toBe(TUNING.runSpeed * 0.25);
+    expect(p.x).toBe(x);
+    expect(p.facing).toBe(1);
   });
 
-  it('não freia um pulo já embalado, nem deixa acelerar além disso', () => {
+  it('não freia um pulo já embalado, nem deixa acelerar no ar', () => {
     const fast = new Player();
     run(fast, 1, false);
     fast.grounded = false;
@@ -228,7 +233,7 @@ describe('carregando o arremesso', () => {
     slow.grounded = false;
     slow.vy = -200;
     run(slow, 0.4, true);
-    expect(slow.vx).toBe(TUNING.runSpeed * 0.25);
+    expect(slow.vx).toBe(0);
   });
 });
 

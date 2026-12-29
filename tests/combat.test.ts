@@ -35,15 +35,15 @@ describe('ataque', () => {
     expect(a.combat.armed).toBe(true);
   });
 
-  it('a velocidade do arremesso sobe sem degraus de 0,2 s a 1 s', () => {
-    const speeds = [0.2, 0.4, 0.6, 0.8, 1, 1.5].map((hold) => {
+  it('a velocidade do arremesso sobe sem degraus de 0,15 s a 0,5 s', () => {
+    const speeds = [0.15, 0.2375, 0.325, 0.4125, 0.5, 1.5].map((hold) => {
       const a = arena();
       a.attack(hold);
       return Math.hypot(a.combat.spear.vx, a.combat.spear.vy);
     });
     const { throwMinSpeed: min, throwMaxSpeed: max } = COMBAT;
     [0, 0.25, 0.5, 0.75, 1, 1].forEach((power, i) => {
-      expect(Math.abs(speeds[i]! - (min + (max - min) * power ** COMBAT.throwCurve))).toBeLessThan(8);
+      expect(Math.abs(speeds[i]! - (min + (max - min) * power ** COMBAT.throwCurve))).toBeLessThan(13);
     });
   });
 
@@ -142,9 +142,10 @@ describe('alcance do arremesso', () => {
   };
 
   it('pouca carga vai perto; só a carga cheia atravessa boa parte da tela', () => {
-    expect(range(0.3, -1)).toBeLessThan(75);
-    expect(range(0.6, -1)).toBeLessThan(150);
-    expect(range(1.05, -0.36)).toBeGreaterThan(260);
+    expect(range(0.17, -1)).toBeGreaterThan(60);
+    expect(range(0.19, -1)).toBeLessThan(95);
+    expect(range(0.32, -1)).toBeLessThan(170);
+    expect(range(0.52, -0.36)).toBeGreaterThan(260);
   });
 });
 

@@ -2,8 +2,8 @@
 
 export const TUNING = {
   runSpeed: 112.5,
-  /** Fração da velocidade enquanto carrega o arremesso. */
-  aimSlow: 0.25,
+  /** Carregando o arremesso ele não anda; o impulso do pulo e do deslize sai com esta fração. */
+  aimDash: 0.25,
   groundAccel: 850,
   groundBrake: 1100,
   airAccel: 560,
@@ -252,14 +252,14 @@ export class Player {
       if (!input.jumpHeld && !this.sliding && this.duck >= t.duckTime) this.duck = -1;
     }
 
-    // Abaixado ele não anda, mas pode se virar.
-    const target = (this.ducking ? 0 : input.axis) * t.runSpeed * (input.slow ? t.aimSlow : 1);
+    // Abaixado ou carregando o arremesso ele não anda, mas pode se virar.
+    const target = this.ducking || input.slow ? 0 : input.axis * t.runSpeed;
     const speedingUp = target !== 0 && Math.sign(target) === Math.sign(this.vx || target)
       && Math.abs(target) > Math.abs(this.vx);
     const braking = this.grounded ? t.groundBrake : target === 0 ? t.airBrake : t.airAccel;
     const rate = speedingUp ? (this.grounded ? t.groundAccel : t.airAccel) : braking;
     // Mirar no ar não freia um pulo que já vinha embalado.
-    const keep = input.slow && target !== 0 && !speedingUp && Math.sign(target) === Math.sign(this.vx);
+    const keep = input.slow && input.axis !== 0 && Math.sign(input.axis) === Math.sign(this.vx);
     this.dash = Math.max(0, this.dash - dt);
     this.kick = Math.max(0, this.kick - dt);
     if (this.grounded) this.through = Math.max(0, this.through - dt);
@@ -293,7 +293,7 @@ export class Player {
         this.slide = t.slideTime;
         this.cooldown = t.jumpCooldown;
         this.facing = this.queuedSide;
-        this.vx = this.facing * t.slideSpeed * (input.slow ? t.aimSlow : 1);
+        this.vx = this.facing * t.slideSpeed * (input.slow ? t.aimDash : 1);
       }
       else {
         this.duck = -1;
@@ -305,7 +305,7 @@ export class Player {
       }
       if (kind === 'dashJump') {
         this.facing = this.queuedSide;
-        this.vx = this.facing * t.dashSpeed * (input.slow ? t.aimSlow : 1);
+        this.vx = this.facing * t.dashSpeed * (input.slow ? t.aimDash : 1);
         this.dash = t.dashTime;
       }
       events.push(kind);
