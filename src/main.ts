@@ -3,18 +3,19 @@ import { Bear, type BearHit } from './bear';
 import { Brain } from './brain';
 import { COMBAT, handOf, type Combat, type Defense, type CombatEvent } from './combat';
 import { Health } from './health';
-import { Spectrum, type EchoHit } from './spectrum';
-import { FROST, Ice } from './ice';
+import { type EchoHit } from './spectrum';
+import { Ice } from './ice';
 import { stepDuel, type Buttons } from './duel';
 import { Drop } from './drop';
 import { Dust } from './dust';
 import { Fighter, type Twin } from './fighter';
 import { drawHud } from './hud';
 import { Input, type View } from './input';
-import { Menu, drawStatuses, type Mode, type Status } from './menu';
+import { Menu, type Mode } from './menu';
 import { CLONE_PALETTE, CLONE_TWIN_PALETTE, Penguin, SPECTRUM_PALETTE, TWIN_PALETTE, type Plot } from './penguin';
 import { jumpKind, type Player, type PlayerEvent } from './player';
-import { BLUE_TWIN, CHRONOS, CRONUS, SKILLS, SPECTRUM, TWIN_TIME, type SkillName } from './skills';
+import { CHRONOS, SKILL_COLORS, SPECTRUM, type SkillName } from './skills';
+import { drawPenguinRime, drawRimed } from './rime';
 import { Ally, CHILL, CHILL_TINT, Snowman, drawStars, frost, type Ball } from './snowman';
 import { Sound, type BeastSound, type Prize, type SoundName, type SoundOptions } from './sound';
 import { SKIN_NAMES, STAFF_GLOW, STAFF_SKILL, type SkinName } from './skins';
@@ -38,7 +39,7 @@ const TARGET_SIZE = 180;
 const STEP = 1 / 120;
 /** Vida de cada pinguim no combate. */
 const DUEL_LIFE = 3;
-const LOYAL = SKILLS.loyalty.color;
+const LOYAL = SKILL_COLORS.loyalty;
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const ctx = canvas.getContext('2d', { alpha: false })!;
@@ -133,21 +134,18 @@ function exchange() {
 function wield() {
   me.spear.skin = menu.skin;
   if (menu.stowed) me.spare!.skin = menu.stowed;
-  combat.otherBlink = menu.stowed !== null && STAFF_SKILL[menu.stowed] === 'ninja';
   if (me.shade) me.shade.spear.skin = menu.skin;
+  combat.gift.otherBlink = menu.stowed !== null && STAFF_SKILL[menu.stowed] === 'ninja';
   if (mode === 'clone') return;
   // Na troca durante a luta o efeito continua; ele só acaba quando o cajado sai do espaço.
   const kept = menu.carried.map((staff) => STAFF_SKILL[staff]);
   if (!kept.includes('ally')) breakAlly();
   if (!kept.includes('chronos')) me.fighter.chronos = 0;
-  if (!kept.includes('spectrum') && spectrum.active) fadeSpectrum(me);
   me.fighter.skill = STAFF_SKILL[menu.skin];
 }
 /** Contra quem é a luta. */
 let mode: Mode = 'snowman';
 const dust = new Dust();
-/** Segundos em que a tela ainda mostra que o Cronus começou; depois, só o ícone sobre o chefe. */
-let slowShow = 0;
 const snowman = new Snowman();
 const bear = new Bear();
 const mammoth = new Mammoth();
@@ -161,7 +159,7 @@ type Foe = Snowman | Bear | Wolf | Mammoth | Phoenix | Skraev;
 /** O gelo da rosa gélida, em volta do chefe que ele prendeu. */
 const ice = new Ice<Foe>();
 /** Quem os chefes podem atingir. */
-type Victim = Fighter | Ally | Spectrum;
+type Victim = Fighter | Ally;
 /** Quem está em cena na luta contra os inimigos. */
 type Boss = 'snowman' | keyof typeof WOLVES | 'bear' | 'mammoth' | 'phoenix' | 'skraev';
 /** Os lugares da aventura: o de cada chefe e, no fim, a sala de troféus, onde não há luta. */
@@ -404,7 +402,6 @@ function stepVeil(now: NonNullable<typeof veil>, dt: number) {
 
 /** Quem ativou o tempo lento, se alguém. */
 function slowOwner(): Actor | null {
-  if (mode !== 'clone') return slowShow > 0 ? me : null;
   return me.fighter.chronos > 0 ? me : clone.fighter.chronos > 0 ? clone : null;
 }
 let bubbleOwner = me;
@@ -420,8 +417,8 @@ function enter({ fighter }: Twin, owner: Actor) {
   twins.set(fighter, { fighter, penguin: new Penguin(mine ? TWIN_PALETTE : CLONE_TWIN_PALETTE), spear: new SpearView(mine ? TWIN_BINDING : CLONE_BINDING), stopAim: null });
   sfx('revive', fighter.x);
   dust.burst(fighter.x, 14, 80);
-  dust.ring(fighter.x, -11, 0, SKILLS.twin.color);
-  dust.spark(fighter.x, -11, 16, 110, 0, Math.PI, SKILLS.twin.color);
+  dust.ring(fighter.x, -11, 0, SKILL_COLORS.twin);
+  dust.spark(fighter.x, -11, 16, 110, 0, Math.PI, SKILL_COLORS.twin);
 }
 
 /** O irmão some em faíscas azuis. */
@@ -429,7 +426,7 @@ function leave(fighter: Fighter) {
   twins.get(fighter)?.stopAim?.();
   if (!twins.delete(fighter)) return;
   const { x, y } = fighter.player;
-  dust.spark(x, y - 11, 24, 100, 0, Math.PI, SKILLS.twin.color);
+  dust.spark(x, y - 11, 24, 100, 0, Math.PI, SKILL_COLORS.twin);
   dust.burst(x, 8, 60);
   sfx('recall', x, { volume: 0.6 });
 }
@@ -578,6 +575,7 @@ function stepEnemies() {
     controls.attackPressed = false;
   }
   if (controls.swapPressed) swapStaff();
+  if (spectrum.active && fighter.skill !== 'spectrum') fadeSpectrum(me);
   const foe = nearestEnemy(player.x);
   const started = fighter.passive(foe.x, view.width, fighting(foe));
   if (started) showSkill(me, started);
@@ -601,8 +599,8 @@ function stepEnemies() {
   if (spectrum.active || menu.carried.some((staff) => STAFF_SKILL[staff] === 'spectrum')) spectrum.record(player, combat, moves, blows, STEP);
   if (spectrum.active) stepSpectrum();
   // No tempo lento, inimigos e projéteis andam menos a cada passo; o pinguim, não.
-  const pace = fighter.chronos > 0 ? 1 - CRONUS.slow : 1;
-  slowShow = Math.max(0, slowShow - STEP);
+  const pace = fighter.chronos > 0 ? CHRONOS.speed : 1;
+  fighter.chronos = Math.max(0, fighter.chronos - STEP);
   // Do time, o boneco mira também em quem estiver mais perto dele.
   const friends = [fighter.ally, fighter.twin?.fighter.alive ? fighter.twin.fighter : null].filter((f) => f !== null);
   const friend = friends.sort((a, b) => Math.abs(a.x - snowman.x) - Math.abs(b.x - snowman.x))[0] ?? null;
@@ -632,9 +630,7 @@ function stepEnemies() {
     sfx('toss', snowman.x);
     voice('strike', snowman.x);
   }
-  // Primeiro o jogador: a bola que ele apara não chega ao espectro.
   if (hitPlayer) onBall(hitPlayer);
-  if (spectrum.active) for (const ball of snowman.balls) guardBall(ball);
   if (hitSelf) {
     dust.spark(hitSelf.x, hitSelf.y, 16, 130);
     freeze = 0.05;
@@ -698,7 +694,6 @@ function renew() {
   me.shade = null;
   twins.clear();
   ice.clear();
-  slowShow = 0;
 }
 
 /** Tira de cena todos os inimigos e o que eles deixaram. */
@@ -928,7 +923,7 @@ const canTake = () => dropNear() || standNear() !== null;
 /** Quem os inimigos podem atacar. */
 function prey(): Victim[] {
   const { ally, twin } = me.fighter;
-  return [me.fighter, ...(ally ? [ally] : []), ...(twin ? [twin.fighter] : []), ...(spectrum.active ? [spectrum] : [])];
+  return [me.fighter, ...(ally ? [ally] : []), ...(twin ? [twin.fighter] : [])];
 }
 
 /** Cor da aura do lobo em cena. */
@@ -1075,10 +1070,6 @@ function onBite({ victim, from, x, y, shard, echo }: Bite<Victim>) {
     breakAlly();
     return;
   }
-  if (victim instanceof Spectrum) {
-    strikeSpectrum(from);
-    return;
-  }
   const actor = actorOf(victim);
   const defense = actor === me ? defendMe(from) : victim.combat.defend(victim.player.facing, from);
   if (victim.suffer(defense, from, 90) && actor === me) die();
@@ -1168,10 +1159,6 @@ function onMammothHit({ kind, victim, from, x, y, quake, rock }: MammothHit<Vict
   if (rock) dust.spark(x, y, 14, 120, from > 0 ? 0 : Math.PI, 1.3, '#8f8799');
   if (victim instanceof Ally) {
     breakAlly();
-    return;
-  }
-  if (victim instanceof Spectrum) {
-    strikeSpectrum(from);
     return;
   }
   const actor = actorOf(victim);
@@ -1364,10 +1351,6 @@ function onPhoenixHit({ kind, victim, from: side, x, y, ball }: PhoenixHit<Victi
     breakAlly();
     return;
   }
-  if (victim instanceof Spectrum) {
-    strikeSpectrum(side);
-    return;
-  }
   const actor = actorOf(victim);
   // Vindo de cima não há lado: vale para onde ele olha.
   const source = ball ? ball.x : phoenix.x;
@@ -1389,10 +1372,6 @@ function onPhoenixHit({ kind, victim, from: side, x, y, ball }: PhoenixHit<Victi
 function onSkraevHit({ kind, victim, from: side, x, y, spectre }: SkraevHit<Victim>) {
   if (victim instanceof Ally) {
     breakAlly();
-    return;
-  }
-  if (victim instanceof Spectrum) {
-    strikeSpectrum(side);
     return;
   }
   const actor = actorOf(victim);
@@ -1469,7 +1448,10 @@ function strikeEnemies(actor: Actor, controls: Buttons, dt = STEP): CombatEvent[
     const result = target.hit(Math.cos(event.angle) >= 0 ? 1 : -1, power, event.y, event.x);
     showStrike(target, result, event.x, event.y);
     const landed = fighting(target) && !('blocked' in result && result.blocked);
-    if (free && landed && actor === me && me.fighter.skill === 'frost' && event.kind === 'throw' && event.power === 1) freezeFoe(target);
+    if (landed && result.critical && actor === me) {
+      if (free && me.fighter.skill === 'frost') freezeFoe(target);
+      if (me.fighter.crit()) showSkill(me, 'chronos');
+    }
     if (event.stray) me.fighter.skill = skill;
   }
   return events;
@@ -1478,6 +1460,8 @@ function strikeEnemies(actor: Actor, controls: Buttons, dt = STEP): CombatEvent[
 /** A rosa gélida prende o chefe; o que ele já tinha lançado se desfaz. */
 function freezeFoe(foe: Foe) {
   clearShots(foe, '#bfe4fa');
+  // Sem o clarão do golpe, que o gelo guardaria.
+  foe.hold(0);
   ice.freeze(foe);
   const y = (foe.box.y0 + foe.box.y1) / 2;
   dust.star(foe.x, y, 25, '#eafcff');
@@ -1530,58 +1514,12 @@ function stepIce() {
   if (event === 'thaw') shatterIce();
 }
 
-/**
- * Um golpe alcançou o espectro. O mesmo que o jogador acabou de aparar não conta, e o parry dele também o salva;
- * senão, se ninguém aparar em seguida, ele se quebra e só volta na próxima luta.
- */
-function strikeSpectrum(from: 1 | -1): Defense {
-  if (!spectrum.active || combat.recovering || spectrum.combat.recovering) return null;
-  const defense = spectrum.defend(from);
-  if (defense) {
-    flashEcho(me.fighter);
-    return defense;
-  }
-  spectrum.strain(from);
-  return null;
-}
-
-/** O golpe que ninguém aparou quebra o espectro. */
-function breakSpectrum() {
-  const { x, y } = spectrum.player;
-  dust.star(x, y - 11, 13, '#ecd6ff');
-  dust.ring(x, y - 11, 0, SKILLS.spectrum.color);
-  dust.spark(x, y - 11, 20, 150, 0, Math.PI, '#ecd6ff');
-  sfx('crumble', x, { rate: 1.5, volume: 0.7 });
-  fadeSpectrum(me);
-}
-
-/** As bolas de neve também quebram o espectro, e se desfazem nele. */
-function guardBall(ball: Ball) {
-  const { x0, x1, y0, y1 } = spectrum.box;
-  if (!spectrum.active || ball.reflected || ball.dead || ball.x < x0 - 2 || ball.x > x1 + 2 || ball.y < y0 - 2 || ball.y > y1) return;
-  const from = ball.vx < 0 ? 1 : -1;
-  // Com o parry do jogador armado para ela, passa e chega até ele.
-  if (combat.parrying && player.facing === from) return;
-  if (strikeSpectrum(from) === 'perfect') {
-    snowman.reflect(ball);
-    return;
-  }
-  ball.dead = true;
-  dust.spark(ball.x, ball.y, 9, 90, ball.vx > 0 ? Math.PI : 0, 1.2, SKILLS.spectrum.color);
-}
-
 /** O espectro repete o jogador e fere quem estiver no caminho. */
 function stepSpectrum() {
   const targets = enemies().filter(fighting);
   const { alive, body, hit } = spectrum.step(STEP, targets.map((e) => e.box));
   if (!alive || !me.fighter.alive) {
     fadeSpectrum(me);
-    return;
-  }
-  const fate = spectrum.settle(STEP, combat.recovering);
-  if (fate === 'echo') flashEcho(me.fighter);
-  if (fate === 'broken') {
-    breakSpectrum();
     return;
   }
   showEcho(me, body, hit);
@@ -1601,7 +1539,7 @@ function showEcho(actor: Actor, body: PlayerEvent[], hit: EchoHit | null) {
     spear.update(STEP, spectrum.player, spectrum.combat, penguin);
   }
   if (!hit) return;
-  dust.spark(hit.x, hit.y, 10 + hit.power * 10, 110, hit.angle + Math.PI, 1, SKILLS.spectrum.color);
+  dust.spark(hit.x, hit.y, 10 + hit.power * 10, 110, hit.angle + Math.PI, 1, SKILL_COLORS.spectrum);
   freeze = Math.max(freeze, 0.03);
 }
 
@@ -1611,14 +1549,14 @@ function fadeSpectrum(actor: Actor) {
   const { x, y } = spectrum.player;
   spectrum.clear();
   actor.shade = null;
-  dust.spark(x, y - 11, 22, 100, 0, Math.PI, SKILLS.spectrum.color);
+  dust.spark(x, y - 11, 22, 100, 0, Math.PI, SKILL_COLORS.spectrum);
   sfx('recall', x, { volume: 0.5, rate: 0.8 });
 }
 
 /** O parry que valeu foi o do espectro. */
 function flashEcho({ spectrum: { player } }: Fighter) {
-  dust.ring(player.x, player.y - 11, 0, SKILLS.spectrum.color);
-  dust.spark(player.x, player.y - 11, 12, 120, 0, Math.PI, SKILLS.spectrum.color);
+  dust.ring(player.x, player.y - 11, 0, SKILL_COLORS.spectrum);
+  dust.spark(player.x, player.y - 11, 12, 120, 0, Math.PI, SKILL_COLORS.spectrum);
 }
 
 /** Um ataque dos inimigos chegou no jogador. */
@@ -1674,10 +1612,6 @@ function onBearHit({ kind, victim, from, x, y, wave }: BearHit<Victim>) {
     breakAlly();
     return;
   }
-  if (victim instanceof Spectrum) {
-    strikeSpectrum(from);
-    return;
-  }
   const actor = actorOf(victim);
   const defense = actor === me ? defendMe(from) : victim.combat.defend(victim.player.facing, from);
   if (defense && wave) wave.spent = true;
@@ -1720,7 +1654,7 @@ function onCombat({ fighter: { player, combat } }: Actor, event: CombatEvent) {
     bear.lose(player.x);
     mammoth.lose(player.x);
     // Fumaça nas duas pontas e um risco entre elas.
-    const { color } = SKILLS.ninja;
+    const color = SKILL_COLORS.ninja;
     for (const [x, y] of [[event.x, event.y - 11], [player.x, player.y - 11]] as const) {
       dust.spark(x, y, 18, 90, 0, Math.PI, '#3b3650');
       dust.spark(x, y, 8, 130, 0, Math.PI, color);
@@ -1767,10 +1701,6 @@ function showStrike(foe: Foe, { critical, destroyed, blocked }: { critical: bool
   voice(destroyed ? 'fall' : 'wound', foe.x);
   // O eco do arremesso que acabou de congelar não conta como outro golpe.
   if (ice.holds(foe) && (!fighting(foe) || ice.age > SPECTRUM.delay * 2)) shatterIce();
-  if (mode !== 'clone' && !destroyed && me.fighter.wound()) {
-    slowShow = CRONUS.show;
-    showSkill(me, 'chronos');
-  }
   if (critical) {
     dust.ring(x, y);
     dust.spark(x, y, 14, 170, 0, Math.PI, '#ffd25a');
@@ -1826,15 +1756,15 @@ function showSkill(actor: Actor, skill: SkillName) {
     dust.spark(player.x, player.y - 11, 14, 120, 0, Math.PI, LOYAL);
   }
   if (skill === 'ninja') {
-    dust.ring(player.x, player.y - 11, 0.12, SKILLS.ninja.color);
-    dust.spark(player.x, player.y - 11, 14, 120, 0, Math.PI, SKILLS.ninja.color);
+    dust.ring(player.x, player.y - 11, 0.12, SKILL_COLORS.ninja);
+    dust.spark(player.x, player.y - 11, 14, 120, 0, Math.PI, SKILL_COLORS.ninja);
   }
   if (skill === 'spectrum') {
     actor.shade ??= { penguin: new Penguin(SPECTRUM_PALETTE), spear: new SpearView(undefined, false) };
     wield();
-    dust.ring(player.x, player.y - 11, 0.12, SKILLS.spectrum.color);
-    dust.spark(player.x, player.y - 11, 20, 130, 0, Math.PI, SKILLS.spectrum.color);
-    sfx('revive', player.x, { rate: 0.8, volume: 0.7 });
+    dust.ring(player.x, player.y - 11, 0.12, SKILL_COLORS.spectrum);
+    dust.spark(player.x, player.y - 11, 20, 130, 0, Math.PI, SKILL_COLORS.spectrum);
+    sfx('recall', player.x, { rate: 0.6, volume: 0.4 });
   }
   if (skill === 'ally' && ally) {
     sfx('rebuild', ally.x);
@@ -2034,7 +1964,7 @@ function updateSlowmo() {
   const owner = slowOwner();
   sound.setSlow(owner !== null);
   const on = owner !== null && !menu.open;
-  if (on && !stopSlowmo) stopSlowmo = sfx('slowmo', view.width / 2, { from: CHRONOS.time - (mode === 'clone' ? owner.fighter.chronos : slowShow), raw: true });
+  if (on && !stopSlowmo) stopSlowmo = sfx('slowmo', view.width / 2, { from: CHRONOS.time - owner.fighter.chronos, raw: true });
   else if (!on && stopSlowmo) {
     stopSlowmo();
     stopSlowmo = null;
@@ -2121,6 +2051,7 @@ function drawShadow(x: number, up: number, half: number) {
 /** O chefe, preso no gelo ou não. */
 function drawFoe(foe: Foe) {
   if (ice.holds(foe)) ice.draw(plot, groundY, (into) => foe.draw(into, groundY));
+  else if (fighting(foe) && foe.chill > 0) drawRimed(plot, groundY, foe, (into) => foe.draw(into, groundY));
   else foe.draw(plot, groundY);
 }
 
@@ -2160,6 +2091,11 @@ function drawFight() {
       drawSpear((px, py, color) => py < groundY && plot(px, py, color), x, groundY + y, angle, undefined, penguin === clone.penguin ? CLONE_BINDING : undefined, stowed);
     }
     penguin.draw(body, player.x, groundY + player.y, player, spear.held(plot, groundY, player, penguin, combat));
+    if (chill > 0) drawPenguinRime(plot, groundY, chill, player.ducking || player.sliding, (lx, ly) => {
+      const { x, y, spin } = penguin.place(player, lx, ly);
+      return { x: player.x + x, y: groundY + player.y + y, spin };
+    }, player.facing);
+    if (mode !== 'clone' && penguin === me.penguin && me.fighter.reborn && !player.dead) penguin.drawEyeFire(plot, player.x, groundY + player.y, player);
     spear.drawAway(plot, groundY, combat);
   }
   for (const { fighter } of actors) if (fighter.stunned) drawStars(plot, fighter.x, groundY + fighter.player.y - 27, fighter.player.stun);
@@ -2167,42 +2103,14 @@ function drawFight() {
   if (mode !== 'clone' && onWolves()) wolf.drawShards(plot, groundY);
   dust.draw(plot, groundY);
 
-  // Cada status aparece em cima de quem o sofre.
   for (const { fighter } of actors) {
     if (!fighter.alive) continue;
-    const owner = [me.fighter, clone.fighter].find((f) => f.team.includes(fighter));
-    const foe = owner === me.fighter ? clone.fighter : me.fighter;
-    const statuses: Status[] = [];
-    if (owner !== fighter && owner?.twin) statuses.push({ skill: 'twin', left: owner.twin.left / TWIN_TIME, colors: owner === clone.fighter ? BLUE_TWIN : undefined });
-    // Ainda pode renascer nesta luta.
-    if (mode !== 'clone' && fighter.blessed) statuses.push({ skill: 'rebirth' });
-    if (fighter.chill > 0) statuses.push({ skill: 'ally', left: fighter.chill / CHILL.time });
-    if (fighter.combat.loyalty > 0) statuses.push({ skill: 'loyalty', stacks: fighter.combat.loyalty });
-    // As passivas dos cajados não acabam: não há o que contar.
-    if (mode === 'clone' && fighter.combat.blink) statuses.push({ skill: 'ninja' });
-    if (fighter.spectrum.active && !fighter.spectrum.endless) statuses.push({ skill: 'spectrum', left: fighter.spectrum.left / SPECTRUM.time });
-    if (mode === 'clone' && foe.chronos > 0) statuses.push({ skill: 'chronos', left: foe.chronos / CHRONOS.time });
-    let top = Math.round(groundY + fighter.player.y) - 38;
-    if (owner === fighter && fighter.health.max > 1) {
-      fighter.health.draw(plot, fighter.x, top - 3);
-      top -= 7;
-    }
-    drawStatuses(ctx, statuses, fighter.x, top);
+    if (fighter.health.max > 1) fighter.health.draw(plot, fighter.x, Math.round(groundY + fighter.player.y) - 41);
   }
   if (mode === 'clone') return;
   if (stage === 'bear') bear.drawBar(barPlot(bear), groundY, view.width);
   if (stage === 'phoenix') phoenix.drawBar(barPlot(phoenix), groundY, view.width);
   if (stage === 'snowman') snowman.drawBar(barPlot(snowman), groundY, view.width);
-  for (const foe of enemies()) {
-    if (!fighting(foe) || foe === wolf && wolf.gone) continue;
-    const { chronos } = me.fighter;
-    const statuses: Status[] = [];
-    if (chronos > 0) statuses.push({ skill: 'chronos' });
-    if (ice.holds(foe)) statuses.push({ skill: 'frost', left: ice.left / FROST.time });
-    if (foe.chill > 0) statuses.push({ skill: 'ally', left: foe.chill / CHILL.time });
-    // Logo acima da barra de vida.
-    drawStatuses(ctx, statuses, foe.barX(view.width), groundY + foe.barTop - 3);
-  }
 }
 
 /** Na tela de início o pinguim espera ao lado da fogueira. */
@@ -2246,7 +2154,7 @@ function draw() {
     parryTurn: combat.parrying ? Math.floor((combat.parryAge / COMBAT.parryWindow) * 4) : 0,
     jumpSide: aimX < 0 ? -1 : 1,
     fill: { jump: 1, attack: combat.power, parry: 1 },
-    ready: { jump: !player.dead && (jump === 'duck' || player.jumpReady || player.wallReady), attack: !player.dead && (combat.armed ? combat.stabReady || canTake() : combat.canPick || combat.blink || canTake()), parry: !player.dead && combat.armed && combat.parryReady },
+    ready: { jump: !player.dead && (jump === 'duck' || player.jumpReady || player.wallReady), attack: !player.dead && (combat.armed ? combat.stabReady || canTake() : combat.canPick || combat.canLeap || canTake()), parry: !player.dead && combat.armed && combat.parryReady },
     swap: me.fighter.canSwap,
     swapPicks: combat.reach === 'other',
     pickup: combat.canPick || canTake(),

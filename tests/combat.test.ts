@@ -654,17 +654,27 @@ describe('lealdade', () => {
     }
   });
 
-  it('só volta depois de parar no chão, inclusive quando acerta o inimigo', () => {
+  it('volta 0,75 s depois de bater no alvo ou no chão', () => {
     for (const targets of [[], [{ x0: 180, x1: 194, y0: -24, y1: 0 }]]) {
       const a = arena(targets);
       a.combat.gainLoyalty();
       a.attack(1.1, { aimX: 1 });
-      const states: string[] = [];
-      for (let i = 0; i < 5 / DT; i++) {
-        a.step();
-        if (states.at(-1) !== a.combat.spear.state) states.push(a.combat.spear.state);
-      }
-      expect(states).toEqual(['flying', ...(targets.length ? ['falling'] : []), 'grounded', 'returning', 'held']);
+      while (a.combat.spear.state === 'flying') a.step();
+      let time = 0;
+      for (; a.combat.spear.state !== 'returning'; time += DT) a.step();
+      expect(time).toBeCloseTo(COMBAT.recallDelay, 1);
+      a.wait(2);
+      expect(a.combat.armed).toBe(true);
+    }
+  });
+
+  it('com o cajado dela, todo arremesso volta, sem gastar nada', () => {
+    const a = arena();
+    a.combat.gift.loyal = true;
+    for (let i = 0; i < 5; i++) {
+      a.attack(0.6, { aimX: 1 });
+      a.wait(3);
+      expect(a.combat.armed).toBe(true);
     }
   });
 

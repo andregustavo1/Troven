@@ -1,13 +1,13 @@
 import type { Plot } from './penguin';
 
 /** Congelamento do cajado da rosa gélida: quanto dura e quanto antes do fim começa a trincar. */
-export const FROST = { time: 5, warn: 1.4, grow: 0.28 };
+export const FROST = { time: 1, warn: 0.45, grow: 0.14 };
 
 /** Do contorno escuro ao brilho. */
 const TONES = ['#1d5f9e', '#4a9fd4', '#8fd6f2', '#d2f4ff', '#ffffff'] as const;
 
 /** Um cristal preso no contorno ou no chão; `a` é para onde aponta. */
-interface Crystal { x: number; y: number; a: number; long: number; half: number; late: number }
+export interface Crystal { x: number; y: number; a: number; long: number; half: number; late: number }
 /** Pedaço de gelo que voa quando ele se quebra. */
 interface Chunk { x: number; y: number; vx: number; vy: number; angle: number; spin: number; size: number; tone: number; age: number; rested: boolean }
 
@@ -113,7 +113,7 @@ export class Ice<T extends Frozen> {
     const put: Plot = (x, y, color) => y < groundY && plot(x + jolt, y, color);
     const grown = Math.min(1, this.age / FROST.grow);
     const back = crystals.filter((c) => c.y < groundY - 1);
-    for (const c of back) this.crystal(put, c, grown);
+    for (const c of back) prism(put, c, grown);
     if (grown > 0.4) for (const k of shell) {
       const [x, y] = unkey(k);
       const up = !cells.has(key(x, y + 1)) || cells.has(key(x + 1, y + 2));
@@ -129,7 +129,7 @@ export class Ice<T extends Frozen> {
       put(x, y, Math.abs(across - glare) < 2.5 ? TONES[4] : vein === 0 ? TONES[3] : vein === 1 ? TONES[2] : through(color));
     }
     this.fissures(put, groundY, cells);
-    for (const c of crystals) if (c.y >= groundY - 1) this.crystal(put, c, grown);
+    for (const c of crystals) if (c.y >= groundY - 1) prism(put, c, grown);
     // Pontos que cintilam.
     for (let i = 0; i < 5; i++) {
       const c = crystals[Math.floor(hash(i + Math.floor(this.age * 2.5 + i * 0.4) * 7) * crystals.length)];
@@ -201,25 +201,6 @@ export class Ice<T extends Frozen> {
     return { at, cells, shell, crystals };
   }
 
-  /** Prisma com ponta: face clara, face escura, aresta branca e contorno. */
-  private crystal(plot: Plot, { x, y, a, long, half, late }: Crystal, grown: number) {
-    const t = Math.max(0, Math.min(1, (grown - late) / (1 - late)));
-    // Passa um pouco do tamanho e volta.
-    const size = long * (t + Math.sin(t * Math.PI) * 0.18);
-    if (size < 1) return;
-    const [cos, sin] = [Math.cos(a), Math.sin(a)];
-    const r = Math.ceil(size + half) + 1;
-    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-      const along = dx * cos + dy * sin;
-      const side = dy * cos - dx * sin;
-      if (along < -1 || along > size) continue;
-      const room = Math.min(half, (size - along) * 0.6);
-      if (Math.abs(side) > room + 0.4) continue;
-      const tone = Math.abs(side) > room - 0.6 ? (side < 0 === cos >= 0 ? 2 : 0) : Math.abs(side + half * 0.15) < 0.55 ? 4 : side < 0 === cos >= 0 ? 3 : 1;
-      plot(Math.round(x + dx), Math.round(y + dy), TONES[tone]!);
-    }
-  }
-
   /** Trincas que se espalham pelo gelo pouco antes de ele ceder. */
   private fissures(plot: Plot, groundY: number, cells: Map<number, string>) {
     const all = this.cracks * 4;
@@ -232,5 +213,24 @@ export class Ice<T extends Frozen> {
         if (cells.has(key(Math.round(x), Math.round(y)))) plot(Math.round(x), Math.round(y), i % 4 ? '#0f3f70' : TONES[4]);
       }
     }
+  }
+}
+
+/** Prisma com ponta: face clara, face escura, aresta branca e contorno. */
+export function prism(plot: Plot, { x, y, a, long, half, late }: Crystal, grown: number) {
+  const t = Math.max(0, Math.min(1, (grown - late) / (1 - late)));
+  // Passa um pouco do tamanho e volta.
+  const size = long * (t + Math.sin(t * Math.PI) * 0.18);
+  if (size < 1) return;
+  const [cos, sin] = [Math.cos(a), Math.sin(a)];
+  const r = Math.ceil(size + half) + 1;
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    const along = dx * cos + dy * sin;
+    const side = dy * cos - dx * sin;
+    if (along < -1 || along > size) continue;
+    const room = Math.min(half, (size - along) * 0.6);
+    if (Math.abs(side) > room + 0.4) continue;
+    const tone = Math.abs(side) > room - 0.6 ? (side < 0 === cos >= 0 ? 2 : 0) : Math.abs(side + half * 0.15) < 0.55 ? 4 : side < 0 === cos >= 0 ? 3 : 1;
+    plot(Math.round(x + dx), Math.round(y + dy), TONES[tone]!);
   }
 }

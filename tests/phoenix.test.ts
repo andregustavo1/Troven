@@ -129,8 +129,8 @@ describe('cajado da fênix', () => {
     const fighter = new Fighter();
     expect(fighter.rise()).toBe(false);
     fighter.skill = 'rebirth';
-    expect(fighter.blessed).toBe(true);
-    expect(fighter.rise()).toBe(true);
+    expect(fighter.reborn).toBe(false);
+    expect([fighter.rise(), fighter.reborn]).toEqual([true, true]);
     expect(fighter.rise()).toBe(false);
     fighter.renew();
     expect(fighter.rise()).toBe(true);

@@ -229,7 +229,7 @@ export class Skraev {
     this.rate = own / dt;
     this.watch(target, dt);
     // O rastro é sempre o do jogador: um ajudante parado não deixa caminho.
-    this.trail.record(alive.find((p) => !p.helper && !p.shade) ?? null, dt);
+    this.trail.record(alive.find((p) => !p.helper) ?? null, dt);
     this.stepSpectres(own, alive, hits, events);
 
     this.vx *= Math.exp(-7 * dt);

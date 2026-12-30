@@ -127,7 +127,7 @@ export const DUEL_SKINS: readonly DuelSkin[] = ['scarlet', 'azure'];
 /** Na ordem dos chefes que as largam: é a do inventário. */
 export const SKIN_NAMES: readonly SkinName[] = ['wood', 'snow', 'rose', 'mammoth', 'common', 'jaw', 'moon', 'plume', 'horn'];
 
-/** A habilidade passiva de cada um. Por enquanto nenhum tem: os cajados mudam só o visual. */
-export const STAFF_SKILL: Record<SkinName, SkillName | null> = { wood: null, snow: null, rose: null, common: null, jaw: null, moon: null, mammoth: null, plume: null, horn: null, scarlet: null, azure: null };
+/** A habilidade passiva de cada um, que vale com ele na mão. Os que têm `null` mudam só o visual. */
+export const STAFF_SKILL: Record<SkinName, SkillName | null> = { wood: null, snow: 'ally', rose: 'frost', common: 'ninja', jaw: 'loyalty', moon: 'spectrum', mammoth: null, plume: 'rebirth', horn: 'chronos', scarlet: null, azure: null };
 /** Cor da luz de cada um ao ser largado por um chefe. */
 export const STAFF_GLOW: Record<SkinName, string> = { wood: '#f0d2a0', snow: '#ffcf8a', common: '#ff8a8f', jaw: '#a8ffd8', moon: '#e2b4ff', rose: '#a5e2ff', mammoth: '#ffd98a', plume: '#ffb03a', horn: '#8ff5ee', scarlet: '#ff8a8f', azure: '#8fbcff' };

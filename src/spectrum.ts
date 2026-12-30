@@ -12,23 +12,19 @@ interface Frame {
 
 export interface EchoHit { target: number; kind: 'stab' | 'throw'; power: number; x: number; y: number; angle: number; id?: number }
 
-/** Quanto um golpe no espectro espera por um parry: o atraso com que ele repete o jogador, e um passo de folga. */
-const MERCY = SPECTRUM.delay + 0.02;
-
 /** Folga para o golpe repetido alcançar quem o primeiro acabou de empurrar. */
 const REACH = 14;
 
 /**
  * Espectro roxo do jogador: repete, com um pequeno atraso, tudo o que ele fez, inclusive golpes e parry.
- * Não atrai inimigos. O do cajado dura a luta toda, mas se quebra ao levar um golpe.
+ * Intangível: não atrai inimigos nem leva golpes.
  */
 export class Spectrum {
   left = 0;
   /** Segundos em cena. */
   age = 0;
-  /** Sem prazo: fica até se quebrar. */
+  /** Sem prazo: é o do cajado, que fica enquanto ele estiver na mão. */
   endless = false;
-  readonly shade = true;
   readonly player = new Player();
   readonly combat = new Combat();
   private frames: Frame[] = [];
@@ -37,8 +33,6 @@ export class Spectrum {
   private tossed = new Set<number>();
   private guard = 0;
   private defense: { result: Defense; age: number } | null = null;
-  /** O golpe que o alcançou sem defesa: de onde veio e quanto falta para quebrá-lo. */
-  private crack: { from: 1 | -1; left: number } | null = null;
 
   get active() {
     return this.left > 0;
@@ -66,23 +60,7 @@ export class Spectrum {
   clear() {
     this.left = 0;
     this.frames = [];
-    this.defense = this.crack = null;
-  }
-
-  /** Um golpe o alcançou sem defesa. Só quebra se ninguém aparar logo: o jogador pode receber o mesmo golpe, ou o parry dele chegar aqui, um instante depois. */
-  strain(from: 1 | -1) {
-    this.crack ??= { from, left: MERCY };
-  }
-
-  /** `guarded`: o jogador acabou de aparar. `echo` se foi o parry do próprio espectro que o salvou; `broken` se ninguém aparou. */
-  settle(dt: number, guarded: boolean): 'echo' | 'broken' | null {
-    const { crack } = this;
-    if (!crack) return null;
-    const echo = !guarded && this.defend(crack.from) !== null;
-    crack.left -= dt;
-    if (!guarded && !echo && crack.left > 0) return null;
-    this.crack = null;
-    return guarded ? null : echo ? 'echo' : 'broken';
+    this.defense = null;
   }
 
   /** Guarda este passo do jogador, mesmo inativo, para já entrar repetindo o que veio antes. */

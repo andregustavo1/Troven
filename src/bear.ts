@@ -67,11 +67,11 @@ export interface Wave {
 }
 
 /** Quem pode ser atingido. `shade` é atingível, mas ninguém mira nele; `helper` luta ao lado do jogador. */
-export interface Prey { x: number; alive?: boolean; shade?: boolean; helper?: boolean; box: Box }
+export interface Prey { x: number; alive?: boolean; helper?: boolean; box: Box }
 
 /** Quem o chefe em `x` ataca: o mais perto. Entre o jogador e um ajudante, sempre o jogador, para não ficar girando entre os dois. */
 export function nearest<T extends Prey>(prey: readonly T[], x: number): T | null {
-  const closest = (list: readonly T[]) => list.reduce<T | null>((a, b) => (b.shade || (a && Math.abs(a.x - x) <= Math.abs(b.x - x)) ? a : b), null);
+  const closest = (list: readonly T[]) => list.reduce<T | null>((a, b) => (a && Math.abs(a.x - x) <= Math.abs(b.x - x) ? a : b), null);
   const target = closest(prey);
   if (!target?.helper) return target;
   const lead = closest(prey.filter((p) => !p.helper));

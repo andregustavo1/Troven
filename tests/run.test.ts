@@ -1,13 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DUEL_SKINS, SKIN_NAMES } from '../src/skins';
+import { DUEL_SKINS, SKIN_NAMES, STAFF_SKILL } from '../src/skins';
 import { BEAR, Bear, nearest } from '../src/bear';
-import { COMBAT } from '../src/combat';
 import { FROST, Ice } from '../src/ice';
 import { Fighter } from '../src/fighter';
 import { Menu, type Mode } from '../src/menu';
 import { Player } from '../src/player';
 import { Ally, Snowman } from '../src/snowman';
-import type { SkillName } from '../src/skills';
+import { CHRONOS, type SkillName } from '../src/skills';
 import { WOLF_DESIGNS, type WolfKind } from '../src/wolf-art';
 import { ECHO, SHARDS, WOLF, WOLF_MELT, Wolf, type Bite } from '../src/wolf';
 import { BOSS_LIFE } from '../src/run';
@@ -284,7 +283,7 @@ describe('voltas', () => {
   });
 });
 
-describe('passivas dos cajados', () => {
+describe('habilidades dos cajados', () => {
   const ready = (skill: SkillName) => {
     const f = new Fighter();
     f.reset(150, 1);
@@ -292,37 +291,40 @@ describe('passivas dos cajados', () => {
     return f;
   };
 
-  it('aliado e espectro entram uma vez por luta, só com ela começada e o cajado na mão', () => {
-    for (const skill of ['ally', 'spectrum'] as const) {
-      const f = ready(skill);
-      const active = () => (skill === 'ally' ? f.ally !== null : f.spectrum.active);
-      expect([f.passive(250, WIDTH, false), active()]).toEqual([null, false]);
-      expect([f.passive(250, WIDTH, true), active()]).toEqual([skill, true]);
-      // Trocar de cajado não encerra; quebrado, não volta na mesma luta.
-      f.skill = 'ninja';
-      f.passive(250, WIDTH, true);
-      expect(active()).toBe(true);
-      f.breakAlly();
-      f.spectrum.clear();
-      f.skill = skill;
-      expect([f.passive(250, WIDTH, true), active()]).toEqual([null, false]);
-      f.renew();
-      expect(f.passive(250, WIDTH, true)).toBe(skill);
-      // Outra luta começa sem nada; com outro cajado na mão, continua sem.
-      f.renew();
-      f.skill = 'loyalty';
-      f.passive(250, WIDTH, true);
-      expect(active()).toBe(false);
-    }
+  it('cada cajado aprovado tem a sua, e o do mamute ainda não tem nenhuma', () => {
+    expect(SKIN_NAMES.map((name) => STAFF_SKILL[name])).toEqual([null, 'ally', 'frost', null, 'ninja', 'loyalty', 'spectrum', 'rebirth', 'chronos']);
+    expect([STAFF_SKILL.scarlet, STAFF_SKILL.azure]).toEqual([null, null]);
   });
 
-  it('o Cronus começa no primeiro dano e dura até a luta acabar', () => {
-    const f = ready('chronos');
-    expect([f.chronos, f.wound(), f.wound()]).toEqual([0, true, false]);
-    f.skill = 'ninja';
-    expect(f.chronos).toBe(Infinity);
+  it('o boneco aliado entra uma vez por luta, com ela começada e o cajado na mão', () => {
+    const f = ready('ally');
+    expect([f.passive(250, WIDTH, false), f.ally]).toEqual([null, null]);
+    expect([f.passive(250, WIDTH, true), f.ally !== null]).toEqual(['ally', true]);
+    f.breakAlly();
+    expect([f.passive(250, WIDTH, true), f.ally]).toEqual([null, null]);
     f.renew();
-    expect([f.chronos, f.wound()]).toEqual([0, false]);
+    expect(f.passive(250, WIDTH, true)).toBe('ally');
+  });
+
+  it('o espectro do cajado não tem prazo', () => {
+    const f = ready('spectrum');
+    expect([f.passive(250, WIDTH, false), f.spectrum.active, f.passive(250, WIDTH, true)]).toEqual(['spectrum', true, null]);
+    for (let i = 0; i < 20 / DT; i++) {
+      f.spectrum.record(f.player, f.combat, [], [], DT);
+      f.spectrum.step(DT, []);
+    }
+    expect(f.spectrum.active).toBe(true);
+  });
+
+  it('só o crítico com o cajado do Skraev deixa o tempo lento, e outro recomeça a contagem', () => {
+    const f = ready('chronos');
+    expect([f.crit(), f.chronos]).toEqual([true, CHRONOS.time]);
+    f.chronos = 1;
+    f.crit();
+    expect([CHRONOS, f.chronos]).toEqual([{ time: 5, speed: 0.5 }, 5]);
+    f.renew();
+    f.skill = 'ninja';
+    expect([f.crit(), f.chronos]).toEqual([false, 0]);
   });
 
   it('golpe de chefe: o perfeito não custa nada, o bloqueio empurra e sem defesa ele cai', () => {
@@ -333,37 +335,25 @@ describe('passivas dos cajados', () => {
     expect([f.suffer(null, 1, 90), f.alive]).toEqual([true, false]);
   });
 
-  it('o teleporte não tem limite', () => {
+  it('o teleporte não tem limite, e só vale com o cajado dele', () => {
     const f = ready('ninja');
+    const press = { aimX: 0, aimY: 0, attackPressed: true, attackHeld: true, attackReleased: false, parryPressed: false };
     for (const x of [300, 60, 200]) {
       f.passive(0, WIDTH, true);
       Object.assign(f.combat.spear, { state: 'grounded', x, y: -4, vx: 0 });
-      f.combat.step(DT, { aimX: 0, aimY: 0, attackPressed: true, attackHeld: true, attackReleased: false, parryPressed: false }, f.player, WIDTH, []);
+      f.combat.step(DT, press, f.player, WIDTH, []);
       expect([f.player.x, f.combat.armed]).toEqual([x, true]);
-      // Sem carga para gastar, a lança não brilha.
-      expect(f.combat.charged).toBe(false);
     }
-  });
-
-  it('com a lealdade, a lança volta 1 s depois de parar no chão, sempre', () => {
-    const f = ready('loyalty');
-    const still = { aimX: 0, aimY: 0, attackPressed: false, attackHeld: false, attackReleased: false, parryPressed: false };
+    f.skill = 'frost';
     f.passive(0, WIDTH, true);
-    for (let round = 0; round < 5; round++) {
-      Object.assign(f.combat.spear, { state: 'held' });
-      f.combat.step(DT, { ...still, aimX: 1, attackPressed: true, attackHeld: true }, f.player, WIDTH, []);
-      for (let i = 0; i < 60; i++) f.combat.step(DT, { ...still, aimX: 1, attackHeld: true }, f.player, WIDTH, []);
-      f.combat.step(DT, { ...still, aimX: 1, attackReleased: true }, f.player, WIDTH, []);
-      while (f.combat.spear.state !== 'grounded') f.combat.step(DT, still, f.player, WIDTH, []);
-      let time = 0;
-      for (; f.combat.spear.state === 'grounded'; time += DT) f.combat.step(DT, still, f.player, WIDTH, []);
-      expect(time).toBeCloseTo(COMBAT.faithfulDelay, 1);
-    }
+    Object.assign(f.combat.spear, { state: 'grounded', x: 60, y: -4, vx: 0 });
+    f.combat.step(DT, press, f.player, WIDTH, []);
+    expect([f.player.x, f.combat.armed]).toEqual([200, false]);
   });
 });
 
 describe('gelo da rosa gélida', () => {
-  it('prende por 5 s, avisa três vezes antes de ceder e se quebra em pedaços', () => {
+  it('prende por 1 s, avisa três vezes antes de ceder e se quebra em pedaços', () => {
     const ice = new Ice<{ x: number; hold(dt: number): void }>();
     const foe = { x: 100, held: 0, hold(dt: number) { this.held += dt; } };
     ice.freeze(foe);
@@ -374,7 +364,7 @@ describe('gelo da rosa gélida', () => {
       if (event) events.push(event);
       time += DT;
     }
-    expect(time).toBeCloseTo(FROST.time, 1);
+    expect([FROST.time, time]).toEqual([1, expect.closeTo(1, 1)]);
     expect(foe.held).toBeCloseTo(FROST.time, 1);
     expect(events).toEqual(['crack', 'crack', 'crack', 'thaw']);
     ice.shatter(100);
@@ -413,15 +403,6 @@ describe('chefe entre o jogador e o boneco aliado', () => {
     snowman.x = 180;
     for (let i = 0; i < 6 / DT; i++) if (snowman.step(DT, player, WIDTH, new Ally(210)).tossed) expect(snowman.balls.at(-1)!.vx).toBeLessThan(0);
     expect.hasAssertions();
-  });
-});
-
-describe('espectro como alvo', () => {
-  it('pode ser atingido, mas ninguém mira nele', () => {
-    const near = { x: 90, box: { x0: 84, x1: 96, y0: -20, y1: 0 }, shade: true };
-    const far = { x: 200, box: { x0: 194, x1: 206, y0: -20, y1: 0 } };
-    expect(nearest([near, far], 80)).toBe(far);
-    expect(nearest([near], 80)).toBeNull();
   });
 });
 

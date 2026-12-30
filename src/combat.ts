@@ -23,11 +23,9 @@ export const COMBAT = {
   /** Espera depois de um parry que errou, contada do fim da janela. Acertar zera. */
   parryCooldown: 0.5,
   pickupRange: 20,
-  /** Lealdade: arremessos que voltam sozinhos, quantos se acumulam e a espera no chão antes de voltar. */
+  /** Lealdade: arremessos que voltam sozinhos, quantos se acumulam e a espera, contada de quando a lança bate no alvo ou no chão. */
   loyaltyMax: 3,
-  recallDelay: 0.2,
-  /** Espera da lealdade passiva do cajado, também contada no chão. */
-  faithfulDelay: 1,
+  recallDelay: 0.75,
   recallSpeed: 520,
   reflectSpeed: 420,
 };
@@ -69,8 +67,7 @@ export interface Spear {
   power: number;
   /** Vai voltar sozinha para a mão. */
   loyal?: boolean;
-  /** É do cajado da lealdade, que espera mais no chão; e há quanto tempo já espera. */
-  faithful?: boolean;
+  /** Há quanto tempo a leal já bateu em algo. */
   rested?: number;
   /** Qual arremesso é este, desde o começo. */
   id?: number;
@@ -91,18 +88,14 @@ export class Combat {
   spear: Spear = { ...HELD };
   /** A do outro cajado: nas costas enquanto `held`, ou também solta por aí. */
   other: Spear = { ...HELD };
-  /** O outro cajado é o do teleporte: dá para voltar a ele de longe. */
-  otherBlink = false;
   /** Qual das duas está no chão, ao alcance da mão. */
   reach: 'spear' | 'other' | null = null;
   /** Acúmulos de lealdade: quantos dos próximos arremessos voltam. */
   loyalty = 0;
-  /** Lealdade passiva do cajado: todo arremesso volta. */
-  private faithful = false;
   /** Pode se teleportar até a lança, uma vez. */
   blink = false;
-  /** O teleporte é do cajado e não se gasta: não há carga para mostrar na lança. */
-  endlessBlink = false;
+  /** Passivas do cajado na mão, sem limite: o teleporte até a lança e o arremesso que volta. `otherBlink`: o teleporte é do outro. */
+  gift = { blink: false, loyal: false, otherBlink: false };
   /** Quantos golpes de cada tipo já deu: identificam cada um. */
   stabs = 0;
   throws = 0;
@@ -164,11 +157,6 @@ export class Combat {
     return this.parryAge >= COMBAT.parryWindow + COMBAT.parryCooldown;
   }
 
-  /** Guarda uma carga de teleporte, ganha num parry perfeito. */
-  get charged() {
-    return this.blink && !this.endlessBlink;
-  }
-
   /** Quanto a lança está à frente da mão durante o espeto. */
   get stabReach() {
     const t = this.stabAge / COMBAT.stabTime;
@@ -209,7 +197,7 @@ export class Combat {
         this.canPick = false;
         this.reach = null;
         events.push(stray ? { type: 'pickup', stray } : { type: 'pickup' });
-      } else if (this.blink && !this.spear.reflected) {
+      } else if (this.canLeap) {
         events.push(this.leap(player, width));
       }
     }
@@ -255,7 +243,7 @@ export class Combat {
 
   /** Dá para passar ao outro cajado: das costas, do chão ao alcance ou, no do teleporte, de onde estiver. */
   get canReachOther() {
-    return this.other.state === 'held' || this.reach === 'other' || this.otherBlink;
+    return this.other.state === 'held' || this.reach === 'other' || this.gift.otherBlink;
   }
 
   /** O outro cajado passa a ser o da vez. Este vai para as costas ou, se foi arremessado, segue o caminho dele. */
@@ -279,7 +267,7 @@ export class Combat {
 
   /** Dá para se teletransportar até a lança agora? */
   get canLeap() {
-    return !this.armed && !this.spear.reflected;
+    return (this.blink || this.gift.blink) && !this.armed && !this.spear.reflected;
   }
 
   /** Leva o jogador até a lança, no ar ou no chão, já armado. */
@@ -299,13 +287,6 @@ export class Combat {
     this.spear.state = this.other.state = 'held';
     this.reach = null;
     this.canPick = false;
-  }
-
-  /** Liga ou desliga a lealdade passiva, que vale também para a lança que já está longe. */
-  setFaithful(on: boolean) {
-    if (on === this.faithful) return;
-    this.faithful = on;
-    if (!this.armed && this.spear.state !== 'returning') this.spear.loyal = this.spear.faithful = on;
   }
 
   /** Parry perfeito com a lealdade equipada: mais um arremesso que volta. */
@@ -375,7 +356,7 @@ export class Combat {
   reset() {
     this.equip();
     this.loyalty = 0;
-    this.blink = this.endlessBlink = this.faithful = false;
+    this.blink = false;
     this.pointed = { aimX: 0, aimY: 0 };
     this.hold = -1;
     this.stabAge = this.parryAge = this.defenseAge = Infinity;
@@ -390,7 +371,7 @@ export class Combat {
   private throwSpear(player: Player, power: number, events: CombatEvent[]) {
     this.spear = launch(player, this.aim, power);
     this.spear.id = ++this.throws;
-    if (this.faithful) this.spear.loyal = this.spear.faithful = true;
+    if (this.gift.loyal) this.spear.loyal = true;
     else if (this.loyalty > 0) {
       this.loyalty--;
       this.spear.loyal = true;
@@ -474,10 +455,10 @@ export class Combat {
     }
     if (s.state === 'flying') return;
     s.x = clamp(s.x, HALF, width - HALF);
-    // A leal só volta depois de parar no chão.
-    if (!s.loyal || player.dead || s.state !== 'grounded') return;
+    // A leal volta um instante depois de bater em algo, mesmo que ainda esteja caindo.
+    if (!s.loyal || player.dead) return;
     s.rested = (s.rested ?? 0) + dt;
-    if (s.rested < (s.faithful ? COMBAT.faithfulDelay : COMBAT.recallDelay)) return;
+    if (s.rested < COMBAT.recallDelay) return;
     s.state = 'returning';
     s.age = 0;
     this.canPick = false;

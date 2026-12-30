@@ -123,24 +123,27 @@ export class Fighter {
   }
 
   /**
-   * As passivas do cajado na mão, na aventura. O teleporte e a lealdade valem sempre; o aliado e o espectro
-   * entram com a luta começada, uma vez por luta. Devolve a que acabou de entrar.
+   * As passivas do cajado na mão, na aventura. O boneco aliado entra com a luta começada, uma vez por luta;
+   * o espectro acompanha a lança dele, sempre. Devolve a que acabou de entrar.
    */
   passive(foeX: number, width: number, started: boolean): SkillName | null {
     const { skill } = this;
-    this.combat.blink = this.combat.endlessBlink = skill === 'ninja';
-    this.combat.setFaithful(skill === 'loyalty');
-    if (!started || !this.alive || (skill !== 'ally' && skill !== 'spectrum') || this.spent.has(skill)) return null;
+    this.combat.gift.blink = skill === 'ninja';
+    this.combat.gift.loyal = skill === 'loyalty';
+    if (!this.alive) return null;
+    if (skill === 'spectrum' && !this.spectrum.active) {
+      this.spectrum.start(true);
+      return skill;
+    }
+    if (skill !== 'ally' || !started || this.spent.has(skill)) return null;
     this.spent.add(skill);
-    if (skill === 'ally') return this.useSkill(foeX, width);
-    this.spectrum.start(true);
-    return skill;
+    return this.useSkill(foeX, width);
   }
 
-  /** Feriu um chefe: com o Cronus na mão, o primeiro dano o deixa lento até a luta acabar. */
-  wound(): boolean {
-    if (this.skill !== 'chronos' || this.chronos > 0) return false;
-    this.chronos = Infinity;
+  /** Acertou um golpe crítico: com o cajado do Skraev na mão, o tempo fica lento; de novo, a contagem recomeça. */
+  crit(): boolean {
+    if (this.skill !== 'chronos') return false;
+    this.chronos = CHRONOS.time;
     return true;
   }
 
@@ -194,9 +197,9 @@ export class Fighter {
     return true;
   }
 
-  /** Ainda pode renascer nesta luta. */
-  get blessed() {
-    return this.skill === 'rebirth' && !this.spent.has('rebirth');
+  /** Já renasceu nesta luta: os olhos dele ardem até ela acabar. */
+  get reborn() {
+    return this.spent.has('rebirth');
   }
 
   /** O golpe de um chefe chegou: o parry perfeito não custa nada, o bloqueio empurra e, sem defesa, ele cai. Diz se caiu. */

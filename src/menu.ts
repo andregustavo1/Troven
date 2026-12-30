@@ -5,7 +5,6 @@ import { MAX_STAFFS } from './run';
 import { STAFF_BOSS, drawTrophy } from './trophies';
 import { DUEL_SKINS, SKIN_NAMES, type SkinName } from './skins';
 import { drawSpear } from './spear';
-import { SKILLS, type SkillName } from './skills';
 
 const LIGHT = '#f6f4ef';
 const DARK = '#1f1626';
@@ -27,7 +26,6 @@ export type Mode = (typeof MODES)[number];
 const MODE_CARD = { width: 78, height: 88, gap: 8 };
 const PAD = 6;
 const HEADER = 17;
-const STATUS_RADIUS = 6;
 
 const SYMBOLS = {
   pause: ['##..##', '##..##', '##..##', '##..##', '##..##', '##..##', '##..##', '##..##'],
@@ -73,7 +71,6 @@ const GLYPHS: Record<string, string[]> = {
 };
 
 /** Uma habilidade ativa: `left` (1 a 0) para as de tempo, `stacks` para as de acúmulo. */
-export interface Status { skill: SkillName; left?: number; stacks?: number; colors?: Record<string, string> }
 
 const STORAGE = { skin: 'troven-skin', muted: 'troven-muted', deaths: 'troven-falls', duels: 'troven-duels' };
 
@@ -98,12 +95,6 @@ function save(key: string, value: string) {
   try {
     localStorage.setItem(key, value);
   } catch { /* Sem armazenamento, vale só até fechar o jogo. */ }
-}
-
-/** Status lado a lado, centrados acima de uma entidade; `y` é a base dos círculos. */
-export function drawStatuses(ctx: CanvasRenderingContext2D, statuses: Status[], x: number, y: number) {
-  const gap = STATUS_RADIUS * 2 + 3;
-  statuses.forEach((s, i) => drawStatus(ctx, s, Math.round(x + (i - (statuses.length - 1) / 2) * gap), y - STATUS_RADIUS));
 }
 
 type Panel = 'staffs' | 'options';
@@ -537,50 +528,6 @@ function drawWeapon(ctx: CanvasRenderingContext2D, skin: SkinName, x: number, y:
     ctx.fillRect(px, py, 1, 1);
   };
   drawSpear(plot, x, y, -Math.PI / 4, undefined, undefined, skin);
-}
-
-/** Círculo da habilidade ativa: a borda se esvazia com o tempo, ou o acúmulo aparece embaixo à esquerda. */
-function drawStatus(ctx: CanvasRenderingContext2D, status: Status, x: number, y: number) {
-  const { color } = SKILLS[status.skill];
-  ctx.globalAlpha = 0.6;
-  disc(ctx, x, y, STATUS_RADIUS, DARK);
-  ctx.globalAlpha = 1;
-  ring(ctx, x, y, '#5b566e', 1);
-  ring(ctx, x, y, color, status.left ?? 1);
-  drawSkill(ctx, status.skill, x, y, status.colors);
-  if (status.stacks === undefined) return;
-  const text = String(status.stacks);
-  const left = x - STATUS_RADIUS - 2;
-  ctx.fillStyle = DARK;
-  ctx.fillRect(left, y + 1, text.length * 4 + 1, 7);
-  number(ctx, text, left + 1, y + 2, LIGHT);
-}
-
-/** Borda de 1 pixel preenchida até `amount`, começando do alto; ao diminuir, some no sentido horário. */
-function ring(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, amount: number) {
-  ctx.fillStyle = color;
-  const r = STATUS_RADIUS;
-  for (let dy = -r; dy <= r; dy++) {
-    for (let dx = -r; dx <= r; dx++) {
-      const d = Math.hypot(dx, dy);
-      if (d > r + 0.5 || d <= r - 0.5) continue;
-      const turn = (Math.atan2(dx, -dy) / (Math.PI * 2) + 1) % 1;
-      if (amount >= 1 || turn >= 1 - amount) ctx.fillRect(x + dx, y + dy, 1, 1);
-    }
-  }
-}
-
-function drawSkill(ctx: CanvasRenderingContext2D, name: SkillName, x: number, y: number, colors = SKILLS[name].colors) {
-  const rows = SKILLS[name].small;
-  const left = Math.round(x) - Math.floor(rows[0]!.length / 2);
-  const top = Math.round(y) - Math.floor(rows.length / 2);
-  rows.forEach((row, dy) => {
-    for (let dx = 0; dx < row.length; dx++) {
-      if (row[dx] === '.') continue;
-      ctx.fillStyle = colors[row[dx]!]!;
-      ctx.fillRect(left + dx, top + dy, 1, 1);
-    }
-  });
 }
 
 function number(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string) {

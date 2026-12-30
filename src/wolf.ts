@@ -611,7 +611,7 @@ export class Wolf {
     return points;
   }
 
-  /** Em cima da barra de vida ficam os status. */
+  /** Altura da barra de vida. */
   get barTop() {
     return -72;
   }

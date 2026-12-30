@@ -39,7 +39,7 @@ Adicionar à Tela de Início.
 - Cada fase tem o seu lugar: aldeia de iglus, gruta de gelo, cemitério de mamutes, mata morta, bosque de ossos, santuário ao luar, vulcão e ruínas do tempo. Vencido o chefe (e pego o cajado, se ele largar um), três setas claras no alto da tela, por onde passa uma luz, avisam que o caminho abriu: o pinguim sai andando pela direita e surge pela esquerda da tela seguinte.
 - Pouco depois o chefe entra em cena, sempre na direita. Durante a entrada ninguém o fere nem é ferido, e ela dura o mesmo em qualquer volta.
 - Vencer as oito sem cair começa outra volta: cada inimigo ganha 1 de vida e fica 1,1x mais rápido (ataques e movimento, acumulando). Os cajados ganhos seguem junto. Quem cai volta à primeira volta e perde todos.
-- Por enquanto nenhum cajado tem habilidade: todos ferem, alcançam e voam igual, e mudam só o visual (`STAFF_SKILL`, em `src/skins.ts`). Cada tentativa começa com o espeto de madeira e o segundo espaço aberto, mas vazio. Cada inimigo larga o seu cajado ao cair, e ele vale até o jogador morrer, recomeçar ou sair; nada disso é guardado:
+- Todos os cajados ferem, alcançam e voam igual; o que muda é a passiva de cada um (`STAFF_SKILL`, em `src/skins.ts`). Cada tentativa começa com o espeto de madeira e o segundo espaço aberto, mas vazio. Cada inimigo larga o seu cajado ao cair, e ele vale até o jogador morrer, recomeçar ou sair; nada disso é guardado:
   - boneco de neve: galho e cenoura;
   - urso: a rosa gélida;
   - mamute: a máscara dele, com lâmina de marfim;
@@ -68,12 +68,21 @@ Adicionar à Tela de Início.
 - O boneco mira onde o pinguim está ao jogar, inclusive abaixado; abaixar depois do arremesso desvia.
 - O espaço do cajado (canto superior esquerdo) para o jogo e abre a janela de cajados, cada um com o ícone do chefe que o larga; o que falta ganhar é uma silhueta. Com dois espaços, a janela preenche o que foi tocado: escolher um que está no outro troca os dois de lugar, e tocar no escolhido esvazia o segundo. Na tela de início o inventário fica escondido.
 - No combate contra o clone nada disso vale: cada pinguim leva sempre as mesmas duas lanças, uma de estandarte vermelho e uma de azul, que só existem lá. Dá para trocar e arremessar as duas. A vermelha tem detalhes de ouro e a azul, de prata, iguais nos dois pinguins. Os espaços do canto só mostram qual está na mão.
-- Nenhum modo tem habilidades por enquanto. As descritas abaixo continuam no código, desligadas.
+- Na aventura e no treino, cada cajado tem uma passiva, que vale com ele na mão. Nada disso tem ícone: cada efeito se vê no próprio desenho.
+  - boneco de neve: o boneco aliado entra no começo da luta, uma vez por luta;
+  - urso: o golpe crítico prende o chefe no gelo por 1 s; outro golpe quebra o gelo antes;
+  - mamute: nenhuma, por enquanto;
+  - lobo vermelho: com a lança arremessada, o botão de ataque leva o pinguim até ela, sem limite;
+  - lobo verde: todo arremesso volta para a mão 0,75 s depois de bater no alvo ou no chão;
+  - lobo roxo: o espectro acompanha a lança, sem prazo e sem se quebrar;
+  - fênix: uma vez por luta, o golpe que derrubaria o pinguim o faz renascer, com chamas nos olhos até a luta acabar;
+  - Skraev: o golpe crítico deixa o tempo 50% mais lento por 5 s; outro crítico recomeça a contagem.
+- Quem está lento pelo frio, o pinguim na névoa ou o chefe atingido pelo boneco aliado, fica azul e com cristais de gelo no corpo (`src/rime.ts`).
 - A pausa (canto superior direito; `Esc` ou `P`) abre a janela de opções: voltar à tela inicial (a casinha), reiniciar a luta, voltar ao jogo e ligar ou desligar o som.
-- Cronus: inimigos e projéteis ficam 2x mais lentos por 4 s.
+- Cronus: inimigos e projéteis ficam 2x mais lentos por 5 s.
   Enquanto dura, uma bolha tinge o cenário de azul-violeta e os sons ficam lentos, graves e abafados.
-- Boneco aliado: tem 1 de vida e fica até ser destruído; invocar outro desmancha o antigo. As bolas que ele já jogou seguem até o alvo, mesmo que ele se desmanche. Cada bola tira 1 de vida, empurra e deixa o inimigo 25% mais lento de uma vez, dos ataques aos projéteis, por 3 s; cada bola recomeça a contagem, e a lentidão some quando o inimigo cai. O inimigo ataca quem estiver mais perto; quando está entre os dois, sempre o jogador.
-- Lealdade: cada parry perfeito soma 1 (até 3) e cada arremesso gasta 1; a lança desse arremesso cai no chão e volta sozinha para a mão. Voltando, ela não causa dano.
+- Boneco aliado: tem 1 de vida e fica até ser destruído ou a luta acabar. As bolas que ele já jogou seguem até o alvo, mesmo que ele se desmanche. Cada bola tira 1 de vida, empurra e deixa o inimigo 25% mais lento de uma vez, dos ataques aos projéteis, por 3 s; cada bola recomeça a contagem, e a lentidão some quando o inimigo cai. O inimigo ataca quem estiver mais perto; quando está entre os dois, sempre o jogador.
+- Lealdade: a lança arremessada volta sozinha para a mão 0,75 s depois de bater no alvo ou no chão. Voltando, ela não causa dano.
 - Irmão gêmeo: o irmão entra na luta por 3 s, com a própria lança, 1 de vida e o mesmo cérebro do clone. Outro parry perfeito chama um novo; o parry dele não ativa habilidades.
 - O Skraev, coruja anciã branca de quatro olhos, luta de pé, com as asas fechadas como um manto e um astro roxo entre os chifres. O ponto fraco são os chifres e o astro, em cima da cabeça: ali cada golpe tira 2, de qualquer lado; no rosto e no corpo, 1. Ele ataca em três tempos: o corpo ataca o presente, e dois espectros dele mesmo atacam os outros dois. Neles, só o que é cheio e aceso corta; o resto é luz. Nenhuma lança os alcança, mas o parry perfeito em qualquer um quebra todos e atordoa o corpo.
   - Passado (azul): o espectro se solta do corpo e refaz o caminho do jogador, pulos inclusive, 0,75 s atrás, por 2,8 s. Uma linha de luz mostra o que falta percorrer. Pede para não parar, e para voltar só por cima dele;
@@ -96,12 +105,11 @@ Adicionar à Tela de Início.
   - Com metade da vida a máscara cai, as presas crescem e alcançam mais, e de longe ele crava as presas no chão e arremessa uma pedra em quem estiver na mira.
   - Parry perfeito nas presas atordoa na hora; o tremor e a pedra voltam até ele.
 - Depois do Skraev vem a sala de troféus (`src/hall.ts`), sem luta: as nove lanças ficam em pé nos pedestais e se acendem uma a uma. Perto de uma, aparece o ícone do chefe dela, e o botão de ataque a troca pela da mão; as que o jogador carrega deixam só a sombra no lugar. Saindo pela direita começa a volta seguinte, com os mesmos cajados e os chefes com +1 de vida e mais velozes.
-- Teleporte Ninja: com a lança fora da mão, no ar ou no chão, leva o pinguim até ela, já armado. No combate, o parry perfeito dá uma carga, que não acumula, e o botão de ataque a usa. O boneco de neve que preparava o arremesso e o urso que se erguia para bater no chão e o mamute que preparava a investida ou a pedra recomeçam a preparação.
-- Spectrum: por 5 s, um espectro roxo repete o jogador com 0,1 s de atraso. Os golpes dele também ferem, e o parry dele (com o perfeito) protege o jogador, o que dobra a janela. Só o parry perfeito do próprio jogador recomeça o tempo.
+- Teleporte Ninja: com a lança fora da mão, no ar ou no chão, leva o pinguim até ela, já armado. O botão de ataque o usa. O boneco de neve que preparava o arremesso e o urso que se erguia para bater no chão e o mamute que preparava a investida ou a pedra recomeçam a preparação.
+- Spectrum: um espectro roxo repete o jogador com 0,1 s de atraso. Os golpes dele também ferem, e o parry dele (com o perfeito) protege o jogador, o que dobra a janela. Nada o atinge.
 - O cajado largado se forma com as partículas do corpo de quem caiu e espera até ser pego, com o botão de ataque ao chegar perto; já vem equipado, e o jogo segue.
 - Toda lança tem 34 pixels, na proporção do pinguim, e o espeto alcança até onde a ponta chega.
 - As lanças não têm aura, brilho nem fantasmas, na mão ou no ar; só o contorno claro na que está no chão, quando já dá para pegar.
-- O status ativo aparece acima da entidade que o sofre.
 - Os golpes saem na última direção apontada, mesmo com o direcional solto.
 - O parry só vale de frente para o ataque. Errar custa 0,5 s; acertar, no perfeito, no normal ou pelo Spectrum, libera outro na hora.
 - Contra os inimigos, golpes no corpo tiram 1; na cabeça são críticos e tiram 2. A cabeça dos chefes, que passa do corpo sólido, também conta, e nela não se esbarra.
@@ -148,9 +156,10 @@ Adicionar à Tela de Início.
 - `src/ambience.ts`: o som ambiente de cada lugar, uma gravação em volta sem fim (`src/sfx/ambient-*.mp3`); reage ao vento, à lava e ao tempo lento
 - `src/turn.ts`: o jogo é só deitado; com o celular em pé ele para, em silêncio, e esta tela mostra um celular girando
 - `src/entrance.ts`: tempos (`ENTRY`) e efeitos das entradas dos chefes; os sons e tremores de cada uma ficam em `CUES`, em `src/main.ts`
+- `src/rime.ts`: os cristais no corpo de quem está lento pelo frio
 - `src/ice.ts`: o gelo da rosa gélida em volta do chefe (tempos em `FROST`), os cristais e os pedaços
 - `src/bubble.ts`: ambiente do tempo lento
-- `src/skills.ts`, `src/menu.ts`: habilidades especiais, pausa, janela e status
+- `src/skills.ts`, `src/menu.ts`: habilidades especiais, pausa e janela
 - `src/hud.ts`, `src/dust.ts`: controles na tela e poeira
 - `src/main.ts`: tela, escala inteira de pixels e laço do jogo
 

@@ -1,4 +1,5 @@
 import { Layer } from './layer';
+import { FIRE } from './phoenix-art';
 import { TUNING, airTime, type Player, type PlayerEvent } from './player';
 
 export type Plot = (x: number, y: number, color: string) => void;
@@ -151,6 +152,8 @@ export class Penguin {
   private nod = 0;
   /** Nadadeira: 0 aponta para baixo, positivo para trás, π para cima. Com a lança na mão, é ela que manda no braço. */
   private near = 0.3;
+  /** Onde ficou o olho no último desenho, em coordenadas dele. */
+  private eye: Point = { x: 3, y: -21 };
   private squash = 0;
   private squashSpeed = 0;
   private turn = 0;
@@ -492,6 +495,7 @@ export class Penguin {
       sheet.forEach((row, dy) => [...row].forEach((cell, dx) => {
         if (cell === '.') return;
         const drop = dy < 8 ? sunk : 0;
+        if (cell === 'E') this.eye = { x: left + dx, y: dy + drop - sheet.length + low };
         put(left + dx, dy + drop - sheet.length + low, this.palette[(blink && cell === 'E' ? 'K' : cell) as keyof Palette]);
       }));
     } else {
@@ -509,6 +513,7 @@ export class Penguin {
         for (let c = 0; c < spread; c++) {
           let cell = BODY[row]![Math.floor(((c + 0.5) / spread) * BODY_W)]!;
           if (cell === '.') continue;
+          if (cell === 'E') this.eye = { x: left + c + slant, y: base - 1 - up };
           if (blink && cell === 'E') cell = 'K';
           put(left + c + slant, base - 1 - up, this.palette[cell as keyof Palette]);
         }
@@ -536,6 +541,23 @@ export class Penguin {
     if (((this.flip && angle) || player.dashing || player.sliding) && (!this.ghosts[0] || this.time - this.ghosts[0].at >= GHOST_EVERY)) {
       this.ghosts.unshift({ at: this.time, cells });
     }
+  }
+
+  /** Chamas saindo do olho, para trás e para cima. Vai depois do desenho dele. */
+  drawEyeFire(plot: Plot, x: number, y: number, player: Player) {
+    const eye = this.place(player, this.eye.x, this.eye.y);
+    const [ex, ey] = [x + eye.x, y + this.fallen * 5 + eye.y];
+    const drift = -player.facing * (0.3 + Math.min(1, Math.abs(player.vx) / 90) * 0.6);
+    const long = 10 + Math.sin(this.time * 13) * 1.4 + Math.sin(this.time * 21);
+    for (let i = Math.floor(long); i >= 0; i--) {
+      const t = i / long;
+      const sway = Math.sin(this.time * 16 - i * 0.9) * t * 1.3;
+      const cx = Math.round(ex + drift * i + sway);
+      const cy = Math.round(ey - i * 0.85);
+      const half = t < 0.6 ? 1 : 0;
+      for (let k = -half; k <= half; k++) plot(cx + k, cy, FIRE[Math.max(1, 4 - Math.floor(t * 3.2) - (k ? 1 : 0))]!);
+    }
+    for (const [dx, dy] of [[0, 0], [-1, 0], [0, 1], [-1, 1]] as const) plot(Math.round(ex) + dx * player.facing, Math.round(ey) - dy, '#fff6c8');
   }
 
   private tip(sx: number, sy: number, angle: number, length: number): Point {

@@ -112,7 +112,7 @@ export class Snowman {
   private rangeLeft = 0;
   /** Fase do andar, em pulinhos; zero parado. */
   private stride = 0;
-  private facing: 1 | -1 = -1;
+  facing: 1 | -1 = -1;
 
   constructor(private random: () => number = Math.random) {}
 

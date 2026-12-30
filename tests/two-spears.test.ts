@@ -87,24 +87,22 @@ describe('dois cajados, duas lanças', () => {
     toss(1);
     combat.swap();
     wait(2);
-    combat.otherBlink = true;
+    expect(f.canSwap).toBe(false);
+    combat.gift.otherBlink = true;
     expect(f.canSwap).toBe(true);
     const { x } = combat.other;
     combat.swap();
-    f.skill = 'ninja';
-    f.passive(0, WIDTH, true);
+    combat.gift = { blink: true, loyal: false, otherBlink: false };
     step({ attackPressed: true });
     expect([f.player.x, combat.armed, combat.other.state]).toEqual([x, true, 'held']);
   });
 
   it('a da lealdade volta para as costas com a outra na mão', () => {
-    const { f, combat, wait, toss } = rig();
-    f.skill = 'loyalty';
-    f.passive(0, WIDTH, true);
+    const { combat, wait, toss } = rig();
+    combat.gift.loyal = true;
     toss(1);
     combat.swap();
-    f.skill = null;
-    f.passive(0, WIDTH, true);
+    combat.gift.loyal = false;
     wait(4);
     expect([combat.armed, combat.other.state]).toEqual([true, 'held']);
   });

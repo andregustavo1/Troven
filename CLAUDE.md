@@ -29,7 +29,9 @@ Projeto pessoal e privado. Responda em português do Brasil.
 
 ## Cajados
 
-- Nenhum cajado tem habilidade por enquanto, por pedido: mudam só o visual (`STAFF_SKILL` em `src/skins.ts`). O combate contra o clone também não as tem. O código das habilidades fica, para um rework. Não religar sem pedido.
+- Cada cajado tem uma passiva só, que vale com ele na mão, sem precisar de parry (`STAFF_SKILL` em `src/skins.ts`): boneco de neve (aliado no começo da luta), urso (crítico congela 1 s), lobo vermelho (atacar de novo teleporta até a lança), lobo verde (a lança volta 0,75 s depois de bater), lobo roxo (espectro permanente, que nunca se quebra), fênix (renasce uma vez por luta, com chamas nos olhos) e Skraev (crítico deixa o tempo 50% mais lento por 5 s).
+- O mamute fica sem passiva por enquanto. O combate contra o clone não tem nenhuma.
+- Não existe ícone de status em lugar nenhum: todo efeito é visual, no próprio personagem. A lentidão do frio é o corpo azul com cristais de gelo variados.
 - Ordem dos chefes, a mesma do inventário (`ORDER` e `SKIN_NAMES`): boneco de neve, urso, mamute, lobo vermelho, lobo verde, lobo roxo, fênix e Skraev.
 - Todos os chefes têm 7 de vida na primeira volta (`BOSS_LIFE`), +1 a cada volta; a fênix tem isso em cada uma das duas formas.
 - Os cajados são ganhos dentro de cada tentativa e nunca guardados: morrer, recomeçar ou sair perde todos. Só o treino tem todos.
