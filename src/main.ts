@@ -656,7 +656,8 @@ function stepEnemies() {
 }
 
 const WALK_ON = { axis: 1, aimX: 0, aimY: 0, jumpPressed: false, jumpHeld: false, attackPressed: false, attackHeld: false, attackReleased: false, parryPressed: false, swapPressed: false };
-const ORDER: readonly Stage[] = ['snowman', 'bear', 'mammoth', 'wolf', 'hunter', 'spirit', 'phoenix', 'skraev', 'hall'];
+// O mamute está fora do jogo por enquanto; o código dele fica.
+const ORDER: readonly Stage[] = ['snowman', 'bear', 'wolf', 'hunter', 'spirit', 'phoenix', 'skraev', 'hall'];
 
 /** Abre a saída da direita. */
 function openGate() {

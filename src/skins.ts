@@ -124,8 +124,8 @@ export const SKINS: Record<SkinName, SkinArt> = {
 };
 
 export const DUEL_SKINS: readonly DuelSkin[] = ['scarlet', 'azure'];
-/** Na ordem dos chefes que as largam: é a do inventário. */
-export const SKIN_NAMES: readonly SkinName[] = ['wood', 'snow', 'rose', 'mammoth', 'common', 'jaw', 'moon', 'plume', 'horn'];
+/** Na ordem dos chefes que as largam: é a do inventário. A do mamute está fora, junto com ele. */
+export const SKIN_NAMES: readonly SkinName[] = ['wood', 'snow', 'rose', 'common', 'jaw', 'moon', 'plume', 'horn'];
 
 /** A habilidade passiva de cada um, que vale com ele na mão. Os que têm `null` mudam só o visual. */
 export const STAFF_SKILL: Record<SkinName, SkillName | null> = { wood: null, snow: 'ally', rose: 'frost', common: 'ninja', jaw: 'loyalty', moon: 'spectrum', mammoth: null, plume: 'rebirth', horn: 'chronos', scarlet: null, azure: null };

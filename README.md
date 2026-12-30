@@ -35,14 +35,13 @@ Adicionar à Tela de Início.
 - O deslize rasteiro vai uns 70 pixels sentado na neve, de pés para a frente, com o corpo baixo como ao abaixar: passa por baixo do que passa por cima de quem está abaixado. Espera e reinicia os mesmos 0,75 s, esbarra nos inimigos e, segurando o botão, termina abaixado. O clone não usa.
 - O pulo alto atravessa o corpo dos inimigos, para buscar uma lança que caiu atrás deles; os golpes deles continuam acertando. Os outros pulos esbarram.
 - Escorado na parede no ar, o botão de pulo dá um segundo pulo, que joga para longe dela. Vale um por vez até voltar ao chão e não espera os 0,75 s, mas reinicia a contagem. O clone também usa.
-- A aventura tem oito fases: boneco de neve, urso polar, mamute, os lobos das sombras, caçador e espírito, fênix e Skraev, todos com barra de chefe. Quem cai em qualquer uma volta à primeira. Caído, os botões se apagam na hora e não respondem até a luta recomeçar.
-- Cada fase tem o seu lugar: aldeia de iglus, gruta de gelo, cemitério de mamutes, mata morta, bosque de ossos, santuário ao luar, vulcão e ruínas do tempo. Vencido o chefe (e pego o cajado, se ele largar um), três setas claras no alto da tela, por onde passa uma luz, avisam que o caminho abriu: o pinguim sai andando pela direita e surge pela esquerda da tela seguinte.
+- A aventura tem sete fases: boneco de neve, urso polar, os lobos das sombras, caçador e espírito, fênix e Skraev, todos com barra de chefe. Quem cai em qualquer uma volta à primeira. Caído, os botões se apagam na hora e não respondem até a luta recomeçar.
+- Cada fase tem o seu lugar: aldeia de iglus, gruta de gelo, mata morta, bosque de ossos, santuário ao luar, vulcão e ruínas do tempo. Vencido o chefe (e pego o cajado, se ele largar um), três setas claras no alto da tela, por onde passa uma luz, avisam que o caminho abriu: o pinguim sai andando pela direita e surge pela esquerda da tela seguinte.
 - Pouco depois o chefe entra em cena, sempre na direita. Durante a entrada ninguém o fere nem é ferido, e ela dura o mesmo em qualquer volta.
-- Vencer as oito sem cair começa outra volta: cada inimigo ganha 1 de vida e fica 1,1x mais rápido (ataques e movimento, acumulando). Os cajados ganhos seguem junto. Quem cai volta à primeira volta e perde todos.
+- Vencer as sete sem cair começa outra volta: cada inimigo ganha 1 de vida e fica 1,1x mais rápido (ataques e movimento, acumulando). Os cajados ganhos seguem junto. Quem cai volta à primeira volta e perde todos.
 - Todos os cajados ferem, alcançam e voam igual; o que muda é a passiva de cada um (`STAFF_SKILL`, em `src/skins.ts`). Cada tentativa começa com o espeto de madeira e o segundo espaço aberto, mas vazio. Cada inimigo larga o seu cajado ao cair, e ele vale até o jogador morrer, recomeçar ou sair; nada disso é guardado:
   - boneco de neve: galho e cenoura;
   - urso: a rosa gélida;
-  - mamute: a máscara dele, com lâmina de marfim;
   - lobo das sombras: a lança negra; lobo caçador: a mandíbula; lobo espírito: a lua;
   - fênix: a pena;
   - Skraev: a lança do tempo, com os chifres e o astro dele.
@@ -71,7 +70,6 @@ Adicionar à Tela de Início.
 - Na aventura e no treino, cada cajado tem uma passiva, que vale com ele na mão. Nada disso tem ícone: cada efeito se vê no próprio desenho.
   - boneco de neve: o boneco aliado entra no começo da luta, uma vez por luta;
   - urso: o golpe crítico prende o chefe no gelo por 1 s; outro golpe quebra o gelo antes;
-  - mamute: nenhuma, por enquanto;
   - lobo vermelho: com a lança arremessada, o botão de ataque leva o pinguim até ela, sem limite;
   - lobo verde: todo arremesso volta para a mão 0,75 s depois de bater no alvo ou no chão;
   - lobo roxo: o espectro acompanha a lança, sem prazo e sem se quebrar;
@@ -100,11 +98,11 @@ Adicionar à Tela de Início.
   - Começa imperial, vermelha e dourada. Na primeira morte vira carvão, desaba em cinzas e renasce de um ovo de fogo com a vida cheia e outra forma, de quatro asas e coroa de sol, e o vulcão ao fundo, até então só pedra e neve, entra em erupção: a lava transborda da cratera e escorre até o pé. Durante os 5 s do renascimento ninguém a fere.
   - Em chamas, começa cuspindo 6 bolas de fogo no céu (8 com metade da vida), que caem nas marcas do chão: uma em cada três em cima do jogador. Depois alterna com as investidas, e um rasante pode emendar em outra.
   - Parry perfeito na investida a atordoa; numa bola, a bola volta até ela.
-- O mamute é lento. A cabeça e as presas o protegem: golpes ali não tiram nada. O ponto fraco é a garganta (2 por golpe), que só abre quando ele se ergue para pisar.
+- O mamute está fora do jogo por enquanto (nem o chefe, nem o cajado, nem o cenário aparecem); o código fica, e estas são as regras dele. Ele é lento. A cabeça e as presas o protegem: golpes ali não tiram nada. O ponto fraco é a garganta (2 por golpe), que só abre quando ele se ergue para pisar.
   - Ataques: golpe de presas, investida curta e pisada, cujo tremor corre pelo chão para os dois lados (dá para pular).
   - Com metade da vida a máscara cai, as presas crescem e alcançam mais, e de longe ele crava as presas no chão e arremessa uma pedra em quem estiver na mira.
   - Parry perfeito nas presas atordoa na hora; o tremor e a pedra voltam até ele.
-- Depois do Skraev vem a sala de troféus (`src/hall.ts`), sem luta: as nove lanças ficam em pé nos pedestais e se acendem uma a uma. Perto de uma, aparece o ícone do chefe dela, e o botão de ataque a troca pela da mão; as que o jogador carrega deixam só a sombra no lugar. Saindo pela direita começa a volta seguinte, com os mesmos cajados e os chefes com +1 de vida e mais velozes.
+- Depois do Skraev vem a sala de troféus (`src/hall.ts`), sem luta: as oito lanças ficam em pé nos pedestais e se acendem uma a uma. Perto de uma, aparece o ícone do chefe dela, e o botão de ataque a troca pela da mão; as que o jogador carrega deixam só a sombra no lugar. Saindo pela direita começa a volta seguinte, com os mesmos cajados e os chefes com +1 de vida e mais velozes.
 - Teleporte Ninja: com a lança fora da mão, no ar ou no chão, leva o pinguim até ela, já armado. O botão de ataque o usa. O boneco de neve que preparava o arremesso e o urso que se erguia para bater no chão e o mamute que preparava a investida ou a pedra recomeçam a preparação.
 - Spectrum: um espectro roxo repete o jogador com 0,1 s de atraso. Os golpes dele também ferem, e o parry dele (com o perfeito) protege o jogador, o que dobra a janela. Nada o atinge.
 - O cajado largado se forma com as partículas do corpo de quem caiu e espera até ser pego, com o botão de ataque ao chegar perto; já vem equipado, e o jogo segue.

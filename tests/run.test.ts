@@ -291,8 +291,9 @@ describe('habilidades dos cajados', () => {
     return f;
   };
 
-  it('cada cajado aprovado tem a sua, e o do mamute ainda não tem nenhuma', () => {
-    expect(SKIN_NAMES.map((name) => STAFF_SKILL[name])).toEqual([null, 'ally', 'frost', null, 'ninja', 'loyalty', 'spectrum', 'rebirth', 'chronos']);
+  it('cada cajado tem a sua, menos o espeto, e o do mamute está fora do jogo', () => {
+    expect(SKIN_NAMES.map((name) => STAFF_SKILL[name])).toEqual([null, 'ally', 'frost', 'ninja', 'loyalty', 'spectrum', 'rebirth', 'chronos']);
+    expect(SKIN_NAMES).not.toContain('mammoth');
     expect([STAFF_SKILL.scarlet, STAFF_SKILL.azure]).toEqual([null, null]);
   });
 

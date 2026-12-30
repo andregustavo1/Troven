@@ -1278,7 +1278,7 @@ function arena(air: Air): Scene {
   const amphora = (x: number) => ['..###..', '...#...', '.#.#.#.', '#.###.#', '.#####.', '.#####.', '..###..', '..###..', '...#...', '..###..'].forEach((row, v) => [...row].forEach((c, u) => c === '#' && near.set(x + u - 3, g - 10 + v, v === 4 ? '#3d2a30' : u < 3 ? '#c98058' : '#9a5842')));
   // Quase de pé, com a ponta cravada na pedra.
   relic(near, 'jaw', w * 0.255, g - 9, 1.32, DUST);
-  relic(near, 'mammoth', w * 0.87, g - 10, 1.78, DUST);
+  relic(near, 'snow', w * 0.87, g - 10, 1.78, DUST);
   // Quebrada: ficou só o cabo, com a ponta lascada para cima.
   relic(near, 'common', w * 0.395, g - 1, 1.25, DUST, (along, side) => along < 0 && along > -14 - side * 1.5);
   // E a ponta dela, caída logo ao lado.

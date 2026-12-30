@@ -34,7 +34,7 @@ describe('sala de troféus', () => {
 
   it('as que ele carrega não estão no pedestal', () => {
     const { hall } = lit(330);
-    const { x } = stands(330)[4]!;
+    const { x } = stands(330).find((s) => s.skin === 'common')!;
     expect(hall.near(x, 330, ['common', 'horn'])).toBeNull();
     expect(hall.near(x, 330, ['wood', 'horn'])?.skin).toBe('common');
   });
