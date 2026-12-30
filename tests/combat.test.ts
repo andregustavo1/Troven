@@ -1,3 +1,4 @@
+import { PACE, WARN } from '../src/pace';
 import { describe, expect, it } from 'vitest';
 import { COMBAT, Combat, stabDirection, type CombatControls, type CombatEvent } from '../src/combat';
 import { stickAxis } from '../src/input';
@@ -192,7 +193,7 @@ describe('parry', () => {
   };
 
   it('é perfeito até 0,1 s, normal até 0,2 s e depois não defende', () => {
-    expect([0, 0.09, 0.11, 0.19, 0.21].map(after)).toEqual(['perfect', 'perfect', 'block', 'block', null]);
+    expect([0, 0.09, 0.11, 0.19, 0.21].map((real) => after(real * PACE))).toEqual(['perfect', 'perfect', 'block', 'block', null]);
   });
 
   it('apertar sem parar não mantém a defesa ligada', () => {
@@ -431,7 +432,7 @@ describe('inimigo', () => {
         const { tossed } = snowman.step(DT, player, 390);
         traveled += Math.abs(snowman.x - before);
         positions.push(snowman.x);
-        if (tossed) expect(positions.at(-60)).toBeCloseTo(snowman.x, 5);
+        if (tossed) expect(positions.at(-Math.floor((WARN.min * PACE) / DT))).toBeCloseTo(snowman.x, 5);
         if (i > 6 / DT) expect(Math.abs(snowman.x - x)).toBeGreaterThan(50);
       }
       expect(traveled).toBeGreaterThan(80);

@@ -54,8 +54,8 @@ Adicionar à Tela de Início.
 - Com dois cajados, um fica na mão e o outro nas costas. Dá para trocar também depois de arremessar: a lança solta segue o caminho dela, e o outro vai para a mão e pode ser arremessado também. Nada é equipado sozinho. Com um em punho, o botão de troca pega o outro do chão, de perto; de mão vazia, o de ataque pega qualquer um dos dois. O do teleporte pode ser retomado de longe: trocar para ele e atacar leva até a lança. Não dá para trocar no meio de um golpe, da mira ou do parry. A troca não encerra o efeito ativo; tirar o cajado do espaço, sim.
 - O treino é a aventura inteira com todos os cajados e um ponto de retorno em cada chefe: quem cai recomeça na luta em que estava, com o chefe inteiro, na mesma volta e com os mesmos cajados. Vencer abre o próximo, e depois do Skraev começa outra volta, com inimigos mais fortes como na aventura. Reiniciar pela pausa também volta ao mesmo chefe; sair para a tela inicial recomeça do boneco de neve. A escolha dos cajados fica guardada, e cair não conta como morte.
 - O lobo das sombras perde 2 por golpe na cabeça. Ronda e escolhe entre dois ataques:
-  - teleporte: some, e a aura avisa por 0,38 s onde ele surge, já com as garras no alto: 7 em cada 10 vezes nas costas do alvo, senão na frente. Sumido, nada o acerta;
-  - bote: encolhe-se por 0,42 s e salta de boca aberta. O pulo alto passa por cima, e o deslize, por baixo.
+  - teleporte: some, e a aura avisa onde ele surge, já com as garras no alto: 7 em cada 10 vezes nas costas do alvo, senão na frente. Sumido, nada o acerta;
+  - bote: encolhe-se e salta de boca aberta. O pulo alto passa por cima, e o deslize, por baixo.
   - Parry perfeito nos dois atordoa na hora.
 - O lobo caçador, de aura verde, de longe arremessa três garras e presas (quatro com metade da vida), cada uma numa altura:
   a de cima passa sobre quem se abaixa, e a de baixo, sob quem pula. Elas voltam em arco por cima, ferindo quem estiver no caminho, e até recolher todas ele só se afasta.
@@ -98,7 +98,7 @@ Adicionar à Tela de Início.
     - cada garra se repete no mesmo lugar 0,5 s depois, no passado, em cima de quem veio revidar.
   - O relógio do fundo corre para trás, azul, ou para a frente, dourado, conforme o tempo chamado; os sons do passado tocam ao contrário. Nunca repete o ataque anterior.
 - A fênix voa: do chão o espeto não a alcança; no pulo, no arremesso e quando ela desce, sim (2 por golpe na cabeça).
-  - Investida: ergue-se, trava no ponto onde o jogador está (as pontas no chão se fecham) e desce 0,34 s depois. Ou bate no chão e fica exposta por 0,8 s, ou passa rasante e sobe do outro lado.
+  - Investida: ergue-se, trava no ponto onde o jogador está (as pontas no chão se fecham) e desce. Ou bate no chão e fica exposta por 0,8 s, ou passa rasante e sobe do outro lado.
   - Começa imperial, vermelha e dourada. Na primeira morte vira carvão, desaba em cinzas e renasce de um ovo de fogo com a vida cheia e outra forma, de quatro asas e coroa de sol, e o vulcão ao fundo, até então só pedra e neve, entra em erupção: a lava transborda da cratera e escorre até o pé. Durante os 5 s do renascimento ninguém a fere.
   - Em chamas, começa cuspindo 6 bolas de fogo no céu (8 com metade da vida), que caem nas marcas do chão: uma em cada três em cima do jogador. Depois alterna com as investidas, e um rasante pode emendar em outra.
   - Parry perfeito na investida a atordoa; numa bola, a bola volta até ela.
@@ -161,6 +161,8 @@ Adicionar à Tela de Início.
 - `src/rime.ts`: os cristais no corpo de quem está lento pelo frio
 - `src/ice.ts`: o gelo da rosa gélida em volta do chefe (tempos em `FROST`), os cristais e os pedaços
 - `src/bubble.ts`: ambiente do tempo lento
+- `src/pace.ts`: o ritmo do jogo (92% do tempo real) e o aviso dos chefes, sorteado de 0,45 a 0,7 s
+- `src/glint.ts`: o brilho que avisa, 0,15 s antes, que o golpe de um chefe vai sair
 - `src/skills.ts`, `src/menu.ts`: habilidades especiais, pausa e janela
 - `src/hud.ts`, `src/dust.ts`: controles na tela e poeira
 - `src/main.ts`: tela, escala inteira de pixels e laço do jogo

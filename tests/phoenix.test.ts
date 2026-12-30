@@ -1,8 +1,11 @@
+import { warning } from '../src/pace';
 import { describe, expect, it } from 'vitest';
 import { Fighter } from '../src/fighter';
 import { FIREBALL, PHOENIX, Phoenix, REBIRTH, type PhoenixEvent, type PhoenixHit } from '../src/phoenix';
 
 const DT = 1 / 120;
+/** O aviso com o sorteio no meio. */
+const MID = warning(() => 0.5);
 type Mark = { x: number; box: { x0: number; x1: number; y0: number; y1: number }; alive: boolean };
 const mark = (x: number, height = 22): Mark => ({ x, alive: true, box: { x0: x - 6, x1: x + 6, y0: -height, y1: 0 } });
 
@@ -40,8 +43,8 @@ describe('fênix', () => {
       expect(-phoenix.box.y1).toBeGreaterThan(30);
       run(() => seen('lock'));
       const warned = run(() => hits.length > 0);
-      expect(warned).toBeGreaterThan(PHOENIX.locked);
-      expect(warned).toBeLessThan(0.8);
+      expect(warned).toBeGreaterThan(MID);
+      expect(warned).toBeLessThan(MID + 0.4);
       expect(events.find((e) => e.type === 'lock')!.x).toBeCloseTo(width * 0.3);
       expect(hits[0]!.kind).toBe('dive');
     });

@@ -1,6 +1,7 @@
+import { warning } from '../src/pace';
 import { describe, expect, it, vi } from 'vitest';
 import { DUEL_SKINS, SKIN_NAMES, STAFF_SKILL } from '../src/skins';
-import { BEAR, Bear, nearest } from '../src/bear';
+import { Bear, nearest } from '../src/bear';
 import { FROST, Ice } from '../src/ice';
 import { Fighter } from '../src/fighter';
 import { Menu, type Mode } from '../src/menu';
@@ -13,6 +14,8 @@ import { BOSS_LIFE } from '../src/run';
 
 const DT = 1 / 120;
 const WIDTH = 363;
+/** O aviso com o sorteio no meio. */
+const MID = warning(() => 0.5);
 
 /** Sorteio que se repete igual a cada execução. */
 function seeded(seed = 7) {
@@ -72,8 +75,8 @@ describe('lobo', () => {
     while (!g.count.appear) g.step(DT);
     let time = 0;
     while (!g.bites.length) { g.step(DT); time += DT; }
-    expect(time).toBeGreaterThan(WOLF.arrive - 0.02);
-    expect(time).toBeLessThan(WOLF.arrive + WOLF.strike);
+    expect(time).toBeGreaterThan(MID - 0.02);
+    expect(time).toBeLessThan(MID + WOLF.strike);
   });
 
   it('fica na tela em qualquer largura, e pulando alto nenhum ataque pega', () => {
@@ -103,7 +106,7 @@ describe('lobo', () => {
       if (parry) wolf.punish(-wolf.facing);
       else expect(wolf.hit(-wolf.facing, 0, -38, wolf.x + wolf.facing * 28).critical).toBe(true);
       expect(wolf.health.current).toBe(WOLF.health - (parry ? 0 : 2));
-      g.step(WOLF.windup * 0.8);
+      g.step(warning(() => 0.1) * 0.8);
       expect(wolf.clawing).toBe(!parry);
     }
   });
@@ -211,8 +214,8 @@ describe('lobo espírito', () => {
 
 describe('teletransporte', () => {
   it('faz o boneco recomeçar a preparação do arremesso, e só ela', () => {
-    for (const [before, after] of [[0.05, 0.55], [0.4, 0.55], [1.2, 1.2]] as const) {
-      const snowman = new Snowman();
+    for (const [before, after] of [[0.05, MID], [0.4, MID], [1.2, 1.2]] as const) {
+      const snowman = new Snowman(() => 0.5);
       const player = new Player();
       player.x = 120;
       snowman.reset();
@@ -227,17 +230,17 @@ describe('teletransporte', () => {
   });
 
   it('faz o urso virar e se erguer de novo antes de bater no chão', () => {
-    const bear = new Bear();
+    const bear = new Bear(() => 0.5);
     bear.enter(60, WIDTH);
     const prey = { x: 60, box: { x0: 54, x1: 66, y0: -20, y1: 0 } };
     const inner = bear as unknown as { state: string; time: number };
-    while (inner.state !== 'slam' || inner.time < BEAR.slamWindup - 0.05) bear.step(DT, [prey], WIDTH);
+    while (inner.state !== 'slam' || inner.time < MID - 0.05) bear.step(DT, [prey], WIDTH);
     const other = bear.x + 60;
     Object.assign(prey, { x: other, box: { x0: other - 6, x1: other + 6, y0: -20, y1: 0 } });
     bear.lose(other);
     let time = 0;
     while (!bear.step(DT, [prey], WIDTH).events.some((e) => e.type === 'slam')) time += DT;
-    expect(time).toBeCloseTo(BEAR.slamWindup, 1);
+    expect(time).toBeCloseTo(MID, 1);
     expect(bear.facing).toBe(1);
     // Depois da batida, os espinhos já saíram: nada a recomeçar.
     bear.lose(60);
@@ -257,7 +260,7 @@ describe('voltas', () => {
 
   it('e deixa os ataques 1,1x mais rápidos, acumulando', () => {
     const firstClaw = (level: number) => {
-      const bear = new Bear();
+      const bear = new Bear(() => 0.5);
       bear.level = level;
       bear.enter(60, WIDTH);
       const prey = { x: 60, box: { x0: 54, x1: 66, y0: -20, y1: 0 } };

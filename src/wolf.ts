@@ -1,3 +1,5 @@
+import { warning } from './pace';
+import { drawGlint } from './glint';
 import { nearest, type Prey } from './bear';
 import { ENTRY, between, drawEyes, drawShade, drawSmoke, veiled } from './entrance';
 import { Health, STUN } from './health';
@@ -15,8 +17,7 @@ export const WOLF = {
   /** Distância que mantém do alvo enquanto espera a hora. */
   near: 66,
   far: 92,
-  /** Bote: aviso, encolhido; voa de boca aberta, alto o bastante para quem desliza passar por baixo. */
-  windup: 0.42,
+  /** Bote: depois do aviso, encolhido, voa de boca aberta, alto o bastante para quem desliza passar por baixo. */
   dash: 330,
   dashTime: 0.32,
   /** O do lobo espírito atravessa mais. */
@@ -24,7 +25,6 @@ export const WOLF = {
   /** Teleporte: desfaz-se em aura, some, e a aura avisa onde ele vai surgir, já com as garras no alto. */
   vanish: 0.16,
   away: 0.12,
-  arrive: 0.38,
   /** Chance de surgir atrás do alvo; senão, na frente. */
   behind: 0.7,
   /** Distância do alvo em que surge. */
@@ -40,8 +40,8 @@ export const WOLF = {
 
 /** Garras e presas que o lobo caçador arremessa: elas voltam em arco por cima, e só então ele ataca de novo. */
 export const SHARDS = {
-  /** Preparação, intervalo entre elas, quantas são e quantas a mais com metade da vida. */
-  windup: 0.5, every: 0.22, count: 3, more: 1,
+  /** Intervalo entre elas, quantas são e quantas a mais com metade da vida. */
+  every: 0.22, count: 3, more: 1,
   speed: 250,
   /** Alturas: a de cima passa sobre quem se abaixa; a de baixo, sob quem pula. */
   high: -18, low: -6,
@@ -106,6 +106,9 @@ export class Wolf {
   /** Quantas garras e presas ainda faltam arremessar. */
   private left = 0;
 
+  /** Quanto dura o aviso do ataque de agora. */
+  private warn = 0.5;
+
   constructor(readonly kind: WolfKind = 'shadow', private random: () => number = Math.random) {
     this.health = new Health(WOLF.health);
   }
@@ -130,7 +133,7 @@ export class Wolf {
 
   /** Sumido no meio de um teleporte, ou ainda chegando. */
   get gone() {
-    return this.state === 'enter' || this.state === 'away' || (this.state === 'arrive' && this.time < WOLF.arrive * 0.35);
+    return this.state === 'enter' || this.state === 'away' || (this.state === 'arrive' && this.time < this.warn * 0.35);
   }
 
   /** No bote ele passa por cima dos outros; sumido, não há em que esbarrar. */
@@ -166,8 +169,8 @@ export class Wolf {
 
   /** Com um golpe a caminho. */
   get clawing() {
-    return this.state === 'dash' || this.state === 'strike' || (this.state === 'windup' && this.time > WOLF.windup * 0.4)
-      || ((this.state === 'arrive' || this.state === 'raise') && this.time > WOLF.arrive * 0.4);
+    return this.state === 'dash' || this.state === 'strike' || (this.state === 'windup' && this.time > this.warn * 0.4)
+      || ((this.state === 'arrive' || this.state === 'raise') && this.time > this.warn * 0.4);
   }
 
   /** Surge do lado `side`, cada um à sua maneira; `wait` é quanto espera até o primeiro ataque. */
@@ -236,6 +239,7 @@ export class Wolf {
   private become(state: State) {
     this.state = state;
     this.time = 0;
+    this.warn = warning(this.random);
     this.struck.clear();
   }
 
@@ -271,7 +275,7 @@ export class Wolf {
     this.x += this.vx * dt;
     if (state === 'prowl') this.prowl(own, target, say);
     else if (state === 'windup') {
-      if (this.time >= WOLF.windup) {
+      if (this.time >= this.warn) {
         this.become('dash');
         say('dash');
         if (this.kind === 'spirit') this.split();
@@ -290,7 +294,7 @@ export class Wolf {
         say('appear');
       }
     } else if (state === 'load') {
-      if (this.time >= SHARDS.windup) {
+      if (this.time >= this.warn) {
         this.left = SHARDS.count + (this.enraged ? SHARDS.more : 0);
         this.become('hurl');
         this.hurl(say);
@@ -302,7 +306,7 @@ export class Wolf {
         else this.become('recover');
       }
     } else if (state === 'arrive' || state === 'raise') {
-      if (this.time >= WOLF.arrive) {
+      if (this.time >= this.warn) {
         this.become('strike');
         this.vx = this.facing * 60;
         say('swipe');
@@ -490,10 +494,11 @@ export class Wolf {
       if (this.kind !== 'hunter') return [WOLF_POSES.low, 12];
       return time < ENTRY.hunter.land ? [WOLF_POSES.leap, 20] : [WOLF_POSES.low, 45];
     }
-    if (state === 'windup') return [WOLF_POSES.low, 14];
+    // O aviso aparece inteiro logo no começo, para sobrar tempo de reagir.
+    if (state === 'windup') return [WOLF_POSES.low, 32];
     if (state === 'dash') return [WOLF_POSES.leap, 26];
     if (state === 'vanish') return [WOLF_POSES.low, 12];
-    if (state === 'arrive' || state === 'raise' || state === 'load') return [WOLF_POSES.rear, 20];
+    if (state === 'arrive' || state === 'raise' || state === 'load') return [WOLF_POSES.rear, 34];
     // Cada arremesso é uma patada.
     if (state === 'hurl') return [time < SHARDS.every * 0.55 ? WOLF_POSES.swipe : WOLF_POSES.rear, 40];
     if (state === 'strike' || (state === 'recover' && time < 0.16)) return [WOLF_POSES.swipe, 45];
@@ -506,7 +511,7 @@ export class Wolf {
     if (state === 'vanish') return (time / WOLF.vanish) * 2;
     if (state === 'away') return 2;
     if (state === 'enter' && this.kind !== 'hunter') return 2 - between(time, ENTRY[this.kind].form, ENTRY[this.kind].howl) * 2;
-    return state === 'arrive' ? Math.max(0, 2 - (time / WOLF.arrive) * 2.3) : 0;
+    return state === 'arrive' ? Math.max(0, 2 - (time / this.warn) * 5) : 0;
   }
 
   draw(plot: Plot, groundY: number) {
@@ -526,6 +531,9 @@ export class Wolf {
       fade: this.fade,
     }, this.flash > 0 ? () => '#e0525a' : this.chill > 0 ? (color) => frost(color, 0.45) : null, this.sprite, this.up, Math.max(0, gone));
     if (state === 'arrive') this.drawRift(plot, groundY);
+    const left = state === 'windup' || state === 'load' || state === 'arrive' || state === 'raise' ? this.warn - time : 0;
+    const [u, v] = wolfHead(this.pose);
+    drawGlint(plot, this.x + this.facing * (u + 2), groundY - v - this.up - 2, left);
     if (state === 'strike' || (state === 'recover' && time < 0.1)) this.drawClaws(plot, groundY, state === 'strike' ? time / 0.22 : (WOLF.strike + time) / 0.22);
     if (state === 'stun') drawStars(plot, Math.round(this.x) + this.facing * 24, groundY - 50, WOLF.stun - time);
   }
@@ -581,7 +589,7 @@ export class Wolf {
   /** Aura que se junta no lugar em que ele surge. */
   private drawRift(plot: Plot, groundY: number) {
     const { aura } = WOLF_DESIGNS[this.kind];
-    const t = Math.min(1, this.time / WOLF.arrive);
+    const t = Math.min(1, this.time / this.warn);
     for (let i = 0; i < 40; i++) {
       const a = i * 2.4;
       const far = (1 - t) * (12 + ((i * 7) % 26));

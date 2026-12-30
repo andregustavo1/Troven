@@ -1,3 +1,5 @@
+import { warning } from './pace';
+import { drawGlint } from './glint';
 import { ENTRY, between, drawCracks, drawIce, veiled } from './entrance';
 import { HEAD, REST, SHOULDER, drawBear, type BearPose } from './bear-art';
 import { Health, STUN } from './health';
@@ -12,15 +14,13 @@ export const BEAR = {
   rageAt: 0.5,
   rageSpeed: 1.5,
   walk: 42,
-  /** Garra: aviso, trecho em que machuca, intervalo até a segunda e descanso. */
-  clawWindup: 0.5,
+  /** Garra: trecho em que machuca, intervalo até a segunda e descanso. */
   clawHit: 0.12,
   clawAgain: 0.42,
   clawEnd: 0.45,
   /** Quanto a garra passa da frente do corpo. */
   clawReach: 24,
-  /** Batida no chão: tempo erguido e descanso. */
-  slamWindup: 0.65,
+  /** Batida no chão: descanso. */
   slamEnd: 0.6,
   /** Descanso entre um ataque e outro. */
   rest: 0.8,
@@ -97,6 +97,8 @@ export class Bear {
   private state: State = 'enter';
   private time = 0;
   private wait = 0;
+  /** Quanto dura o aviso do ataque de agora. */
+  private warn = 0.5;
   private vx = 0;
   private flash = 0;
   private stride = 0;
@@ -110,6 +112,8 @@ export class Bear {
   private swipes = 0;
   private swiped = new Set<unknown>();
   private slammed = false;
+
+  constructor(private random: () => number = Math.random) {}
 
   /** Segundos desde que começou a entrar em cena, ou nulo se já luta. Entrando, ninguém o acerta. */
   get entry() {
@@ -126,7 +130,7 @@ export class Bear {
 
   /** Com a garra a caminho. */
   get clawing() {
-    return this.state === 'claw' && this.time > BEAR.clawWindup * 0.4;
+    return this.state === 'claw' && this.time > this.warn * 0.4;
   }
 
   /** Corpo sólido, que também é onde pode ser atingido, com a cabeça, que passa dele. */
@@ -251,6 +255,8 @@ export class Bear {
   private become(state: State, events?: BearEvent[]) {
     this.state = state;
     this.time = 0;
+    // A fúria apressa o ataque, não o aviso.
+    this.warn = warning(this.random) * (this.raging ? BEAR.rageSpeed : 1);
     this.swipes = 0;
     this.swiped.clear();
     this.slammed = false;
@@ -289,7 +295,7 @@ export class Bear {
 
   /** Momento em que cada pata desce. */
   private swipeAt(n: number) {
-    return BEAR.clawWindup + n * BEAR.clawAgain;
+    return this.warn + n * BEAR.clawAgain;
   }
 
   private claw<T extends Prey>(prey: T[], hits: BearHit<T>[], events: BearEvent[]) {
@@ -315,14 +321,14 @@ export class Bear {
   }
 
   private slam(target: Prey | null, events: BearEvent[]) {
-    if (!this.slammed && this.time >= BEAR.slamWindup) {
+    if (!this.slammed && this.time >= this.warn) {
       this.slammed = true;
       const start = this.x + this.facing * (HALF + 12);
       const aim = target?.x ?? start + this.facing * 80;
       this.waves.push(this.launch(start, (aim - start) * this.facing > 0 ? aim : start, this.facing, false));
       events.push({ type: 'slam' });
     }
-    if (this.time >= BEAR.slamWindup + BEAR.slamEnd) this.finish();
+    if (this.time >= this.warn + BEAR.slamEnd) this.finish();
   }
 
   private finish() {
@@ -400,8 +406,8 @@ export class Bear {
       return [{ near: [13, 27 + shiver, 0.1], far: [31, 36 + shiver, 0.5], lean: -4, drop: 0, nod: 3 }, 12];
     }
     if (state === 'slam') {
-      if (!this.slammed) return [{ near: [8, 61, 1.3], far: [22, 62, 1.15], lean: -6, drop: 0, nod: 1 }, 8];
-      if (time < BEAR.slamWindup + 0.35) return [{ near: [19, 6, -1.0], far: [28, 6, -0.8], lean: 11, drop: 9, nod: -5 }, 38];
+      if (!this.slammed) return [{ near: [8, 61, 1.3], far: [22, 62, 1.15], lean: -6, drop: 0, nod: 1 }, 26];
+      if (time < this.warn + 0.35) return [{ near: [19, 6, -1.0], far: [28, 6, -0.8], lean: 11, drop: 9, nod: -5 }, 38];
       return [REST, 9];
     }
     if (state === 'claw') return this.aimClaw();
@@ -432,7 +438,7 @@ export class Bear {
     const next = this.swipes;
     if (next < (this.raging ? 2 : 1)) {
       const raised = next === 1 ? { far: [21, 60, 1.3] as const } : { near: [7, 59, 1.35] as const };
-      return [{ ...REST, lean: -3, ...raised }, next ? 26 : 9];
+      return [{ ...REST, lean: -3, ...raised }, 28];
     }
     return [REST, 9];
   }
@@ -463,6 +469,12 @@ export class Bear {
       dazed: dead || state === 'stun',
       swipe: state === 'claw' && since < 1 ? { at: since, far: this.swipes === 2 } : null,
     }, inside ? frozen : tint, Math.max(0, gone));
+    // Na pata que vai descer.
+    const { near, far, lean } = this.pose;
+    const second = this.swipes === 1;
+    const [u, v, turn] = second ? far : near;
+    const left = state === 'slam' ? (this.slammed ? 0 : this.warn - time) : state === 'claw' && this.swipes < (this.raging ? 2 : 1) ? this.swipeAt(this.swipes) - time : 0;
+    drawGlint(plot, this.x + this.facing * (u + lean + Math.cos(turn) * 9), groundY - v - Math.sin(turn) * 9, left / (this.raging ? BEAR.rageSpeed : 1));
     if (state === 'stun') drawStars(plot, this.head.x, groundY + this.head.y - 13, BEAR.stun - time);
     if (!inside) return;
     drawIce(plot, this.x, groundY, 1, true);

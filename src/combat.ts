@@ -1,3 +1,4 @@
+import { PACE } from './pace';
 import { TUNING, touches, type Player, type Target } from './player';
 
 /** Regras do combate, sem desenho. Mesmas unidades do jogador; ângulos em radianos, 0 = direita. */
@@ -17,9 +18,9 @@ export const COMBAT = {
   throwMaxSpeed: 430,
   /** Acima de 1, a maior parte da velocidade só vem perto do fim da carga. */
   throwCurve: 1.5,
-  /** Janela do parry e, dentro dela, o começo que conta como perfeito. */
-  parryWindow: 0.2,
-  perfectWindow: 0.1,
+  /** Janela do parry e, dentro dela, o começo que conta como perfeito: 0,2 e 0,1 s reais, em qualquer ritmo do jogo. */
+  parryWindow: 0.2 * PACE,
+  perfectWindow: 0.1 * PACE,
   /** Espera depois de um parry que errou, contada do fim da janela. Acertar zera. */
   parryCooldown: 0.5,
   pickupRange: 20,

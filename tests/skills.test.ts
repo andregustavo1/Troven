@@ -1,3 +1,4 @@
+import { PACE } from '../src/pace';
 import { describe, expect, it } from 'vitest';
 import { COMBAT, Combat, handOf, type CombatControls, type CombatEvent } from '../src/combat';
 import { Player, TUNING, type Box } from '../src/player';
@@ -137,6 +138,6 @@ describe('spectrum', () => {
     expect(at(0.25)).toEqual([null, 'block']);
     expect(at(0.35)).toEqual([null, null]);
     expect(at(0.15, true)[1]).toBe(null);
-    expect(COMBAT.parryWindow).toBe(0.2);
+    expect(COMBAT.parryWindow / PACE).toBeCloseTo(0.2);
   });
 });

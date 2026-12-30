@@ -1,3 +1,4 @@
+import { PACE } from './pace';
 import { TimeBubble } from './bubble';
 import { Shatter } from './shatter';
 import { Bear, type BearHit } from './bear';
@@ -37,7 +38,9 @@ import { WOLF_DESIGNS } from './wolf-art';
 
 /** Menor lado da tela, em pixels do jogo (aproximado: a escala é sempre inteira). */
 const TARGET_SIZE = 180;
-const STEP = 1 / 120;
+/** Passos fixos de tempo real, e quanto o jogo anda em cada um. */
+const TICK = 1 / 120;
+const STEP = TICK * PACE;
 /** Vida de cada pinguim no combate. */
 const DUEL_LIFE = 3;
 const LOYAL = SKILL_COLORS.loyalty;
@@ -1741,7 +1744,8 @@ function onCombat({ fighter: { player, combat } }: Actor, event: CombatEvent) {
   }
   if (event.type === 'hit') {
     dust.spark(event.x, event.y, 8 + event.power * 14, 90 + event.power * 75, event.angle + Math.PI, 1);
-    freeze = 0.035 + event.power * 0.045;
+    // Nos chefes, a pausa é maior: dá peso e tempo de ver o que houve.
+    freeze = mode === 'clone' ? 0.035 + event.power * 0.045 : 0.08 + event.power * 0.03;
     if (event.power > 0.4) shake = 0.1;
   }
 }
@@ -1765,7 +1769,7 @@ function showStrike(foe: Foe, { critical, destroyed, blocked }: { critical: bool
   if (critical) {
     dust.ring(x, y);
     dust.spark(x, y, 14, 170, 0, Math.PI, '#ffd25a');
-    freeze = Math.max(freeze, 0.1);
+    freeze = Math.max(freeze, 0.14);
     shake = 0.14;
   }
   if (!destroyed) return;
@@ -2246,9 +2250,9 @@ function frame(now: number) {
   if (!held) pending += passed;
   last = now;
   layout();
-  while (pending >= STEP && !held && !menu.open) {
+  while (pending >= TICK && !held && !menu.open) {
     step();
-    pending -= STEP;
+    pending -= TICK;
   }
   // Na tela de início só o cenário se mexe.
   if (menu.home) {

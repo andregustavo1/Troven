@@ -1,3 +1,5 @@
+import { warning } from './pace';
+import { drawGlint } from './glint';
 import { nearest, type Prey } from './bear';
 import { ENTRY, between, drawDial, drawEyes } from './entrance';
 import { Health, STUN } from './health';
@@ -16,12 +18,10 @@ export const SKRAEV = {
   rest: 0.6,
   stun: STUN,
   /** Golpe de garra, de perto. */
-  clawWindup: 0.44,
   clawHit: 0.12,
   clawEnd: 0.5,
   reach: 50,
   /** Asas abertas, com o espectro se soltando do corpo; na primeira vez dos dois juntos, mais demorado. */
-  callWindup: 0.5,
   splitWindup: 1.4,
   callEnd: 0.2,
   /** Garras do futuro: quantas, de quanto em quanto tempo. */
@@ -34,7 +34,6 @@ export const SKRAEV = {
   crouch: 0.4,
   rise: 0.3,
   hover: 0.3,
-  locked: 0.42,
   fall: 0.14,
   landEnd: 0.8,
   splash: 27,
@@ -102,7 +101,9 @@ export class Skraev {
   /** Quanto ele corre mais que o mundo, neste passo. */
   private rate = 1;
   /** Espera antes de chamar os espectros. */
-  private windup = SKRAEV.callWindup;
+  private windup = 0.5;
+  /** Quanto dura o aviso do ataque de agora. */
+  private warn = 0.5;
   /** Este mergulho é o dos três tempos. */
   private trio = false;
 
@@ -128,7 +129,7 @@ export class Skraev {
 
   /** Um golpe do próprio corpo está a caminho. */
   get clawing() {
-    return (this.state === 'claw' && this.time > SKRAEV.clawWindup * 0.4) || (this.state === 'dive' && this.spot !== null && this.up > 0);
+    return (this.state === 'claw' && this.time > this.warn * 0.4) || (this.state === 'dive' && this.spot !== null && this.up > 0);
   }
 
   /** Os chifres com o astro, em cima do rosto: o ponto fraco. */
@@ -257,7 +258,7 @@ export class Skraev {
         this.become('walk');
       }
     } else if (state === 'claw') {
-      const since = this.time - SKRAEV.clawWindup;
+      const since = this.time - this.warn;
       if (since >= 0 && !this.done) {
         this.done = true;
         this.vx = this.facing * 70;
@@ -278,6 +279,7 @@ export class Skraev {
   private become(state: State) {
     this.state = state;
     this.time = 0;
+    this.warn = warning(this.random);
     this.done = false;
     this.made = 0;
     this.struck.clear();
@@ -335,7 +337,8 @@ export class Skraev {
   }
 
   private dive<T extends Prey>(target: T | null, prey: T[], width: number, hits: SkraevHit<T>[], events: SkraevEvent[], say: (type: 'rise' | 'lock' | 'land', x?: number) => void) {
-    const { crouch, rise, hover, locked, fall, landEnd, splash, trio } = SKRAEV;
+    const { crouch, rise, hover, fall, landEnd, splash, trio } = SKRAEV;
+    const locked = this.warn;
     const t = this.time - crouch;
     if (t < 0) return;
     if (this.made === 0) {
@@ -398,7 +401,7 @@ export class Skraev {
       this.trio = attack === 'dive' && this.split;
       if (attack === 'dive') say('crouch');
       if (attack === 'dive' || attack === 'claw') return;
-      this.windup = SKRAEV.callWindup;
+      this.windup = this.warn;
       if (attack === 'both' && !this.split) {
         this.split = true;
         this.windup = SKRAEV.splitWindup;
@@ -482,19 +485,19 @@ export class Skraev {
     if (state === 'enter') return [POSES.up, 12];
     if (state === 'roar') return [{ ...POSES.call, nod: POSES.call.nod + Math.sin(time * 50) }, 10];
     if (state === 'claw') {
-      const since = time - SKRAEV.clawWindup;
-      return since < 0 ? [POSES.raise, 14] : since < 0.34 ? [POSES.swipe, 40] : [POSES.rest, 8];
+      const since = time - this.warn;
+      return since < 0 ? [POSES.raise, 32] : since < 0.34 ? [POSES.swipe, 40] : [POSES.rest, 8];
     }
     if (state === 'past' || state === 'future' || state === 'both') {
-      return [{ ...POSES.call, nod: POSES.call.nod + Math.sin(time * 26) * 0.8 }, 10];
+      return [{ ...POSES.call, nod: POSES.call.nod + Math.sin(time * 26) * 0.8 }, 26];
     }
     if (state === 'dive') {
       const t = time - SKRAEV.crouch;
-      if (t < 0) return [POSES.crouch, 14];
+      if (t < 0) return [POSES.crouch, 32];
       const lock = SKRAEV.rise + SKRAEV.hover + (this.trio ? SKRAEV.trio.after : 0);
       if (t < lock) return [POSES.up, 30];
       if (this.up > 0) return [POSES.dive, 40];
-      return t < lock + SKRAEV.locked + SKRAEV.fall + SKRAEV.landEnd * 0.7 ? [POSES.landed, 40] : [POSES.rest, 8];
+      return t < lock + this.warn + SKRAEV.fall + SKRAEV.landEnd * 0.7 ? [POSES.landed, 40] : [POSES.rest, 8];
     }
     // Andando, o corpo desliza e o manto balança.
     return [{ ...POSES.rest, lean: Math.sin(this.stride) * 1.6 }, 9];
@@ -509,7 +512,7 @@ export class Skraev {
       this.drawEntry(plot, groundY);
       return;
     }
-    const since = state === 'claw' ? this.time - SKRAEV.clawWindup : -1;
+    const since = state === 'claw' ? this.time - this.warn : -1;
     const tint = this.flash > 0 ? () => '#e0525a' : this.chill > 0 ? (color: string) => frost(color, 0.45) : null;
     const dazed = dead || state === 'stun';
     drawSkraev(plot, this.x, groundY, this.facing, {
@@ -521,6 +524,8 @@ export class Skraev {
       sweep: since >= 0 && since < 0.24 ? since / 0.24 : null,
     }, tint, this.up, Math.max(0, gone));
     this.drawPeel(plot, groundY);
+    // Na ponta da asa que vai descer.
+    if (state === 'claw') drawGlint(plot, this.x + this.facing * this.pose.near[2], groundY - this.up - this.pose.near[3], -since);
     if (state === 'stun') {
       const [u, v] = skraevHead(this.pose);
       drawStars(plot, this.x + this.facing * u, groundY - this.up - v - 36, SKRAEV.stun - this.time);
@@ -565,7 +570,8 @@ export class Skraev {
       for (const side of [1, -1]) for (let i = 0; i < 5; i++) for (let k = 0; k < 5 - i; k++) plot(Math.round(x) + side * (half - i), groundY - 1 - k, k === 4 - i ? light : color);
     };
     if (this.spot !== null && this.up > 0) {
-      const { crouch, rise, hover, locked, fall, trio } = SKRAEV;
+      const { crouch, rise, hover, fall, trio } = SKRAEV;
+      const locked = this.warn;
       const near = Math.max(0, Math.min(1, (this.time - crouch - rise - hover - (this.trio ? trio.after : 0)) / (locked + fall)));
       if (this.trio) brackets(this.spot, near, '#d0d0ee', '#ffffff');
       else {

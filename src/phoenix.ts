@@ -1,3 +1,5 @@
+import { warning } from './pace';
+import { drawGlint } from './glint';
 import { nearest, type Prey } from './bear';
 import { ENTRY, between } from './entrance';
 import { hash, lerp } from './flame';
@@ -22,7 +24,6 @@ export const PHOENIX = {
   /** Investida: ergue-se mirando, trava onde vai passar e desce. */
   aim: 0.36,
   again: 0.16,
-  locked: 0.34,
   speed: 430,
   /** Rasante: até onde segue rente ao chão depois do ponto travado. */
   skim: 62,
@@ -32,7 +33,6 @@ export const PHOENIX = {
   splash: 25,
   stand: 19,
   /** Bolas de fogo cuspidas no céu. */
-  spitWindup: 0.5,
   spitEvery: 0.13,
   spitEnd: 0.45,
   balls: 6,
@@ -108,6 +108,9 @@ export class Phoenix {
   private struck = new Set<unknown>();
   private pose: PhoenixPose = POSES.open;
   private shards: Shard[] = [];
+
+  /** Quanto dura o aviso do ataque de agora. */
+  private warn = 0.5;
 
   constructor(private random: () => number = Math.random) {}
 
@@ -252,6 +255,7 @@ export class Phoenix {
   private become(state: State) {
     this.state = state;
     this.time = 0;
+    this.warn = warning(this.random);
     this.made = 0;
     this.struck.clear();
     if (state !== 'dive' && state !== 'sweep') this.spot = null;
@@ -304,7 +308,7 @@ export class Phoenix {
   }
 
   private aim(own: number, target: Prey | null, width: number, say: (type: PhoenixEvent['type'], x?: number, y?: number) => void) {
-    const { aim, again, locked, hover } = PHOENIX;
+    const { aim, again, hover } = PHOENIX;
     const windup = this.quick ? again : aim;
     this.up += (hover + 14 - this.up) * (1 - Math.exp(-9 * own));
     if (this.spot === null) {
@@ -315,7 +319,7 @@ export class Phoenix {
       say('lock', this.spot, 0);
       return;
     }
-    if (this.time < windup + locked) return;
+    if (this.time < windup + this.warn) return;
     this.become(this.plan === 'sweep' ? 'sweep' : 'dive');
     say('dive');
   }
@@ -375,10 +379,10 @@ export class Phoenix {
   }
 
   private spit(own: number, target: Prey | null, say: (type: PhoenixEvent['type'], x?: number, y?: number) => void) {
-    const { hover, spitWindup, spitEvery, spitEnd, balls } = PHOENIX;
+    const { hover, spitEvery, spitEnd, balls } = PHOENIX;
     this.up += (hover - 8 - this.up) * (1 - Math.exp(-6 * own));
     if (target && !this.made) this.look(target);
-    const since = this.time - spitWindup;
+    const since = this.time - this.warn;
     const count = balls + (this.enraged ? 2 : 0);
     if (since >= this.made * spitEvery && this.made < count) {
       const [u, v] = phoenixHead(this.pose.tilt);
@@ -533,11 +537,11 @@ export class Phoenix {
       if (time < REBIRTH.burst) return [POSES.stun, 9];
       return time < REBIRTH.burst + 0.16 ? [POSES.shut, 40] : time < REBIRTH.end - 0.25 ? [{ ...POSES.open, tilt: 0.35 + Math.sin(time * 48) * 0.02 }, 9] : [this.flap(), 9];
     }
-    if (state === 'aim') return [this.spot === null ? POSES.aim : { ...POSES.aim, tilt: -0.75, near: -0.45 + Math.sin(this.clock * 60) * 0.04 }, 14];
+    if (state === 'aim') return [this.spot === null ? POSES.aim : { ...POSES.aim, tilt: -0.75, near: -0.45 + Math.sin(this.clock * 60) * 0.04 }, 30];
     if (state === 'dive') return [POSES.dive, 30];
     if (state === 'sweep') return this.made ? [POSES.skim, 26] : [POSES.dive, 30];
     if (state === 'land') return time < PHOENIX.landed - 0.15 ? [POSES.landed, 26] : [{ ...POSES.landed, near: -0.3, far: 0.3 }, 14];
-    if (state === 'spit') return time < PHOENIX.spitWindup * 0.8 ? [POSES.charge, 10] : [{ ...POSES.spit, tilt: 0.45 + Math.sin(this.clock * 40) * 0.05 }, 18];
+    if (state === 'spit') return time < this.warn * 0.8 ? [POSES.charge, 28] : [{ ...POSES.spit, tilt: 0.45 + Math.sin(this.clock * 40) * 0.05 }, 18];
     return [this.flap(), 20];
   }
 
@@ -551,6 +555,12 @@ export class Phoenix {
     }
     const tint = this.flash > 0 ? () => '#ffffff' : this.chill > 0 ? (color: string) => frost(color, 0.45) : gone > 0 ? burn(gone) : null;
     this.show(plot, groundY, this.form, tint);
+    const { aim, again } = PHOENIX;
+    const left = this.state === 'aim' && this.spot !== null ? (this.quick ? again : aim) + this.warn - this.time : this.state === 'spit' && !this.made ? this.warn - this.time : 0;
+    if (left > 0) {
+      const [u, v] = phoenixHead(this.pose.tilt);
+      drawGlint(plot, this.x + this.facing * (u + 3), groundY - this.up - v, left);
+    }
     if (this.state === 'stun') {
       const [u, v] = phoenixHead(this.pose.tilt);
       drawStars(plot, this.x + this.facing * u, groundY - this.up - v - 14, PHOENIX.stun - this.time);
@@ -628,7 +638,7 @@ export class Phoenix {
     if (this.state === 'enter' && this.time < ENTRY.phoenix.pass) this.drawOmen(plot, groundY, width);
     if (this.spot !== null && (this.state === 'aim' || this.state === 'dive' || this.state === 'sweep')) {
       const windup = this.quick ? PHOENIX.again : PHOENIX.aim;
-      const near = this.state === 'aim' ? between(this.time, windup, windup + PHOENIX.locked) : 1;
+      const near = this.state === 'aim' ? between(this.time, windup, windup + this.warn) : 1;
       this.drawMark(plot, this.spot, groundY, 14 + (1 - near) * 18, near, tones);
     }
     for (const ball of this.balls) this.drawBall(plot, ball, groundY);

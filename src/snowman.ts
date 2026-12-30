@@ -1,3 +1,5 @@
+import { warning } from './pace';
+import { drawGlint } from './glint';
 import { ENTRY, between } from './entrance';
 import { noise } from './flame';
 import { Health, STUN } from './health';
@@ -91,6 +93,8 @@ export class Snowman {
   private down = -1;
   balls: Ball[] = [];
   private wait = 2;
+  /** Quanto dura o aviso do próximo arremesso. */
+  private warn = warning(Math.random);
   private stun = 0;
   private flash = 0;
   private tilt = 0;
@@ -163,7 +167,7 @@ export class Snowman {
 
   /** O jogador se teletransportou: se já preparava o arremesso, prepara de novo, do começo. */
   lose() {
-    if (this.wait < WINDUP) this.wait = WINDUP;
+    if (this.wait < this.warn) this.wait = this.warn = warning(this.random);
   }
 
   /** Bola do aliado: tira 1 de vida e deixa mais lento de uma vez. */
@@ -249,7 +253,7 @@ export class Snowman {
       const target = ally && !amid && Math.abs(ally.x - this.x) < Math.abs(player.x - this.x) ? ally : player;
       this.facing = target.x > this.x ? 1 : -1;
       this.wait -= own;
-      if (this.mistWait <= 0 && this.wait > WINDUP && this.second <= 0 && rivals.some(({ player: p }) => !p.dead && Math.abs(p.x - this.x) < MIST.near)) {
+      if (this.mistWait <= 0 && this.wait > this.warn && this.second <= 0 && rivals.some(({ player: p }) => !p.dead && Math.abs(p.x - this.x) < MIST.near)) {
         this.mist = { x: this.x, age: 0, spent: false };
         this.mistWait = MIST.cooldown;
         misted = true;
@@ -258,6 +262,7 @@ export class Snowman {
       const aim = () => (target === player ? player.y - (player.ducking ? AIM_DUCKING : AIM_STANDING) : (ally!.box.y0 + ally!.box.y1) / 2);
       if (this.wait <= 0) {
         this.wait = ATTACK_EVERY;
+        this.warn = warning(this.random);
         this.swing = 0.15;
         this.balls.push(lob(this.x, this.facing, target.x, aim()));
         tossed = true;
@@ -357,7 +362,7 @@ export class Snowman {
     const way = Math.abs(gap - this.range) < 4 ? 0 : gap > this.range ? this.facing : -this.facing;
     const next = Math.max(min, Math.min(max, this.x + way * WALK.speed * dt));
     // Termina o pulinho antes de parar.
-    if (this.wait > WINDUP && next !== this.x) {
+    if (this.wait > this.warn && next !== this.x) {
       this.x = next;
       this.stride += dt / 0.32;
     } else if (this.stride % 1) this.stride = this.stride % 1 + dt / 0.32 >= 1 ? 0 : this.stride + dt / 0.32;
@@ -406,9 +411,11 @@ export class Snowman {
     const hop = this.alive ? Math.sin((this.stride % 1) * Math.PI) : 0;
     if (this.alive || this.down < GONE) drawSnowman(plot, groundY - Math.round(hop * 2), {
       x: this.x, facing: this.facing, tilt: this.tilt + hop * (Math.floor(this.stride) % 2 ? 1.3 : -1.3), melt, swing: this.swing, flash: this.flash > 0, stun: this.stun, chill: this.chill > 0, ally: false,
-      winding: this.alive && this.stun <= 0 && this.wait < WINDUP ? 1 - this.wait / WINDUP : 0,
+      // Ergue os braços logo no começo do aviso.
+      winding: this.alive && this.stun <= 0 && this.wait < this.warn ? Math.min(1, (1 - this.wait / this.warn) * 5) : 0,
       swingBack: this.swingBack, ready: this.second > 0,
     });
+    if (this.alive && this.stun <= 0) drawGlint(plot, this.x + this.facing * 6, groundY - 23, this.wait);
     for (const b of this.balls) drawBall(plot, Math.round(b.x), groundY + Math.round(b.y));
   }
 
