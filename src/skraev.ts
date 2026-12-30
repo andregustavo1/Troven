@@ -1,5 +1,4 @@
 import { warning } from './pace';
-import { drawGlint } from './glint';
 import { nearest, type Prey } from './bear';
 import { ENTRY, between, drawDial, drawEyes } from './entrance';
 import { Health, STUN } from './health';
@@ -524,8 +523,6 @@ export class Skraev {
       sweep: since >= 0 && since < 0.24 ? since / 0.24 : null,
     }, tint, this.up, Math.max(0, gone));
     this.drawPeel(plot, groundY);
-    // Na ponta da asa que vai descer.
-    if (state === 'claw') drawGlint(plot, this.x + this.facing * this.pose.near[2], groundY - this.up - this.pose.near[3], -since);
     if (state === 'stun') {
       const [u, v] = skraevHead(this.pose);
       drawStars(plot, this.x + this.facing * u, groundY - this.up - v - 36, SKRAEV.stun - this.time);

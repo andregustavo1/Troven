@@ -1,5 +1,4 @@
 import { warning } from './pace';
-import { drawGlint } from './glint';
 import { ENTRY, between } from './entrance';
 import { noise } from './flame';
 import { Health, STUN } from './health';
@@ -415,7 +414,6 @@ export class Snowman {
       winding: this.alive && this.stun <= 0 && this.wait < this.warn ? Math.min(1, (1 - this.wait / this.warn) * 5) : 0,
       swingBack: this.swingBack, ready: this.second > 0,
     });
-    if (this.alive && this.stun <= 0) drawGlint(plot, this.x + this.facing * 6, groundY - 23, this.wait);
     for (const b of this.balls) drawBall(plot, Math.round(b.x), groundY + Math.round(b.y));
   }
 

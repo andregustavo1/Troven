@@ -162,7 +162,6 @@ Adicionar à Tela de Início.
 - `src/ice.ts`: o gelo da rosa gélida em volta do chefe (tempos em `FROST`), os cristais e os pedaços
 - `src/bubble.ts`: ambiente do tempo lento
 - `src/pace.ts`: o ritmo do jogo (92% do tempo real) e o aviso dos chefes, sorteado de 0,45 a 0,7 s
-- `src/glint.ts`: o brilho que avisa, 0,15 s antes, que o golpe de um chefe vai sair
 - `src/skills.ts`, `src/menu.ts`: habilidades especiais, pausa e janela
 - `src/hud.ts`, `src/dust.ts`: controles na tela e poeira
 - `src/main.ts`: tela, escala inteira de pixels e laço do jogo

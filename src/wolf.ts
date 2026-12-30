@@ -1,5 +1,4 @@
 import { warning } from './pace';
-import { drawGlint } from './glint';
 import { nearest, type Prey } from './bear';
 import { ENTRY, between, drawEyes, drawShade, drawSmoke, veiled } from './entrance';
 import { Health, STUN } from './health';
@@ -531,9 +530,6 @@ export class Wolf {
       fade: this.fade,
     }, this.flash > 0 ? () => '#e0525a' : this.chill > 0 ? (color) => frost(color, 0.45) : null, this.sprite, this.up, Math.max(0, gone));
     if (state === 'arrive') this.drawRift(plot, groundY);
-    const left = state === 'windup' || state === 'load' || state === 'arrive' || state === 'raise' ? this.warn - time : 0;
-    const [u, v] = wolfHead(this.pose);
-    drawGlint(plot, this.x + this.facing * (u + 2), groundY - v - this.up - 2, left);
     if (state === 'strike' || (state === 'recover' && time < 0.1)) this.drawClaws(plot, groundY, state === 'strike' ? time / 0.22 : (WOLF.strike + time) / 0.22);
     if (state === 'stun') drawStars(plot, Math.round(this.x) + this.facing * 24, groundY - 50, WOLF.stun - time);
   }

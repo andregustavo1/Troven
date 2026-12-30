@@ -1,5 +1,4 @@
 import { warning } from './pace';
-import { drawGlint } from './glint';
 import { ENTRY, between, drawCracks, drawIce, veiled } from './entrance';
 import { HEAD, REST, SHOULDER, drawBear, type BearPose } from './bear-art';
 import { Health, STUN } from './health';
@@ -469,12 +468,6 @@ export class Bear {
       dazed: dead || state === 'stun',
       swipe: state === 'claw' && since < 1 ? { at: since, far: this.swipes === 2 } : null,
     }, inside ? frozen : tint, Math.max(0, gone));
-    // Na pata que vai descer.
-    const { near, far, lean } = this.pose;
-    const second = this.swipes === 1;
-    const [u, v, turn] = second ? far : near;
-    const left = state === 'slam' ? (this.slammed ? 0 : this.warn - time) : state === 'claw' && this.swipes < (this.raging ? 2 : 1) ? this.swipeAt(this.swipes) - time : 0;
-    drawGlint(plot, this.x + this.facing * (u + lean + Math.cos(turn) * 9), groundY - v - Math.sin(turn) * 9, left / (this.raging ? BEAR.rageSpeed : 1));
     if (state === 'stun') drawStars(plot, this.head.x, groundY + this.head.y - 13, BEAR.stun - time);
     if (!inside) return;
     drawIce(plot, this.x, groundY, 1, true);

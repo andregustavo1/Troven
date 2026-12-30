@@ -1,5 +1,4 @@
 import { warning } from './pace';
-import { drawGlint } from './glint';
 import { nearest, type Prey } from './bear';
 import { ENTRY, between } from './entrance';
 import { hash, lerp } from './flame';
@@ -555,12 +554,6 @@ export class Phoenix {
     }
     const tint = this.flash > 0 ? () => '#ffffff' : this.chill > 0 ? (color: string) => frost(color, 0.45) : gone > 0 ? burn(gone) : null;
     this.show(plot, groundY, this.form, tint);
-    const { aim, again } = PHOENIX;
-    const left = this.state === 'aim' && this.spot !== null ? (this.quick ? again : aim) + this.warn - this.time : this.state === 'spit' && !this.made ? this.warn - this.time : 0;
-    if (left > 0) {
-      const [u, v] = phoenixHead(this.pose.tilt);
-      drawGlint(plot, this.x + this.facing * (u + 3), groundY - this.up - v, left);
-    }
     if (this.state === 'stun') {
       const [u, v] = phoenixHead(this.pose.tilt);
       drawStars(plot, this.x + this.facing * u, groundY - this.up - v - 14, PHOENIX.stun - this.time);
