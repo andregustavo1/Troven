@@ -172,17 +172,42 @@ export class Menu {
     return this.owned.has(skin);
   }
 
-  /** Ganha um cajado até o fim da tentativa, já na mão: num espaço vazio, se houver, ou no lugar do atual. */
-  unlock(skin: SkinName) {
+  /** Ganha um cajado, já na mão: num espaço vazio, se houver, ou no lugar do atual. Um que ele já tem não muda nada. */
+  unlock(skin: SkinName): boolean {
+    if (this.owned.has(skin)) return false;
     this.owned.add(skin);
+    this.hold(skin);
+    return true;
+  }
+
+  private hold(skin: SkinName) {
     if (!this.staffs[1]) this.hand = 1;
     this.staffs[this.hand] = skin;
   }
 
   /** Troca o cajado da mão por outro que já é dele, na sala de troféus. */
   take(skin: SkinName) {
-    this.unlock(skin);
+    this.hold(skin);
     this.keep();
+  }
+
+  /** O próximo cajado inteiro que não está com ele, na ordem do inventário. */
+  private get reserve(): SkinName | null {
+    return SKIN_NAMES.find((name) => this.owns(name) && !this.staffs.includes(name)) ?? null;
+  }
+
+  /**
+   * O cajado da mão se quebrou: o das costas toma o lugar dele, e o próximo inteiro vai para as costas.
+   * Falso se era o último: aí os espaços ficam como estão, até a tentativa recomeçar.
+   */
+  shatter(): boolean {
+    this.owned.delete(this.skin);
+    const next = this.stowed ?? this.reserve;
+    if (!next) return false;
+    this.staffs = [next, null];
+    this.staffs[1] = this.reserve;
+    this.target = this.hand = 0;
+    return true;
   }
 
   /** Guarda a escolha, menos na aventura. */

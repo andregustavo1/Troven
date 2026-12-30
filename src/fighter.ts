@@ -219,6 +219,29 @@ export class Fighter {
     this.combat.disarm(this.player);
   }
 
+  /** A lança desta habilidade se quebrou: tudo o que ela deixou ativo nele para na hora. O que veio da outra continua. */
+  quench(skill: SkillName | null) {
+    if (skill === 'ally') {
+      this.ally = null;
+      this.fallen = [];
+    }
+    if (skill === 'chronos') this.chronos = 0;
+    if (skill === 'spectrum') this.spectrum.clear();
+    // Os olhos deixam de arder.
+    if (skill === 'rebirth') this.spent.delete(skill);
+    if (skill === 'ninja') this.combat.gift.blink = false;
+    if (skill === 'loyalty') this.combat.gift.loyal = false;
+  }
+
+  /** De pé de novo onde caiu, com as lanças em punho, e `grace` segundos sem que nada o derrube. */
+  recover(grace: number) {
+    this.player.revive(this.player.x, this.player.facing);
+    this.combat.reset();
+    this.dazed = false;
+    this.chill = 0;
+    this.grace = grace;
+  }
+
   /** Encerra o que a habilidade deixou ativo. */
   clearSkill() {
     this.chronos = 0;

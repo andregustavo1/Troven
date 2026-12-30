@@ -317,6 +317,37 @@ describe('habilidades dos cajados', () => {
     expect(f.spectrum.active).toBe(true);
   });
 
+  it('a lança quebrada leva os efeitos dela, e só os dela', () => {
+    const f = ready('ally');
+    f.passive(250, WIDTH, true);
+    f.chronos = 3;
+    f.quench('frost');
+    expect([f.ally !== null, f.chronos]).toEqual([true, 3]);
+    f.quench('ally');
+    expect([f.throwers, f.chronos]).toEqual([[], 3]);
+    f.quench('chronos');
+    f.skill = 'rebirth';
+    expect([f.chronos, f.rise(), f.reborn]).toEqual([0, true, true]);
+    f.quench('rebirth');
+    f.skill = 'spectrum';
+    f.passive(250, WIDTH, true);
+    f.quench('spectrum');
+    expect([f.reborn, f.spectrum.active]).toEqual([false, false]);
+  });
+
+  it('de volta com outra lança, levanta onde caiu e nada o derruba por um instante', () => {
+    const f = ready('frost');
+    const { x } = f.player;
+    f.fall(1);
+    f.recover(0.9);
+    expect([f.alive, f.player.x, f.combat.armed]).toEqual([true, x, true]);
+    f.fall(1);
+    expect(f.alive).toBe(true);
+    f.grace = 0;
+    f.fall(1);
+    expect(f.alive).toBe(false);
+  });
+
   it('só o crítico com o cajado do Skraev deixa o tempo lento, e outro recomeça a contagem', () => {
     const f = ready('chronos');
     expect([f.crit(), f.chronos]).toEqual([true, CHRONOS.time]);
@@ -517,6 +548,37 @@ describe('espaços na tela', () => {
     expect(touch(again, view).card(SKIN_NAMES.indexOf('rose'))).toBe('staff');
     expect(again.stowed).toBe('rose');
     vi.unstubAllGlobals();
+  });
+
+  it('a lança quebrada sai: a das costas vai para a mão, a próxima do inventário para as costas, até acabarem', () => {
+    const menu = new Menu(views[0]!);
+    touch(menu, views[0]!).mode(0);
+    menu.begin();
+    for (const skin of ['snow', 'rose', 'common'] as const) menu.unlock(skin);
+    expect([menu.skin, menu.stowed]).toEqual(['common', 'wood']);
+    expect([menu.shatter(), menu.skin, menu.stowed, menu.owns('common')]).toEqual([true, 'wood', 'snow', false]);
+    // A da mão é a que se quebra, em qualquer dos dois espaços.
+    menu.swap();
+    expect([menu.shatter(), menu.skin, menu.stowed]).toEqual([true, 'wood', 'rose']);
+    // Só o chefe dela a devolve; ganhar outra igual a uma inteira não muda nada.
+    expect([menu.unlock('rose'), menu.skin, menu.stowed]).toEqual([false, 'wood', 'rose']);
+    expect([menu.shatter(), menu.skin, menu.stowed]).toEqual([true, 'rose', null]);
+    expect([menu.unlock('common'), menu.skin, menu.stowed]).toEqual([true, 'common', 'rose']);
+    expect([menu.shatter(), menu.shatter(), menu.owns('rose')]).toEqual([true, false, false]);
+    menu.begin();
+    expect(menu.carried).toEqual(['wood']);
+  });
+
+  it('com o segundo espaço vazio, a próxima do inventário vai direto para a mão', () => {
+    const menu = new Menu(views[0]!);
+    const t = touch(menu, views[0]!);
+    t.mode(0);
+    menu.begin();
+    menu.unlock('snow');
+    menu.unlock('rose');
+    t.slot(1);
+    expect(t.card(SKIN_NAMES.indexOf('rose'))).toBe('staff');
+    expect([menu.carried, menu.shatter(), menu.skin, menu.stowed]).toEqual([['wood'], true, 'snow', 'rose']);
   });
 
   it('no combate são sempre as duas lanças dele, sem janela de escolha', () => {

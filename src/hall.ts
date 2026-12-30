@@ -29,26 +29,26 @@ export class Hall {
     return this.lit > before ? stands(width)[before]! : null;
   }
 
-  /** A lança ao alcance de quem está em `x`; as que ele já carrega não estão no pedestal. */
-  near(x: number, width: number, carried: readonly SkinName[]): Stand | null {
+  /** A lança ao alcance de quem está em `x`; as de `missing`, com ele ou quebradas, não estão no pedestal. */
+  near(x: number, width: number, missing: readonly SkinName[]): Stand | null {
     const all = stands(width);
     const [first] = [...all].sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x));
-    if (!first || Math.abs(first.x - x) > REACH || all.indexOf(first) >= this.lit || carried.includes(first.skin)) return null;
+    if (!first || Math.abs(first.x - x) > REACH || all.indexOf(first) >= this.lit || missing.includes(first.skin)) return null;
     return first;
   }
 
-  draw(plot: Plot, groundY: number, width: number, carried: readonly SkinName[], near: Stand | null) {
+  draw(plot: Plot, groundY: number, width: number, missing: readonly SkinName[], near: Stand | null) {
     stands(width).forEach(({ skin, x, high }, i) => {
       const glow = STAFF_GLOW[skin];
       const top = groundY - high;
       const lit = i < this.lit;
       // A pedra do pedestal se acende na cor da lança.
       for (const [u, v] of [[-1, 0], [0, 0], [-1, 1], [0, 1]] as const) plot(x + u, top + 3 + v, lit ? (u + v < 0 ? '#ffffff' : glow) : '#2a3054');
-      const away = carried.includes(skin);
+      const away = missing.includes(skin);
       const mine = near?.skin === skin;
       const lift = mine ? 3 + Math.round(Math.sin(this.time * 4)) : 0;
       const paint: Plot = away
-        // A que está com ele deixa só a sombra no lugar.
+        // A que está com ele ou se quebrou deixa só a sombra no lugar.
         ? (px, py) => (px + py) % 2 === 0 && plot(px, py, '#48547f')
         : lit ? plot : (px, py, color) => plot(px, py, mix(color, '#39446e', 0.8));
       drawSpear(paint, x, top - HALF - lift, -Math.PI / 2, mine ? mix(glow, '#ffffff', 0.5 + Math.sin(this.time * 9) * 0.5) : undefined, undefined, skin);

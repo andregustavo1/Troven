@@ -7,7 +7,7 @@ export type SoundName =
   | 'step' | 'turn' | 'jump' | 'dash' | 'duck' | 'flip' | 'land' | 'landHard'
   | 'stab' | 'aim' | 'full' | 'throw' | 'stick' | 'drop' | 'pickup' | 'recall'
   | 'hit' | 'critical' | 'crumble' | 'rebuild'
-  | 'guard' | 'whirl' | 'block' | 'perfect' | 'toss' | 'splat' | 'hurt' | 'revive'
+  | 'guard' | 'whirl' | 'block' | 'perfect' | 'toss' | 'splat' | 'hurt' | 'revive' | 'crack' | 'shatter'
   | 'slowmo'
   | `${Beast}-${BeastSound}` | `${Prize}-prize`;
 

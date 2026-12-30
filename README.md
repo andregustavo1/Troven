@@ -29,17 +29,21 @@ Adicionar à Tela de Início.
 
 ## Regras
 
-- Na aventura e no treino o pinguim tem 1 de vida: qualquer golpe não aparado derruba, e a luta recomeça.
-- A caveira no centro, em cima, conta as mortes do jogador na aventura. O total fica guardado ao fechar o jogo.
+- Na aventura e no treino as lanças são as vidas. Um golpe não aparado quebra a da mão, mesmo que ela tenha sido arremessada: o jogo para por 2,2 s e ela se parte, na diagonal, no meio da tela (`src/shatter.ts`).
+  - A das costas vai para a mão, a próxima inteira do inventário vai para as costas, e a luta continua de onde parou, com a vida do chefe como estava. Por 0,9 s o pinguim pisca e nada o derruba.
+  - Tudo o que a lança quebrada causou para na hora, no pinguim e no chefe; o que veio da outra continua.
+  - Quebrada a última, é fim de jogo: a aventura volta ao começo, e o treino, ao mesmo chefe com todas as lanças.
+  - A lança quebrada só volta vencendo de novo o chefe dela, na outra volta; o espeto, que não é de ninguém, só numa tentativa nova.
+- A caveira no centro, em cima, conta os fins de jogo na aventura, não cada lança quebrada. O total fica guardado ao fechar o jogo.
 - Entre o início de um pulo e o do próximo passam pelo menos 0,75 s; abaixar não espera.
 - O deslize rasteiro vai uns 70 pixels sentado na neve, de pés para a frente, com o corpo baixo como ao abaixar: passa por baixo do que passa por cima de quem está abaixado. Espera e reinicia os mesmos 0,75 s, esbarra nos inimigos e, segurando o botão, termina abaixado. O clone não usa.
 - O pulo alto atravessa o corpo dos inimigos, para buscar uma lança que caiu atrás deles; os golpes deles continuam acertando. Os outros pulos esbarram.
 - Escorado na parede no ar, o botão de pulo dá um segundo pulo, que joga para longe dela. Vale um por vez até voltar ao chão e não espera os 0,75 s, mas reinicia a contagem. O clone também usa.
-- A aventura tem sete fases: boneco de neve, urso polar, os lobos das sombras, caçador e espírito, fênix e Skraev, todos com barra de chefe. Quem cai em qualquer uma volta à primeira. Caído, os botões se apagam na hora e não respondem até a luta recomeçar.
+- A aventura tem sete fases: boneco de neve, urso polar, os lobos das sombras, caçador e espírito, fênix e Skraev, todos com barra de chefe. Quem perde a última lança em qualquer uma volta à primeira. Caído, os botões se apagam na hora e não respondem até a luta recomeçar.
 - Cada fase tem o seu lugar: aldeia de iglus, gruta de gelo, mata morta, bosque de ossos, santuário ao luar, vulcão e ruínas do tempo. Vencido o chefe (e pego o cajado, se ele largar um), três setas claras no alto da tela, por onde passa uma luz, avisam que o caminho abriu: o pinguim sai andando pela direita e surge pela esquerda da tela seguinte.
 - Pouco depois o chefe entra em cena, sempre na direita. Durante a entrada ninguém o fere nem é ferido, e ela dura o mesmo em qualquer volta.
-- Vencer as sete sem cair começa outra volta: cada inimigo ganha 1 de vida e fica 1,1x mais rápido (ataques e movimento, acumulando). Os cajados ganhos seguem junto. Quem cai volta à primeira volta e perde todos.
-- Todos os cajados ferem, alcançam e voam igual; o que muda é a passiva de cada um (`STAFF_SKILL`, em `src/skins.ts`). Cada tentativa começa com o espeto de madeira e o segundo espaço aberto, mas vazio. Cada inimigo larga o seu cajado ao cair, e ele vale até o jogador morrer, recomeçar ou sair; nada disso é guardado:
+- Vencer as sete sem cair começa outra volta: cada inimigo ganha 1 de vida e fica 1,1x mais rápido (ataques e movimento, acumulando). Os cajados ganhos seguem junto. Quem perde a última lança volta à primeira volta.
+- Todos os cajados ferem, alcançam e voam igual; o que muda é a passiva de cada um (`STAFF_SKILL`, em `src/skins.ts`). Cada tentativa começa com o espeto de madeira e o segundo espaço aberto, mas vazio. Cada inimigo sempre larga o seu cajado ao cair (ganhar um repetido ainda não faz nada), e ele vale até se quebrar, ou até o jogador recomeçar ou sair; nada disso é guardado:
   - boneco de neve: galho e cenoura;
   - urso: a rosa gélida;
   - lobo das sombras: a lança negra; lobo caçador: a mandíbula; lobo espírito: a lua;
@@ -102,7 +106,7 @@ Adicionar à Tela de Início.
   - Ataques: golpe de presas, investida curta e pisada, cujo tremor corre pelo chão para os dois lados (dá para pular).
   - Com metade da vida a máscara cai, as presas crescem e alcançam mais, e de longe ele crava as presas no chão e arremessa uma pedra em quem estiver na mira.
   - Parry perfeito nas presas atordoa na hora; o tremor e a pedra voltam até ele.
-- Depois do Skraev vem a sala de troféus (`src/hall.ts`), sem luta: as oito lanças ficam em pé nos pedestais e se acendem uma a uma. Perto de uma, aparece o ícone do chefe dela, e o botão de ataque a troca pela da mão; as que o jogador carrega deixam só a sombra no lugar. Saindo pela direita começa a volta seguinte, com os mesmos cajados e os chefes com +1 de vida e mais velozes.
+- Depois do Skraev vem a sala de troféus (`src/hall.ts`), sem luta: as oito lanças ficam em pé nos pedestais e se acendem uma a uma. Perto de uma, aparece o ícone do chefe dela, e o botão de ataque a troca pela da mão; as que o jogador carrega e as quebradas deixam só a sombra no lugar. Saindo pela direita começa a volta seguinte, com os mesmos cajados e os chefes com +1 de vida e mais velozes.
 - Teleporte Ninja: com a lança fora da mão, no ar ou no chão, leva o pinguim até ela, já armado. O botão de ataque o usa. O boneco de neve que preparava o arremesso e o urso que se erguia para bater no chão e o mamute que preparava a investida ou a pedra recomeçam a preparação.
 - Spectrum: um espectro roxo repete o jogador com 0,1 s de atraso. Os golpes dele também ferem, e o parry dele (com o perfeito) protege o jogador, o que dobra a janela. Nada o atinge.
 - O cajado largado se forma com as partículas do corpo de quem caiu e espera até ser pego, com o botão de ataque ao chegar perto; já vem equipado, e o jogo segue.

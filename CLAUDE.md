@@ -15,7 +15,8 @@ Projeto pessoal e privado. Responda em português do Brasil.
 ## Dificuldade
 
 - O jogo é para ser difícil e mecânico: não facilitar golpes, tempos ou recomeços por conta própria.
-- Na aventura, quem morre volta à fase 1 da primeira volta e perde todos os cajados. Todos os inimigos são chefes, o boneco de neve também:
+- As lanças são as vidas: cada golpe sofrido quebra a da mão (jogo parado, animação de 2 a 3 s no meio da tela, com a lança na diagonal, a mesma arte do inventário só ampliada), a das costas assume, a próxima do inventário vai para as costas e os efeitos da quebrada param na hora. A quebrada só volta vencendo o chefe dela em outra volta; o chefe sempre larga a lança, e repetida ainda não faz nada.
+- Na aventura, quem perde a última lança volta à fase 1 da primeira volta e perde todos os cajados. Todos os inimigos são chefes, o boneco de neve também:
   só o parry perfeito atordoa (0,5 s) e zera o ataque, devolvendo o golpe sem tirar vida; o crítico tira 2 e não interrompe nada.
 
 ## Modos
@@ -23,7 +24,7 @@ Projeto pessoal e privado. Responda em português do Brasil.
 - O parry perfeito não tira vida de ninguém, chefe, clone ou jogador: atordoa por 0,5 s e desfaz o ataque.
 - Todo atordoado, chefe ou pinguim, mostra as mesmas estrelas do boneco de neve em volta da cabeça (`drawStars`).
 - O combate contra o clone tem 3 de vida para cada pinguim, sem habilidades. Cada um leva as duas lanças exclusivas do combate (`DUEL_SKINS`), a de pano vermelho e a de pano azul; o cérebro do clone só conhece isso.
-- O treino é a aventura com todos os cajados: quem morre renasce no mesmo chefe e na mesma volta, vencer libera o próximo, e a cada volta os inimigos ganham +1 de vida e velocidade, como na aventura.
+- O treino é a aventura com todos os cajados: quem perde a última lança recomeça no mesmo chefe e na mesma volta, com todas de novo; vencer libera o próximo, e a cada volta os inimigos ganham +1 de vida e velocidade, como na aventura.
 - Novidades entram só no modo aventura (boneco de neve e chefes). O clone não recebe outras habilidades
   nem se mexe no cérebro dele (`src/brain.ts`), a não ser que o pedido diga isso.
 
@@ -34,7 +35,7 @@ Projeto pessoal e privado. Responda em português do Brasil.
 - Não existe ícone de status em lugar nenhum: todo efeito é visual, no próprio personagem. A lentidão do frio é o corpo azul com cristais de gelo variados.
 - Ordem dos chefes, a mesma do inventário (`ORDER` e `SKIN_NAMES`): boneco de neve, urso, lobo vermelho, lobo verde, lobo roxo, fênix e Skraev.
 - Todos os chefes têm 7 de vida na primeira volta (`BOSS_LIFE`), +1 a cada volta; a fênix tem isso em cada uma das duas formas.
-- Os cajados são ganhos dentro de cada tentativa e nunca guardados: morrer, recomeçar ou sair perde todos. Só o treino tem todos.
+- Os cajados são ganhos dentro de cada tentativa e nunca guardados: perder a última lança, recomeçar ou sair perde todos. Só o treino tem todos.
 - No máximo dois cajados, com os dois espaços abertos desde o começo; o segundo começa vazio. Cada um tem a sua lança: com uma arremessada, a troca põe a outra na mão (nunca sozinha).
 - Lança do tempo aprovada em `src/time-spear.ts`: chifres e astro do Skraev, lâmina de prata em dois andares com gumes turquesa; só o astro é roxo. Não redesenhar sem pedido.
 - As lanças precisam ser simétricas em qualquer ângulo, também na diagonal: por isso as novas são desenhadas por forma (`src/spear-shapes.ts`), não por grade. Aprovadas: boneco de neve, urso, lobo verde (mandíbula), lobo roxo (círculo prata aberto na frente, lâmina fina), mamute (máscara) e fênix (pena).

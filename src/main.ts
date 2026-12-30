@@ -1,4 +1,5 @@
 import { TimeBubble } from './bubble';
+import { Shatter } from './shatter';
 import { Bear, type BearHit } from './bear';
 import { Brain } from './brain';
 import { COMBAT, handOf, type Combat, type Defense, type CombatEvent } from './combat';
@@ -51,8 +52,8 @@ const bubble = new TimeBubble();
 /** Interrompe o som de fundo do tempo lento, se estiver tocando. */
 let stopSlowmo: (() => void) | null = null;
 const input = new Input(canvas, view, (x, y) => {
-  // Com a cortina fechando, nada mais se escolhe.
-  if (leaving()) return true;
+  // Com a cortina fechando ou a lança se quebrando, nada mais se escolhe.
+  if (leaving() || broken) return true;
   const [hand, back] = [menu.skin, menu.stowed];
   const action = menu.tap(x, y);
   if (action === 'toggle') onPause();
@@ -350,6 +351,10 @@ function step() {
   }
   const before = shake;
   shake = Math.max(0, shake - STEP);
+  if (broken) {
+    stepShatter(broken);
+    return;
+  }
   if (rising !== null) stepRise();
   else if (mode === 'clone') stepClone();
   else stepEnemies();
@@ -872,10 +877,12 @@ function dropNear() {
 /** Pega a arma, já na mão, e o jogo segue. */
 function collect() {
   const { glow, skin } = drop!;
-  menu.unlock(skin);
-  wield();
-  // As que estavam longe voltam junto.
-  combat.equip();
+  // Um que ele já tem não muda nada, por enquanto.
+  if (menu.unlock(skin)) {
+    wield();
+    // As que estavam longe voltam junto.
+    combat.equip();
+  }
   dust.star(drop!.x, -22, 15, mix(glow, '#ffffff', 0.6));
   dust.ring(player.x, player.y - 11, 0, glow);
   dust.ring(player.x, player.y - 11, 0.1);
@@ -898,9 +905,12 @@ function stepHall() {
   sfx('full', stand.x, { rate: 0.7 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19][at]! / 12), volume: 0.35 });
 }
 
+/** As lanças que não estão nos pedestais: as que ele leva e as quebradas. */
+const offStand = () => SKIN_NAMES.filter((name) => !menu.owns(name) || menu.carried.includes(name));
+
 /** A lança do pedestal mais perto, se dá para trocar por ela. */
 function standNear(): Stand | null {
-  return stage === 'hall' && mode !== 'clone' && !walkIn && !veil ? hall.near(player.x, view.width, menu.carried) : null;
+  return stage === 'hall' && mode !== 'clone' && !walkIn && !veil ? hall.near(player.x, view.width, offStand()) : null;
 }
 
 /** Troca a lança da mão pela do pedestal; a antiga volta para o lugar dela. */
@@ -979,12 +989,61 @@ function stepWolf(dt: number) {
 function die() {
   // Recém-renascido, nada o derruba.
   if (!player.dead) return;
+  // Outro golpe no mesmo instante não custa mais nada.
+  if (rising !== null || broken) return;
   if (me.fighter.rise()) {
     rising = 0;
     return;
   }
-  respawn = 1.5;
-  if (mode === 'snowman') menu.countDeath();
+  // O golpe custa a lança da vez, mesmo que ela esteja fora da mão.
+  broken = new Shatter(menu.skin);
+}
+
+/** A lança que está se quebrando no meio da tela: a luta espera. */
+let broken: Shatter | null = null;
+/** Ainda há lança depois desta: a luta continua de onde parou. */
+let mended = false;
+/** Segundos sem que nada o derrube, ao voltar com outra lança. */
+const MENDED = 0.9;
+
+/** Os efeitos da lança quebrada acabam, também os que ela deixou no chefe. */
+function quench(skill: SkillName | null) {
+  if (skill === 'ally') {
+    if (me.fighter.ally) crumble(me.fighter.ally.x);
+    for (const foe of enemies()) foe.chill = 0;
+  }
+  if (skill === 'frost') ice.clear();
+  if (skill === 'spectrum') me.shade = null;
+  if (skill === 'chronos') bubble.reset();
+  me.fighter.quench(skill);
+}
+
+function stepShatter(now: Shatter) {
+  const event = now.step(STEP);
+  if (event === 'crack') sfx('crack', view.width / 2);
+  if (event === 'snap') {
+    sfx('shatter', view.width / 2);
+    shake = 0.16;
+    quench(STAFF_SKILL[now.skin]);
+    // A próxima entra no espaço junto com o estalo.
+    mended = menu.shatter();
+  }
+  if (!now.done) return;
+  broken = null;
+  if (!mended) {
+    // Era a última: fim da tentativa.
+    if (mode === 'snowman') menu.countDeath();
+    lower(retry);
+    return;
+  }
+  me.fighter.recover(MENDED);
+  hushAims();
+  wield();
+  me.spear.unsheathe();
+  const glow = STAFF_GLOW[menu.skin];
+  dust.ring(player.x, player.y - 11, 0, glow);
+  dust.spark(player.x, player.y - 11, 18, 120, 0, Math.PI, glow);
+  sfx('pickup', player.x);
 }
 
 /** Segundos desde que o pinguim caiu com o cajado da fênix na mão, ou nulo: a luta para até ele renascer. */
@@ -1025,6 +1084,7 @@ function stepRise() {
   if (now < RISE.up) return;
   rising = null;
   me.fighter.grace = RISE.grace;
+  mended = false;
   player.vy = 0;
   scenery.gloom = 0;
   sfx('full', player.x, { rate: 1.2 });
@@ -1722,9 +1782,9 @@ function showStrike(foe: Foe, { critical, destroyed, blocked }: { critical: bool
     shake = 0.4;
   }
   snowman.balls = [];
-  // Quem ainda não tem o cajado dele precisa pegá-lo para seguir.
+  // Sempre larga o cajado dele, mesmo que o jogador já o tenha.
   const prize = PRIZES[stage as Boss];
-  if (!prize || menu.owns(prize)) advance = { snowman: 1.4, wolf: 2.8, hunter: 2.8, spirit: 2.8, bear: 4, mammoth: 4, phoenix: 4, skraev: 4 }[stage as Boss];
+  if (!prize) advance = { snowman: 1.4, wolf: 2.8, hunter: 2.8, spirit: 2.8, bear: 4, mammoth: 4, phoenix: 4, skraev: 4 }[stage as Boss];
   else drop = new Drop(Math.max(24, Math.min(view.width - 24, foe.x)), prize, () => foe.ashes(), stage === 'bear' || foe === mammoth || foe === skraev || foe === phoenix ? undefined : foe === wolf ? WOLF_MELT : { from: 0.9, time: 0.5 });
 }
 
@@ -1839,7 +1899,7 @@ function crumble(x: number) {
 /** Limpa o que sobrou da luta anterior. */
 function clearFight() {
   freeze = shake = respawn = 0;
-  rising = null;
+  rising = broken = null;
   drop = null;
   veil = null;
   summon = 0;
@@ -1853,8 +1913,11 @@ function clearFight() {
 
 /** Quem caiu ou recomeçou: na aventura, volta ao começo de tudo; no treino, ao chefe em que estava, na mesma volta. */
 function retry() {
-  if (mode === 'practice') restart(level, stage);
-  else restart();
+  if (mode === 'practice') {
+    // As quebradas voltam todas.
+    menu.begin();
+    restart(level, stage);
+  } else restart();
 }
 
 /** Começa a volta `next` no lugar `place`. Na aventura, a primeira volta tira todos os cajados. */
@@ -1865,7 +1928,7 @@ function restart(next = 0, place: Stage = 'snowman') {
   for (const foe of [snowman, bear, ...Object.values(WOLVES), mammoth, phoenix, skraev]) foe.level = level;
   hideFoes();
   respawn = advance = 0;
-  rising = null;
+  rising = broken = null;
   gate = walkIn = false;
   shown = 9;
   cued = Infinity;
@@ -1935,7 +1998,7 @@ function onBall(ball: Ball) {
 function showClash({ fighter: { player, grace } }: Actor, defense: Defense, from: 1 | -1, x: number, y: number) {
   if (!defense && grace > 0) {
     // O fogo de quem acabou de renascer engole o golpe.
-    dust.spark(x, y, 10, 110, 0, Math.PI, FIRE[3]);
+    dust.spark(x, y, 10, 110, 0, Math.PI, mended ? '#ffffff' : FIRE[3]);
     return;
   }
   if (defense === 'perfect') {
@@ -2016,7 +2079,7 @@ function barPlot(foe: Foe): Plot {
 /** As lanças nos pedestais e, sobre a que está ao alcance, o ícone do chefe dela; a do começo é do próprio pinguim. */
 function drawHall() {
   const near = standNear();
-  hall.draw(plot, groundY, view.width, menu.carried, near);
+  hall.draw(plot, groundY, view.width, offStand(), near);
   if (near) drawTrophy(ctx, STAFF_BOSS[near.skin] ?? 'penguin', near.x, groundY - near.high - 54);
 }
 
@@ -2082,8 +2145,10 @@ function drawFight() {
       drawRise(rising, scenery.time);
       continue;
     }
-    if (grace > 0) drawFireWings(plot, player.x, groundY + player.y - 15, 1, 1 - grace / RISE.fade, scenery.time);
-    const body: Plot = health.struck ? (x, y) => plot(x, y, '#e0525a') : chill > 0 ? (x, y, color) => plot(x, y, frost(color, CHILL_TINT)) : plot;
+    if (grace > 0 && !mended) drawFireWings(plot, player.x, groundY + player.y - 15, 1, 1 - grace / RISE.fade, scenery.time);
+    const body: Plot = health.struck ? (x, y) => plot(x, y, '#e0525a') : chill > 0 ? (x, y, color) => plot(x, y, frost(color, CHILL_TINT))
+      // De volta com outra lança, pisca enquanto nada o derruba.
+      : grace > 0 && mended && Math.floor(grace / 0.07) % 2 ? (x, y, color) => plot(x, y, mix(color, '#ffffff', 0.6)) : plot;
     const stowed = penguin === me.penguin ? menu.stowed : spare?.skin;
     if (spare && combat.other.state !== 'held') spare.drawAway(plot, groundY, combat.stray);
     else if (stowed) {
@@ -2160,6 +2225,7 @@ function draw() {
     swapPicks: combat.reach === 'other',
     pickup: combat.canPick || canTake(),
   });
+  broken?.draw(ctx, plot, view.width, view.height);
   menu.draw(ctx);
   if (veil?.whole) drawVeil(ctx, view.width, view.height, veil.t, veil.color);
 }

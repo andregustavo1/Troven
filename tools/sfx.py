@@ -62,6 +62,9 @@ SFX = {
     'toss': (-23, [[L(SWOSH % n, 0, 0, 1), L(WET % 5, -8)] for n in (11, 22)]),
     'splat': (-23, [[L(WET % n, 0, 0, 1.2, .25), L(A + 'plop_01.ogg', -8)] for n in (4, 7)]),
     'hurt': (-15, [[L(PUNCH % 11, 0), L(SHIELD % 8, -2, 0, .75), L(WET % 9, -4, 0, 1, .4)]]),
+    # A lança perdida, no meio da tela: primeiro range, depois se parte
+    'crack': (-27, [[L(C + 'wood_breaking_04.ogg', 0, 0, 1, .4)]]),
+    'shatter': (-18, [[L(C + 'wood_breaking_01.ogg', 0, 0, .95, .7), L(C + 'metal_hit_03.ogg', -6, 0, .9, .5), L(C + 'glass_falling_02.ogg', -12, .12, .9, .7)]]),
     # Tempo lento: um sopro muito esticado que dura os 4 s, com o tique de um relógio arrastado
     'slowmo': (-29, [[L('timehit/qubodup-slomo1.wav', 0, 0, .3, 3.2), L('timehit/qubodup-slomo1.wav', 0, 1.2, .38, 2.5), L('timehit/qubodup-slomo1.wav', 0, 2.5, .3, 3), L('timehit/qubodup-slomo1.wav', 0, 3.5, .3, 3), L(MEGA % 1, -5, 3.6, .22, 2.4), L(MEGA % 1, -5, 2.6, .22, 2.4), L(MEGA % 1, -5, 0, .22, 2.4), L(MEGA % 2, -7, 1.1, .3, 2),
                       *[L(K + 'metalClick.ogg', -8 - i * .6, .35 + i * .7, .45, .5) for i in range(6)]]]),
@@ -147,7 +150,7 @@ BOSSES = {
 }
 SFX.update(BOSSES)
 # Sons que não passam deste pico e se desfazem aos poucos, em vez de cortar.
-SOFT = {'snow-prize': .2, 'rose-prize': .36, 'mammoth-prize': .2}
+SOFT = {'crack': .25, 'shatter': .45, 'snow-prize': .2, 'rose-prize': .36, 'mammoth-prize': .2}
 # As vozes dos chefes são só um detalhe, todas no padrão aprovado do mamute: volume, duração máxima em s e pico.
 VOICE = {'cry': (-25, .9, .2), 'strike': (-29, .45, .2), 'wound': (-29, .3, .2), 'fall': (-25, .95, .2)}
 # Segundos e força do eco.
