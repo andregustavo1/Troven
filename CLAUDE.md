@@ -55,7 +55,7 @@ Projeto pessoal e privado. Responda em português do Brasil.
 
 - Cada lugar tem o seu som ambiente e cada chefe, a sua voz; nada exagerado: o ambiente fica sempre abaixo dos passos.
 - O coliseu soa a vento e tochas, sem plateia.
-- Sons do mamute aprovados: curtos e baixos, só um detalhe. Nada longo, alto ou estourando.
+- Vozes dos chefes: curtas e baixas, só um detalhe, todas no padrão aprovado do mamute (`VOICE` em `tools/sfx.py`). Nada longo, alto ou estourando.
 - Cada cajado tem um som próprio ao ser pego, na identidade do chefe.
 - O pinguim não faz nenhum som que pareça de bicho ou de gente. Só gravações CC0 do OpenGameArt, com crédito em `src/sfx/CREDITOS.md`; nunca inventar sons sintetizados.
 

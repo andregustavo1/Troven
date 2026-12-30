@@ -103,7 +103,7 @@ BOSSES = {
     'bear-strike': (-25, [[L(BEAR % n, 0, 0, 1.1, .5)] for n in (1, 2)]),
     'bear-wound': (-25, [[L(BEAR % n, 0, 0, 1.3, .3), L(ICE % i, -9, 0, 1.2, .4)] for n, i in ((1, '4'), (2, '5'))]),
     'bear-fall': (-18, [[L(BEAR % 1, 0, 0, .8, 1.4), L(ICE % '33', -6, .5, .9, .8)]]),
-    # Mamute: um ronco curto e baixo, só um detalhe; os graves dele somados estouravam
+    # Mamute (fora do jogo): um ronco curto e baixo, só um detalhe; os graves dele somados estouravam
     'mammoth-cry': (-25, [[L(REX + '@19.7', 0, 0, 1, .85)]]),
     'mammoth-strike': (-29, [[L(GIANT % n, 0, 0, .9, .35)] for n in (3, 5)]),
     'mammoth-wound': (-29, [[L(GIANT % n, 0, 0, 1, .28)] for n in (4, 2)]),
@@ -147,7 +147,9 @@ BOSSES = {
 }
 SFX.update(BOSSES)
 # Sons que não passam deste pico e se desfazem aos poucos, em vez de cortar.
-SOFT = {'mammoth': .2, 'snow': .2, 'rose': .36}
+SOFT = {'snow-prize': .2, 'rose-prize': .36, 'mammoth-prize': .2}
+# As vozes dos chefes são só um detalhe, todas no padrão aprovado do mamute: volume, duração máxima em s e pico.
+VOICE = {'cry': (-25, .9, .2), 'strike': (-29, .45, .2), 'wound': (-29, .3, .2), 'fall': (-25, .95, .2)}
 # Segundos e força do eco.
 ROOM = {'bear-cry': (.7, .2), 'bear-fall': (.7, .2), 'wolf-cry': (1, .25), 'wolf-fall': (.8, .2), 'hunter-cry': (.8, .2), 'spirit-cry': (1.4, .5), 'spirit-strike': (.5, .35), 'spirit-wound': (.4, .3), 'spirit-fall': (1.3, .5),
         'phoenix-cry': (.7, .2), 'skraev-cry': (1, .25), 'skraev-fall': (1, .25)}
@@ -320,8 +322,13 @@ def main(source, only=()):
             if name == 'slowmo': mix = level(mix, target)
             if name == 'whirl': mix = swell(mix, target)
             if name in ROOM: mix = echo(mix, *ROOM[name])
-            if name in BOSSES: mix *= 10 ** (target / 20) / loudness(mix)
-            if peak := SOFT.get(name.split('-')[0]):
+            peak = SOFT.get(name)
+            if name in BOSSES:
+                if voice := VOICE.get(name.split('-')[1]):
+                    target, longest, peak = voice
+                    mix = mix[:int(longest * SR)]
+                mix *= 10 ** (target / 20) / loudness(mix)
+            if peak:
                 tail = int(len(mix) * .45)
                 mix[-tail:] *= np.cos(np.linspace(0, np.pi / 2, tail)) ** 2
                 mix *= min(1, peak / np.abs(mix).max())
