@@ -53,12 +53,39 @@ export class Sound {
   private lastPick = new Map<string, number>();
   private backwards = new Map<AudioBuffer, AudioBuffer>();
 
+  private hushed = false;
+  /** O canal pode ter ficado mudo numa interrupção (ligação, alarme, outro app): o próximo toque abre um novo. */
+  private stale = false;
+  /** Última tentativa de ligar o canal, no relógio da página. */
+  private tried = -Infinity;
+  /** Último toque com o canal ligado, para notar se o relógio dele parou. */
+  private seen: { page: number; audio: number } | null = null;
+
   constructor(private muted = false) {
     if (typeof AudioContext === 'undefined') return;
+    this.open();
+    void this.load(this.ctx!.sampleRate);
+
+    // O navegador só libera o áudio num toque.
+    addEventListener('pointerdown', () => this.resume(), true);
+    for (const type of ['touchend', 'pointerup', 'keydown']) addEventListener(type, () => this.wake(), true);
+    document.addEventListener('visibilitychange', () => {
+      this.stale = true;
+      if (document.hidden) void this.ctx?.suspend().catch(() => {});
+      else this.resume();
+    });
+  }
+
+  /** Abre o canal de áudio e monta o caminho do som, no estado em que o jogo está. */
+  private open() {
     // Respeita a chave de silencioso do iPhone e convive com a música de outro app.
     const session = (navigator as { audioSession?: { type: string } }).audioSession;
     if (session) session.type = 'ambient';
     const ctx = (this.ctx = new AudioContext({ latencyHint: 'interactive' }));
+    ctx.onstatechange = () => {
+      // Só o Safari tem este estado, que uma ligação provoca.
+      if (this.ctx === ctx && (ctx.state as string) === 'interrupted') this.stale = true;
+    };
     // Segura os picos quando vários sons fortes saem juntos.
     const limiter = ctx.createDynamicsCompressor();
     limiter.threshold.value = -8;
@@ -66,31 +93,55 @@ export class Sound {
     limiter.attack.value = 0.002;
     limiter.release.value = 0.12;
     const master = (this.master = ctx.createGain());
-    master.gain.value = this.muted ? 0 : 1;
+    master.gain.value = this.muted || this.hushed ? 0 : 1;
     limiter.connect(master).connect(ctx.destination);
     this.out = limiter;
     const muffle = (this.muffle = ctx.createBiquadFilter());
     muffle.type = 'lowpass';
-    muffle.frequency.value = OPEN_CUT;
+    muffle.frequency.value = this.slowed ? SLOW_CUT : OPEN_CUT;
     muffle.connect(limiter);
+    this.playing.clear();
     this.ambience = new Ambience(ctx, muffle, (name) => this.buffers.get(`ambient-${name}`)?.[0]);
-    void this.load(ctx);
-
-    // O navegador só libera o áudio num toque; no iPhone, uma ligação volta a bloqueá-lo.
-    const wake = () => {
-      if (ctx.state !== 'running' && !document.hidden) void ctx.resume().catch(() => {});
-    };
-    for (const type of ['touchend', 'pointerup', 'pointerdown', 'keydown']) addEventListener(type, wake, true);
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) void ctx.suspend().catch(() => {});
-      else wake();
-    });
+    this.stale = false;
+    this.seen = null;
   }
 
-  private async load(ctx: AudioContext) {
+  private resume() {
+    const { ctx } = this;
+    if (ctx && ctx.state !== 'running' && !document.hidden) void ctx.resume().catch(() => {});
+  }
+
+  /**
+   * Um toque: liga o canal. Depois de uma ligação o iPhone pode deixá-lo travado para sempre, ou dizendo que toca
+   * sem sair som; religar o mesmo não adianta, então ele é trocado por um novo.
+   */
+  private wake() {
+    const { ctx, seen } = this;
+    if (!ctx || document.hidden) return;
+    const now = performance.now();
+    const running = ctx.state === 'running';
+    const stuck = running
+      ? seen !== null && now - seen.page > 300 && ctx.currentTime === seen.audio
+      : this.tried > -Infinity && now - this.tried > 1000;
+    if (this.stale || stuck) {
+      ctx.onstatechange = null;
+      this.open();
+      void ctx.close().catch(() => {});
+    } else if (running) {
+      this.seen = { page: now, audio: ctx.currentTime };
+      return;
+    }
+    // O mesmo toque chega mais de uma vez; a contagem é da primeira.
+    if (now - this.tried > 1000) this.tried = now;
+    this.resume();
+  }
+
+  /** Os sons são decodificados fora do canal que toca, para uma troca dele no meio não perder nenhum. */
+  private async load(sampleRate: number) {
+    const decoder = new OfflineAudioContext(1, 1, sampleRate);
     await Promise.all(Object.entries(FILES).map(async ([path, url]) => {
       try {
-        const buffer = await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer());
+        const buffer = await decoder.decodeAudioData(await (await fetch(url)).arrayBuffer());
         const name = path.replace(/^.*\/|(-\d+)?\.(wav|mp3)$/g, '');
         const list = this.buffers.get(name);
         if (list) list.push(buffer);
@@ -103,6 +154,7 @@ export class Sound {
 
   /** Cala ou devolve tudo, sem mexer na escolha de som ligado ou não. */
   hush(on: boolean) {
+    this.hushed = on;
     if (this.ctx) this.master?.gain.setTargetAtTime(on || this.muted ? 0 : 1, this.ctx.currentTime, 0.05);
   }
 
@@ -114,7 +166,7 @@ export class Sound {
 
   setMuted(muted: boolean) {
     this.muted = muted;
-    if (this.ctx) this.master?.gain.setTargetAtTime(muted ? 0 : 1, this.ctx.currentTime, 0.01);
+    if (this.ctx) this.master?.gain.setTargetAtTime(muted || this.hushed ? 0 : 1, this.ctx.currentTime, 0.01);
   }
 
   /** Entra ou sai da câmera lenta; o que já está tocando desacelera ou acelera junto. */

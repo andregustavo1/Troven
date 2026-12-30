@@ -57,6 +57,7 @@ Projeto pessoal e privado. Responda em português do Brasil.
 - Cada lugar tem o seu som ambiente e cada chefe, a sua voz; nada exagerado: o ambiente fica sempre abaixo dos passos.
 - O coliseu soa a vento e tochas, sem plateia.
 - Vozes dos chefes: curtas e baixas, só um detalhe, todas no padrão aprovado do mamute (`VOICE` em `tools/sfx.py`). Nada longo, alto ou estourando.
+- Depois de uma ligação o iPhone pode deixar o canal de áudio mudo para sempre: o primeiro toque abre um canal novo (`Sound.wake`), em vez de religar o antigo.
 - Cada cajado tem um som próprio ao ser pego, na identidade do chefe.
 - O pinguim não faz nenhum som que pareça de bicho ou de gente. Só gravações CC0 do OpenGameArt, com crédito em `src/sfx/CREDITOS.md`; nunca inventar sons sintetizados.
 
