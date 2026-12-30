@@ -56,6 +56,41 @@ describe('dois cajados, duas lanças', () => {
     expect(new Set(hits.map((e) => e.type === 'hit' && e.id)).size).toBe(2);
   });
 
+  it('quebrada a da mão, a que está no chão fica lá: vem uma nova, ou ele volta de mãos vazias', () => {
+    for (const fresh of [true, false]) {
+      const { f, combat, step, wait, toss } = rig();
+      toss(1);
+      combat.swap();
+      wait(2);
+      const { x } = combat.other;
+      f.fall(1);
+      f.recover(0.9, fresh);
+      const far = fresh ? combat.other : combat.spear;
+      expect([combat.armed, far.state, far.x, f.alive]).toEqual([fresh, 'grounded', x, true]);
+      if (fresh) continue;
+      // De mãos vazias, só indo buscar.
+      expect(f.canSwap && combat.other.state !== 'held').toBe(false);
+      f.player.x = x;
+      step();
+      step({ attackPressed: true });
+      expect(combat.armed).toBe(true);
+    }
+  });
+
+  it('com a outra nas costas, ela assume; renascer não traz de volta a do chão', () => {
+    const a = rig();
+    a.f.fall(1);
+    a.f.recover(0.9);
+    expect([a.combat.armed, a.combat.other.state]).toEqual([true, 'held']);
+    const b = rig();
+    b.toss(1);
+    b.combat.swap();
+    b.wait(2);
+    b.f.fall(1);
+    b.combat.rearm();
+    expect([b.combat.armed, b.combat.other.state]).toEqual([true, 'grounded']);
+  });
+
   it('com uma em punho, a troca pega a outra do chão, só de perto', () => {
     const { f, combat, step, wait, toss } = rig();
     toss(1);

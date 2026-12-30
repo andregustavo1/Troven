@@ -198,10 +198,17 @@ export class Menu {
 
   /**
    * O cajado da mão se quebrou: o das costas toma o lugar dele, e o próximo inteiro vai para as costas.
+   * Com o outro longe (`away`), arremessado ou no chão, ele não volta sozinho: quem vai para a mão é o próximo inteiro.
    * Falso se era o último: aí os espaços ficam como estão, até a tentativa recomeçar.
    */
-  shatter(): boolean {
+  shatter(away = false): boolean {
     this.owned.delete(this.skin);
+    const { reserve, stowed } = this;
+    if (away && stowed && reserve) {
+      this.staffs = [reserve, stowed];
+      this.target = this.hand = 0;
+      return true;
+    }
     const next = this.stowed ?? this.reserve;
     if (!next) return false;
     this.staffs = [next, null];

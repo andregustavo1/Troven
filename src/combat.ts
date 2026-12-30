@@ -356,6 +356,32 @@ export class Combat {
   /** Volta ao começo da luta, com a lança na mão. */
   reset() {
     this.equip();
+    this.settle();
+  }
+
+  /** De pé de novo no meio da luta, com a lança da vez na mão; a outra continua onde estava, também no chão. */
+  rearm() {
+    const { state } = this.other;
+    this.reset();
+    this.other.state = state;
+  }
+
+  /**
+   * A lança da vez se quebrou. Com a outra nas costas, a mão e as costas se enchem de novo. Com ela longe, ela fica
+   * onde está: `fresh` diz se há uma nova para a mão; sem nenhuma, a da vez passa a ser a que está longe.
+   */
+  replace(fresh: boolean) {
+    if (this.other.state !== 'held' && !fresh) {
+      [this.spear, this.other] = [this.other, this.spear];
+      this.other.state = 'held';
+      this.reach = null;
+      this.canPick = false;
+      this.settle();
+    } else this.rearm();
+  }
+
+  /** Nada no meio: nem golpe, nem mira, nem parry. */
+  private settle() {
     this.loyalty = 0;
     this.blink = false;
     this.pointed = { aimX: 0, aimY: 0 };

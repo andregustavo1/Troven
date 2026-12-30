@@ -31,6 +31,7 @@ Adicionar à Tela de Início.
 
 - Na aventura e no treino as lanças são as vidas. Um golpe não aparado quebra a da mão, mesmo que ela tenha sido arremessada: o jogo para por 2,2 s e ela se parte, na diagonal, no meio da tela (`src/shatter.ts`).
   - A das costas vai para a mão, a próxima inteira do inventário vai para as costas, e a luta continua de onde parou, com a vida do chefe como estava. Por 0,9 s o pinguim pisca e nada o derruba.
+  - Se a outra estiver no chão ou no ar, ela fica onde está: a próxima do inventário vai para a mão. Sem nenhuma, o pinguim volta de mãos vazias e precisa ir buscá-la.
   - Tudo o que a lança quebrada causou para na hora, no pinguim e no chefe; o que veio da outra continua.
   - Quebrada a última, é fim de jogo: a aventura volta ao começo, e o treino, ao mesmo chefe com todas as lanças.
   - A lança quebrada só volta vencendo de novo o chefe dela, na outra volta; o espeto, que não é de ninguém, só numa tentativa nova.

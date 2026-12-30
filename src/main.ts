@@ -1029,7 +1029,7 @@ function stepShatter(now: Shatter) {
     shake = 0.16;
     quench(STAFF_SKILL[now.skin]);
     // A próxima entra no espaço junto com o estalo.
-    mended = menu.shatter();
+    mended = menu.shatter(combat.other.state !== 'held');
   }
   if (!now.done) return;
   broken = null;
@@ -1039,14 +1039,17 @@ function stepShatter(now: Shatter) {
     lower(retry);
     return;
   }
-  me.fighter.recover(MENDED);
+  // A outra ficou longe e não há nova para a mão: ele volta de mãos vazias e precisa ir buscá-la.
+  const bare = combat.other.state !== 'held' && !menu.stowed;
+  if (bare) [me.spear, me.spare] = [me.spare!, me.spear];
+  me.fighter.recover(MENDED, !bare);
   hushAims();
   wield();
-  me.spear.unsheathe();
+  if (!bare) me.spear.unsheathe();
   const glow = STAFF_GLOW[menu.skin];
   dust.ring(player.x, player.y - 11, 0, glow);
   dust.spark(player.x, player.y - 11, 18, 120, 0, Math.PI, glow);
-  sfx('pickup', player.x);
+  if (!bare) sfx('pickup', player.x);
 }
 
 /** Segundos desde que o pinguim caiu com o cajado da fênix na mão, ou nulo: a luta para até ele renascer. */
@@ -1081,7 +1084,7 @@ function stepRise() {
     for (const foe of enemies()) clearShots(foe, FIRE[3]);
     const { facing, x } = player;
     player.revive(x, facing);
-    combat.reset();
+    combat.rearm();
     wield();
   }
   if (now < RISE.up) return;

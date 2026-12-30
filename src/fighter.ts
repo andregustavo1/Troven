@@ -233,10 +233,10 @@ export class Fighter {
     if (skill === 'loyalty') this.combat.gift.loyal = false;
   }
 
-  /** De pé de novo onde caiu, com as lanças em punho, e `grace` segundos sem que nada o derrube. */
-  recover(grace: number) {
+  /** De pé de novo onde caiu, sem a lança que se quebrou, e `grace` segundos sem que nada o derrube. `fresh`: há uma nova para a mão. */
+  recover(grace: number, fresh = true) {
     this.player.revive(this.player.x, this.player.facing);
-    this.combat.reset();
+    this.combat.replace(fresh);
     this.dazed = false;
     this.chill = 0;
     this.grace = grace;

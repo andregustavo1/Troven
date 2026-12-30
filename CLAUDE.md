@@ -15,7 +15,7 @@ Projeto pessoal e privado. Responda em português do Brasil.
 ## Dificuldade
 
 - O jogo é para ser difícil e mecânico: não facilitar golpes, tempos ou recomeços por conta própria.
-- As lanças são as vidas: cada golpe sofrido quebra a da mão (jogo parado, animação de 2 a 3 s no meio da tela, com a lança na diagonal, a mesma arte do inventário só ampliada), a das costas assume, a próxima do inventário vai para as costas e os efeitos da quebrada param na hora. A quebrada só volta vencendo o chefe dela em outra volta; o chefe sempre larga a lança, e repetida ainda não faz nada.
+- As lanças são as vidas: cada golpe sofrido quebra a da mão (jogo parado, animação de 2 a 3 s no meio da tela, com a lança na diagonal, a mesma arte do inventário só ampliada), a das costas assume, a próxima do inventário vai para as costas (a que estiver no chão ou no ar fica onde está: a próxima do inventário vai para a mão ou, sem nenhuma, ele volta de mãos vazias e precisa ir buscá-la) e os efeitos da quebrada param na hora. A quebrada só volta vencendo o chefe dela em outra volta; o chefe sempre larga a lança, e repetida ainda não faz nada.
 - Na aventura, quem perde a última lança volta à fase 1 da primeira volta e perde todos os cajados. Todos os inimigos são chefes, o boneco de neve também:
   só o parry perfeito atordoa (0,5 s) e zera o ataque, devolvendo o golpe sem tirar vida; o crítico tira 2 e não interrompe nada.
 - O aviso de todo golpe de chefe é sorteado a cada vez, de 0,45 a 0,7 s reais na primeira volta (`src/pace.ts`), para não dar para decorar o ritmo; nas voltas seguintes encurta. A pose aparece inteira logo no começo, e é o único aviso: sem brilho nem outro sinal da hora do golpe.
