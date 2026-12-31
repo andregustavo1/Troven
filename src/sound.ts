@@ -85,6 +85,9 @@ export class Sound {
   private wake() {
     const { ctx, seen } = this;
     if (!ctx || document.hidden) return;
+    // O iPhone só libera o som num toque de um dedo, de até 0,75 s e quase parado; soltar o direcional não conta.
+    // Fora disso um canal novo nasceria bloqueado: fica o que já existe, que pode estar tocando.
+    if (navigator.userActivation?.isActive === false) return this.resume();
     const now = performance.now();
     const running = ctx.state === 'running';
     const stuck = running
