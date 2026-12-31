@@ -4,7 +4,7 @@ import { drawHud } from './hud';
 import { Input, type View } from './input';
 import { PACE } from './pace';
 import { Penguin, type Plot } from './penguin';
-import { Player, jumpKind, type PlayerEvent } from './player';
+import { Player, type PlayerEvent } from './player';
 import { Snowman } from './snowman';
 import { Sound, type SoundName, type SoundOptions } from './sound';
 import { SKY, SpearView } from './spear';
@@ -335,14 +335,14 @@ function draw() {
 
   input.off = player.dead;
   const { x: aimX, y: aimY } = input.aim;
-  const jump = jumpKind(aimX, aimY);
+  const jump = player.nextJump(aimX, aimY);
   drawHud(ctx, input, {
     jump,
     parryTurn: combat.parrying ? Math.floor((combat.parryAge / COMBAT.parryWindow) * 4) : 0,
-    jumpSide: aimX < 0 ? -1 : 1,
+    jumpSide: aimX ? (aimX < 0 ? -1 : 1) : player.facing,
     fill: { jump: 1, attack: combat.power, parry: 1 },
     ready: {
-      jump: jump === 'duck' || player.jumpReady || player.wallReady,
+      jump: player.canJump(jump),
       attack: combat.armed ? combat.stabReady : combat.canPick,
       parry: combat.armed && combat.parryReady,
     },

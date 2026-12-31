@@ -36,7 +36,8 @@ Adicionar à Tela de Início.
 - Nenhum golpe, nem o crítico, interrompe o ataque dele.
 - Arremessada, a lança fica onde cair: é preciso ir buscá-la. O contorno claro nela avisa que já dá para pegar.
 - Os golpes saem na última direção apontada, mesmo com o direcional solto.
-- Entre o início de um pulo e o do próximo passam pelo menos 0,75 s; abaixar não espera. O deslize divide essa espera com os pulos.
+- Os pulos não têm espera: tocou o chão, já pode pular de novo (apertar até 0,12 s antes também vale). Só o deslize espera 0,75 s para se repetir.
+- Pular no meio do deslize leva o embalo dele: vai mais longe e mais rápido, e quase não freia no ar. Virar para trás corta o embalo.
 - O pulo alto atravessa o corpo do inimigo; os outros esbarram. Por cima, o pinguim escorrega.
 - Escorado na parede no ar, o botão de pulo dá um segundo pulo, para longe dela, uma vez até voltar ao chão.
 

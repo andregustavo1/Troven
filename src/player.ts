@@ -29,11 +29,14 @@ export const TUNING = {
   slideSpeed: 280,
   slideBrake: 500,
   slideTime: 0.38,
-  /** Entre o início de um pulo ou deslize e o do próximo, de qualquer tipo. Abaixar não espera nem conta. */
-  jumpCooldown: 0.75,
+  /** Entre o início de um deslize e o do próximo. Os pulos não esperam nada: tocou o chão, já pode. */
+  slideCooldown: 0.75,
+  /** Pulo no meio do deslize: sai com o embalo dele, no mínimo a esta velocidade, e quase não freia no ar. */
+  slideJumpSpeed: 260,
+  carryBrake: 130,
   /**
    * Segundo pulo, no ar, tomando impulso na parede: altura, velocidade para longe dela e por quanto
-   * tempo o direcional não manda. Só um até voltar ao chão; não espera o intervalo, mas o reinicia.
+   * tempo o direcional não manda. Só um até voltar ao chão.
    */
   wallJumpHeight: 32,
   wallSpeed: 170,
@@ -114,7 +117,9 @@ export class Player {
   private dash = 0;
   /** Tempo restante do deslize. */
   private slide = 0;
-  private cooldown = 0;
+  private slideWait = 0;
+  /** Leva o embalo do deslize: no ar quase não freia, até voltar à velocidade normal. */
+  private carrying = false;
   /** Parede em que encostou no ar (-1 esquerda, 1 direita) e tempo restante em que ela ainda serve. */
   private wall: -1 | 0 | 1 = 0;
   private wallLeft = 0;
@@ -139,8 +144,15 @@ export class Player {
     return this.wallReady && this.wallLeft === TUNING.wallGrace ? this.wall : 0;
   }
 
-  get jumpReady() {
-    return this.cooldown <= 0;
+  /** O que o botão de pulo faria agora: no meio do deslize, para a frente, solto ou para baixo, é o pulo embalado. */
+  nextJump(aimX = 0, aimY = 0): JumpKind {
+    const kind = jumpKind(aimX, aimY);
+    return this.sliding && (kind === 'slide' || kind === 'duck' || kind === 'jump') ? 'dashJump' : kind;
+  }
+
+  /** O botão de pulo faria alguma coisa agora? */
+  canJump(kind: JumpKind) {
+    return this.wallReady || (this.grounded && (kind !== 'slide' || this.slideWait <= 0));
   }
 
   /** Segundos abaixado; negativo quando está de pé. */
@@ -182,8 +194,8 @@ export class Player {
   /** Recomeça de pé em `x`. */
   revive(x: number, facing: 1 | -1 = 1) {
     Object.assign(this, { x, y: 0, vx: 0, vy: 0, facing, grounded: true, stun: 0, dead: false });
-    this.buffer = this.dash = this.slide = this.cooldown = this.kick = this.wallLeft = this.through = 0;
-    this.kicked = false;
+    this.buffer = this.dash = this.slide = this.slideWait = this.kick = this.wallLeft = this.through = 0;
+    this.kicked = this.carrying = false;
     this.duck = -1;
   }
 
@@ -193,7 +205,11 @@ export class Player {
    */
   collide(body: Box): 'side' | 'top' | null {
     const half = TUNING.halfWidth;
-    if (this.x + half <= body.x0 || this.x - half >= body.x1) return null;
+    if (this.x + half <= body.x0 || this.x - half >= body.x1) {
+      // Pousou fora dele: o próximo pulo volta a esbarrar.
+      if (this.grounded) this.through = 0;
+      return null;
+    }
     if (this.y <= body.y0 || this.y - this.solid >= body.y1) return null;
     const middle = (body.x0 + body.x1) / 2;
     const side = this.x === middle ? -this.facing : Math.sign(this.x - middle);
@@ -252,13 +268,14 @@ export class Player {
     this.dash = Math.max(0, this.dash - dt);
     this.kick = Math.max(0, this.kick - dt);
     if (this.grounded) this.through = Math.max(0, this.through - dt);
+    if (Math.abs(this.vx) <= t.runSpeed) this.carrying = false;
     if (this.dash > 0 || this.kick > 0) {
       // No impulso, a velocidade não muda.
     } else if (this.sliding) this.vx = approach(this.vx, 0, t.slideBrake * dt);
     else if (!this.grounded && !input.coast && Math.abs(this.vx) > t.runSpeed) {
       // Acabou o impulso: freia até a velocidade normal.
       const side = Math.sign(this.vx);
-      this.vx = approach(this.vx, input.axis * side < 0 ? target : side * t.runSpeed, t.dashBrake * dt);
+      this.vx = approach(this.vx, input.axis * side < 0 ? target : side * t.runSpeed, (this.carrying && input.axis * side >= 0 ? t.carryBrake : t.dashBrake) * dt);
     } else if (this.grounded || !(input.coast || keep)) this.vx = approach(this.vx, target, rate * dt);
 
     if (!this.dashing && !this.sliding && this.kick <= 0 && input.axis !== 0 && Math.sign(input.axis) !== this.facing) {
@@ -267,34 +284,37 @@ export class Player {
     }
 
     this.buffer -= dt;
-    this.cooldown -= dt;
+    this.slideWait -= dt;
     if (input.jumpPressed) {
       this.buffer = t.buffer;
-      this.queued = jumpKind(input.aimX, input.aimY);
-      this.queuedSide = (input.aimX ?? 0) < 0 ? -1 : 1;
+      this.queued = this.nextJump(input.aimX, input.aimY);
+      this.queuedSide = input.aimX ? (input.aimX < 0 ? -1 : 1) : this.facing;
     }
-    if (this.grounded && this.buffer > 0 && (this.queued === 'duck' || this.jumpReady)) {
+    if (this.grounded && this.buffer > 0 && (this.queued !== 'slide' || this.slideWait <= 0)) {
       const kind = this.queued;
       this.buffer = 0;
       if (kind === 'duck') this.duck = 0;
       else if (kind === 'slide') {
         this.duck = 0;
         this.slide = t.slideTime;
-        this.cooldown = t.jumpCooldown;
+        this.slideWait = t.slideCooldown;
         this.facing = this.queuedSide;
         this.vx = this.facing * t.slideSpeed * (input.slow ? t.aimDash : 1);
       }
       else {
         this.duck = -1;
+        const slid = this.sliding && (kind !== 'dashJump' || this.queuedSide === this.facing);
+        this.carrying = slid || (this.carrying && kind !== 'dashJump');
         this.slide = 0;
         this.vy = -Math.sqrt(2 * t.gravity * (kind === 'highJump' ? t.highJumpHeight : t.jumpHeight));
         this.grounded = false;
-        this.cooldown = t.jumpCooldown;
-        this.through = kind === 'highJump' ? t.throughTime : 0;
+        // Saindo de dentro de um inimigo, continua atravessando.
+        if (kind === 'highJump') this.through = t.throughTime;
       }
       if (kind === 'dashJump') {
+        const weight = input.slow ? t.aimDash : 1;
         this.facing = this.queuedSide;
-        this.vx = this.facing * t.dashSpeed * (input.slow ? t.aimDash : 1);
+        this.vx = this.facing * (this.carrying ? Math.max(Math.abs(this.vx), t.slideJumpSpeed * weight) : t.dashSpeed * weight);
         this.dash = t.dashTime;
       }
       events.push(kind);
@@ -308,7 +328,7 @@ export class Player {
       this.vx = this.facing * t.wallSpeed;
       this.kick = t.wallTime;
       this.dash = this.wallLeft = 0;
-      this.cooldown = t.jumpCooldown;
+      this.carrying = false;
       events.push('wallJump');
     }
 
