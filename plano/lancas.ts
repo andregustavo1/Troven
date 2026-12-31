@@ -14,6 +14,8 @@ export interface Head {
   /** Onde o cabo some dentro da ponta. */
   from: number;
   shape: (a: number, o: number, s: number, t: number) => Color;
+  /** Quanto as laterais são apertadas; o miolo, de 2 pixels, fica inteiro. */
+  slim: number;
   sprite?: (t: number) => Sprite;
   charm?: Charm;
   air?: (t: number) => Mote[];
@@ -71,6 +73,7 @@ const motes = (t: number, count: number, life: number, make: (age: number, i: nu
 /** Três canas endurecidas no fogo, amarradas com corda; ainda brota. */
 const bamboo: Head = {
   from: 21,
+  slim: 1.3,
   shape(a, o, s, t) {
     if (pastTip(a, o)) return;
     const [leaf, k] = near([[19.6, 2.2], [17.2, 3.4 + 0.35 * sin(t * PI * 2)], [14.4, 4.6 + 0.6 * sin(t * PI * 2)]], a, o);
@@ -93,6 +96,7 @@ const PLUME: Line = [[14.4, 1.3], [16.6, 3.7], [20, 5.4], [24, 5.3], [29, 3.6], 
 /** A pena aprovada da fênix, agora em brasa: as barbas ardem e o olho dela pisca de luz. */
 const phoenix: Head = {
   from: 15,
+  slim: 1.4,
   shape(a, o, _s, t) {
     if (pastTip(a, o)) return;
     const wide = height(PLUME, a) + 0.45 * sin(a * 1.7 - t * PI * 4);
@@ -113,6 +117,7 @@ const phoenix: Head = {
 /** Espadarte: o crânio morde o cabo e o bico é a lâmina; a linha e o anzol de quem o perdeu continuam nele. */
 const swordfish: Head = {
   from: 18,
+  slim: 1.35,
   shape(a, o, s) {
     if (pastTip(a, o)) return;
     if (hypot(a - 21.6, (o - 2.2) * 1.05) < 1.15) return '#1c2233';
@@ -136,6 +141,7 @@ const swordfish: Head = {
 /** Um ramo de geada que congelou uma frutinha do inverno; o frio cai dela em flocos. */
 const ice: Head = {
   from: 18,
+  slim: 1.25,
   shape(a, o, s, t) {
     if (pastTip(a, o)) return;
     const core = height([[16.4, 1.2], [18, 2.7], [20.6, 2.8], [22.4, 1.4], [30.5, 1.5], [34.4, 0.5]], a);
@@ -148,8 +154,6 @@ const ice: Head = {
     for (const [base, tipA, tipO] of [[21.6, 25, 6.2], [26.4, 28.8, 4.6]] as const) {
       const [d, k] = near([[base, 1], [tipA, tipO]], a, o);
       if (d < 0.8) return k > 0.85 ? '#ffffff' : up(s) ? '#a5def4' : '#4f93c8';
-      const [twig, j] = near([[base + 1.7, tipO * 0.56], [base + 4.4, tipO * 0.6]], a, o);
-      if (tipO > 5 && twig < 0.55) return j > 0.6 ? '#ffffff' : up(s) ? '#a5def4' : '#4f93c8';
     }
     const [back, k] = near([[17.6, 2.2], [14.6, 4.6]], a, o);
     return back < 0.85 - 0.3 * k ? (k > 0.7 ? '#ffffff' : up(s) ? '#a5def4' : '#4f93c8') : undefined;
@@ -161,6 +165,7 @@ const ice: Head = {
 /** Mandíbula de um lobo velho: os dentes apontam para trás, e o que entra não sai. No tutano ainda há brasa. */
 const bone: Head = {
   from: 17,
+  slim: 1.35,
   shape(a, o, s, t) {
     if (pastTip(a, o)) return;
     if (a > 17 && a < 30 && o < 1) {
@@ -188,6 +193,7 @@ const bone: Head = {
 /** Os chifres do velho líder da manada, com a crina, e as pontas de ouro que deram a ele. */
 const horn: Head = {
   from: 18,
+  slim: 1.35,
   shape(a, o, s, t) {
     if (pastTip(a, o)) return;
     const [d, k] = near([[18.4, 1.6], [18, 3.6], [19.4, 5.5], [22.6, 6.1], [25.6, 5.1], [28.4, 4.6], [30.6, 5.4]], a, o);
@@ -212,6 +218,7 @@ const horn: Head = {
 /** A primeira, talhada à faca num galho: farpas cortadas na madeira, o fogo na ponta e um pedaço do cachecol. */
 const wood: Head = {
   from: 20,
+  slim: 1.35,
   shape(a, o, s, t) {
     if (pastTip(a, o)) return;
     if (a > 18 && a < 21.2 && o < 2.1) return a > 19.2 && a < 20 ? '#9c2036' : up(s) ? '#f0505a' : '#d8343c';
@@ -241,6 +248,7 @@ const wood: Head = {
 /** Geodo: a pedra feia se partiu e a cor estava dentro. Cada cristal acende na sua vez. */
 const amethyst: Head = {
   from: 18,
+  slim: 1.3,
   shape(a, o, s, t) {
     if (pastTip(a, o)) return;
     const tone = (v: number, u: number, turn: number): string => {
@@ -265,6 +273,7 @@ const amethyst: Head = {
 /** Um recife inteiro numa lança: coral em galhos e uma anêmona que ainda se mexe com a maré. */
 const coral: Head = {
   from: 18,
+  slim: 1.35,
   shape(a, o, s, t) {
     if (pastTip(a, o)) return;
     const sway = 0.7 * sin(t * PI * 2);
@@ -289,6 +298,7 @@ const coral: Head = {
 /** Um caracol do fundo aponta para a frente; o leque atrás dele guarda uma pérola. */
 const shell: Head = {
   from: 17,
+  slim: 1.28,
   shape(a, o, s, t) {
     if (pastTip(a, o)) return;
     // O caracol: voltas creme e uma linha escura entre elas, cada volta mais estreita.
@@ -320,6 +330,7 @@ const shell: Head = {
 /** Lascada de uma pedra em pé, das antigas: o musgo veio junto, e a marca ainda acende. */
 const stone: Head = {
   from: 18,
+  slim: 1.4,
   shape(a, o, s, t) {
     if (pastTip(a, o)) return;
     // Tiras de couro cruzadas seguram a lasca pelos dois entalhes.
@@ -340,6 +351,7 @@ const stone: Head = {
 /** Minério que nunca esfriou: a crosta racha, e o fogo corre por dentro. */
 const pyro: Head = {
   from: 19,
+  slim: 1.35,
   shape(a, o, s, t) {
     if (pastTip(a, o)) return;
     if (a > 15.8 && a < 19.6 && o < (a > 16.8 && a < 18.6 ? 2.3 : 1.7)) return a > 17.2 && a < 18.2 ? '#ffb02e' : up(s) ? '#7d7f90' : '#3f4152';
@@ -362,6 +374,7 @@ const pyro: Head = {
 /** Vidro de vulcão, lascado para um rei: farpas para trás, colar de ouro e jade, e um brilho que corre pelo fio. */
 const obsidian: Head = {
   from: 19,
+  slim: 1.35,
   shape(a, o, s, t) {
     if (pastTip(a, o)) return;
     if (a > 15 && a < 20.4 && o < (a > 16.2 && a < 19.2 ? 2.4 : 1.7)) return a > 17 && a < 18.4 ? (up(s) ? '#6ff0b8' : '#1f9f78') : up(s) ? '#ffdf7a' : '#b8781e';
@@ -381,6 +394,7 @@ const obsidian: Head = {
 /** A pedra da coroa: quem a usava caiu, e as garras de prata nunca a soltaram. */
 const diamond: Head = {
   from: 16,
+  slim: 1.35,
   shape(a, o, s, t) {
     if (pastTip(a, o)) return;
     // A coroa: aro com rubis e as pontas viradas para a frente, segurando a pedra.
@@ -402,13 +416,14 @@ const diamond: Head = {
     const k = mod(t, 1);
     if (k > 0.4) return [];
     const big = k > 0.1 && k < 0.3;
-    return (big ? [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2]] : [[0, 0]]).map(([x, y]) => ({ a: 24, s: -4.4, x: x!, y: y!, color: '#ffffff' }));
+    return (big ? [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2]] : [[0, 0]]).map(([x, y]) => ({ a: 24, s: -3.6, x: x!, y: y!, color: '#ffffff' }));
   },
 };
 
 /** Lutou em todas as guerras: partiu-se uma vez, e a emenda é de ouro. O estandarte já não diz de quem era. */
 const iron: Head = {
   from: 16,
+  slim: 1.4,
   shape(a, o, s, t) {
     if (pastTip(a, o)) return;
     // As asas do encaixe, que seguravam a lança do outro.
@@ -430,6 +445,7 @@ const iron: Head = {
 /** O sol do templo: raios em volta de um olho de rubi, que de vez em quando pisca. */
 const gold: Head = {
   from: 16,
+  slim: 1.3,
   shape(a, o, s, t) {
     if (pastTip(a, o)) return;
     const [r, angle] = [hypot(a - 19.6, o), Math.atan2(o, a - 19.6)];
@@ -461,6 +477,7 @@ const gold: Head = {
 /** Caiu do céu em pedaços, e os pedaços ainda querem se juntar: flutuam em volta do que veio dentro. */
 const meteor: Head = {
   from: 17,
+  slim: 1.35,
   shape(a, o, s, t) {
     if (pastTip(a, o)) return;
     const beat = pulse(t, 1);
@@ -549,6 +566,13 @@ const shaftColor = (m: Shaft, a: number, s: number, t: number): Color => {
   return hot ? pick(hot, pulse(t, 1, -a / 11)) : m.colors.split(' ')[LETTERS.indexOf(c)];
 };
 
+/** Cor da ponta num lugar da lança, já com as laterais apertadas. */
+export const headColor = (head: Head, a: number, s: number, t: number): Color => {
+  const o = abs(s);
+  const wide = o < 1 ? o : 1 + (o - 1) * head.slim;
+  return wide < 7.6 ? head.shape(a, wide, Math.sign(s) * wide, t) : undefined;
+};
+
 /** A lança com o cabo de um material e a ponta de outro: pixels em volta do meio dela. */
 export function spearPixels(handle: Material, tip: Material, angle: number, t: number, extras = true): [number, number, string][] {
   const HALF = 17;
@@ -571,7 +595,7 @@ export function spearPixels(handle: Material, tip: Material, angle: number, t: n
     for (let x = -24; x <= 24; x++) {
       const a = (x + 0.5) * dx + (y + 0.5) * dy + HALF;
       const s = Math.round(((y + 0.5) * dx - (x + 0.5) * dy) * upright * 1e6) / 1e6;
-      const c = (a > 9 && abs(s) < 7.5 ? head.shape(a, abs(s), s, t) : undefined) ?? (a < head.from ? shaftColor(handle.shaft, a, s, t) : undefined);
+      const c = (a > 9 ? headColor(head, a, s, t) : undefined) ?? (a < head.from ? shaftColor(handle.shaft, a, s, t) : undefined);
       if (c) put(x, y, c);
     }
   }
