@@ -90,7 +90,7 @@ describe('pulo', () => {
     const { x } = p;
     run(p, 0.2, slide);
     expect([p.sliding, p.x - x < 25]).toEqual([false, true]);
-    run(p, 0.2);
+    run(p, 0.4);
     run(p, 0.1, slide);
     expect(p.sliding).toBe(true);
     p.collide({ x0: p.x + 6, x1: p.x + 30, y0: -20, y1: 0 });
@@ -218,7 +218,7 @@ describe('pulo', () => {
     const leap = (slideFirst: boolean, c: Partial<Controls>) => {
       const p = new Player();
       run(p, 0.5, { axis: 1 });
-      if (slideFirst) run(p, 0.15, { ...slide, axis: 1 });
+      if (slideFirst) run(p, 0.2, { ...slide, axis: 1 });
       const from = p.x;
       let top = 0;
       for (let i = 0; i < 200; i++) {
@@ -233,23 +233,47 @@ describe('pulo', () => {
       const normal = leap(false, side(1));
       for (const aim of [side(1), { ...press, aimX: 1, aimY: 1 }, press]) {
         const flung = leap(true, aim);
-        expect(flung.far).toBeGreaterThan(normal.far * 1.3);
-        expect(flung.speed).toBeGreaterThan(normal.speed * 1.4);
+        expect(flung.far).toBeGreaterThan(normal.far * 1.1);
+        expect(flung.far).toBeLessThan(normal.far * 1.35);
+        expect(flung.speed).toBeGreaterThan(normal.speed * 1.1);
         expect(flung.top).toBeCloseTo(normal.top, 0);
       }
     });
 
+    it('só dá para pular depois de um pedaço dele, e o botão avisa', () => {
+      for (const c of [press, side(1), up] as Partial<Controls>[]) {
+        const p = new Player();
+        run(p, 0.05, slide);
+        const lit: boolean[] = [];
+        const jumped: boolean[] = [];
+        for (let t = 0; t < 0.25; t += DT) {
+          lit.push(p.canJump(p.nextJump(c.aimX, c.aimY)));
+          p.step(DT, { ...idle, ...c }, -5000, 5000);
+          jumped.push(!p.grounded);
+          if (!p.grounded) break;
+        }
+        const wait = jumped.length * DT + 0.05;
+        expect(wait).toBeGreaterThan(TUNING.slideJumpWait - DT);
+        expect(wait).toBeLessThan(TUNING.slideJumpWait + 3 * DT);
+        // Apagado até a hora; o próprio passo do pulo pode ser o que o libera.
+        expect(lit.slice(0, -1).some(Boolean)).toBe(false);
+        const q = new Player();
+        run(q, TUNING.slideJumpWait + 2 * DT, slide);
+        expect([q.sliding, q.canJump(q.nextJump(c.aimX, c.aimY))]).toEqual([true, true]);
+      }
+    });
+
     it('o pulo alto também leva o embalo', () => {
-      expect(leap(true, up).far).toBeGreaterThan(leap(false, up).far * 1.3);
+      expect(leap(true, up).far).toBeGreaterThan(leap(false, up).far * 1.15);
     });
 
     it('virar para trás corta o embalo', () => {
       const p = new Player();
-      run(p, 0.15, slide);
+      run(p, 0.2, slide);
       run(p, DT, side(-1));
       expect([p.facing, p.vx]).toEqual([-1, -TUNING.dashSpeed]);
       const q = new Player();
-      run(q, 0.15, slide);
+      run(q, 0.2, slide);
       run(q, 0.15, side(1));
       run(q, 0.2, { axis: -1 });
       expect(q.vx).toBeLessThan(TUNING.runSpeed);
@@ -257,7 +281,7 @@ describe('pulo', () => {
 
     it('emendar pulos depois dele não mantém a velocidade para sempre', () => {
       const p = new Player();
-      run(p, 0.15, slide);
+      run(p, 0.2, slide);
       for (let i = 0; i < 4 / DT; i++) p.step(DT, { ...idle, axis: 1, jumpPressed: i % 4 === 0 }, -5000, 5000);
       expect(p.vx).toBe(TUNING.runSpeed);
     });
@@ -343,6 +367,21 @@ describe('pulo na parede', () => {
     for (let i = 0; i < 80; i++) q.step(DT, { axis: -1, jumpPressed: false }, 0, WIDTH);
     expect(q.step(DT, { axis: -1, jumpPressed: true, aimX: -1 }, 0, WIDTH)).toContain('wallJump');
     expect(q.facing).toBe(1);
+  });
+
+  it('agarrado na parede, desce devagar, mesmo sem o segundo pulo', () => {
+    for (const kick of [false, true]) {
+      const p = new Player();
+      p.x = 9;
+      let slow = 0;
+      for (let i = 0; i < 300; i++) {
+        p.step(DT, { axis: kick && i > 30 ? 1 : -1, jumpPressed: i === 0 || (kick && i === 30), aimX: 0, aimY: -1 }, 0, 60);
+        if (p.leaning && p.vy > 0) slow = Math.max(slow, i);
+        if (p.leaning && i > 110) expect(p.vy).toBeLessThanOrEqual(TUNING.wallFall);
+        if (p.grounded && i > 5) break;
+      }
+      expect(slow).toBeGreaterThan(130);
+    }
   });
 
   it('com o impulso, passa por cima do urso de dentro do canto', () => {

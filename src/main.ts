@@ -190,6 +190,8 @@ function updatePenguin() {
   penguin.update(STEP, player);
   // O deslize espirra neve para trás.
   if (player.sliding && Math.random() < 0.3) dust.burst(player.x - player.facing * 6, 1, 70, -player.facing);
+  // Agarrado na parede, raspa a neve dela ao descer.
+  if (player.leaning && player.vy > 0 && Math.random() < 0.12) dust.spark(player.x + player.leaning * 8, player.y - 12, 1, 35, -Math.PI / 2, 0.8, '#e4e6ec');
   if (penguin.stepped) sfx('step');
   spear.update(STEP, player, combat, penguin);
   // No meio do giro do parry, um sopro de vento.

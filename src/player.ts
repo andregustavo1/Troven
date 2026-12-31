@@ -39,9 +39,11 @@ export const TUNING = {
   slideBrake: 500,
   slideTime: 0.38,
   /** Entre o início de um deslize e o do próximo. Os pulos não esperam nada: tocou o chão, já pode. */
-  slideCooldown: 0.75,
+  slideCooldown: 0.95,
+  /** Tempo de deslize até poder pular dele. */
+  slideJumpWait: 0.18,
   /** Pulo no meio do deslize: sai com o embalo dele, no mínimo a esta velocidade, e quase não freia no ar. */
-  slideJumpSpeed: 260,
+  slideJumpSpeed: 210,
   carryBrake: 130,
   /**
    * Segundo pulo, no ar, tomando impulso na parede: altura, velocidade para longe dela e por quanto
@@ -52,6 +54,9 @@ export const TUNING = {
   wallTime: 0.14,
   /** Ainda vale por este tempo depois de desencostar. */
   wallGrace: 0.08,
+  /** Agarrado na parede, desce devagar: velocidade, e quanto ela segura uma queda mais rápida. */
+  wallFall: 48,
+  wallGrip: 1500,
   /** Depois de um pulo alto, tempo no chão para terminar de sair de dentro de um inimigo. */
   throughTime: 0.15,
   /** Apertar pouco antes de poder pular também vale. */
@@ -167,9 +172,9 @@ export class Player {
     return !this.grounded && !this.kicked && this.wallLeft > 0 && this.stun <= 0 && !this.dead;
   }
 
-  /** Lado da parede em que está escorado no ar, com o segundo pulo na mão. */
+  /** Lado da parede em que está agarrado no ar, tenha ou não o segundo pulo. */
   get leaning(): -1 | 0 | 1 {
-    return this.wallReady && this.wallLeft === TUNING.wallGrace ? this.wall : 0;
+    return !this.grounded && this.wallLeft === TUNING.wallGrace && this.stun <= 0 && !this.dead ? this.wall : 0;
   }
 
   /** O que o botão de pulo faria agora: no meio do deslize, para a frente, solto ou para baixo, é o pulo embalado. */
@@ -180,6 +185,9 @@ export class Player {
 
   /** O botão de pulo faria alguma coisa agora? */
   canJump(kind: JumpKind) {
+    if (this.stun > 0 || this.dead) return false;
+    // O deslize precisa correr um pouco antes de virar pulo.
+    if (this.slide > TUNING.slideTime - TUNING.slideJumpWait) return false;
     return this.wallReady || (this.grounded && (kind !== 'slide' || this.slideWait <= 0));
   }
 
@@ -336,7 +344,7 @@ export class Player {
       this.queued = this.nextJump(input.aimX, input.aimY);
       this.queuedSide = input.aimX ? (input.aimX < 0 ? -1 : 1) : this.facing;
     }
-    if (this.grounded && this.buffer > 0 && (this.queued !== 'slide' || this.slideWait <= 0)) {
+    if (this.grounded && this.buffer > 0 && this.canJump(this.queued)) {
       const kind = this.queued;
       this.buffer = 0;
       if (kind === 'duck') this.duck = 0;
@@ -381,7 +389,8 @@ export class Player {
     if (!this.grounded) {
       const g = t.gravity * (this.vy >= 0 ? t.fallGravity : 1);
       const before = this.vy;
-      this.vy = Math.min(this.vy + g * dt, t.maxFall);
+      const held = this.leaning !== 0 && this.vy >= 0;
+      this.vy = held ? approach(this.vy, t.wallFall, (this.vy > t.wallFall ? t.wallGrip : g) * dt) : Math.min(this.vy + g * dt, t.maxFall);
       this.y += ((before + this.vy) / 2) * dt;
       if (this.y >= 0 && this.vy > 0) {
         this.impact = this.vy;
