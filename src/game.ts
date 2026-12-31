@@ -296,7 +296,7 @@ export class Game implements Fx {
     // Fora da tela, o som some com a distância.
     const far = max(0, abs(x - cx) - screen.width / 2, (abs(y - cy) - screen.height / 2) * 1.2);
     const loud = volume * max(0, 1 - far / 230) ** 1.5 * (hero.player.submerged ? 0.6 : 1);
-    if (loud < 0.015) return;
+    if (loud < 0.03) return;
     this.ears(name, { volume: loud, rate: hero.player.submerged ? rate * 0.82 : rate, pan: clamp((x - cx) / screen.width, -1, 1) * 1.1 });
   }
   shake(amount: number, x: number, y: number) {

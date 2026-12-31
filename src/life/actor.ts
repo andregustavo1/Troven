@@ -1101,10 +1101,11 @@ export class Actor implements Dweller {
     const { s, stage } = this;
     if (!s.voice || (this.talk > 0 && mood !== 'die' && mood !== 'hurt')) return;
     if (mood === 'hurt' && this.talk > 0.4) return;
-    this.talk = 0.7 + stage.random() * 0.9;
+    // Conversa é rara, para as vozes serem só um detalhe; ameaça, susto e dor saem na hora.
+    this.talk = mood === 'call' || mood === 'happy' || mood === 'ask' ? 2.4 + stage.random() * 3.4 : 0.8 + stage.random();
     const tone = { threat: 0.88, alarm: 1.25, call: 1.05, hurt: 1.2, happy: 1.18, ask: 1.1, fear: 1.3, die: 0.72 }[mood];
     const loud = { threat: 1, alarm: 0.9, call: 1, hurt: 0.7, happy: 0.55, ask: 0.5, fear: 0.6, die: 0.8 }[mood];
-    stage.fx.sound(s.voice.name, this.x, this.y, 0.5 * loud * s.voice.loud, s.voice.rate * tone * this.pitch);
+    stage.fx.sound(s.voice.name, this.x, this.y, 0.42 * loud * s.voice.loud, s.voice.rate * tone * this.pitch);
     this.noise = max(this.noise, 0.75 * loud);
   }
 
