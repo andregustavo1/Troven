@@ -130,7 +130,8 @@ export class Senses {
       if (!known && d > s.sight && d > s.ears && d > reek) continue;
       const t = this.know(o);
       t.here = scene.time;
-      const lit = max(scene.light(o.x, o.y), o.glow);
+      // O olho se acostuma: meia-luz, como a do amanhecer, já basta para ver quase tudo.
+      const lit = max(1 - (1 - min(1, scene.light(o.x, o.y))) ** 1.6, o.glow);
       const eyes = s.sight * haze * (0.28 + 0.72 * max(lit, owl * 0.8)) * (asleep ? 0.1 : 1) * (me.facing * dx > -8 ? 1 : 0.42);
       let gain = 0;
       let view = 0;

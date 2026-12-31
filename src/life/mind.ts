@@ -312,7 +312,7 @@ export class Mind extends Society {
     // Só de estar vivo: descansar, passear, olhar em volta.
     put('idle', 0.2 + lack(being) * 0.12);
     put('sleep', (1 - awake) * 0.44);
-    put('roam', (0.12 + 0.3 * whim(being, 2, now, 0.07) + (hunts(being) ? drive * 0.24 : 0)) * awake * energy);
+    put('roam', (0.12 + 0.3 * whim(being, 2, now, 0.07)) * awake * energy);
     this.brave(scene, put, bad);
     if (this.guard && now < this.guard.until) put('guard', 0.55 + temper.greedy * 0.3);
     // A ninhada: procura onde deixar, e depois não larga o ninho, a não ser por fome ou medo.
@@ -480,6 +480,9 @@ export class Mind extends Society {
       }
     }
     if (being.errand && being.errand.at < now) put('travel', (being.sated || this.led ? 0.62 : 0.34 + awake * 0.2 + drive * 0.12) * (suitor > 0.12 ? 0.3 : 1));
+    // Com fome, quem caça sai procurando; com a presa à vista, para de passear.
+    const stroll = list.find((o) => o.act === 'roam');
+    if (stroll && hunts(being)) stroll.score = stroll.score * (1 - 0.4 * drive * food) + drive * 0.24 * awake * energy * (1 - food * 0.8);
     this.jot(scene, dt, food);
     this.starve(scene, dt, food);
     this.wander(scene, dt, ready);
@@ -1216,7 +1219,7 @@ export class Mind extends Society {
       pose.crouch = 1;
       const looks = o.facing * (me.x - o.x) > 0 && scene.clear(o.x, o.y, me.x, me.y) && t.gap < 200;
       // Sendo olhado, congela; quem se camufla some aqui.
-      if (looks && t.gap > 40 && now - intent.since < 12) intent.to = null;
+      if (looks && t.gap > 40 && now - intent.since < 7) intent.to = null;
       else this.go(t.x, t.y, 0.16 + temper.fierce * 0.1);
       intent.strike = t.gap < 40;
       return;
