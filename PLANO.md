@@ -64,7 +64,20 @@ O que está decidido para o próximo patch, que entra **inteiro de uma vez**. Na
   manca, asa atacada não voa direito, cabeça muito atacada atordoa. Regras gerais e tabela de partes em `INIMIGOS.md`; o
   boneco de neve do protótipo já segue todas.
 
+### Mundo vivo
+- O jogo é vivo, variado e com acaso: o mundo não precisa do pinguim para reagir.
+- Os inimigos não são só inimigos: têm cérebro. Podem atacar uns aos outros, mas sempre por um motivo.
+- Indivíduos da mesma espécie variam: tamanho, vida, força.
+
 ## Em aberto
+- [ ] Como o mundo vive. Sugestões, ainda sem resposta do usuário:
+      - necessidades (fome, medo, cansaço, território, filhote) como motivo de tudo, inclusive das brigas entre eles;
+      - memória: cada um lembra do que o pinguim lhe fez, e pode temer, guardar rancor ou tolerar;
+      - a vida segue nos lugares em que o pinguim não está, e deixa rastros;
+      - um perigo do mundo que obriga todos a se abrigar, até rivais juntos;
+      - temperamento além do tamanho, visível no corpo; quem sobrevive ganha cicatriz, cresce e pode virar chefe;
+      - materiais das lanças vindos da vida deles (ninho, carcaça, coleção), e não só de matar.
+      Primeiro passo sugerido: poucas criaturas na tela do protótipo, vivendo sem ligar para o pinguim.
 - [ ] Confirmar as 17 lanças com a ponta mais fina e o cabo mais comprido, como o usuário pediu (enviadas). O desenho em si,
       ele achou incrível.
 - [ ] O que a pedra mostra. Nos conceitos, por sugestão: densidade, dano e espera entre espetos, com ícone e número. Hoje

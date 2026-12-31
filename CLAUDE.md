@@ -13,6 +13,12 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - O jogo completo de antes, com chefes, cajados, clone, cenários e as regras dele neste arquivo, está no commit `301684a`.
   Não trazer nada de volta sem pedido; quando houver, buscar lá em vez de refazer.
 
+## Como falar com o usuário
+
+- Ele decide só os conceitos. Números, ajustes e detalhes ficam por nossa conta, sem perguntar.
+- Ele quer descobrir o jogo jogando, como um jogador novo: contar as mudanças só por cima, sem números, tabelas nem surpresas.
+  Se algo precisa da decisão dele, perguntar pelo conceito. Defeito, risco ou coisa não testada, sempre dizer.
+
 ## Jogo novo
 
 - Está sendo planejado em `PLANO.md`: ler antes de falar do rumo do jogo, e anotar lá cada decisão nova, separando o que o
