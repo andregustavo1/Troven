@@ -1,0 +1,88 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import type { Actor } from '../src/life/actor';
+import { reserveOf } from '../src/life/hunger';
+import { SPECIES, type Kind } from '../src/life/species';
+import { Folk } from '../src/life/folk';
+import { World } from '../src/world/ecology';
+import { arena, floorOf, hero, put, run, someone, still } from './arena';
+
+describe('para os bichos, o jogador é só mais um animal', () => {
+  it('nenhuma cabeça tem como saber quem é o jogador', () => {
+    for (const file of ['life/mind', 'life/senses', 'life/society', 'life/memory', 'life/acts', 'life/ground', 'life/hunger', 'world/field', 'world/settlers']) {
+      const code = readFileSync(new URL(`../src/${file}.ts`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+      expect(code, file).not.toMatch(/\bhero\b|\bplayer\b|\bjogador\b/i);
+    }
+  });
+
+  /** O mesmo pinguim parado, ora com o jogador dentro, ora com cabeça própria: o outro tem de fazer o mesmo. */
+  const meet = (kind: Kind, asHero: boolean, hungry: boolean) => {
+    const stage = arena({ cols: 80 });
+    const own = someone('penguin', { id: 900, seed: 4242, role: 'hero' });
+    if (asHero) hero(stage, 260).being.id = 900;
+    else {
+      const f = new Folk(own, stage, 260, floorOf(stage));
+      stage.enter(f);
+      still(f);
+    }
+    const it = someone(kind, { id: 901, seed: 777 });
+    if (hungry) it.fuel = reserveOf(it) * 0.3;
+    const other: Actor = put(stage, it, 400);
+    const path: number[] = [];
+    let t = 0;
+    run(stage, 5, undefined, {}, () => { if (++t % 60 === 0) path.push(Math.round(other.x)); });
+    return { path, fled: other.x > 400, near: Math.abs(other.x - 260) };
+  };
+  it.each(['chifre', 'mandibula', 'bule', 'penguin', 'empilhado'] as Kind[])('%s reage igual ao jogador e a outro pinguim', (kind) => {
+    for (const hungry of [false, true]) {
+      const [a, b] = [meet(kind, true, hungry), meet(kind, false, hungry)];
+      const apart = Math.max(...a.path.map((x, i) => Math.abs(x - b.path[i]!)));
+      expect(apart, `${a.path.join()} | ${b.path.join()}`).toBeLessThan(70);
+    }
+  });
+});
+
+describe('guardar o mundo', () => {
+  it('volta igual: todo mundo, cada coisa no chão, a hora e o que cada um lembra', () => {
+    const w = new World(11);
+    w.skip(80);
+    const text = w.save();
+    const back = World.load(text)!;
+    expect(back).toBeTruthy();
+    expect(back.time).toBeCloseTo(w.time, 5);
+    expect(back.beings.size).toBe(w.beings.size);
+    for (const [id, b] of w.beings) {
+      const same = back.beings.get(id)!;
+      expect([same.kind, same.room, same.died === null, Math.round(same.life), Math.round(same.fuel)]).toEqual([b.kind, b.room, b.died === null, Math.round(b.life), Math.round(b.fuel)]);
+    }
+    const things = (x: World) => [...x.fields.values()].map((f) => f.things.map((t) => t.item.type).sort().join()).join('|');
+    expect(things(back)).toBe(things(w));
+    // E continua andando.
+    back.skip(20);
+    expect(back.time).toBeGreaterThan(w.time + 15);
+  }, 30000);
+  it('um texto estragado não derruba o jogo', () => {
+    for (const bad of ['', '{}', 'nada', '{"v":1}']) expect(() => World.load(bad)).not.toThrow();
+  });
+});
+
+describe('a morte do pinguim', () => {
+  it('perde tudo o que levava, e tudo fica no lugar', () => {
+    const stage = arena();
+    const h = hero(stage, 300, undefined, true);
+    stage.enter(h);
+    h.being.bag[0] = { type: 'resin' };
+    h.being.bag[3] = { type: 'tip', of: 'osso' };
+    for (let i = 0; i < 4; i++) h.take({ from: null, hurt: 9, x: h.x, y: h.y, angle: 0, push: 40, how: 'body' });
+    run(stage, 2, h);
+    expect(h.dead).toBe(true);
+    expect(stage.things.map((t) => t.item.type).sort()).toEqual(['resin', 'spear', 'tip']);
+    for (const t of stage.things) expect(Math.abs(t.x - 300)).toBeLessThan(120);
+    expect(h.being.bag.every((i) => !i) && !h.being.spear).toBe(true);
+  });
+  it('é um corpo do mundo como os outros: tem a mesma reserva e a mesma espécie', () => {
+    const h = hero(arena(), 200);
+    expect(reserveOf(h.being)).toBeCloseTo(reserveOf(someone('penguin')), 0);
+    expect(SPECIES[h.being.kind]).toBe(SPECIES.penguin);
+  });
+});

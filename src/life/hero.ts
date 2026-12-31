@@ -1,0 +1,1023 @@
+import { COMBAT, Combat, handOf, tipOf, type CombatControls, type CombatEvent } from '../combat';
+import { weightOf } from '../damage';
+import { drawItem } from '../goods';
+import type { Sight } from '../gaze';
+import { STUN } from '../health';
+import { shiny, type Item } from '../items';
+import type { Harm } from '../living';
+import { juice } from '../paint/fruit';
+import { Player, SWIM, TUNING, type Controls, type PlayerEvent } from '../player';
+import type { Screen } from '../screen';
+import { HERO, Slug, type Gesture } from '../slug';
+import { SpearView } from '../spear';
+import { FRUITS, type Fruit } from '../world/fruits';
+import { badgeOf, feel, fullLife, lanceIn, massOf, type Badge, type Being, type Lance } from './being';
+import { felt, gait, jawOf, leftovers, stoopOf, suffer } from './blows';
+import { lanceHurt, lantern } from './folk';
+import { GRIP, burden, hold, loadOf } from './grip';
+import { HUNGER, burn, carcass, eat, edible, fed, lack, mend, pace, reserveOf, rot, savor, spend } from './hunger';
+import { gapOf, type Blow, type Haunt, type Life, type Outcome, type Sign, type Thing, type Weapon } from './life';
+import type { Mode } from './puppet';
+import { clamp, ease, type Part, type Zone } from './rig';
+import { lanceOf, zonesOf } from './slugrig';
+import { SPECIES } from './species';
+import type { Dweller, Stage, Threat } from './stage';
+
+/** O que as mãos de quem joga pedem neste passo. */
+export interface Pad extends Omit<Controls, 'aimX' | 'aimY'>, CombatControls { parryHeld?: boolean }
+export const IDLE: Pad = { axis: 0, aimX: 0, aimY: 0, jumpPressed: false, jumpHeld: false, attackPressed: false, attackHeld: false, attackReleased: false, parryPressed: false, parryHeld: false };
+
+/** O que o botão de ação faria agora: o desenho dele muda junto. */
+export type Verb = 'stab' | 'take' | 'eat' | 'give' | 'forge' | 'hold' | 'voice';
+interface Deed { verb: Verb; thing?: Thing; fruit?: Fruit; who?: Dweller }
+
+/** Um lugar em que o botão de ação põe e tira peças, como a forja do templo. */
+export interface Bench {
+  /** A mão dele tem o que fazer aqui? */
+  offers(hero: Hero): boolean;
+  use(hero: Hero): void;
+}
+
+const { abs, cos, hypot, max, min, sin, PI } = Math;
+const sign = (v: number): 1 | -1 => (v < 0 ? -1 : 1);
+/** Até onde a mão alcança uma coisa no chão, uma fruta no pé e a boca de quem está na frente. */
+const GRASP = { thing: 19, fruit: 17, corpse: 9, give: 30 };
+/** Segurar por este tempo deixa de ser um toque. */
+const HOLD = 0.2;
+/** Uma mordida, em segundos. */
+const BITE = 0.36;
+/** Segurando para cima ou para baixo numa toca, ele entra. */
+const ENTER = 0.18;
+/** Segundos parado até o corpo descansar. */
+const RESTS = 3;
+
+/**
+ * O pinguim de quem joga. Para o mundo ele é só mais um: tem um indivíduo por trás, com fome, feridas e memória dos outros,
+ * e quem olha para ele vê o mesmo que veria em qualquer pinguim. A diferença é que quem decide são os botões.
+ */
+export class Hero implements Dweller {
+  readonly mind = null;
+  readonly player = new Player();
+  readonly combat = new Combat();
+  readonly slug: Slug;
+  readonly view = new SpearView();
+  readonly badge: Badge;
+  pad: Pad = IDLE;
+  stage!: Stage;
+  bench: Bench | null = null;
+  /** A bolsa está aberta na tela. */
+  bagged = false;
+  noise = 0;
+  readonly full: number;
+  readonly mass: number;
+  /** Segundos sem sarar depois de apanhar. */
+  private hot = 0;
+  /** O que o botão está fazendo desde que foi apertado. */
+  private deed: Deed | null = null;
+  /** Há quanto tempo o botão está seguro. */
+  private pressed = 0;
+  /** Ainda pode virar gesto? */
+  private open = false;
+  private says: Sign | null = null;
+  private gesture: Gesture | null = null;
+  private voiced = 0;
+  private quiet = 0;
+  private stretch = 0;
+  /** Comendo: o quê, e quanto falta desta mordida. */
+  private meal: { from: Dweller | null; left: number } | null = null;
+  private chew = 0;
+  private stow = -1;
+  private entering = 0;
+  /** Acabou de sair de uma toca: só entra de novo depois de soltar o direcional. */
+  private fresh = false;
+  /** Segundos deitado até se levantar. */
+  waking = 0;
+  private still = 0;
+  private acc = 0;
+  /** Onde estava a lança que saiu da mão: volta a ser dele quando a pegar. */
+  private away: Lance | null = null;
+  /** Quem ele segura, quem o segura, e o quanto está se debatendo. */
+  grip: Dweller | null = null;
+  captor: Dweller | null = null;
+  private fuss = 0;
+  private throws = {};
+  private stabs = {};
+  /** O que o botão faria, para o desenho dele. */
+  next: Deed = { verb: 'voice' };
+  /** Some por uma passagem: ninguém o vê nem alcança. */
+  absent = false;
+  private boxes: Zone[] = [];
+
+  constructor(readonly being: Being) {
+    this.badge = badgeOf(being);
+    this.full = fullLife(being);
+    this.mass = massOf(being);
+    this.slug = new Slug({ ...HERO, scars: being.scars });
+    this.rearm();
+  }
+
+  /** A lança do indivíduo vai para a mão, ou para as costas se ela estiver ocupada. */
+  rearm() {
+    const lance = lanceOf(this.being.spear);
+    this.view.lance = lance;
+    this.combat.arm(lance ? lance.shaft.density : null);
+    this.combat.stowed = !!lance && this.being.carry !== null;
+  }
+
+  /** Pega uma lança que estava em (x, y); devolve a que ele tinha. */
+  equip(lance: Lance, x: number, y: number, angle: number): Lance | null {
+    const old = this.being.spear;
+    this.being.spear = lance;
+    this.rearm();
+    this.view.fetch(x, y, angle);
+    return old;
+  }
+  /** Entrega a lança que leva. */
+  surrender(): Lance | null {
+    const own = this.being.spear;
+    this.being.spear = null;
+    this.rearm();
+    return own;
+  }
+  /** Estica a nadadeira por um instante. */
+  reach() {
+    this.gesture = { kind: 'give', power: 0.4 };
+    this.stretch = 0.35;
+  }
+
+  /** Entra numa sala, no lugar e com o embalo que vierem da passagem. */
+  enter(stage: Stage, x: number, y: number, more: Partial<Pick<Player, 'vx' | 'vy' | 'facing'>> = {}) {
+    const { player } = this;
+    this.stage = stage;
+    player.revive(x, more.facing ?? player.facing, y);
+    Object.assign(player, more);
+    player.land = this.view.land = stage.land;
+    player.grounded = stage.land.floor(x, TUNING.foot, y - 1, y + 1) !== null;
+    this.absent = false;
+    this.fresh = true;
+    this.deed = this.meal = null;
+    this.entering = this.quiet = 0;
+    this.being.room = stage.id;
+    this.slug.settle(player);
+    stage.enter(this);
+  }
+  /** O mesmo indivíduo, de volta depois de cair: inteiro, com alguma fome e de mãos vazias. */
+  rise() {
+    const { being, combat } = this;
+    being.died = null;
+    being.life = this.full;
+    being.fuel = reserveOf(being) * 0.55;
+    being.flesh = being.whole = 0;
+    being.limbs = {};
+    being.spear = being.carry = this.away = null;
+    being.bag.fill(null);
+    combat.reset();
+    this.rearm();
+    this.hot = this.noise = 0;
+    this.says = this.gesture = this.deed = this.meal = null;
+    this.waking = 1.6;
+  }
+
+  // ------------------------------------------------------------------ como os outros o veem
+
+  get x() { return this.player.x; }
+  get y() { return this.player.y - this.tall / 2; }
+  get foot() { return this.player.y; }
+  get vx() { return this.player.vx; }
+  get vy() { return this.player.grounded ? 0 : this.player.vy; }
+  readonly half = TUNING.halfWidth;
+  get tall() { return this.player.height; }
+  get facing() { return this.player.facing; }
+  get mode(): Mode { const p = this.player; return p.swimming ? 'swim' : p.climbing ? 'climb' : p.grounded ? 'ground' : 'air'; }
+  get dead() { return this.player.dead; }
+  get stunned() { return this.player.stun > 0; }
+  get weapon(): Weapon {
+    const { combat } = this;
+    return combat.spear.state === 'flying' ? 'thrown' : !combat.owned ? 'none' : combat.stowed ? 'back' : combat.aiming || combat.stabbing ? 'aimed' : 'held';
+  }
+  get gaze() {
+    const { combat } = this;
+    if (this.dead) return null;
+    return combat.stabbing ? combat.stabAngle : combat.aiming ? combat.aim : this.facing > 0 ? 0 : PI;
+  }
+  get tense() { return this.dead ? 0 : this.combat.aiming || this.combat.stabbing ? 1 : this.says === 'threat' ? 0.8 : 0; }
+  get striking() { return this.dead ? null : this.combat.stabbing ? 'act' as const : this.combat.aiming ? 'warn' as const : null; }
+  get hidden() {
+    if (this.absent) return 1;
+    const { player } = this;
+    if (!player.ducking || player.sliding) return player.submerged ? 0.35 : 0;
+    // Abaixado some mais, e num buraco da parede mais ainda.
+    return this.stage.haunts.some((h) => h.kind === 'hollow' && abs(h.x - player.x) < 22 && abs(h.y - player.y) < 14) ? 0.82 : 0.42;
+  }
+  get glow() { return lantern(this.being.carry) ? 0.8 : 0; }
+  get low() { return this.player.ducking || this.says === 'calm'; }
+  get bulk() { return this.mass * (this.says === 'threat' ? 1.35 : this.low ? 0.9 : 1); }
+  get stoop() { return this.dead ? 0 : stoopOf(this.being); }
+  readonly young = false;
+  readonly courting = false;
+  get remains() { return this.dead ? this.being.flesh / HUNGER.flesh : 0; }
+  get sign() { return this.says; }
+  get offer() { return this.gesture?.kind === 'give' ? this.being.carry : null; }
+  get held() { return this.combat.armed ? null : this.being.carry; }
+  readonly wall = null;
+  zones(): readonly Zone[] { return this.absent ? [] : this.boxes.length ? this.boxes : (this.boxes = zonesOf(this.player, 1)); }
+  get lightsOn() {
+    const l = this.dead ? null : lantern(this.being.carry);
+    const at = l && this.slug.handAt(this.player);
+    return l && at ? [{ ...l, x: at.x, y: at.y + 4 }] : [];
+  }
+  get menace(): Threat | null {
+    const { combat, player } = this;
+    const { spear } = combat;
+    if (spear.state === 'flying') { const t = tipOf(spear); return { state: 'flying', x: t.x, y: t.y, angle: spear.angle, id: this.throws }; }
+    if (!combat.armed) return null;
+    const hand = handOf(player);
+    const [state, aim, long] = combat.stabbing ? ['stabbing', combat.stabAngle, 21 + combat.stabReach] as const : combat.aiming ? ['aiming', combat.aim, 12] as const : ['held', combat.aim, 12] as const;
+    return { state, x: hand.x + cos(aim) * long, y: hand.y + sin(aim) * long, angle: aim, id: this.stabs };
+  }
+
+  // ------------------------------------------------------------------ o passo
+
+  private felt = 0;
+  chill = 0;
+  step(dt: number) {
+    const { player, combat, stage, being } = this;
+    const pad = this.pad;
+    // Lutar fecha a bolsa.
+    if (pad.parryPressed || (pad.attackPressed && this.combat.armed) || this.player.dead) this.bagged = false;
+    this.boxes = [];
+    this.noise = max(0, this.noise - dt * 2.2);
+    this.voiced = max(0, this.voiced - dt);
+    this.quiet = max(0, this.quiet - dt);
+    if (this.absent) return;
+    if (player.dead) { this.lie(dt); return; }
+    this.hot = max(0, this.hot - dt);
+    // O frio e o calor cobram dele o mesmo que de todos.
+    if (this.stage.time > this.felt) { this.felt = this.stage.time + 1; this.chill = this.stage.harsh(this); }
+    burn(being, dt, false, this.chill);
+    player.vigor = pace(being) * min(1, gait(being)) * burden(this.mass, loadOf(this.grip, this.captor));
+    this.squirm(dt, pad);
+    player.weight = combat.owned ? combat.density : 1;
+
+    if (this.waking > 0) {
+      const { jumpPressed, attackPressed, parryPressed, axis } = pad;
+      this.waking = this.waking < 0.9 && (axis || jumpPressed || attackPressed || parryPressed) ? 0 : this.waking - dt;
+      this.pad = IDLE;
+    }
+    const pads = this.wield(dt, this.pad);
+    for (const event of player.step(dt, { ...pads, slow: pads.slow || combat.aiming }, stage.land)) this.onBody(event);
+    this.toil(dt);
+    if (player.dead) { this.die(null); return; }
+    this.bumps();
+    const { boxes, whose } = stage.targets(this);
+    for (const event of combat.step(dt, pads, player, stage.land, boxes)) this.onCombat(event, whose, boxes);
+    if ((stage.ticks & 7) === 0) this.next = this.choose();
+    this.lava(dt);
+
+    const resting = player.grounded && abs(player.vx) < 4 && !this.deed && !combat.aiming && !combat.stabbing;
+    this.still = resting ? this.still + dt : 0;
+    if (!this.hot) mend(being, this.full, dt, this.still > RESTS ? 160 : 420);
+    this.pose(dt);
+    this.exits(dt);
+  }
+
+  private toil(dt: number) {
+    const { player, being } = this;
+    const v = hypot(player.vx, player.vy);
+    if (player.swimming) { if (v > 20) spend(being, 'swim', (v / SWIM.speed) * dt); }
+    else if (player.climbing) { if (abs(player.vy) > 6) spend(being, 'climb', dt); }
+    else if (player.grounded && abs(player.vx) > 8) spend(being, player.pushing ? 'push' : 'run', min(1.4, abs(player.vx) / TUNING.runSpeed) ** 1.4 * dt);
+  }
+
+  private lava(dt: number) {
+    const { player, stage } = this;
+    if (stage.land.fluid(player.x, player.y - 2) === 2 && stage.random() < dt * 6) this.take({ from: null, hurt: 0.5, x: player.x, y: player.y, angle: -PI / 2, push: 260, how: 'burn', part: 'leg' });
+  }
+
+  // ------------------------------------------------------------------ os botões
+
+  /** Traduz os botões no que o corpo e a lança fazem agora. */
+  private wield(dt: number, pad: Pad): Pad {
+    const { player } = this;
+    const out: Pad = { ...pad };
+    this.stowing(dt, out);
+    if (player.stun > 0) this.deed = this.meal = null;
+    if (pad.attackPressed && player.stun <= 0) {
+      this.deed = this.choose();
+      this.pressed = 0;
+      this.open = true;
+      if (this.deed.verb !== 'stab') this.begin(this.deed);
+    }
+    const { deed } = this;
+    if (deed && deed.verb !== 'stab') {
+      out.attackPressed = out.attackHeld = out.attackReleased = false;
+      if (pad.attackHeld) {
+        this.pressed += dt;
+        if (!this.grip && !this.seize(deed, pad)) this.speak(pad);
+        if (this.pressed > HOLD && !this.grip) out.slow = true;
+      } else {
+        if (pad.attackReleased || this.pressed > 0) this.finish(deed, pad);
+        this.deed = null;
+      }
+    }
+    if (this.grip && (!this.deed || !pad.attackHeld)) this.stage.release(this);
+    if (!this.deed || this.deed.verb === 'stab') { if (!this.meal) this.says = null; }
+    if (this.meal) { this.dine(dt, pad); out.slow = true; }
+    return out;
+  }
+
+  /** Seguro o botão junto de alguém, de mão vazia: a nadadeira fecha, e só abre quando ele o soltar. */
+  private seize(deed: Deed, pad: Pad): boolean {
+    const { being, combat, stage } = this;
+    if (this.pressed <= HOLD || !this.open || this.says || being.carry || combat.armed || combat.loose) return false;
+    // Para cima e para baixo continuam a ser gestos, mesmo de perto.
+    if (abs(pad.aimY) > 0.5 && abs(pad.aimY) >= abs(pad.aimX)) return false;
+    const who = deed.who && gapOf(this, deed.who) < GRIP.reach + 3 ? deed.who : this.within();
+    if (!who || !stage.clasp(this, who)) return false;
+    this.deed = { verb: 'hold', who };
+    this.meal = this.says = null;
+    this.open = false;
+    stage.fx.sound('turn', this.x, this.y, 0.5, 0.85);
+    this.noise = max(this.noise, 0.2);
+    return true;
+  }
+  /** Quem está ao alcance da nadadeira, de preferência na frente. */
+  private within(): Dweller | null {
+    let best: Dweller | null = null;
+    let near: number = GRIP.reach;
+    for (const l of this.stage.lives) {
+      if (l === this || l.hidden > 0.6) continue;
+      const gap = gapOf(this, l) + ((l.x - this.x) * this.facing < -4 ? 4 : 0);
+      if (gap < near) [best, near] = [l, gap];
+    }
+    return best;
+  }
+
+  // ------------------------------------------------------------------ segurar e ser segurado
+
+  get arm() {
+    const { x, y, facing, ducking } = this.player;
+    return { x: x + facing * 2, y: y - (ducking ? 7 : 13), long: 11 };
+  }
+  get jaw() { return jawOf(this.being); }
+  get wriggle() { return this.captor && !this.dead && !this.stunned ? this.fuss * (1 - lack(this.being) * 0.4) : 0; }
+  /** Preso, puxar para longe já é se debater; cada botão apertado é um safanão. */
+  private squirm(dt: number, pad: Pad) {
+    const { captor, player } = this;
+    if (!captor) { this.fuss = 0; return; }
+    const away = pad.axis !== 0 && pad.axis * (captor.x - player.x) <= 0 ? 0.6 : pad.axis || abs(pad.aimY) > 0.5 ? 0.3 : 0;
+    this.fuss += (away - this.fuss) * ease(this.fuss > away ? 3 : 12, dt);
+    if (pad.jumpPressed || pad.attackPressed || pad.parryPressed) this.fuss = min(1.5, this.fuss + 0.55);
+  }
+  tug(dx: number, dy: number, dvx: number, dvy: number) { this.player.tug(dx, dy, dvx, dvy); }
+  hoist() { this.player.hoist(); }
+  freed(_by: Life, fought: boolean) {
+    if (!fought || this.dead) return;
+    const { player, stage } = this;
+    stage.dust.burst(player.x, player.y, 6, 70);
+    stage.fx.sound('turn', player.x, player.y, 0.6, 1.3);
+  }
+  slipped() {
+    const { stage, player } = this;
+    this.deed = null;
+    this.stretch = 0;
+    stage.fx.sound('turn', player.x, player.y, 0.6, 1.1);
+    stage.dust.burst(player.x + player.facing * 8, player.y - 8, 4, 50);
+  }
+
+  /** Segurar o parry leva a lança às costas quando o giro acaba; com ela nas costas, um toque a traz de volta. */
+  private stowing(dt: number, out: Pad) {
+    const { combat, player, stage } = this;
+    if (out.parryPressed && combat.owned && combat.stowed && player.stun <= 0) {
+      out.parryPressed = false;
+      this.stow = -1;
+      this.putAway();
+      combat.stowed = false;
+      stage.fx.sound('pickup', player.x, player.y, 0.6, 1.2);
+      return;
+    }
+    if (out.parryPressed) this.stow = 0;
+    if (this.stow < 0) return;
+    if (!out.parryHeld || player.stun > 0) { this.stow = -1; return; }
+    this.stow += dt;
+    if (this.stow < COMBAT.parryWindow || !combat.armed || combat.recovering) return;
+    this.stow = -1;
+    combat.stowed = true;
+    stage.fx.sound('duck', player.x, player.y, 0.7, 1.25);
+  }
+  /** O que está na mão vai para a bolsa ou, sem espaço, para o chão. */
+  private putAway() {
+    const { being, player, stage } = this;
+    const { carry } = being;
+    if (!carry) return;
+    being.carry = null;
+    const free = being.bag.indexOf(null);
+    if (free >= 0) being.bag[free] = carry;
+    else stage.drop(carry, player.x + player.facing * 6, player.y - 8, player.facing * 20, -30, being.id);
+  }
+  /** Troca o que está na mão com um espaço da bolsa. */
+  swap(slot: number) {
+    const { being, combat, player, stage } = this;
+    if (player.dead || combat.aiming) return;
+    const item = being.bag[slot] ?? null;
+    if (!item && !being.carry) return;
+    being.bag[slot] = being.carry;
+    being.carry = item;
+    if (combat.owned) combat.stowed = item !== null || combat.stowed;
+    if (!item && combat.owned) combat.stowed = false;
+    stage.fx.sound('pickup', player.x, player.y, 0.5, item ? 1.1 : 0.9);
+  }
+  /** Devolve à bolsa o que está na mão, e a lança volta para ela. */
+  clearHand() {
+    this.putAway();
+    if (this.combat.owned) this.combat.stowed = false;
+  }
+
+  /** O que o botão de ação faria agora. Com a lança na mão, é sempre ela. */
+  private choose(): Deed {
+    const { combat, player, being, stage } = this;
+    if (this.grip) return { verb: 'hold', who: this.grip };
+    if (combat.armed || combat.canPick) return { verb: 'stab' };
+    const [x, y] = [player.x, player.y];
+    if (this.bench?.offers(this)) return { verb: 'forge' };
+    const { carry } = being;
+    if (carry) {
+      const who = this.ahead(GRASP.give);
+      if (who) return { verb: 'give', who };
+    }
+    let best: Deed | null = null;
+    let near = Infinity;
+    for (const t of stage.things) {
+      const [dx, dy] = [t.x - x, t.y - (player.swimming ? y - 6 : y)];
+      const d = t.item.type === 'spear' ? this.along(t) : hypot(dx, dy * (dy < 0 ? 0.6 : 1));
+      if (d > GRASP.thing || d >= near) continue;
+      // De mão cheia e desarmado, a lança vale mais que o resto.
+      [best, near] = [{ verb: 'take', thing: t }, d - (t.item.type === 'spear' ? 8 : 0)];
+    }
+    if (best) return best;
+    if (carry?.type === 'fruit' && fed(being) < 0.985) return { verb: 'eat' };
+    for (const f of stage.fruits) {
+      if (f.ripe < 1) continue;
+      const d = hypot(f.x - x - player.facing * 3, (f.y - (y - 15)) * 0.72);
+      if (d < GRASP.fruit && d < near) [best, near] = [{ verb: 'take', fruit: f }, d];
+    }
+    if (best) return best;
+    for (const l of stage.lives) if (l !== this && l.dead && l.being.flesh > 0 && edible(l.being) && gapOf(this, l) < GRASP.corpse) return { verb: 'eat', who: l };
+    const who = carry ? null : this.within();
+    return who ? { verb: 'hold', who } : { verb: 'voice' };
+  }
+  /** Distância até a lança caída, contada pela haste. */
+  private along(t: Thing) {
+    const { x, y } = this.player;
+    const [dx, dy] = [cos(t.angle), sin(t.angle)];
+    const [px, py] = [x - t.x, y - 6 - t.y];
+    const k = clamp(px * dx + py * dy, -17, 17);
+    return hypot(px - dx * k, py - dy * k);
+  }
+  /** Quem está na frente dele, vivo e acordado. */
+  private ahead(reach: number): Dweller | null {
+    let best: Dweller | null = null;
+    let near = reach;
+    for (const l of this.stage.lives) {
+      if (l === this || l.dead || l.hidden > 0.6 || (l.x - this.x) * this.facing < -4) continue;
+      const gap = gapOf(this, l);
+      if (gap < near) [best, near] = [l, gap];
+    }
+    return best;
+  }
+
+  /** O instante em que o botão desce. */
+  private begin(deed: Deed) {
+    const { being } = this;
+    if (deed.verb === 'forge') { this.bench!.use(this); return; }
+    if (deed.verb === 'take') { this.grab(deed); return; }
+    if (deed.verb === 'eat') {
+      this.meal = { from: deed.who ?? null, left: BITE * (deed.who ? 1 : 2) };
+      this.open = !!being.carry || !!deed.who;
+      return;
+    }
+    if (deed.verb === 'voice') this.voice('call', 1);
+  }
+
+  /** Enquanto o botão está seguro, o direcional diz o que ele quer com a voz. */
+  private speak(pad: Pad) {
+    if (!this.open || this.pressed < 0.1) return;
+    const [x, y] = [pad.aimX, pad.aimY];
+    if (hypot(x, y) < 0.5) return;
+    const { being } = this;
+    const next: Sign = y < -0.5 && abs(y) >= abs(x) ? 'threat' : y > 0.5 && abs(y) >= abs(x) ? 'calm' : 'point';
+    if (being.carry && next !== 'threat') return;
+    // Junto de alguém, para o lado é puxar, não apontar.
+    if (next === 'point' && (this.deed?.verb === 'hold' || this.deed?.verb === 'eat')) return;
+    this.meal = null;
+    if (this.says === next) return;
+    const { player } = this;
+    if (next === 'point') player.facing = sign(x);
+    this.says = next;
+    if (being.carry) return;
+    this.voice(next, next === 'threat' ? 0.82 : next === 'calm' ? 1.16 : 1.04);
+  }
+
+  private finish(deed: Deed, pad: Pad) {
+    const { being } = this;
+    const tap = this.pressed < HOLD;
+    const { carry } = being;
+    if (deed.verb === 'hold' && tap) this.voice('call', 1);
+    if (carry && deed.verb !== 'take' && !tap && this.open) {
+      // Com algo na mão, para baixo é pousar no chão e para o lado é jogar.
+      if (pad.aimY > 0.5 && abs(pad.aimY) >= abs(pad.aimX)) this.lay(0, -6);
+      else if (abs(pad.aimX) > 0.5) this.lay(sign(pad.aimX) * 190, -150);
+      return;
+    }
+    if (deed.verb === 'give' && deed.who && carry) this.hand(deed.who, carry);
+    // Colheu e soltou logo: come ali mesmo.
+    if (deed.verb === 'take' && deed.fruit && tap && carry?.type === 'fruit' && fed(being) < 0.985) this.meal = { from: null, left: BITE * 2 };
+  }
+  private lay(vx: number, vy: number) {
+    const { being, player, stage } = this;
+    const { carry } = being;
+    if (!carry) return;
+    being.carry = null;
+    stage.drop(carry, player.x + player.facing * 9, player.y - (vx ? 14 : 4), vx + player.vx * 0.5, vy, being.id);
+    stage.fx.sound(vx ? 'throw' : 'drop', player.x, player.y, 0.4, 1.3);
+    this.noise = max(this.noise, 0.3);
+  }
+  /** Estende o que tem na mão; quem decide se quer é o outro. */
+  private hand(who: Dweller, item: Item) {
+    const { being, stage, player } = this;
+    this.gesture = { kind: 'give', power: 0.4 };
+    this.stretch = 0.7;
+    if (!who.receive(item, this)) { this.voice('call', 1); return; }
+    being.carry = null;
+    stage.fx.sound('pickup', player.x, player.y, 0.6, 1.3);
+    stage.dust.ring((who.x + player.x) / 2, player.y - 14, 0, '#ffe9a8', 7, 0.4);
+    feel(being, who.badge.id, { like: 0.2 }, stage.time);
+    if (this.combat.owned && !being.carry) this.combat.stowed = true;
+  }
+
+  private grab({ thing, fruit }: Deed) {
+    const { being, stage, player, combat } = this;
+    let item: Item | null = null;
+    if (fruit) item = stage.pluck(fruit);
+    else if (thing && stage.take(thing, this)) item = thing.item;
+    if (!item) return;
+    this.noise = max(this.noise, 0.2);
+    const at = fruit ?? thing!;
+    if (item.type === 'spear') {
+      const old = being.spear;
+      being.spear = lanceIn(item);
+      const [x, y, angle] = [thing!.x, thing!.y, thing!.angle];
+      this.rearm();
+      this.view.fetch(x, y, angle);
+      if (old) stage.drop({ type: 'spear', ...old }, player.x, player.y - 6, -player.facing * 30, -40, being.id);
+      stage.fx.sound('pickup', player.x, player.y);
+      const hand = handOf(player);
+      stage.dust.spark(hand.x, hand.y, 6, 50);
+      return;
+    }
+    // O que já estava na mão abre lugar.
+    this.putAway();
+    being.carry = item;
+    if (combat.owned) combat.stowed = true;
+    stage.fx.sound('pickup', player.x, player.y, 0.7, 1.15);
+    if (item.type === 'fruit') stage.dust.spark(at.x, at.y, 5, 50, -PI / 2, 1.4, juice(item.of));
+  }
+
+  /** Come o que está à frente, ou o que tem na mão. Do cadáver, um toque basta: segue comendo até ele se mexer. */
+  private dine(dt: number, pad: Pad) {
+    const { being, stage, player, slug } = this;
+    const m = this.meal!;
+    m.left -= dt;
+    this.chew -= dt;
+    const mouth = slug.mouthAt(player);
+    if (m.from) {
+      const off = m.left <= 0 && (pad.axis !== 0 || pad.jumpPressed || pad.parryPressed || abs(pad.aimY) > 0.6);
+      if (off || gapOf(this, m.from) > GRASP.corpse + 6 || !eat(being, m.from.being, dt * 1.6)) { this.meal = null; return; }
+      if (this.chew <= 0) {
+        this.chew = 0.34;
+        this.noise = max(this.noise, 0.3);
+        stage.fx.sound('chew', player.x, player.y, 0.3, 1.2);
+        stage.dust.spark(mouth.x, min(mouth.y, player.y - 3), 3, 46, -PI / 2, 1, '#a8323a');
+      }
+      return;
+    }
+    const { carry } = being;
+    if (carry?.type !== 'fruit') { this.meal = null; return; }
+    if (this.chew <= 0) {
+      this.chew = 0.3;
+      stage.fx.sound('chew', player.x, player.y, 0.3, 1.5);
+      stage.dust.spark(mouth.x, mouth.y, 3, 40, -PI / 2, 1.2, juice(carry.of));
+    }
+    if (m.left > 0) return;
+    savor(being, carry.of);
+    if (FRUITS[carry.of].air) player.air = 1;
+    being.carry = null;
+    this.meal = null;
+  }
+
+  /** O "nutt". Quem ouve entende como sabe. */
+  private voice(what: Sign, rate: number) {
+    const { stage, player } = this;
+    this.says = what;
+    this.voiced = 0.3;
+    this.noise = max(this.noise, 0.7);
+    if (this.quiet <= 0 || what !== 'call') stage.fx.sound('nutt', player.x, player.y, 0.75, rate);
+    this.quiet = 0.12;
+    const about = what === 'point' ? this.pointed() : null;
+    stage.call({ from: this, kind: what === 'threat' ? 'alarm' : what === 'calm' ? 'calm' : what === 'point' && about && !about.dead ? 'hunt' : 'greet', about, x: player.x, y: this.y, far: 240 });
+    const at = this.slug.mouthAt(player);
+    stage.dust.ring(at.x + player.facing * 3, at.y, 0, '#ffffff', 9, 0.32);
+  }
+  /** Quem está na direção em que ele aponta. */
+  private pointed(): Life | null {
+    let best: Life | null = null;
+    let near = 240;
+    for (const l of this.stage.lives) {
+      const dx = (l.x - this.x) * this.facing;
+      if (l === this || dx < 4 || abs(l.y - this.y) > dx * 0.8 + 24 || l.hidden > 0.6) continue;
+      if (dx < near) [best, near] = [l, dx];
+    }
+    return best;
+  }
+
+  // ------------------------------------------------------------------ o que acontece
+
+  /** Esbarra em quem barra a passagem. */
+  private bumps() {
+    const { stage, player } = this;
+    for (const l of stage.lives) {
+      const { wall } = l;
+      if (!wall || l === this) continue;
+      const side = player.collide(wall, { mass: l.bulk, vx: l.vx, push: (dv) => l.nudge(dv) });
+      if (side === 'top') {
+        stage.dust.spark(player.x, player.y, 6, 60);
+        stage.fx.sound('land', player.x, player.y);
+      } else if (side && player.bump > 60) {
+        const force = min(1, player.bump / 260);
+        const to = l.x > player.x ? 1 : -1;
+        stage.dust.burst(player.x + to * 8, player.y, Math.round(3 + force * 9), 40 + force * 70, to);
+        stage.fx.sound('land', player.x, player.y, 0.5 + force * 0.5, 0.85);
+        if (force > 0.7) { stage.fx.pause(0.04, this, l); stage.fx.shake(0.9, player.x, player.y); }
+      }
+    }
+  }
+
+  private onBody(event: PlayerEvent) {
+    const { player, slug, stage, being } = this;
+    const { dust, fx } = stage;
+    const { x, y } = player;
+    slug.react(event, player);
+    if (event === 'jump') {
+      dust.burst(x, y, 14, 95);
+      fx.sound('flip', x, y);
+      spend(being, 'jump');
+      this.noise = max(this.noise, 0.35);
+    } else if (event === 'wallJump') {
+      const wall = x - player.facing * 8;
+      dust.spark(wall, y - 6, 14, 130, player.facing > 0 ? 0 : PI, 1.3);
+      fx.sound('flip', x, y, 1, 1.15);
+      fx.sound('land', x, y, 0.7);
+      spend(being, 'jump');
+      this.noise = max(this.noise, 0.45);
+    } else if (event === 'duck') {
+      dust.burst(x, y, 4, 40);
+      fx.sound('duck', x, y);
+    } else if (event === 'slide') {
+      dust.burst(x, y, 10, 110, -player.facing);
+      fx.sound('dash', x, y, 1, 0.8);
+      fx.sound('turn', x, y);
+      spend(being, 'dash');
+      this.noise = max(this.noise, 0.5);
+    } else if (event === 'pounce' || event === 'slideJump') {
+      dust.burst(x, y, 12, 120, -player.facing);
+      fx.sound(event === 'pounce' ? 'dash' : 'flip', x, y);
+      spend(being, 'dash');
+      this.noise = max(this.noise, 0.5);
+    } else if (event === 'land') {
+      const hard = player.impact > 300;
+      dust.burst(x, y, hard ? 16 : 8, hard ? 100 : 70);
+      fx.sound(hard ? 'landHard' : 'land', x, y);
+      this.noise = max(this.noise, hard ? 0.8 : player.impact > 120 ? 0.35 : 0.12);
+    } else if (event === 'turn') {
+      if (abs(player.vx) < 60) return;
+      dust.burst(x, y, 4, 60, -player.facing);
+      fx.sound('turn', x, y);
+    } else if (event === 'splash') {
+      const line = stage.land.water(x, y - 1) ?? y;
+      const force = clamp(abs(player.vy) / 260, 0.25, 1);
+      dust.splash(x, line, Math.round(8 + force * 14), 80 + force * 90);
+      fx.sound('splash', x, line, 0.35 + force * 0.4, 1.15);
+      this.noise = max(this.noise, 0.4 + force * 0.4);
+    } else if (event === 'stroke') {
+      dust.bubble(x - player.facing * 6, y - 7, 5);
+      fx.sound('dash', x, y, 0.4, 0.7);
+      spend(being, 'stroke');
+      this.noise = max(this.noise, 0.35);
+    } else if (event === 'bubble') {
+      const at = slug.mouthAt(player);
+      dust.bubble(at.x, at.y, player.air > 0.2 ? 1 : 2);
+      if (player.air < 0.35) fx.sound('bubble', x, y, 0.25, 1 + (1 - player.air) * 0.4);
+    } else if (event === 'gasp') fx.sound('splash', x, y, 0.25, 1.6);
+    else if (event === 'grab') fx.sound('turn', x, y, 0.4, 1.3);
+  }
+
+  private onCombat(event: CombatEvent, whose: readonly Dweller[], boxes: readonly Zone[]) {
+    const { player, combat, stage, being, slug } = this;
+    const { dust, fx } = stage;
+    const { x, y, angle } = combat.spear;
+    const hand = handOf(player);
+    if (event.type === 'stab') { this.stabs = {}; fx.sound('stab', player.x, player.y); spend(being, 'strike'); this.noise = max(this.noise, 0.4); }
+    if (event.type === 'parry') { fx.sound('guard', player.x, player.y); spend(being, 'parry'); }
+    if (event.type === 'full') { dust.spark(hand.x, hand.y - 4, 9, 100); fx.sound('full', player.x, player.y); }
+    if (event.type === 'throw') {
+      this.away = being.spear;
+      being.spear = null;
+      this.throws = {};
+      slug.release(angle);
+      dust.spark(hand.x, hand.y, 3 + 6 * event.power, 60 + 120 * event.power, angle + PI, 0.5);
+      if (event.power > 0.9) fx.shake(1, player.x, player.y);
+      fx.sound('throw', player.x, player.y, 0.6 + 0.4 * event.power, 0.88 + 0.27 * event.power);
+      spend(being, 'throw');
+      this.noise = max(this.noise, 0.4);
+    }
+    if (event.type === 'stick' || event.type === 'drop') {
+      dust.burst(x, y, 5, 40);
+      fx.sound(event.type, x, y);
+      this.rest(x, y, angle);
+    }
+    if (event.type === 'pickup') {
+      being.spear = this.away;
+      this.away = null;
+      combat.stowed = being.carry !== null;
+      dust.spark(hand.x, hand.y, 6, 50);
+      fx.sound('pickup', player.x, player.y);
+    }
+    if (event.type === 'hit') this.strike(event, whose[event.target]!, boxes[event.target]!.part === 'head');
+  }
+  /** A lança parou: agora é uma coisa no chão, de quem a pegar. */
+  private rest(x: number, y: number, angle: number) {
+    const { away, stage, combat, being } = this;
+    if (away) stage.rest({ type: 'spear', ...away }, x, y, angle, being.id);
+    this.away = null;
+    combat.arm(null);
+    combat.density = 1;
+  }
+
+  /** A lança acertou alguém: o peso do dano aparece na pausa, no tranco, nas faíscas e no som. */
+  private strike({ x, y, angle, speed, kind }: Extract<CombatEvent, { type: 'hit' }>, o: Dweller, weak: boolean) {
+    const { stage, being, combat, player } = this;
+    const { dust, fx } = stage;
+    const hurt = lanceHurt(being, speed, o, angle, weak, combat.density);
+    const weight = weightOf(hurt);
+    const did = o.take({ from: this, hurt, x, y, angle, push: (kind === 'stab' ? 70 : 95) + weight * 110, how: kind === 'stab' ? 'spear' : 'throw', part: weak ? 'head' : partOf(o, x, y), kind: 'spear' });
+    if (did === 'miss') return;
+    if (did === 'parry') {
+      if (kind === 'stab') { player.knock(-sign(cos(angle)) * 90, -90, STUN); fx.pause(0.07, this, o); }
+      return;
+    }
+    dust.spark(x, y, 7 + weight * 22, 85 + weight * 110, angle + PI, 1);
+    fx.pause(0.06 + weight * 0.12, this, o);
+    if (weight > 0.2) fx.shake(0.8 + weight * 1.8, x, y);
+    fx.sound(weak ? 'critical' : 'hit', x, y, 0.65 + weight * 0.5, 1.1 - weight * 0.3);
+    if (weight > 0.4) fx.sound('landHard', x, y, 0.6 + weight * 0.6, 0.8);
+    if (weak) {
+      dust.ring(x, y);
+      if (weight > 0.5) dust.ring(x, y, 0.06);
+      dust.spark(x, y, 8 + weight * 14, 140 + weight * 60, 0, PI, '#ffd25a');
+    }
+    for (const color of SPECIES[o.badge.kind].tone(o.being.coat)) dust.spark(x, y, 2 + Math.round(weight * 5), 60 + weight * 60, angle, 1.2, color);
+    stage.fought(this, o);
+  }
+
+  take(b: Blow): Outcome {
+    const { player, combat, being, stage } = this;
+    if (player.dead || this.absent) return 'miss';
+    const { dust, fx } = stage;
+    const from = b.from && abs(b.from.x - player.x) > 2 ? sign(b.from.x - player.x) : -sign(cos(b.angle)) as 1 | -1;
+    if (b.how !== 'quake' && b.how !== 'burn' && combat.armed && combat.defend(player.facing, from)) {
+      const x = player.x + player.facing * 14;
+      fx.sound('perfect', x, player.y);
+      fx.sound('block', x, player.y, 0.7);
+      dust.star(x, player.y - 14, 17);
+      dust.ring(x, player.y - 14);
+      dust.ring(x, player.y - 14, 0.06);
+      dust.spark(x, player.y - 14, 16, 170, player.facing > 0 ? 0 : PI, 1.1, '#ffe9a8');
+      fx.pause(0.11, this, b.from);
+      fx.shake(1.5, x, player.y);
+      this.noise = 1;
+      return 'parry';
+    }
+    let part: Part = b.part ?? this.partAt(b.x, b.y);
+    if (b.how === 'quake') part = 'leg';
+    if (!this.zones().some((z) => z.part === part)) part = 'body';
+    const hurt = felt(being, b.hurt, b.how, part, false);
+    const { weight } = suffer(being, hurt, part, stage.random);
+    this.hot = 8;
+    if (this.grip && weight > 0.12) stage.release(this);
+    this.deed = this.meal = null;
+    this.stow = -1;
+    this.noise = max(this.noise, 0.6);
+    const push = min(230, b.push / 1.1);
+    player.knock(cos(b.angle) * push || -from * push, min(-60, sin(b.angle) * push * 0.6 - 70), being.life <= 0 ? 0 : 0.2 + weight * 0.25);
+    this.combat.defenseAge = Infinity;
+    fx.sound('hurt', player.x, player.y, 0.5 + weight * 0.5);
+    fx.pause(0.05 + weight * 0.09, this, b.from);
+    fx.shake(0.8 + weight * 1.8, player.x, player.y);
+    dust.spark(b.x, b.y, 8 + weight * 14, 90 + weight * 90, b.angle, 1);
+    if (b.from) feel(being, b.from.badge.id, { like: -0.3, fear: weight * 0.3 }, stage.time);
+    // Um golpe pesado arranca a lança da mão.
+    if (combat.armed && (weight > 0.45 || being.life <= 0)) this.lose();
+    if (being.life <= 0) this.die(b.from);
+    return 'hit';
+  }
+  private lose() {
+    const { combat, player, being } = this;
+    if (!combat.owned) return;
+    this.away = being.spear;
+    being.spear = null;
+    combat.disarm(player);
+    combat.spear.struck = true;
+  }
+  private partAt(x: number, y: number): Part {
+    let best: Part = 'body';
+    let near = Infinity;
+    for (const z of this.zones()) {
+      const d = hypot(max(z.x0 - x, 0, x - z.x1), max(z.y0 - y, 0, y - z.y1));
+      if (d < near) [best, near] = [z.part, d];
+    }
+    return best;
+  }
+
+  /** Morre como qualquer um: o corpo fica para quem quiser comer, e tudo o que levava, no chão, à espera dele. */
+  die(by: Life | null) {
+    const { player, being, stage, combat } = this;
+    if (being.died !== null) return;
+    player.dead = true;
+    if (combat.owned) this.lose();
+    being.life = 0;
+    being.died = stage.time;
+    carcass(being);
+    const { x, y } = player;
+    for (const [i, item] of leftovers(being, stage.random).entries()) stage.drop(item, x, y - 8, (stage.random() * 2 - 1) * (36 + i * 16), -130 - stage.random() * 50, being.id).kept = true;
+    stage.fx.sound('hurt', x, y, 1, 0.8);
+    this.says = this.gesture = null;
+    stage.realm?.died(this, by, stage);
+  }
+  private lie(dt: number) {
+    const { player, stage, being, combat } = this;
+    player.step(dt, IDLE, stage.land);
+    for (const e of combat.travel(dt, stage.land, [])) if (e.type === 'stick' || e.type === 'drop') {
+      const { away } = this;
+      this.rest(combat.spear.x, combat.spear.y, combat.spear.angle);
+      const last = stage.things[stage.things.length - 1];
+      if (away && last) last.kept = true;
+    }
+    if (rot(being, dt)) being.flesh = 0.001;
+    this.pose(dt);
+  }
+
+  // ------------------------------------------------------------------ passagens
+
+  private exits(dt: number) {
+    const { player, stage, pad } = this;
+    const { land } = stage;
+    const { x, y } = player;
+    const gone = (test: (h: Haunt) => boolean, far: (h: Haunt) => number) => {
+      let best: Haunt | null = null;
+      for (const h of stage.haunts) if (h.kind === 'door' && test(h) && (!best || far(h) < far(best))) best = h;
+      if (best) this.leave(best);
+    };
+    if (x < -3) return gone((h) => h.x < 10, (h) => abs(h.y - y));
+    if (x > land.width + 3) return gone((h) => h.x > land.width - 10, (h) => abs(h.y - y));
+    if (y < 2) return gone((h) => h.y < 20, (h) => abs(h.x - x));
+    if (y - this.tall > land.height - 6) return gone((h) => h.y > land.height - 10, (h) => abs(h.x - x));
+    // Numa toca, para cima ou para baixo entra nela.
+    if (abs(pad.aimY) < 0.4) this.fresh = false;
+    const hole = !this.fresh && player.stun <= 0 && !player.climbing && abs(pad.aimY) > 0.7 && !combatBusy(this.combat) ? stage.haunts.find((h) => h.kind === 'burrow' && abs(h.x - x) < 11 && abs(h.y - y) < 15) : null;
+    this.entering = hole ? this.entering + dt : 0;
+    if (hole && this.entering > ENTER) this.leave(hole);
+  }
+  private leave(by: Haunt) {
+    this.absent = true;
+    this.pad = IDLE;
+    this.stage.leave(this, by);
+  }
+
+  lost() {}
+  saw() {}
+  nudge() {}
+  snatch(by: Life): Item | null {
+    const { being, stage, player } = this;
+    const { carry } = being;
+    if (!carry) return null;
+    being.carry = null;
+    stage.fx.sound('drop', player.x, player.y, 0.7, 1.4);
+    feel(being, by.badge.id, { like: -0.2 }, stage.time);
+    return carry;
+  }
+  /** Um presente: vai para a mão livre, para a bolsa ou, sem espaço, para o chão. */
+  receive(item: Item, by: Life): boolean {
+    const { being, stage, player, combat } = this;
+    if (this.dead) return false;
+    if (item.type === 'spear' && !combat.owned) { being.spear = lanceIn(item); this.rearm(); }
+    else {
+      const free = being.bag.indexOf(null);
+      if (!being.carry && !combat.armed) being.carry = item;
+      else if (free >= 0) being.bag[free] = item;
+      else stage.drop(item, player.x + player.facing * 8, player.y - 8, 0, -30, by.badge.id);
+    }
+    stage.fx.sound('pickup', player.x, player.y, 0.7, 1.2);
+    return true;
+  }
+  mark() {
+    this.being.x = this.player.x;
+    this.being.y = this.player.y;
+  }
+  get astray() {
+    const { away, combat: { spear: { x, y } } } = this;
+    return away && { item: { type: 'spear' as const, ...away }, x, y };
+  }
+  close() {
+    const { being, away, combat, stage } = this;
+    this.mark();
+    this.absent = true;
+    // A lança que ainda voava fica por ali.
+    if (away && combat.loose) {
+      stage.drop({ type: 'spear', ...away }, clamp(combat.spear.x, 8, stage.land.width - 8), clamp(combat.spear.y, 8, stage.land.height - 8), 0, 0, being.id).kept = this.dead;
+      this.away = null;
+      combat.arm(null);
+    }
+  }
+
+  // ------------------------------------------------------------------ o desenho
+
+  private pose(dt: number) {
+    const { slug, combat, player, view, stage, being } = this;
+    if (slug.act?.kind === 'aim' && !combat.armed) slug.release(slug.act.angle);
+    slug.act = combat.stabbing ? { kind: 'stab', angle: combat.stabAngle, power: combat.stabReach / COMBAT.stabReach }
+      : combat.aiming ? { kind: 'aim', angle: combat.aim, power: combat.power }
+      // Aparado o golpe, o corpo entra no contragolpe.
+      : combat.guarding ? { kind: combat.recovering ? 'counter' : 'guard', angle: player.facing > 0 ? 0 : PI, power: 1 }
+      : null;
+    this.stretch = max(0, this.stretch - dt);
+    const kind: Gesture['kind'] | null = this.dead ? null : this.meal ? (this.meal.from ? 'eat' : 'voice')
+      : this.says === 'threat' ? (being.carry ? 'give' : 'rise') : this.says === 'calm' ? 'bow' : this.says === 'point' ? 'point'
+      : this.stretch > 0 ? 'give' : this.voiced > 0 ? 'voice' : null;
+    if (kind !== this.gesture?.kind) this.gesture = kind && { kind, power: 0 };
+    if (this.gesture) this.gesture.power += (1 - this.gesture.power) * ease(this.gesture.kind === 'voice' ? 24 : 13, dt);
+    slug.gesture = this.gesture;
+    slug.asleep = this.waking > 0;
+    slug.carrying = being.carry !== null && !combat.armed;
+    slug.grasp = this.grip && hold(this.grip, this.arm);
+    // Ferido ou com fome, o corpo mostra; de resto, não.
+    slug.stoop += (this.stoop - slug.stoop) * ease(3, dt);
+    this.acc += dt;
+    if (this.acc > 0.1) { this.acc = 0; slug.sights = this.sights(); }
+    slug.update(dt, player);
+    if (player.sliding && Math.random() < 0.3) stage.dust.burst(player.x - player.facing * 6, player.y, 1, 70, -player.facing);
+    if (player.leaning && player.vy > 0 && Math.random() < 0.12) stage.dust.spark(player.x + player.leaning * 8, player.y - 12, 1, 35, -PI / 2, 0.8);
+    if (slug.stepped) {
+      stage.fx.sound('step', player.x, player.y);
+      this.noise = max(this.noise, 0.16 + (abs(player.vx) / TUNING.runSpeed) * 0.16);
+    }
+    view.update(dt, player, combat, slug);
+    if (view.whirled) stage.fx.sound('whirl', player.x, player.y);
+  }
+
+  /** O que ele pode acompanhar com o olhar; projétil ou inimigo novo entra aqui. */
+  private sights(): Sight[] {
+    const { stage, combat, player } = this;
+    const list: Sight[] = [];
+    const { state, x, y } = combat.spear;
+    if (combat.loose) list.push({ what: 'spear', x, y, pull: state === 'flying' ? 9 : 6 });
+    for (const l of stage.lives) {
+      if (l === this || l.hidden > 0.6 || abs(l.x - player.x) > 260 || abs(l.y - player.y) > 180) continue;
+      const big = min(1.6, 0.7 + l.bulk / 16);
+      list.push({ what: `l${l.badge.id}`, x: l.x, y: l.y - l.tall * 0.28, pull: l.dead ? 0.7 : l.striking ? 5.5 : (hypot(l.vx, l.vy) > 60 ? 2.4 : 1.6) * big });
+    }
+    for (const [i, s] of stage.shots.list.entries()) if (s.from !== this) list.push({ what: `s${i}`, x: s.x, y: s.y, pull: 9 });
+    for (const [i, t] of stage.things.entries()) if (hypot(t.x - player.x, t.y - player.y) < 150) list.push({ what: `t${i}`, x: t.x, y: t.y - 3, pull: t.item.type === 'spear' ? 2.2 : shiny(t.item) ? 1.8 : 0.8 });
+    return list;
+  }
+
+  /** A lança que ele atirou, por trás de tudo o que está na frente. */
+  drawAway(screen: Screen) {
+    if (this.away || this.combat.loose) this.view.drawAway(screen.plot, 0, this.combat);
+  }
+  draw(screen: Screen) {
+    if (this.absent) return;
+    const { player, slug, view, combat, being } = this;
+    const held = view.held(screen.plot, 0, player, slug, combat);
+    slug.draw(screen.plot, player.x, player.y, player, held);
+    if (being.carry && !combat.armed && !this.dead) {
+      const at = slug.handAt(player);
+      drawItem(screen.plot, being.carry, at.x + player.facing, at.y + (being.carry.type === 'lantern' ? 5 : 0), player.facing > 0 ? -0.6 : PI + 0.6, this.stage.time);
+    }
+  }
+  /** O estado da perna, para o som e para os testes. */
+  get leg(): Harm { return (this.being.limbs.leg ?? 0) >= 1 ? 2 : (this.being.limbs.leg ?? 0) >= 0.5 ? 1 : 0; }
+}
+
+const combatBusy = (c: Combat) => c.aiming || c.stabbing || c.guarding;
+/** Em que parte do outro a ponta pegou. */
+const partOf = (o: Dweller, x: number, y: number): Part | undefined => o.zones().find((z) => z.part !== 'head' && x >= z.x0 && x <= z.x1 && y >= z.y0 && y <= z.y1)?.part;

@@ -1,5 +1,6 @@
 /**
- * Conceito das lanças do jogo novo: 17 cabos e 17 pontas, que se misturam à vontade.
+ * As lanças: 17 cabos e 17 pontas, que se misturam à vontade, e mais duas que não se fazem na forja: o espeto que todo
+ * pinguim carrega e a do rei.
  * As pontas são formas, não grades de pixels, para os dois lados saírem iguais em qualquer direção: `a` conta do cabo à
  * ponta, de 0 a 34, `o` é a distância do eixo, `s` é o lado (negativo em cima, o da luz) e `t`, o tempo em segundos.
  */
@@ -20,7 +21,7 @@ export interface Head {
   charm?: Charm;
   air?: (t: number) => Mote[];
 }
-export interface Shaft { colors: string; top: string; low: string; deco: readonly (readonly [row: number, col: number, text: string])[]; glow?: Record<string, string[]> }
+export interface Shaft { /** Sem o pedaço a mais atrás do punho. */ short?: boolean; colors: string; top: string; low: string; deco: readonly (readonly [row: number, col: number, text: string])[]; glow?: Record<string, string[]> }
 export interface Material { key: string; name: string; density: number; story: string; shaft: Shaft; head: Head }
 
 const { abs, floor, hypot, sin, max, min, PI } = Math;
@@ -502,6 +503,50 @@ const meteor: Head = {
   air: (t) => motes(t, 4, 2, (age, i) => ({ a: 14 + i * 5, s: (i % 2 ? 6 : -6) * (1 - age), x: 0, y: 0, color: pick(['#7ff5c8', '#b8ffe2', '#ffffff'], age) })),
 };
 
+/** O espeto simples, igual ao do protótipo: um galho apontado à faca. */
+const stick: Head = {
+  from: 27,
+  slim: 1,
+  shape(a, o, s) {
+    if (o > 1 || a < 27 || a >= 34) return;
+    return up(s) ? (a < 33 ? '#f0d2a0' : undefined) : a < 28 ? '#6b4329' : '#cfa068';
+  },
+};
+
+/** A lança do rei dos pinguins: uma coroa aberta em volta de um rubi, com uma lâmina só no meio. */
+const royal: Head = {
+  from: 15,
+  slim: 1.25,
+  shape(a, o, s, t) {
+    if (pastTip(a, o)) return;
+    const lit = up(s);
+    // O aro, com rubis miúdos.
+    if (a > 13.6 && a < 16.2 && o < 3) return o > 2 ? (lit ? '#fff0b0' : '#8a4a18') : a > 14.4 && a < 15.4 && o < 1.4 ? '#d8344a' : lit ? '#f0be48' : '#a8621c';
+    // Dois bicos da coroa, compridos, virados para a frente.
+    const [horn, k] = near([[16.6, 2.4], [18.8, 5.3], [22.4, 6.1], [27.6, 5]], a, o);
+    const thick = 2.1 - 1.45 * k;
+    if (horn < thick) return horn > thick - 0.75 ? (lit ? '#fff0b0' : '#6e3212') : lit ? '#f0be48' : '#c8862a';
+    // Dois curtos, para trás: a mão de um rei não escorrega.
+    const [spur, j] = near([[17.4, 4.6], [14.6, 6.6], [12.8, 7]], a, o);
+    if (spur < 1.25 - 0.85 * j) return lit ? '#f0be48' : '#8a4a18';
+    // O engaste do rubi.
+    const seat = height([[16.2, 2.6], [19.6, 4.6], [23, 2.2]], a);
+    if (o < seat) return seat - o < 0.95 ? (lit ? '#fff0b0' : '#8a4a18') : '#5a1420';
+    // A lâmina, larga e clara, com um brilho que sobe devagar.
+    const blade = height([[22.8, 1.7], [25.4, 3.5], [30.4, 2.5], [34.4, 0.55]], a);
+    if (o < blade) {
+      if (mod(a - t * 9, 27) < 1.1) return '#ffffff';
+      if (o < 0.9 && a < 30) return lit ? '#c8862a' : '#8a4a18';
+      return blade - o < 0.95 ? (lit ? '#ffffff' : '#c8862a') : lit ? '#ffe9a0' : '#f0be48';
+    }
+    return undefined;
+  },
+  sprite: (t) => ({
+    at: 19.6, rows: ['.RR.', 'RwRr', 'RRrr', '.rr.'],
+    colors: { R: pick(['#d8344a', '#ff5a5a', '#d8344a'], pulse(t, 0.35)), r: '#8f1226', w: '#ffd0d0' },
+  }),
+};
+
 // ---------------------------------------------------------------- cabos
 /**
  * Cabo deitado: a linha de cima, a de baixo e os enfeites, em seis linhas com o eixo entre a 2 e a 3.
@@ -550,6 +595,12 @@ export const MATERIALS: Material[] = [
     shaft: shaft('#6e4312 #a8701c #dca32c #f7cf4e #fff3b0 #b22c3a #ffdf7a #2f5fc4 #1d3a86', 'ccwccccb', 'abbbbaab', [[1, 0, 'cc'], [4, 0, 'aa'], [2, 4, 'A'], [3, 4, 'B'], [2, 6, 'x'], [3, 6, 'x'], [2, 8, 'A'], [3, 8, 'B'], [1, 6, 'c'], [4, 6, 'a'], [3, 11, 'o.o'], [2, 16, 'A'], [3, 16, 'B'], [2, 18, 'x'], [3, 18, 'x']]) },
   { key: 'meteorito', name: 'Meteorito', density: 1.5, story: 'Caiu em pedaços. Eles ainda querem se juntar.', head: meteor,
     shaft: shaft('#17151f #2f2b3a #4e485c #7d768c #c8ffe4 #3fd6a0 #8ff5cc', 'bcbbxbbb', 'aoaaxaoa', [[1, 1, 'bb'], [4, 6, 'aa'], [1, 10, 'b'], [3, 9, 'x'], [2, 13, 'x']], { x: STAR }) },
+  // Todo pinguim faz o seu.
+  { key: 'espeto', name: 'Espeto', density: 1, story: 'Um galho e uma faca. Todo pinguim faz o seu.', head: stick,
+    shaft: { ...shaft('#4a2c1e #6b4329 #a8744a #c9955f #f0d2a0 #cfa068', 'bbbbbbbbbbbbbbcbbbbbbbbbcbbbbbbbbb', 'aaaaaaaaaaaaaaaaaaoaaaaaaaaoaaaaaa', [[1, 13, 'b']]), short: true } },
+  // Só existe uma, e tem dono.
+  { key: 'rei', name: 'Rei', density: 1.55, story: 'Foi de todos os reis. Só troca de mão de um jeito.', head: royal,
+    shaft: shaft('#4a1a1a #8a4a18 #c8862a #f0be48 #fff0b0 #8f1d2c #d8344a #ffdf7a #a8621c', 'cwyxccyx', 'yxbbyxba', [[1, 0, 'cc'], [4, 0, 'aa'], [2, 0, 'A'], [3, 0, 'B'], [1, 7, 'c'], [4, 7, 'a'], [2, 7, 'A'], [3, 7, 'B'], [1, 15, 'c'], [4, 15, 'a'], [2, 15, 'A'], [3, 15, 'B']]) },
 ];
 
 // ---------------------------------------------------------------- desenho
@@ -557,7 +608,7 @@ export const MATERIALS: Material[] = [
 const shaftColor = (m: Shaft, a: number, s: number, t: number): Color => {
   const row = floor(s + 3);
   const col = floor(a + TAIL);
-  if (row < 0 || row > 5 || col < 0) return;
+  if (row < 0 || row > 5 || col < 0 || (m.short && a < 0)) return;
   let c = row === 2 ? m.top[col % m.top.length] : row === 3 ? m.low[col % m.low.length] : undefined;
   for (const [r, from, text] of m.deco) {
     const d = r === row ? text[col - from] : undefined;

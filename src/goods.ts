@@ -1,0 +1,71 @@
+import { material, type Item, type Trinket } from './items';
+import { drawFruit } from './paint/fruit';
+import type { Plot } from './penguin';
+import { drawSoul } from './souls';
+import { drawLance, lanceCells } from './spear';
+
+/** O desenho das coisas que se carregam: no chão, na mão, na boca de um bicho e nos espaços da bolsa. */
+
+interface Art { rows: readonly string[]; colors: Readonly<Record<string, string>> }
+const O = '#1b1420';
+const RESIN: Art = { rows: ['..ooo..', '.oaabo.', 'oabwabo', 'oabbbco', 'obbbcco', '.occco.', '..ooo..'], colors: { o: '#4a2410', a: '#ffd06a', b: '#f09a2a', c: '#b8601a', w: '#fff4c8' } };
+const AMBER: Art = { rows: ['...oo...', '..oawo..', '.oawabo.', 'oawabbco', 'oabbbcco', '.obbcco.', '..occo..', '...oo...'], colors: { o: '#1a2a4a', a: '#9af0ff', b: '#4ac0e8', c: '#2a7ab0', w: '#ffffff' } };
+const TRINKETS: Record<Trinket, Art> = {
+  shell: { rows: ['...o...', '.oobo..', 'obabao.', 'oabcabo', 'oabcabo', '.oabao.', '..ooo..'], colors: { o: '#5a3a5a', a: '#f8d8d8', b: '#e8a0b4', c: '#b86a8a' } },
+  feather: { rows: ['.....oo', '...oabo', '..oabbo', '.oabbo.', '.obcbo.', 'owo.o..', 'o......'], colors: { o: '#1a3a4a', a: '#a0f0ff', b: '#4ab8d8', c: '#2a7a9a', w: '#f0ffff' } },
+  flower: { rows: ['.aa.aa.', 'abbabba', '.abwba.', 'abwywba', '.abwba.', 'abbabba', '.aa.aa.'], colors: { a: '#7a2a6a', b: '#ff8ad0', w: '#ffd0f0', y: '#ffe06a' } },
+  pearl: { rows: ['.ooo.', 'oawbo', 'owabo', 'obbco', '.ooo.'], colors: { o: '#5a5478', a: '#f8f0ff', b: '#d0c8ec', c: '#a098c8', w: '#ffffff' } },
+  coin: { rows: ['.oooo.', 'oawabo', 'oaocbo', 'oaocbo', 'oabbbo', '.oooo.'], colors: { o: '#6e4312', a: '#ffe48a', b: '#dca32c', c: '#a8701c', w: '#ffffff' } },
+  bell: { rows: ['...o...', '..oao..', '.oawbo.', '.oabbo.', 'oaabbco', 'ooooooo', '...y...'], colors: { o: '#5a3a12', a: '#ffe08a', b: '#e0a838', c: '#b07820', w: '#ffffff', y: '#8a5a1a' } },
+};
+/** A lanterna: um vidro numa armação, com o fogo da cor do que a alimenta. */
+const LANTERN: Art = { rows: ['..ooo..', '.o...o.', '.ooooo.', 'obbbbbo', 'og...go', 'og...go', 'og...go', 'obbbbbo', '.ooooo.'], colors: { o: '#2a1e1a', b: '#a8804a', g: '#e8f4ff' } };
+
+const hex = (n: number) => `#${((n & 255) << 16 | (n & 0xff00) | ((n >> 16) & 255)).toString(16).padStart(6, '0')}`;
+
+function art(plot: Plot, { rows, colors }: Art, x: number, y: number, edge: boolean) {
+  const [ox, oy] = [Math.round(x - rows[0]!.length / 2), Math.round(y - rows.length / 2)];
+  rows.forEach((row, j) => [...row].forEach((c, i) => {
+    const color = colors[c];
+    if (color) plot(ox + i, oy + j, color);
+    else if (edge && c === '.' && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => colors[rows[j + b!]?.[i + a!] ?? '.'])) plot(ox + i, oy + j, O);
+  }));
+}
+
+/** Uma peça de lança solta: só o cabo ou só a ponta, em volta do próprio meio. */
+function piece(plot: Plot, item: { type: 'shaft' | 'tip'; of: string }, x: number, y: number, angle: number, time: number) {
+  const m = material(item.of);
+  const [dx, dy] = [Math.cos(angle), Math.sin(angle)];
+  const cut = m.head.from - 17;
+  const tip = item.type === 'tip';
+  // O meio da peça, contado do meio da lança inteira.
+  const middle = tip ? (cut + 17) / 2 : (cut - 24) / 2;
+  const [ox, oy] = [Math.round(x - dx * middle), Math.round(y - dy * middle)];
+  for (const [px, py, color] of lanceCells(m, m, angle, time, tip)) {
+    const along = (px + 0.5) * dx + (py + 0.5) * dy;
+    if (tip ? along > cut - 2 : along <= cut && Math.abs((py + 0.5) * dx - (px + 0.5) * dy) < 3.2) plot(ox + px, oy + py, color);
+  }
+}
+
+/** (x, y) é o meio. `angle` só conta para o que tem ponta. */
+export function drawItem(plot: Plot, item: Item, x: number, y: number, angle: number, time: number, edge = false) {
+  if (item.type === 'spear') drawLance(plot, x, y, angle, material(item.shaft), material(item.tip), time);
+  else if (item.type === 'shaft' || item.type === 'tip') piece(plot, item, x, y, angle, time);
+  else if (item.type === 'fruit') drawFruit(plot, item.of, x, y);
+  else if (item.type === 'resin') art(plot, RESIN, x, y, edge);
+  else if (item.type === 'amber') art(plot, AMBER, x, y, edge);
+  else if (item.type === 'soul') drawSoul(plot, item.of, x, y - 6, time, 0.8);
+  else if (item.type === 'trinket') art(plot, TRINKETS[item.what], x, y, edge);
+  else {
+    art(plot, LANTERN, x, y, edge);
+    if (item.fuel <= 0) return;
+    // O fogo dentro do vidro, vivo.
+    const flick = Math.floor(time * 9) % 3;
+    const [cx, cy] = [Math.round(x - 3.5), Math.round(y - 4.5)];
+    const c = hex(item.color);
+    for (let i = 2; i <= 4; i++) for (let j = 4; j <= 6; j++) if (i === 3 || j === 6 || (j === 5 && (i + flick) % 2)) plot(cx + i, cy + j, i === 3 && j > 4 ? '#ffffff' : c);
+  }
+}
+
+/** Meia altura de cada coisa deitada no chão. */
+export const lift = (item: Item) => (item.type === 'lantern' || item.type === 'fruit' ? 4 : item.type === 'spear' || item.type === 'shaft' || item.type === 'tip' ? 2 : 3);

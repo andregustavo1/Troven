@@ -1,5 +1,5 @@
 /** Calcula as cenas que `folha.py` desenha: `node cenas.ts saida.json angulo`. */
-import { MATERIALS, spearPixels } from './lancas.ts'; import { writeFileSync } from 'node:fs';
+import { MATERIALS, spearPixels } from '../src/materials.ts'; import { writeFileSync } from 'node:fs';
 const by=(k:string)=>MATERIALS.find(m=>m.key===k)!; const ANG=Number(process.argv[3]);
 const N=48, out:any={hand:[],cards:[],mix:[]};
 for(const m of MATERIALS){ out.hand.push({n:m.name,d:m.density,f:Array.from({length:N},(_,i)=>spearPixels(m,m,ANG,i*4/N))});

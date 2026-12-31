@@ -3,6 +3,7 @@ import { Combat, COMBAT, type CombatEvent } from '../src/combat';
 import { damageOf, weightOf } from '../src/damage';
 import { Health } from '../src/health';
 import { Player, TUNING } from '../src/player';
+import { flat } from '../src/terrain';
 
 const none = { aimX: 0, aimY: 0, attackPressed: false, attackHeld: false, attackReleased: false, parryPressed: false };
 type Hit = Extract<CombatEvent, { type: 'hit' }>;
@@ -14,7 +15,7 @@ function strike(vx: number, vy: number, hold: number, aim = { aimX: 1, aimY: 0 }
   const combat = new Combat();
   for (let n = 0; n < 300; n++) {
     Object.assign(player, { vx, vy });
-    const events = combat.step(1 / 120, { ...none, ...aim, attackPressed: n === 0, attackHeld: n < hold, attackReleased: n === hold }, player, 900, [
+    const events = combat.step(1 / 120, { ...none, ...aim, attackPressed: n === 0, attackHeld: n < hold, attackReleased: n === hold }, player, flat(0, 900), [
       { x0: 112, x1: 140, y0: -120, y1: 0 }, { x0: 60, x1: 95, y0: -120, y1: 0 },
     ]);
     const hit = events.find((e): e is Hit => e.type === 'hit');

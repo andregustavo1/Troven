@@ -1,14 +1,52 @@
 import type { Shape } from './debris';
-import { BROKEN, HURT, WHOLE } from './living';
-import type { Plot } from './penguin';
-import { ARM, HEIGHT, type Part, type Snowman } from './snowman';
+import { BROKEN, HURT, WHOLE, type Harm } from './living';
+import type { Plot, Point } from './penguin';
+
+export type SnowPart = 'head' | 'arm' | 'guard' | 'leg' | 'trunk';
+/** O que o desenho precisa saber do boneco; quem manda é o corpo dele (`life/snowrig.ts`). */
+export interface SnowShape {
+  readonly x: number;
+  readonly facing: 1 | -1;
+  /** Quanto a cabeça e os galhos desceram, com a base quebrada. */
+  readonly drop: number;
+  /** Quanto está desmanchado: 0 inteiro, 1 num montinho. */
+  readonly melt: number;
+  readonly alive: boolean;
+  /** Vida que resta, de 0 a 1. */
+  readonly life: number;
+  readonly tired: boolean;
+  readonly hatless: boolean;
+  /** Os olhos estão arregalados. */
+  readonly alarmed: boolean;
+  /** Partes quebradas. */
+  readonly broken: number;
+  readonly stun: number;
+  /** Quanto o galho de trás está na frente do rosto, de 0 a 1. */
+  readonly guard: number;
+  readonly tilt: number;
+  /** Fase do andar, em pulinhos; zero parado. */
+  readonly stride: number;
+  readonly wince: number;
+  readonly flinch: number;
+  /** Onde doeu por último. */
+  readonly sore: SnowPart;
+  readonly harm: Readonly<Record<'head' | 'arm' | 'guard' | 'leg', Harm>>;
+  readonly gaze: { readonly turn: number; readonly nod: number; readonly eyes: Point; readonly shifted: boolean };
+  readonly arm: { readonly angle: number; readonly length: number; readonly lean: number };
+  /** No meio da batida, e a erguer o galho ou batendo. */
+  readonly swinging: boolean;
+  readonly attacking: boolean;
+}
+
+export const HEIGHT = 24;
+/** De onde sai o galho que bate, e as poses dele: descanso, erguido para trás, fim da batida e caído. */
+export const ARM = { x: 6, y: -12, rest: -0.35, raised: -1.8, low: 0.55, limp: 0.9, length: [9, 7, 4], extra: [8, 7, 6] } as const;
 
 const PALETTE: Record<string, string> = {
   W: '#f6f4ef', G: '#c9cddb', D: '#99a1bf', E: '#1b1a2c', K: '#2a2338', R: '#4c6fa8', O: '#f39a2d',
 };
 const WOOD = '#5b3a2e';
 const SPLINTER = '#c9955f';
-const FLASH = '#e0525a';
 /** A parte que doeu continua corada um pouco depois do clarão. */
 const SORE: Record<string, string> = { W: '#f0b4b6', G: '#cf8f9c' };
 
@@ -37,7 +75,7 @@ export const PIECES: Record<'hat' | 'branch' | 'twig' | 'eye' | 'lump', Shape> =
 type Block = 'hat' | 'head' | 'trunk' | 'base';
 const FIRST = { head: 4, trunk: 11, base: 19 };
 
-/** O corpo do boneco: três bolas de neve soltas uma da outra, com chapéu. Tudo aqui é desenho; quem manda é o `Snowman`. */
+/** O corpo do boneco: três bolas de neve soltas uma da outra, com chapéu. Tudo aqui é desenho. */
 export class SnowmanLook {
   /** Cabeça e chapéu vêm atrasados e passam do ponto: deslocamento e velocidade. */
   private head = { x: 0, v: 0 };
@@ -51,7 +89,7 @@ export class SnowmanLook {
   private chips = new Map<number, [front: number, back: number]>();
   private lean = 0;
 
-  constructor(private me: Snowman) {}
+  constructor(private readonly me: SnowShape) {}
 
   reset() {
     this.head = { x: 0, v: 0 };
@@ -62,7 +100,7 @@ export class SnowmanLook {
   }
 
   /** Levou um golpe: a neve lasca onde a lança pegou, e a cabeça e o chapéu saltam. */
-  struck(y: number, front: boolean, part: Part, weight: number) {
+  struck(y: number, front: boolean, part: SnowPart, weight: number) {
     const { me } = this;
     if (part === 'head') {
       this.head.v -= (front ? me.facing : -me.facing) * (70 + weight * 170);
@@ -88,11 +126,11 @@ export class SnowmanLook {
     this.turn += (me.facing - this.turn) * ease(16);
     const hop = this.hop;
     // Mancando, cai para o lado ferido no passo ruim; arrastando-se, vai e volta com o puxão.
-    const { harm } = me.parts.leg;
+    const harm = me.harm.leg;
     const side = Math.floor(me.stride) % 2;
     const sway = harm === HURT ? (side ? 3.2 * me.facing : -0.6 * me.facing) : harm === BROKEN ? 3 * me.facing : side ? 1.3 : -1.3;
     const rest = harm === HURT ? 1.2 * me.facing : 0;
-    this.lean = me.tilt + rest + hop * sway + me.arm.lean * me.facing + (me.guard - me.pain.flinch * 6) * -me.facing;
+    this.lean = me.tilt + rest + hop * sway + me.arm.lean * me.facing + (me.guard - me.flinch * 6) * -me.facing;
     const top = (this.lean * 17) / HEIGHT;
     const spring = (s: { x: number; v: number }, to: number, stiff: number, damp: number, loose: number) => {
       s.v += ((to - s.x) * stiff - s.v * damp) * dt;
@@ -121,13 +159,13 @@ export class SnowmanLook {
 
   draw(plot: Plot, groundY: number) {
     const { me, chips } = this;
-    const { facing: f, melt, drop } = me;
-    const leg = me.parts.leg.harm;
+    const { facing: f, melt } = me;
+    const leg = me.harm.leg;
     // Um pulinho por passo; no lado ferido ele mal sai do chão, e arrastando-se, nem isso.
     const lift = leg === BROKEN ? 0 : leg === HURT && Math.floor(me.stride) % 2 ? 0.6 : 2;
     const ground = groundY - Math.round(this.hop * lift);
     const ox = Math.round(me.x);
-    const put = (x: number, y: number, color: string) => plot(ox + x, Math.min(groundY - 1, ground + y), me.flash > 0 ? FLASH : color);
+    const put = (x: number, y: number, color: string) => plot(ox + x, Math.min(groundY - 1, ground + y), color);
 
     const rows: { block: Block; row: number; text: string }[] = [];
     BASE[leg]!.forEach((text, i) => rows.push({ block: 'base', row: leg === BROKEN ? HEIGHT - 1 : FIRST.base + i, text }));
@@ -163,7 +201,7 @@ export class SnowmanLook {
         const [toFront, toBack] = [hi - c, c - lo];
         if (toFront < front || toBack < back) continue;
         if ((front && toFront === front) || (back && toBack === back)) cell = 'D';
-        const sore = me.pain.wince > 0 && ((me.sore === 'head' && block === 'head') || (me.sore === 'leg' && block === 'base') || (me.sore === 'trunk' && block === 'trunk'));
+        const sore = me.wince > 0 && ((me.sore === 'head' && block === 'head') || (me.sore === 'leg' && block === 'base') || (me.sore === 'trunk' && block === 'trunk'));
         put((f > 0 ? c - 8 : 7 - c) + dx, y, (sore && SORE[cell]) || PALETTE[cell]!);
       }
     }
@@ -171,7 +209,6 @@ export class SnowmanLook {
     if (melt) return;
     this.drawButtons(put, at, shear);
     this.drawFace(put, at, headX);
-    if (me.stun > 0) drawStars(plot, ox + headX, ground - 20 + drop, me.stun);
     this.drawArms(put, shear);
   }
 
@@ -185,7 +222,7 @@ export class SnowmanLook {
 
   private drawButtons(put: Plot, at: Map<number, number>, shear: (up: number) => number) {
     // Caindo aos pedaços, perde os botões de cima para baixo.
-    const life = this.me.health.current / this.me.health.max;
+    const { life } = this.me;
     [13, 15, 17].forEach((row, i) => {
       const y = at.get(row);
       if (y === undefined || life < 0.5 - i * 0.2) return;
@@ -197,7 +234,7 @@ export class SnowmanLook {
   private drawFace(put: Plot, at: Map<number, number>, headX: number) {
     const { me } = this;
     const { turn, nod, eyes } = me.gaze;
-    const harm = me.parts.head.harm;
+    const harm = me.harm.head;
     const tilt = Math.max(-1, Math.min(1, Math.round(nod * 2.4)));
     const line = (row: number) => at.get(row + tilt)!;
     const dot = (x: number, row: number, color: string) => {
@@ -224,7 +261,7 @@ export class SnowmanLook {
         dot(x, 6, spin ? E : PALETTE.W!);
         dot(x + inner * (spin ? 1 : 0), 7, E);
         dot(x + inner, 6, spin ? PALETTE.W! : E);
-      } else if (me.pain.wince > 0) {
+      } else if (me.wince > 0) {
         // Apertados de dor: > <
         dot(x, 6, E);
         dot(x + inner, 7, E);
@@ -250,11 +287,11 @@ export class SnowmanLook {
 
   private drawArms(put: Plot, shear: (up: number) => number) {
     const { me } = this;
-    const { facing: f, drop, parts } = me;
+    const { facing: f, drop, harm } = me;
     const y0 = ARM.y + drop;
     const lean = Math.round(shear(-y0));
     const branch = (from: number, angle: number, length: number, snapped: boolean, sore: boolean) => {
-      const color = sore && me.pain.wince > 0 ? '#b0474a' : WOOD;
+      const color = sore && me.wince > 0 ? '#b0474a' : WOOD;
       for (let i = 0; i <= length; i++) {
         put(Math.round(f * (from + Math.cos(angle) * i)) + lean, Math.round(y0 + Math.sin(angle) * i), snapped && i > length - 1 ? SPLINTER : color);
       }
@@ -267,11 +304,11 @@ export class SnowmanLook {
     // O galho de trás: em descanso, aberto; protegendo, dá a volta por cima até a frente do rosto.
     const g = me.guard * me.guard * (3 - 2 * me.guard);
     const back = me.stun > 0 ? Math.PI - ARM.limp : -(Math.PI + ARM.rest);
-    const size = [9, 7, 3][parts.guard.harm]!;
-    branch(-4 + 10 * g, back + (-1.4 - back) * g, size + g, parts.guard.harm !== WHOLE, me.sore === 'guard');
+    const size = [9, 7, 3][harm.guard]!;
+    branch(-4 + 10 * g, back + (-1.4 - back) * g, size + g, harm.guard !== WHOLE, me.sore === 'guard');
 
     const { angle, length } = me.arm;
-    if (me.state === 'swing' && me.stun <= 0) {
+    if (me.swinging && me.stun <= 0) {
       // Rastro do galho: o arco que ele acabou de varrer, mais claro perto dele.
       for (let a = angle; a > Math.max(ARM.raised, angle - 1.8); a -= 0.04) {
         for (let r = length - 4; r <= length; r++) {
@@ -280,17 +317,6 @@ export class SnowmanLook {
         }
       }
     }
-    branch(ARM.x, angle, length, parts.arm.harm !== WHOLE, me.sore === 'arm');
-  }
-}
-
-/** Estrelinhas girando em volta da cabeça de quem está atordoado. */
-function drawStars(plot: Plot, cx: number, cy: number, stun: number) {
-  for (let i = 0; i < 3; i++) {
-    const a = stun * 22 + (i * Math.PI * 2) / 3;
-    // Em pixels inteiros: entre dois deles, as estrelas sairiam borradas.
-    const x = Math.round(cx) + Math.round(Math.cos(a) * 10);
-    const y = Math.round(cy) + Math.round(Math.sin(a) * 3);
-    for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) plot(x + dx, y + dy, dx || dy ? '#ffd25a' : '#ffffff');
+    branch(ARM.x, angle, length, harm.arm !== WHOLE, me.sore === 'arm');
   }
 }

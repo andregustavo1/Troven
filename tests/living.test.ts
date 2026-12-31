@@ -1,3 +1,4 @@
+import { flat } from '../src/terrain';
 import { describe, expect, it } from 'vitest';
 import { Debris } from '../src/debris';
 import { BROKEN, DIZZY, Dizziness, HURT, Limb, Pain } from '../src/living';
@@ -46,6 +47,7 @@ describe('dor', () => {
 });
 
 describe('pedaços soltos', () => {
+  const land = flat(0, 200);
   it('caem, quicam e param deitados no chão, dentro da tela e na grade de pixels', () => {
     for (const shape of Object.values(PIECES)) {
       for (const [x, vx] of [[100, 60], [195, 90], [4, -80]] as const) {
@@ -53,18 +55,18 @@ describe('pedaços soltos', () => {
         debris.toss(shape, x, -20, vx, -150, 0.4);
         const cells = () => {
           const list: [number, number][] = [];
-          debris.draw((px, py) => list.push([px, py]), 100);
+          debris.draw((px, py) => list.push([px, py + 100]));
           return list;
         };
         for (let i = 0; i < 400; i++) {
-          debris.update(1 / 120, 200);
+          debris.update(1 / 120, land);
           for (const [px, py] of cells()) if (!Number.isInteger(px) || !Number.isInteger(py) || py >= 100) throw new Error(`pixel em ${px}, ${py}`);
         }
         const rest = cells();
         const solid = shape.rows.join('').replaceAll('.', '').length;
         expect(rest.length).toBe(solid);
         expect(Math.max(...rest.map(([, py]) => py))).toBe(99);
-        debris.update(1 / 120, 200);
+        debris.update(1 / 120, land);
         expect(cells()).toEqual(rest);
         debris.clear();
         expect(cells()).toEqual([]);

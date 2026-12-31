@@ -1,6 +1,8 @@
 import { COMBAT, handOf, type Combat } from './combat';
+import { spearPixels, type Material } from './materials';
 import type { Carry, Held, Holder, Plot, Point } from './penguin';
 import type { Player } from './player';
+import type { Land } from './terrain';
 
 /** Espeto de madeira deitado, com a ponta para a direita, um caractere por pixel. */
 const WOOD: { colors: Record<string, string>; rows: string[] } = {
@@ -12,12 +14,12 @@ const WOOD: { colors: Record<string, string>; rows: string[] } = {
     '..................................',
   ],
 };
-/** Cor do céu: os rastros somem nela. */
-export const SKY = '#adb1bc';
 const WHITE = '#ffffff';
 /** Pontos da mira: distância entre eles e velocidade com que correm pela trajetória. */
 const DOT_GAP = 9;
 export const HALF = COMBAT.spearLength / 2;
+/** Presa nas costas, porque a mão está ocupada. */
+const BACK: Carry = { x: -4, y: -14, angle: -1.05, ahead: 1, under: true };
 /**
  * Parry: a lança gira como uma hélice em volta do punho, em radianos por segundo. Ela nunca para de repente: aparado o
  * golpe, segue girando, embalada, e no fim freia até a ponta voltar para a frente. Sem aparar nada, para com a janela.
@@ -56,6 +58,28 @@ export class SpearView {
   private away: { x: number; y: number; angle: number } | null = null;
   private time = 0;
   private flow = 0;
+  /** De que é feita; sem isto, é a de madeira de antes. */
+  lance: { shaft: Material; tip: Material } | null = null;
+  /** Onde o cenário a esconde: sem ele, abaixo da linha do chão. */
+  land: Land | null = null;
+
+  /** Pegou uma do chão: ela vem de onde estava. */
+  fetch(x: number, y: number, angle: number) {
+    this.away = { x, y, angle };
+  }
+
+  /** Só o que não está dentro da rocha. */
+  private over(plot: Plot, groundY: number): Plot {
+    const { land } = this;
+    return (x, y, color, alpha) => {
+      if (land ? !land.solid(x + 0.5, y + 0.5 - groundY) : y < groundY) plot(x, y, color, alpha);
+    };
+  }
+
+  private body(plot: Plot, x: number, y: number, angle: number, outline = 0) {
+    if (this.lance) drawLance(plot, x, y, angle, this.lance.shaft, this.lance.tip, this.time, outline);
+    else drawSpear(plot, x, y, angle, outline);
+  }
 
   update(dt: number, player: Player, combat: Combat, penguin: Holder) {
     this.time += dt;
@@ -73,13 +97,13 @@ export class SpearView {
       this.carry = { ...this.carry, x: -x, angle: -Math.PI - wrap(angle) };
       this.swing = -this.swing;
     }
-    if (!combat.armed) {
+    if (!combat.owned) {
       const { x, y, angle } = combat.spear;
       this.away = { x, y, angle };
       this.struck = this.coast = null;
       return;
     }
-    const target = penguin.carry(player);
+    const target = combat.stowed ? BACK : penguin.carry(player);
     if (this.away) {
       // Do chão ou do ar para a mão; de longe demais, já aparece nela.
       const x = (this.away.x - player.x) * f;
@@ -180,39 +204,34 @@ export class SpearView {
 
   /** A lança na mão, para o pinguim desenhar no meio do próprio corpo; nulo quando ela está fora dela. O vento e a mira saem em `fx`. */
   held(plot: Plot, groundY: number, player: Player, penguin: Holder, combat: Combat, fx = plot): Held | null {
-    if (!combat.armed) return null;
+    if (!combat.owned) return null;
     const f = player.facing;
     const strike = this.strike(player, combat);
     const pose = strike ?? this.carry;
     const at = strike ? { x: f * pose.x, y: pose.y, spin: 0 } : penguin.place(player, pose.x, pose.y);
     return {
-      hand: at,
+      hand: combat.stowed ? null : at,
       // Mirando, aparando ou apontada para cima, ela passa atrás da cabeça.
       behind: combat.aiming || combat.guarding || this.coast !== null || Math.sin(pose.angle) < (strike ? -0.3 : -0.6)
-        || (!strike && penguin.carry(player).under === true),
+        || (!strike && (combat.stowed || penguin.carry(player).under === true)),
       draw: () => this.draw(plot, fx, groundY, player, at, facingAngle(pose.angle, f) + at.spin, pose.ahead, combat),
     };
   }
 
   /** Fora da mão: no ar ou no chão. */
   drawAway(plot: Plot, groundY: number, combat: Combat, fx = plot) {
-    if (combat.armed) return;
+    if (combat.owned || combat.spear.state === 'none') return;
     const { spear } = combat;
     // O que passa do chão some dentro dele: a ponta enterrada.
-    const above: Plot = (x, y, color) => {
-      if (y < groundY) plot(x, y, color);
-    };
-    if (spear.state === 'flying') this.drawStreak(fx, groundY, combat);
+    const above = this.over(plot, groundY);
+    if (spear.state === 'flying') this.drawStreak(this.over(fx, groundY), groundY, combat);
     // O contorno só avisa que já dá para pegar.
-    drawSpear(above, spear.x, groundY + spear.y, spear.angle, combat.canPick ? mix(SKY, WHITE, 0.6 + Math.sin(this.time * 4) * 0.2) : undefined);
+    this.body(above, spear.x, groundY + spear.y, spear.angle, combat.canPick ? 0.6 + Math.sin(this.time * 4) * 0.2 : 0);
   }
 
   /** `hand` é relativo ao ponto entre os pés, e o meio da lança fica `ahead` pixels adiante dela. */
   private draw(plot: Plot, fx: Plot, groundY: number, player: Player, hand: Point, angle: number, ahead: number, combat: Combat) {
-    const over = (to: Plot): Plot => (x, y, color) => {
-      if (y < groundY) to(x, y, color);
-    };
-    const light = over(fx);
+    const light = this.over(fx, groundY);
     const x = player.x + hand.x;
     const y = groundY + player.y + hand.y;
     if (combat.aiming) {
@@ -222,15 +241,15 @@ export class SpearView {
       drawWind(light, from.x, groundY + from.y, angle, combat.stabAge / COMBAT.stabTime);
     } else if (combat.guarding || this.coast) this.drawGuard(light, x, y, player.facing, angle, combat);
     const [cx, cy] = [x + Math.cos(angle) * ahead, y + Math.sin(angle) * ahead];
-    drawSpear(over(plot), cx, cy, angle);
+    this.body(this.over(plot, groundY), cx, cy, angle);
   }
 
   /** O disco do giro: borrão das duas metades da lança e linhas de vento em volta do punho. Aparado o golpe, um anel se abre. */
   private drawGuard(plot: Plot, x: number, y: number, f: 1 | -1, angle: number, combat: Combat) {
     // Passa por trás do tronco, para não apagar o corpo.
-    const behind: Plot = (px, py, color) => {
+    const behind: Plot = (px, py, color, alpha) => {
       const across = (px - Math.round(x)) * f;
-      if (across > -4 || across < -18 || py < Math.round(y) - 5) plot(px, py, color);
+      if (across > -4 || across < -18 || py < Math.round(y) - 5) plot(px, py, color, alpha);
     };
     // Forte enquanto defende.
     const strength = combat.parrying || combat.recovering ? 1 : 0.6;
@@ -240,11 +259,10 @@ export class SpearView {
     if (!combat.recovering || t >= 1) return;
     const radius = HALF + 4 + easeOut(t) * 9;
     const wide = Math.ceil(radius);
-    const color = mix(SKY, WHITE, 1 - t * 0.7);
     for (let dy = -wide; dy <= wide; dy++) {
       for (let dx = -wide; dx <= wide; dx++) {
         const d = Math.hypot(dx, dy);
-        if (d <= radius && d > radius - 2.4 * (1 - t) - 0.6) behind(Math.round(x) + dx, Math.round(y) + dy, color);
+        if (d <= radius && d > radius - 2.4 * (1 - t) - 0.6) behind(Math.round(x) + dx, Math.round(y) + dy, WHITE, 1 - t * 0.7);
       }
     }
   }
@@ -252,9 +270,9 @@ export class SpearView {
   /** Os pontos correm para a frente e a linha cresce com a força; as pontas somem aos poucos. */
   private drawDots(plot: Plot, groundY: number, player: Player, combat: Combat) {
     const length = 30 + combat.power * 115;
-    for (const p of combat.preview(player, this.flow % DOT_GAP, DOT_GAP, length)) {
+    for (const p of combat.preview(player, this.flow % DOT_GAP, DOT_GAP, length, this.land ?? undefined)) {
       const fade = Math.min(1, p.along / 14, (length - p.along) / 30);
-      if (fade > 0.05) plot(Math.round(p.x), groundY + Math.round(p.y), mix(SKY, WHITE, fade));
+      if (fade > 0.05) plot(Math.round(p.x), groundY + Math.round(p.y), WHITE, fade);
     }
   }
 
@@ -266,7 +284,7 @@ export class SpearView {
       const d = HALF + 1 + i;
       const x = Math.round(s.x - Math.cos(s.angle) * d);
       const y = Math.round(groundY + s.y - Math.sin(s.angle) * d);
-      if (y < groundY) plot(x, y, i < length / 2 ? '#dfe2ea' : '#c6cad3');
+      plot(x, y, WHITE, i < length / 2 ? 0.6 : 0.3);
     }
   }
 }
@@ -299,7 +317,7 @@ function drawSpin(plot: Plot, cx: number, cy: number, angle: number, smear: numb
       const fan = fresh > 0.72 || (fresh > 0.5 && (x + y) % 2 === 0);
       if (!rim && !line && !fan) continue;
       const light = rim ? 0.35 + fresh * 0.65 : line ? 0.2 + fresh * 0.5 : fresh * 0.45;
-      plot(Math.round(cx) + x, Math.round(cy) + y, mix(SKY, WHITE, light * strength * (tip ? 1 : 0.75)));
+      plot(Math.round(cx) + x, Math.round(cy) + y, WHITE, light * strength * (tip ? 1 : 0.75));
     }
   }
 }
@@ -330,17 +348,43 @@ function drawWind(plot: Plot, x: number, y: number, angle: number, t: number) {
     for (let u = tail; u < head; u += 0.5) {
       // Finos e apagados atrás, cheios perto da ponta.
       const near = (u - tail) / Math.max(1, to - from);
-      const color = mix(SKY, WHITE, Math.min(1, 0.25 + near * 1.3) * (1 - own * 0.35));
+      const strength = Math.min(1, 0.25 + near * 1.3) * (1 - own * 0.35);
       for (let k = 0; k < (near > 0.4 ? thick : 1); k++) {
         const v = side + Math.sign(side) * ((to - u) * open + k);
-        plot(Math.round(x + dx * u - dy * v), Math.round(y + dy * u + dx * v), color);
+        plot(Math.round(x + dx * u - dy * v), Math.round(y + dy * u + dx * v), WHITE, strength);
       }
     }
   }
 }
 
-/** `outline` é a cor de um contorno de um pixel; sem ela, não há contorno. */
-export function drawSpear(plot: Plot, cx: number, cy: number, angle: number, outline?: string) {
+/** As lanças feitas de materiais, já calculadas: a conta de cada ponto é cara, e o ângulo muda pouco. */
+const CACHE = new Map<string, [number, number, string][]>();
+export function lanceCells(shaft: Material, tip: Material, angle: number, time: number, extras = true) {
+  const turn = Math.round((angle / Math.PI) * 48);
+  const beat = Math.floor(((time % 2) + 2) % 2 * 10);
+  const key = `${shaft.key}/${tip.key}/${turn}/${beat}/${extras ? 1 : 0}`;
+  let cells = CACHE.get(key);
+  if (!cells) {
+    if (CACHE.size > 700) CACHE.clear();
+    CACHE.set(key, (cells = spearPixels(shaft, tip, (turn * Math.PI) / 48, beat / 10, extras)));
+  }
+  return cells;
+}
+
+export function drawLance(plot: Plot, cx: number, cy: number, angle: number, shaft: Material, tip: Material, time: number, outline = 0) {
+  const [ox, oy] = [Math.round(cx), Math.round(cy)];
+  const cells = lanceCells(shaft, tip, angle, time);
+  if (outline) {
+    const filled = new Set(cells.map(([x, y]) => x * 512 + y));
+    for (const [x, y] of cells) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      if (!filled.has((x + dx) * 512 + y + dy)) plot(ox + x + dx, oy + y + dy, WHITE, outline);
+    }
+  }
+  for (const [x, y, color] of cells) plot(ox + x, oy + y, color);
+}
+
+/** `outline` é a força de um contorno de um pixel; sem ela, não há contorno. */
+export function drawSpear(plot: Plot, cx: number, cy: number, angle: number, outline = 0) {
   const dx = Math.cos(angle);
   const dy = Math.sin(angle);
   // O eixo passa sempre entre dois pixels: reta, a lança mantém os dois lados e a ponta.
@@ -369,17 +413,7 @@ export function drawSpear(plot: Plot, cx: number, cy: number, angle: number, out
       if (filled.has(key(x, y))) continue;
       const touches = filled.has(key(x + 1, y)) || filled.has(key(x - 1, y))
         || filled.has(key(x, y + 1)) || filled.has(key(x, y - 1));
-      if (touches) plot(ox + x, oy + y, outline);
+      if (touches) plot(ox + x, oy + y, WHITE, outline);
     }
   }
-}
-
-/** Mistura duas cores #rrggbb. */
-export function mix(a: string, b: string, amount: number): string {
-  const channel = (at: number) => {
-    const from = parseInt(a.slice(at, at + 2), 16);
-    const to = parseInt(b.slice(at, at + 2), 16);
-    return Math.round(from + (to - from) * amount).toString(16).padStart(2, '0');
-  };
-  return `#${channel(1)}${channel(3)}${channel(5)}`;
 }

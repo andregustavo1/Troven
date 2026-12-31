@@ -1,0 +1,46 @@
+import { MATERIALS, type Material } from './materials';
+import { FRUITS, type FruitKey } from './world/fruits';
+import type { Kind } from './life/species';
+
+/** O que se carrega: coisas para fazer lança, iluminar, comer, trocar e agradar. */
+export type MaterialKey = string;
+export type Trinket = 'shell' | 'feather' | 'flower' | 'pearl' | 'coin' | 'bell';
+export type Item =
+  | { type: 'shaft'; of: MaterialKey }
+  | { type: 'tip'; of: MaterialKey }
+  | { type: 'spear'; shaft: MaterialKey; tip: MaterialKey; soul?: Kind }
+  | { type: 'resin' }
+  /** A resina rara, que solta a alma presa numa lança. */
+  | { type: 'amber' }
+  /** A alma de um predador apex: só há uma de cada. */
+  | { type: 'soul'; of: Kind }
+  | { type: 'lantern'; fuel: number; color: number }
+  | { type: 'trinket'; what: Trinket }
+  | { type: 'fruit'; of: FruitKey };
+
+const BY_KEY = new Map(MATERIALS.map((m) => [m.key, m]));
+export function material(key: MaterialKey): Material {
+  const found = BY_KEY.get(key);
+  if (!found) throw new Error(`Material desconhecido: ${key}`);
+  return found;
+}
+
+/** Quanto uma coisa vale para quem troca: o raro e o trabalhado valem mais. */
+const WORTH: Record<string, number> = { bambu: 1, madeira: 1, osso: 1.2, espinha: 1.2, pedra: 1.2, concha: 1.5, gelo: 1.6, chifre: 1.8, coral: 1.8, ametista: 2.2, obsidiana: 2.4, ferro: 2.4, pyro: 2.6, ouro: 3.6, diamante: 4, meteorito: 4.2, fenix: 4.6, espeto: 0.4, rei: 5 };
+const CHARM: Record<Trinket, number> = { shell: 0.8, feather: 0.8, flower: 0.6, pearl: 2.6, coin: 1.6, bell: 1.8 };
+export function worth(item: Item): number {
+  if (item.type === 'spear') return ((WORTH[item.shaft] ?? 1) + (WORTH[item.tip] ?? 1)) * 1.2 + (item.soul ? 9 : 0);
+  if (item.type === 'soul') return 9;
+  if (item.type === 'amber') return 5;
+  if (item.type === 'resin') return 2;
+  if (item.type === 'lantern') return 2.4;
+  if (item.type === 'fruit') return 0.4 + FRUITS[item.of].food / 60 + (FRUITS[item.of].glow ?? 0) * 0.8;
+  return item.type === 'trinket' ? CHARM[item.what] : WORTH[item.of] ?? 1;
+}
+/** Brilha: chama a atenção de ladrões e de quem gosta de luz. */
+export const shiny = (item: Item) => item.type === 'lantern' || (item.type === 'fruit' ? (FRUITS[item.of].glow ?? 0) > 0.4 : item.type === 'trinket' ? item.what === 'pearl' || item.what === 'coin' || item.what === 'bell' : item.type !== 'resin' && worth(item) >= 2.2);
+export const same = (a: Item, b: Item) => JSON.stringify(a) === JSON.stringify(b);
+
+/** O que está na forja agora. Vai guardado com o mundo. */
+export interface ForgeState { shaft: string | null; tip: string | null; soul: Kind | null; /** As duas peças já são uma lança. */ done: boolean; blows: number }
+export const coldForge = (): ForgeState => ({ shaft: null, tip: null, soul: null, done: false, blows: 0 });

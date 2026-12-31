@@ -3,26 +3,27 @@
 Jogo 2D em pixel art (TypeScript, canvas 2D, Vite), jogado como PWA no iPhone.
 O protagonista é um pinguim. Projeto pessoal e privado. Responda em português do Brasil.
 
-## Fase atual: protótipo
+## Fase atual: primeiro piloto do jogo novo
 
-- O jogo foi reduzido de propósito a uma tela: o pinguim com a lança de madeira contra um boneco de neve com um
-  só ataque, de perto. Quem morre renasce. Sem tela de início, inventário, modos, habilidades nem cenário:
-  só o céu cinza liso e o chão escuro.
-- Serve para refazer o combate e a movimentação; só depois se decide o rumo do jogo (aventura no estilo de Rain World,
-  com criação de lanças). Não acrescentar nada disso sem pedido.
-- O jogo completo de antes, com chefes, cajados, clone, cenários e as regras dele neste arquivo, está no commit `301684a`.
-  Não trazer nada de volta sem pedido; quando houver, buscar lá em vez de refazer.
+- Aventura num mundo vivo, no espírito de Rain World: regiões ligadas para todos os lados, bichos com cabeça própria e um
+  mundo que anda sozinho e fica guardado no aparelho. O pinguim nasce sem lança, junta as peças e a faz na forja do templo.
+- O que está decidido, e o que falta depois do piloto, está em `PLANO.md`: ler antes de falar do rumo do jogo, e anotar lá
+  cada decisão nova, separando o que o usuário decidiu do que é só sugestão.
+- O protótipo de combate de antes está no commit `6c60c47`; o jogo de chefes, no `301684a`. Não trazer nada de volta sem
+  pedido; quando houver, buscar lá em vez de refazer.
+- **O jogador é só mais um animal.** Fome, dano, peso, frio e regras valem igual para todos, e nenhuma cabeça sabe quem é o
+  jogador: `tests/minds.test.ts` cobra isso.
+- **Ninguém lê o que o outro tem por dentro**: cada um decide só com o que percebe por fora (`Life`, em `src/life/life.ts`).
+- Perto do jogador a vida é inteira (`Stage`); longe, simplificada (`Field`), com a mesma cabeça (`Mind`). Todo
+  comportamento novo precisa funcionar nos dois.
+- Nada é roteirizado, e ninguém renasce por ordem do sistema: a população só muda pelo que os bichos vivem.
+- Mudou `legs` de uma espécie ou o terreno: refazer `src/world/places.ts` com `LUGARES=1 npx vitest run tests/places.test.ts`.
 
 ## Como falar com o usuário
 
 - Ele decide só os conceitos. Números, ajustes e detalhes ficam por nossa conta, sem perguntar.
 - Ele quer descobrir o jogo jogando, como um jogador novo: contar as mudanças só por cima, sem números, tabelas nem surpresas.
   Se algo precisa da decisão dele, perguntar pelo conceito. Defeito, risco ou coisa não testada, sempre dizer.
-
-## Jogo novo
-
-- Está sendo planejado em `PLANO.md`: ler antes de falar do rumo do jogo, e anotar lá cada decisão nova, separando o que o
-  usuário decidiu do que é só sugestão. Vai entrar inteiro, num patch só: não começar a implementar sem o usuário pedir.
 
 ## Pendente
 
@@ -54,6 +55,9 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - As regras gerais estão em `INIMIGOS.md`: ler antes de criar ou mexer num inimigo. Todo inimigo segue o pinguim e a lança com os olhos e a cabeça, reage à lança, sente dor e tem partes com vida própria (`src/living.ts`).
 - Parte ferida ou quebrada se vê no corpo, nunca em barra, ícone ou número, e muda o jeito de lutar. Nenhum golpe sozinho quebra uma parte.
 - Quebrar uma parte troca o perigo, não acaba com ele. O aviso do golpe não muda.
+- Não se diz mais "chefe": é **predador apex**. Só há um de cada no mundo, não renasce, e deixa a alma ao morrer. O mamute não volta.
+- Bichos comuns (sapo, caranguejo, lobo) foram recusados: as criaturas são inventadas, coloridas, cada uma com seu jeito. Quais se deixam amansar é segredo: nunca contar.
+- O Alpha Dragon segue a imagem do usuário: preto, pescoço em S com placas vermelhas, chifres brancos para trás, olho vermelho e asas rasgadas.
 - A dor não interrompe ataque.
 - A pose de defesa não pode se parecer com a do aviso do golpe.
 
@@ -63,7 +67,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Vozes dos inimigos: curtas e baixas, só um detalhe. Nada longo, alto ou estourando.
 - Depois de uma ligação o iPhone pode deixar o canal de áudio mudo para sempre: o primeiro toque abre um canal novo (`Sound.wake`), em vez de religar o antigo.
 - O iPhone só libera o som num toque de um dedo só, de até 0,75 s e quase parado: soltar o direcional não conta. O canal só é trocado num toque desses (`navigator.userActivation`).
-- O pinguim não faz nenhum som que pareça de bicho ou de gente. Só gravações CC0 do OpenGameArt, com crédito em `src/sfx/CREDITOS.md`; nunca inventar sons sintetizados.
+- A única voz do pinguim é o "nutt", uma sílaba curta, no botão de ação; os outros pinguins usam a mesma, cada um no seu tom. Só gravações CC0 do OpenGameArt, com crédito em `src/sfx/CREDITOS.md`; nunca inventar sons sintetizados.
 
 ## Slugpenguin
 
@@ -72,13 +76,13 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - O pulo é um só, sempre na mesma altura (44), sem impulso para os lados e sem altura pelo tempo do botão; velocidade se conquista no deslize, no bote (abaixado, segurar e soltar para um lado) e na queda. Abaixar e deslizar continuam como estavam.
 - O bote precisa dar mais dano que o deslize, por ser mais rápido, sem ir mais longe.
 - Todo pulo dá o mortal, sempre para a frente, parado ou correndo; não há cambalhota para trás. O bote não gira.
-- Ele acompanha com os olhos e a cabeça o que importa em volta: projéteis, o golpe do inimigo, a lança caída (`src/gaze.ts`), só num círculo em volta dele, e descansa: na maior parte do tempo olha para a frente. É só desenho. Projétil ou inimigo novo precisa entrar em `sights`, em `src/main.ts`. Os olhos ficam sempre inteiros e em pé, brancos e sem pupila.
+- Ele acompanha com os olhos e a cabeça o que importa em volta: projéteis, o golpe do inimigo, a lança caída (`src/gaze.ts`), só num círculo em volta dele, e descansa: na maior parte do tempo olha para a frente. É só desenho. Bichos, tiros e coisas do chão já entram sozinhos (`src/life/hero.ts`). Os olhos ficam sempre inteiros e em pé, brancos e sem pupila.
 - Todo corpo tem massa (`Mass` em `src/player.ts`; o pinguim é 1): inimigo novo também precisa ter a sua, para poder ser empurrado.
 - Valem para ele as regras da empunhadura, da área que leva golpe, da lança apoiada e das animações, abaixo.
-- O pinguim de antes continua no jogo para comparar, com `?pinguim` no endereço.
 
 ## Pinguim de antes
 
+- Saiu do jogo com o piloto; o `?pinguim` para comparar só existe no commit `6c60c47`. O desenho continua no código.
 - Modelo aprovado pixel a pixel em `src/penguin.ts` (olho branco, bico preto e laranja, cachecol logo abaixo do bico): não redesenhar sem pedido.
 - Ícone aprovado (rosto de frente, cachecol e lança atrás): é o do PWA e o do favicon, em `public/`; o desenho está em `src/trophies.ts` (`penguin`), no commit `301684a`, guardado para usos futuros. Não redesenhar sem pedido.
 - Empunhadura de uma mão só, recuada: a nadadeira de perto segura a lança em toda pose e golpe. A outra nadadeira não existe no desenho: não aparece em momento nenhum.
@@ -93,7 +97,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Sem parallax.
 - Nem todo cenário vai ser de neve: o que sai do chão e das paredes é poeira da cor do cenário; neve, só do que é feito de neve.
 - Interface discreta, pensada para toque e para a área segura do iPhone.
-- Na tela, ícones em vez de palavras, e nenhum número. A única exceção, no jogo novo, é o lugar de examinar a lança, dentro do templo. Os ícones
+- Na tela, ícones em vez de palavras, e nenhum número. A única exceção é o lugar de examinar a lança, dentro do templo. Os ícones
   são desenhados no canvas, em `src/hud.ts`.
 - O Safari do iPhone não informa a bateria a PWAs; não recriar esse indicador.
 

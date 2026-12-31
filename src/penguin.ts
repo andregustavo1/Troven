@@ -1,7 +1,8 @@
 import { Layer } from './layer';
 import { TUNING, airTime, type Player, type PlayerEvent } from './player';
 
-export type Plot = (x: number, y: number, color: string) => void;
+/** `alpha` é a transparência dos rastros; sem ela, a cor cobre. */
+export type Plot = (x: number, y: number, color: string, alpha?: number) => void;
 
 const PALETTE = {
   K: '#16151f', // penas
@@ -109,7 +110,8 @@ export interface Holder {
   place(player: Player, lx: number, ly: number): Point & { spin: number };
 }
 /** A lança na mão. `hand` é relativo ao ponto entre os pés; `behind` a põe entre o corpo e a cabeça, sem cobrir o rosto. */
-export interface Held { hand: Point; behind: boolean; draw: () => void }
+/** `hand` é nulo com a lança nas costas. */
+export interface Held { hand: Point | null; behind: boolean; draw: () => void }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** Aproximação suave que não depende da taxa de quadros. */

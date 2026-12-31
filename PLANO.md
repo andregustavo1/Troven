@@ -1,13 +1,14 @@
 # Plano do jogo novo
 
-O que está decidido para o próximo patch, que entra **inteiro de uma vez**. Nada daqui está no jogo ainda.
+O que está decidido. O primeiro piloto já está no jogo; o que ficou para depois está em "Depois do piloto", no fim.
 "Decidido" veio do usuário; "sugestão" ainda não foi aprovada; não tratar uma como a outra.
 
 ## Decidido
 
 ### Jogo
 - Exploração, lutas difíceis e criação de lanças, as três ligadas.
-- Morte e renascimento: não pensar nisso ainda.
+- **Nada é roteirizado.** O jogo não depende de eventos prontos: as situações interessantes nascem da mistura de
+  comportamento, necessidades e relações entre os bichos.
 
 ### Lança
 - Três partes: **cabo** (peso), **ponta** e **alma** (habilidade).
@@ -25,7 +26,7 @@ O que está decidido para o próximo patch, que entra **inteiro de uma vez**. Na
   com pedido de mais detalhes; as pontas foram recusadas por serem genéricas.
 - Com a lança arremessada, o pinguim fica sem o peso dela até pegá-la de volta.
 - A ponta, por enquanto, é só o desenho. A ideia original, para depois: ela define um dos multiplicadores de dano.
-- Materiais raros caem de chefes difíceis.
+- Materiais raros caem dos predadores apex mais difíceis.
 
 ### Densidade
 - Multiplica o dano e a espera entre ataques.
@@ -35,7 +36,9 @@ O que está decidido para o próximo patch, que entra **inteiro de uma vez**. Na
 
 ### Forja
 - Fica no centro da sala de um templo, e é onde se cria tudo.
-- Três pedestais (cabo, ponta, alma), sem menu: cada peça é posta com a mão, e bater na forja termina a lança.
+- Sem menu: cada peça é posta com a mão, e bater na forja termina a lança.
+- **Dividida em duas** (do usuário): os pedestais, para o material do cabo e o da ponta; e a parte central, a chama, que acende
+  conforme a alma posta nela. **A ordem é: lança completa e, depois, a alma.**
 - **As especificações da lança (dano, densidade) só aparecem dentro do templo**, num lugar próprio para examinar a arma.
   No resto do jogo não aparece número nenhum.
 - Templo escolhido: **o último fogo** (`plano/templo-1.png`, feito por `plano/templo.py`): a bacia dentro de um sol de
@@ -48,7 +51,7 @@ O que está decidido para o próximo patch, que entra **inteiro de uma vez**. Na
   - a alma toma a chama inteira: muda a forma, o movimento e a luz da sala; o material fica só na borda;
   - pinos do aro: os da esquerda acendem com o cabo, os da direita com a ponta, e os raios do sol, com a alma;
   - as seis almas do desenho (fogo, gelo, raio, vento, sombra, vida) são só exemplo.
-- Para desmontar, gasta-se uma **resina** na forja, e todas as peças voltam.
+- Para desmontar, gasta-se uma **resina** na forja, e todas as peças voltam. **A alma só sai com a resina especial.**
 
 ### Bolsa e mão
 - Bolsa pequena na coxa do pinguim, com 7 espaços, mais 1 item na mão.
@@ -59,41 +62,181 @@ O que está decidido para o próximo patch, que entra **inteiro de uma vez**. Na
 - Qualquer item vai na mão: consumível, material ou a lança.
 - Com a mão ocupada, a lança vai para as costas: só uma, sem gastar espaço da bolsa.
 
+### Predadores apex e almas (do usuário)
+- **Não se diz mais "chefe": é predador apex.** Existe **um só de cada no mundo**; os outros predadores são normais.
+- Espalhados pelo mapa, em regiões difíceis de chegar, fáceis ou variadas. Uns só ficam na região deles, outros saem para
+  caçar, outros rondam o mapa. Todos muito fortes. Alguns aparecem nas **grandes catástrofes**.
+- Um deles é o **Alpha Dragon**.
+- **Todo apex deixa uma alma ao morrer**, e existe **uma só de cada**. O desenho é o rosto dele dentro de uma chama que emite
+  aura (imagem de referência do usuário: máscara escura, dois olhos brancos, um símbolo na testa, chama azul-esverdeada).
+- Se um grupo matar um apex do outro lado do mapa, a alma cai e fica lá até o jogador pegar, ou alguém a carrega como troféu.
+- Por enquanto as almas não fazem nada. Depois vão transformar a lança em **arma lendária**, com habilidade especial.
+
+### Segurar (do usuário)
+- Segurar o botão de ação num cadáver ou numa criatura, sem nada nas mãos, agarra até soltar o botão.
+- Vale para todos os que conseguem segurar: podem agarrar outros e o jogador, e quem está preso sabe que está.
+- O peso decide: o mais pesado puxa o outro. Puxando para lados opostos, um resiste ao outro.
+- Os bichos também reconhecem, carregam, usam, largam, roubam e disputam objetos.
+
 ### Inimigos
 - Parecem vivos: seguem com os olhos e a cabeça, reagem à lança, sentem dor e têm partes com vida própria. Perna atacada
   manca, asa atacada não voa direito, cabeça muito atacada atordoa. Regras gerais e tabela de partes em `INIMIGOS.md`; o
   boneco de neve do protótipo já segue todas.
 
 ### Mundo vivo
-- O jogo é vivo, variado e com acaso: o mundo não precisa do pinguim para reagir.
+- O jogo é vivo, variado e com acaso: o mundo não precisa do pinguim para reagir. Tudo é imprevisível, nada é estático.
 - Os inimigos não são só inimigos: têm cérebro. Podem atacar uns aos outros, mas sempre por um motivo.
-- Indivíduos da mesma espécie variam: tamanho, vida, força.
+- Indivíduos da mesma espécie variam: tamanho, peso, velocidade, vida, força, partes do corpo e cicatrizes.
+- Para os outros, o pinguim do jogador é só mais um bicho. Toda decisão vale igual para qualquer um.
+- Os bichos caçam, fogem, se escondem, atacam em bando ou desistem conforme a hora: ferido, quem caça pode fugir; em
+  bando, quem foge pode atacar.
+- Eles analisam o lugar inteiro antes de decidir, não só o que está na frente.
+- Cada um lembra do que lhe fizeram: teme, guarda rancor ou tolera. Golpe sem querer pode ser perdoado, e quem decide é ele.
+- Reputação, e espécies que se gostam ou não: o jogador descobre jogando. Nem tudo é caça e presa: há convivência.
+- Eles se comunicam de longe, armam emboscadas e decidem juntos. Alguns se camuflam, para fugir ou para caçar.
+- Quem se sente ameaçado avisa antes de brigar; se o outro vai devagar, pode ignorá-lo, e lembra dele depois.
+- As animações nascem do ambiente na hora (encostar, escorar, roçar), para parecerem espontâneas.
+- O mundo anda sem o jogador, e deixa rastros. Materiais das lanças vêm da vida dos bichos, e não só de matar.
+- Quem sobrevive ganha cicatriz, e pode virar um dos temidos sem ninguém ter planejado.
+- De tempos em tempos passa um **predador maior que todos** (ápice): muita vida, muito dano, várias formas. Obriga todo
+  mundo a se esconder; alguns decidem atacar. Um deles é o **leviatã**, na água, inspirado no de Rain World.
+- Ciclo de dia, noite, sol, nuvem e chuva, e cada bicho se comporta de um jeito em cada um. Nem todo lugar é claro: há lanternas.
+
+### Sistemas do mundo vivo (lista do usuário)
+- **Território:** posse, demarcação, invasão e disputa.
+- **Relações:** amizades, rivalidades, hierarquias, reconhecimento e memória de indivíduos.
+- **Comportamento:** instintos, personalidade, medo, curiosidade, agressividade e aprendizagem.
+- **Percepção:** visão, audição e identificação de ameaças.
+- **Ambiente:** clima, temperatura, chuva, ciclos naturais e estações.
+- **Hierarquia:** líderes, dominância, submissão e organização social.
+- **Eventos naturais:** tempestades, inundações, secas e outros.
+- **Memória:** encontros, ameaças, lugares, experiências e indivíduos.
+- **Decisões:** prioridades, risco, objetivos e conflitos entre necessidades (fome, medo, reprodução e território).
+- **Navegação:** rotas conhecidas, obstáculos, exploração e escolha de caminhos seguros.
+- **Comunicação entre espécies:** reconhecer sinais e alertas dos outros e interpretar o que fazem.
+- **Adaptação:** cada um desenvolve preferências e muda de estratégia pelo que viveu.
+- **Reconhecimento:** conhecidos, desconhecidos e possíveis ameaças.
+- **Oportunidades:** de caça, de alimento, de abrigo e de expandir o território.
+- **Competição:** por alimento, parceiro, abrigo e outros recursos, inclusive entre espécies.
+- **Equilíbrio ecológico:** mudar uma população muda as outras e o ambiente.
+- **Regeneração:** vegetação, alimento e recursos se recuperam conforme as condições do lugar.
+- **Coletivo:** grupos cooperam, se separam, se reagrupam e mudam de estratégia.
+- **Consequências:** o que se viveu pesa nas próximas decisões, sem deixar ninguém onisciente.
+- **Perigo:** distância, força, rotas de fuga e vulnerabilidade.
+- **Consistência:** o que acontece longe e perto do jogador segue as mesmas regras.
+- **Relações entre espécies:** cada uma percebe as outras do seu jeito.
+- **Emergente:** carregar comida, disputar presa, roubar, perseguir rival, abandonar uma caça.
+
+### Bichos
+- Nada de animal comum (sapo, caranguejo): formas inventadas, coloridas, cada uma com o seu jeito e a sua habilidade.
+- Muitos **dragões**, de terra, de ar e de água: são os predadores, como os lagartos de Rain World, uns mais letais que outros.
+- Alguns dragões e outros bichos aceitam amizade, e até montaria. **Quais, o jogador descobre jogando: não contar.**
+- Espécies que andam em bando e espécies solitárias. Algumas também usam lança, e a deixam cair ao morrer.
+
+### Fome (versão 1.2, do usuário)
+1. **Reserva calórica.** Cai com o tempo, conforme o metabolismo. Toda ação física gasta calorias: correr, pular, atacar,
+   escalar, nadar. Os maiores têm reserva maior, mas gastam mais e precisam de mais alimento. **Não existe estamina**: as
+   calorias a substituem por inteiro.
+2. **Alimentação.** Consumir outros animais recupera a reserva. O animal precisa estar morto, e é preciso interagir com o
+   cadáver. Vale igual para o jogador e para as criaturas. Pequenos dão poucas calorias, médios uma quantidade moderada,
+   grandes muitas. O cadáver pode ser comido aos poucos, dividido e abandonado para outros. Com o tempo perde o valor, até
+   se desintegrar e desaparecer.
+3. **Inanição.** Com 20% ou menos começam as penalidades, que crescem conforme a reserva cai: mais lento, fraco e
+   vulnerável, e recebe mais dano. Com 21% ou mais, nenhuma. Ninguém morre diretamente de fome.
+4. **Consequências.** Dificuldade para fugir, perder disputas de território, virar alvo mais atraente, caçar e lutar pior e
+   ter menos sucesso na reprodução.
+5. **Perceber a fraqueza.** Só por sinais do corpo e do comportamento: movimentos lentos, dificuldade para correr, postura
+   alterada, pausas. Os sinais podem ser sutis, passar despercebidos ou ser mal interpretados. Um predador pode atacar, por
+   causa deles, quem normalmente evitaria.
+6. **Regra universal.** Jogador e criaturas usam exatamente o mesmo sistema, sem regra especial para ninguém.
+7. **Independência das cabeças.** Nenhuma lê os atributos, os pensamentos ou as intenções de outra. Cada uma decide pelas
+   próprias necessidades e pelo que consegue perceber, mesmo que esteja incompleto ou errado.
+
+### Spawn (versão 1.5, do usuário)
+- **População:** cada região tem uma quantidade de indivíduos por espécie, respeitando limites mínimos e máximos.
+- **Comportamento social:** cada espécie tende a ser solitária, viver em pares ou formar grupos.
+- **Distribuição:** solitários ocupam territórios separados; espécies sociais podem dividir áreas e formar grupos.
+- **Nascimento e reprodução:** dependem das condições do ambiente, das necessidades e do comportamento reprodutivo da espécie.
+- **Condições ambientais:** território rico em alimento, abrigo e segurança favorece a reprodução.
+- **Percepção populacional:** o indivíduo pode notar que há menos dos seus por encontrá-los menos.
+- **Sem reposição automática:** morte ou migração não provoca nascimento, e a população não é obrigada a voltar ao que era.
+- **Migração:** indivíduos podem mudar de região, e isso altera as populações.
+- **Extinção:** uma espécie pode desaparecer de uma região quando não há quem a repovoe.
+- **Simulação persistente:** todos existem o tempo todo e mantêm identidade, lugar e estado.
+- **IA adaptativa:** perto do jogador, IA completa; longe, simulação simplificada.
+- **Consistência:** a simplificada usa as mesmas regras, necessidades e características da completa.
+- **Interações:** caça, alimentação, reprodução, conflitos e fugas continuam a qualquer distância do jogador.
+- **Consequências:** mortes, ferimentos, fome e mudanças de população são registrados normalmente.
+- **Precisão:** a simplificada faz menos contas e com menos detalhe, mas não ignora acontecimentos importantes.
+- **Continuidade:** quando o jogador chega perto, a criatura volta à IA completa com a mesma identidade, estado e histórico.
+- **Independência:** nenhuma criatura conhece números globais nem fica sabendo de mortes e migrações de outras regiões. O
+  sistema pode acompanhar esses números por dentro, mas eles não entram na decisão de ninguém.
+- **Princípio:** a população muda pelo que os indivíduos decidem e vivem, nunca por ordem automática para manter uma quantidade.
+
+### Spawn do jogador (versão 1.3, do usuário)
+- **Espécie:** o jogador é um Slugpenguin e segue as mesmas regras biológicas dos outros.
+- **População:** há outros Slugpenguins no mundo, incluindo o Rei Penguin.
+- **Localização inicial:** nasce num território habitado ou adequado à espécie.
+- **Segurança:** o lugar oferece o mínimo para sobreviver, sem eliminar os perigos naturais.
+- **Naturalidade:** o nascimento do jogador não altera artificialmente a população nem o comportamento de quem está em volta.
+- **Independência:** os outros Slugpenguins têm rotina, necessidades, relações e decisões próprias.
+- **Morte:** ao morrer, perde tudo o que estiver carregando.
+- **Itens perdidos:** ficam todos no lugar da morte, para ele tentar recuperar.
+- *Decisão nossa, falta ele confirmar:* depois de morrer, volta no território de pinguins mais próximo que já conhece.
+
+### Comunicação (pedida pelo usuário: sinais, alertas, ameaças e comunicação entre indivíduos)
+- Todos usam a mesma linguagem, a do corpo e a do som: ameaça, alarme, pedido de ajuda, saudação, calma, luto. Quem percebe
+  interpreta do seu jeito, pela espécie, pelo temperamento e pelo que lembra do outro, e pode errar.
+- **O pinguim solta um "nutt"** (do usuário, inspirado no Sky: Children of the Light). Os outros da espécie fazem o mesmo som,
+  cada um no seu tom; cada espécie tem o jeito dela, e nem todas usam som.
+- O som é uma adição, não a única forma de interagir: o resto do que já estava pensado continua.
+- *Proposta nossa, dita a ele:* um toque é só o "nutt", que chama a atenção; segurar com uma direção junta um gesto: para cima
+  se ergue e ameaça, para baixo pede paz, para o lado aponta. Com algo na mão, o gesto mostra, oferece ou joga aquilo. As
+  outras espécies não nascem sabendo o que é um "nutt": aprendem pelo que ele faz com elas, e ele vai ganhando fama.
+- Sinal não é ordem, e o barulho chega também a quem não se queria. Pedir paz e atacar é lembrado como traição.
+- Sem texto na tela. Só a troca com pinguins mostra o desenho do item.
+
+### Botões (do usuário)
+- São três: pular, ação e parry. **O de ação é o de ataque de antes**, e só ataca com a lança na mão.
+- Com a mão livre, ele come se houver comida perto, pega os materiais e os põe na forja. Sem nada disponível, solta o "nutt".
+- **Segurar o parry guarda a lança nas costas**, e a mão fica livre para as outras coisas. *Detalhe nosso, dito a ele:* o giro
+  termina com ela nas costas, e um toque a traz de volta.
+
+### Frutas (do usuário)
+- Um pouco escassas (do usuário, depois: "cuidado pra não ter muita fruta"): quantidade equilibrada, para dar mais o que comer sem sobrar. Só algumas espécies comem fruta e carne; os caçadores pesados são só
+  carnívoros. O slugpenguin é híbrido. É uma exceção à regra 2 da fome: fruta também recupera a reserva, de quem a come.
+- *Detalhes nossos, ditos a ele:* cada região tem as suas, crescem, amadurecem, caem e apodrecem; enchem menos que carne; dá
+  para guardar na bolsa, trocar e oferecer.
+
+### Mapa
+- Grande e completo, com várias regiões, e não só de gelo: altas, baixas, com passagens para cima, para baixo e para os
+  lados, como em Rain World. Os bichos também passam por elas, sobem em cipós e fazem parkour.
+- Cada lugar mostra a sua história: quem domina, se há guerra ou paz.
+- Água, com nado e afogamento, e bichos que vivem nela.
+
+### Pinguins
+- O jogador começa **sem lança**: acha os materiais, acha a forja e faz a primeira.
+- Há outros pinguins: a vila, os exploradores que andam pelo mundo e ajudam numa luta, e o **rei**, de coroa, maior e mais
+  forte. Todos podem atacar o jogador e ser atacados.
+- Troca de coisas com eles.
+- Todo pinguim carrega o **espeto de madeira simples, igual ao do protótipo**, para se defender e caçar (do usuário). O rei tem
+  uma lança só dele, que **cai quando ele morre** (do usuário, com uma imagem de referência: ouro com pedra vermelha).
+  Desenho nosso: uma coroa aberta em volta de um rubi. As duas ficam fora das 17 da forja, em `src/materials.ts`.
 
 ## Em aberto
-- [ ] Como o mundo vive. Sugestões, ainda sem resposta do usuário:
-      - necessidades (fome, medo, cansaço, território, filhote) como motivo de tudo, inclusive das brigas entre eles;
-      - memória: cada um lembra do que o pinguim lhe fez, e pode temer, guardar rancor ou tolerar;
-      - a vida segue nos lugares em que o pinguim não está, e deixa rastros;
-      - um perigo do mundo que obriga todos a se abrigar, até rivais juntos;
-      - temperamento além do tamanho, visível no corpo; quem sobrevive ganha cicatriz, cresce e pode virar chefe;
-      - materiais das lanças vindos da vida deles (ninho, carcaça, coleção), e não só de matar.
-      Primeiro passo sugerido: poucas criaturas na tela do protótipo, vivendo sem ligar para o pinguim.
 - [ ] Confirmar as 17 lanças com a ponta mais fina e o cabo mais comprido, como o usuário pediu (enviadas). O desenho em si,
       ele achou incrível.
 - [ ] O que a pedra mostra. Nos conceitos, por sugestão: densidade, dano e espera entre espetos, com ícone e número. Hoje
       dano e densidade seriam sempre o mesmo número; só ficam diferentes quando a ponta tiver o multiplicador dela.
-- [ ] Quais almas existem, o que fazem e como se enchem. O usuário não gostou de só o parry encher. Sugestão: cada
-      alma se enche de um jeito (parry perfeito, velocidade, ponto fraco, tempo no ar).
-- [ ] De onde vêm os materiais e a resina.
-- [ ] O mundo. Ideias dadas: a maré que sobe e desce, o último fogo, os gigantes adormecidos.
-- [ ] Quais inimigos e chefes existem.
+- [ ] O que cada alma faz e como se enche: fica para depois deste patch. O usuário não gostou de só o parry encher.
+      Sugestão: cada alma se enche de um jeito (parry perfeito, velocidade, ponto fraco, tempo no ar).
 - [ ] O parry, pouco usado: já virou sempre perfeito, na animação inteira (0,35 s); ver se bastou. Desviar rende 0,7 s
       livres, e ele, 0,5 s. Ideias: devolver a força do golpe no
       próximo acerto; uma alma que se enche com ele.
 
 ## Desenho das lanças (gostou; falta confirmar o tamanho)
 
-`plano/lancas.ts` tem os cabos e as pontas, prontos para o jogo: `python3 plano/folha.py [pasta]` gera as folhas e a animação.
+`src/materials.ts` tem os cabos e as pontas, prontos para o jogo: `python3 plano/folha.py [pasta]` gera as folhas e a animação.
 
 - Toda ponta tem silhueta só dela, amarração, borda iluminada e uma parte que se mexe ou acende.
 - Pontas desenhadas por forma: iguais dos dois lados em qualquer ângulo e todas do mesmo comprimento, para não mudar o alcance.
@@ -145,3 +288,23 @@ O que está decidido para o próximo patch, que entra **inteiro de uma vez**. Na
 | 1,50 | Meteorito | ×1,50 | 0,75 s | 0,75 s | 0,53 s | ×0,92 |
 
 Movimento: 1 − (densidade − 1) × 0,16, sobre a velocidade de correr, a altura do pulo, o deslize e o bote.
+
+## Ordem do primeiro piloto (decidido pelo usuário: priorizar as entregas)
+
+Sai primeiro um piloto jogável, publicado; o resto entra depois, em atualizações. Ordem: 1. clima e eventos naturais;
+2. criar a lança (materiais, bolsa, forja); 3. predadores apex, Alpha Dragon e almas; 4. sons ("nutt" e vozes);
+5. jogar do começo ao fim, corrigir, publicar. Depois do piloto: tela de mapa, trocas, lanternas, montarias, acabamento dos cenários.
+
+## Depois do piloto
+
+Ficou de fora, por decisão da ordem das entregas:
+- Tela de mapa, com ícones; trocas com os pinguins; lanternas para os lugares escuros.
+- Amizade a fundo e montarias (quais se deixam amansar é segredo: não contar ao usuário).
+- Acabamento de cenários: quedas d'água, cores das estações, abrigos em algumas salas.
+- O que cada alma faz com a lança.
+
+Decisões nossas, contadas a ele, que ele pode mudar: ao morrer, acorda no território de pinguins conhecido mais perto; golpe de bicho
+pequeno fere em vez de derrubar; uma espécie pode sumir para sempre.
+
+O Alpha Dragon segue a imagem que ele mandou (**decidido**): preto, pescoço em S com barriga de placas vermelhas, chifres brancos para
+trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da cauda vermelha.

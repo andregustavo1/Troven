@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { COMBAT, Combat, type CombatControls } from '../src/combat';
 import { Penguin, type Act } from '../src/penguin';
 import { Player, TUNING, touches, type Controls } from '../src/player';
+import { flat } from '../src/terrain';
 import { Slug } from '../src/slug';
 import { SpearView } from '../src/spear';
 
@@ -18,8 +19,8 @@ function play(steps: number, input: (n: number) => Input, see: (f: { n: number; 
   player.x = 200;
   for (let n = 0; n < steps; n++) {
     const controls = { ...IDLE, ...input(n), slow: combat.aiming };
-    for (const event of player.step(DT, controls, 0, 400)) penguin.react(event, player);
-    combat.step(DT, controls, player, 400, []);
+    for (const event of player.step(DT, controls, flat(0, 400))) penguin.react(event, player);
+    combat.step(DT, controls, player, flat(0, 400), []);
     const ahead = player.facing > 0 ? 0 : Math.PI;
     const act: Act | null = combat.stabbing ? { kind: 'stab', angle: combat.stabAngle, power: combat.stabReach / COMBAT.stabReach }
       : combat.aiming ? { kind: 'aim', angle: combat.aim, power: combat.power }
@@ -196,7 +197,7 @@ describe('slugpenguin', () => {
         const go = kind === 'correndo' || slide || (pounce && n >= 66) ? side : 0;
         const aimY = (slide && n < 45) || (pounce && n < 66) ? 1 : 0;
         const jumpPressed = n === 10 ? pounce : n === 40 ? slide : n === 66 && !pounce;
-        for (const e of player.step(DT, { axis: go, aimX: go, aimY, jumpPressed, jumpHeld: pounce && n < 66 }, 0, 600)) slug.react(e, player);
+        for (const e of player.step(DT, { axis: go, aimX: go, aimY, jumpPressed, jumpHeld: pounce && n < 66 }, flat(0, 600))) slug.react(e, player);
         slug.update(DT, player);
         if (n > 72) spins.push(slug.place(player, 0, 0).spin * side);
       }

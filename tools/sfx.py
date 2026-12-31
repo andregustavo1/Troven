@@ -72,6 +72,39 @@ SFX.update(VOICES)
 # As vozes dos inimigos são só um detalhe: volume, duração máxima em s e pico.
 VOICE = {'strike': (-29, .45, .2), 'wound': (-29, .3, .2), 'fall': (-25, .95, .2)}
 
+# Vozes dos bichos e sons do mundo. Curtas e baixas: cada espécie usa a sua mais grave ou mais aguda.
+N = 'creature/'
+WORLD = {
+    # A única voz do pinguim: uma sílaba só, com um estalinho no fim.
+    'nutt': (-24, .2, [[L(N + 'cute_07.ogg', 0, 0, 1.0, .15), L(A + 'plop_02.ogg', -9, .12, 1.1)], [L(N + 'cute_06.ogg', 0, 0, 1.12, .14), L(A + 'plop_02.ogg', -9, .12, 1.2)]]),
+    'chirp': (-29, .32, [[L(N + 'cute_05.ogg', 0, 0, 1.7, .22)], [L(N + 'cute_01.ogg', 0, 0, 1.6, .2)], [L(N + 'alien_03.ogg', 0, 0, 1.1, .2)]]),
+    'click': (-30, .22, [[L(N + 'bug_03.ogg', 0), L('bones/8.ogg', -4)], [L('bones/2.ogg', 0), L('bones/6.ogg', -3, .07)], [L(N + 'bug_01.ogg', 0), L('bones/4.ogg', -2, .06)]]),
+    'buzz': (-30, .3, [[L(N + 'bug_02.ogg', 0)], [L(N + 'bug_04.ogg', 0)]]),
+    'bell': (-29, .5, [[L('bell/bell_ding2.wav', 0, 0, 1.5, .5)], [L('bell/bell_ding1.wav', 0, 0, 1.4, .4)]]),
+    'bubble': (-29, .4, [[L(N + 'burble_02.ogg', 0)], [L(N + 'burble_01.ogg', 0, 0, 1.1, .36)]]),
+    'puff': (-30, .28, [[L(N + 'breath.ogg', 0)], [L(N + 'misc_01.ogg', 0)]]),
+    'purr': (-30, .42, [[L(N + 'snore.ogg', 0, 0, .8)], [L(N + 'burp_01.ogg', 0, 0, .7, .4)]]),
+    'hiss': (-31, .34, [[L(B + 'creature_misc_07.ogg', 0, 0, .7)], [L(B + 'creature_misc_08.ogg', 0, 0, .7)]]),
+    'growl': (-28, .4, [[L(N + 'grunt_03.ogg', 0)], [L(N + 'troll_02.ogg', 0)], [L(N + 'troll_03.ogg', 0)]]),
+    'roar': (-26, .5, [[L(B + 'creature_roar_03.ogg', 0)], [L(B + 'creature_roar_02.ogg', 0), L(N + 'troll_02.ogg', -9)], [L('mroar/monster_roar.wav', 0, 0, 1.3, .5)]]),
+    'low': (-29, .42, [[L(N + 'monster_06.ogg', 0)], [L(N + 'troll_01.ogg', 0), L(N + 'troll_03.ogg', -8)]]),
+    'deep': (-28, .34, [[L(B + 'creature_monster_03.ogg', 0, 0, 1.2)], [L(N + 'monster_03.ogg', 0)], [L(B + 'creature_hurt_02.ogg', 0)]]),
+    'horn': (-28, .4, [[L(N + 'misc_09.ogg', 0)]]),
+    'stone': (-29, .36, [[L(B + 'stones_01.ogg', 0)], [L(C + 'rock_falling_02.ogg', 0)]]),
+    'wail': (-30, .5, [[L(N + 'howl.ogg', 0)], [L(N + 'cute_09.ogg', 0, 0, .8, .5)]]),
+    'wheeze': (-30, .34, [[L(N + 'nose.ogg', 0)], [L(N + 'cough_02.ogg', 0)]]),
+    'shriek': (-30, .36, [[L('crowcaw/crow_caw.wav', 0, 0, 1.2, .36)], [L('peacock/peacockscream.flac', 0, 0, 1.2, .34)]]),
+    'zap': (-31, .26, [[L(N + 'alien_05.ogg', 0)], [L(N + 'alien_06.ogg', 0)]]),
+    'flap': (-27, .3, [[L('flap/dragonflap.wav', 0, 0, 1.1, .3), L(R + 'inventory/cloth-heavy.wav', -4, 0, .9, .28)]]),
+    'chew': (-29, .3, [[L(N + 'eat_04.ogg', 0)], [L(N + 'eat_02.ogg', 0)], [L(N + 'eat_03.ogg', 0)]]),
+    'graze': (-31, .3, [[L(R + 'inventory/cloth-heavy.wav', 0, 0, 1.1, .24)], [L(K + 'cloth4.ogg', 0, 0, 1, .24)]]),
+    'crack': (-24, .4, [[L(ICE % '33', 0, 0, 1.1, .4), L(C + 'wood_breaking_01.ogg', -4, 0, 1.1, .3)]]),
+    'splash': (-23, .6, [[L(A + 'splash_01.ogg', 0)], [L(A + 'splash_02.ogg', 0)]]),
+    'fizz': (-27, .6, [[L('icespells/coldsnap.wav', 0, 0, .8, .5), L(B + 'spell_fire_02.ogg', -5, 0, 1, .5)]]),
+    'thunder': (-18, 2.6, [[L(A + 'explosion.ogg', 0, 0, .7), L('rumble/rumble.wav', 4, .05, 1, 2.5)], [L('rumble/rumble.wav@4', 0, 0, .9, 2.5)]]),
+}
+SFX.update({name: (target, variants) for name, (target, _, variants) in WORLD.items()})
+
 def decode(path):
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'],
                          capture_output=True, check=True).stdout
@@ -131,6 +164,9 @@ def main(source, only=()):
                 if voice := VOICE.get(name.split('-')[1]):
                     target, longest, peak = voice
                     mix = mix[:int(longest * SR)]
+                mix *= 10 ** (target / 20) / loudness(mix)
+            if name in WORLD:
+                mix, peak = mix[:int(WORLD[name][1] * SR)], .55 if name in ('thunder', 'splash', 'crack') else .42 if name in ('roar', 'growl', 'low', 'deep', 'purr', 'flap', 'horn', 'fizz') else .24
                 mix *= 10 ** (target / 20) / loudness(mix)
             if peak:
                 tail = int(len(mix) * .45)

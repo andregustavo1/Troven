@@ -1,4 +1,5 @@
 import { BUTTON_RADIUS, STICK_RADIUS, type ButtonName, type Input } from './input';
+import type { Verb } from './life/hero';
 import type { JumpKind } from './player';
 
 /** O botão de pulo mostra o pulo que sairia com o direcional na posição atual. */
@@ -17,11 +18,28 @@ const JUMP_ICONS: Record<JumpKind, string[]> = {
   ],
 };
 
-const ICONS: Record<Exclude<ButtonName, 'jump'>, string[]> = {
-  attack: [
+/** O botão de ação mostra o que faria agora. */
+const VERBS: Record<Verb, string[]> = {
+  stab: [
     '.......####', '........###', '.......####', '......##.##', '.....##...#', '....##.....', '...##......', '..##.......',
     '.##........', '##.........',
   ],
+  // Uma mão aberta, de cima para baixo.
+  take: ['...#.#.....', '.#.#.#.#...', '.#.#.#.#...', '.#.#.#.#...', '.#######.#.', '.########.#', '.#########.', '..#######..', '...#####...', '...#####...'],
+  // Uma fruta mordida.
+  eat: ['......##...', '.....#.....', '..###.##...', '.######..#.', '######.....', '######.....', '#######..#.', '#########..', '.#######...', '..##.##....'],
+  // Uma coisa passando de uma mão para outra.
+  give: ['....###....', '...#####...', '...#####...', '....###....', '...........', '#.........#', '##..###..##', '.#########.', '..#######..', '....###....'],
+  // A mão fechada em volta de alguma coisa.
+  hold: ['...........', '...#.#.#...', '..#######..', '.#########.', '.###.#.####', '.#########.', '..#######..', '..#######..', '...#####...', '...#####...'],
+  forge: ['.....#.....', '....##.....', '....###....', '..#.####...', '..######.#.', '.#######.#.', '.##.######.', '.##..##.##.', '..##....##.', '...######..'],
+  // A voz: um bico e as ondas.
+  voice: ['.........#.', '......#...#', '##.....#..#', '#####..#..#', '#######.#.#', '#####..#..#', '##.....#..#', '......#...#', '.........#.'],
+};
+
+const ICONS: Record<'parry' | 'stow', string[]> = {
+  // Trazer a lança das costas: ela em pé e uma seta para a frente.
+  stow: ['.#.........', '###........', '###........', '.#.....#...', '.#.....##..', '.#..######.', '.#.....##..', '.#.....#...', '.#.........', '.#.........', '.#.........'],
   // A lança girando entre duas setas, como no parry.
   parry: [
     '......#..........',
@@ -54,8 +72,12 @@ export interface HudState {
   fill: Record<ButtonName, number>;
   /** Botões que agora não fariam nada ficam apagados. */
   ready: Record<ButtonName, boolean>;
-  /** A lança está ao alcance: o botão de ataque chama a atenção. */
+  /** O que o botão de ação faria. */
+  verb: Verb;
+  /** Há alguma coisa ao alcance: o botão de ação chama a atenção. */
   pickup: boolean;
+  /** A lança está nas costas: o botão do parry a traz de volta. */
+  stowed: boolean;
 }
 
 /** Força de tudo o que está apagado enquanto o jogador está caído. */
@@ -79,7 +101,7 @@ export function drawHud(ctx: CanvasRenderingContext2D, input: Input, state: HudS
     ctx.globalAlpha = off ? OFF : held || bright ? 0.9 : state.ready[name] ? 0.45 : 0.18;
     disc(ctx, x, y, BUTTON_RADIUS, '#f6f4ef', 1);
     if (held) disc(ctx, x, y, Math.round(9 + (BUTTON_RADIUS - 9) * fill), fill < 1 ? '#c9cddb' : '#f6f4ef');
-    icon(ctx, name === 'jump' ? JUMP_ICONS[state.jump] : ICONS[name], x, y, held ? '#1f1626' : '#f6f4ef', name === 'jump' && state.jumpSide < 0, name === 'parry' ? state.parryTurn : 0);
+    icon(ctx, name === 'jump' ? JUMP_ICONS[state.jump] : name === 'attack' ? VERBS[state.verb] : ICONS[state.stowed ? 'stow' : 'parry'], x, y, held ? '#1f1626' : '#f6f4ef', name === 'jump' && state.jumpSide < 0, name === 'parry' ? state.parryTurn : 0);
   }
   ctx.globalAlpha = 1;
 }

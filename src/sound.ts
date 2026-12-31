@@ -1,10 +1,15 @@
 /** Efeitos sonoros. Os arquivos em `src/sfx` são montados por `tools/sfx.py`. */
 
+import { Ambience, type Mix } from './ambience';
+
 export type SoundName =
   | 'step' | 'turn' | 'jump' | 'dash' | 'duck' | 'flip' | 'land' | 'landHard'
   | 'stab' | 'aim' | 'full' | 'throw' | 'stick' | 'drop' | 'pickup'
   | 'guard' | 'whirl' | 'block' | 'perfect' | 'hurt' | 'revive'
-  | 'hit' | 'critical' | 'crumble' | 'rebuild' | 'toss' | 'snowman-strike' | 'snowman-wound' | 'snowman-fall';
+  | 'hit' | 'critical' | 'crumble' | 'rebuild' | 'toss' | 'snowman-strike' | 'snowman-wound' | 'snowman-fall'
+  // O mundo e as vozes de quem mora nele.
+  | 'nutt' | 'chew' | 'graze' | 'crack' | 'splash' | 'fizz' | 'thunder' | 'flap' | 'bubble'
+  | 'chirp' | 'click' | 'buzz' | 'bell' | 'puff' | 'purr' | 'hiss' | 'growl' | 'roar' | 'low' | 'deep' | 'horn' | 'stone' | 'wail' | 'wheeze' | 'shriek' | 'zap';
 
 export interface SoundOptions {
   volume?: number;
@@ -23,6 +28,7 @@ export class Sound {
   private ctx: AudioContext | null = null;
   private out: AudioNode | null = null;
   private master: GainNode | null = null;
+  private beds: Ambience | null = null;
   private buffers = new Map<string, AudioBuffer[]>();
   private lastPick = new Map<string, number>();
 
@@ -69,6 +75,7 @@ export class Sound {
     master.gain.value = this.hushed ? 0 : 1;
     limiter.connect(master).connect(ctx.destination);
     this.out = limiter;
+    this.beds = new Ambience(ctx, limiter);
     this.stale = false;
     this.seen = null;
   }
@@ -122,6 +129,11 @@ export class Sound {
     }));
   }
 
+  /** O som de fundo do lugar. */
+  around(mix: Mix, under: boolean) {
+    if (this.ctx?.state === 'running') this.beds?.set(mix, under);
+  }
+
   /** Cala ou devolve tudo. */
   hush(on: boolean) {
     this.hushed = on;
@@ -129,7 +141,7 @@ export class Sound {
   }
 
   /** Toca uma variação e devolve como interrompê-la. */
-  play(name: SoundName, { volume = 1, rate = 1, pan = 0 }: SoundOptions = {}): () => void {
+  play(name: SoundName | (string & {}), { volume = 1, rate = 1, pan = 0 }: SoundOptions = {}): () => void {
     const { ctx, out } = this;
     const list = this.buffers.get(name);
     // Com o áudio bloqueado, tocar acumularia sons para sair todos de uma vez.

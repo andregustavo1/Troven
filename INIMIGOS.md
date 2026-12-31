@@ -2,7 +2,12 @@
 
 Regras gerais, para qualquer inimigo. O pedido do usuário: parecerem vivos, seguirem com os olhos e a cabeça, reagirem à
 lança, sentirem dor e terem partes com vida (perna atacada manca, asa atacada não voa direito, cabeça muito atacada atordoa).
-O resto é sugestão, livre para mudar. O código comum está em `src/living.ts`; o primeiro a usá-lo é o boneco de neve.
+O resto é sugestão, livre para mudar. Valem para todo bicho do mundo (`src/life/`): as partes estão em `src/life/body.ts`, os golpes
+em `src/life/blows.ts` e as cabeças em `src/life/mind.ts`. "Pinguim", aqui, é qualquer um que lute com ele: o jogador não é especial.
+
+**Para criar um bicho novo**: um corpo (nunca um animal comum), uma linha em `src/life/species.ts` (peso, vida, pernas, humor, dieta,
+golpes, onde mora, voz), refazer `src/world/places.ts` e ver as poses: parado, aviso, golpe, dormindo, morto. O aviso tem de ser
+grande e claro, e o golpe acerta só até onde o desenho chega.
 
 ## 1. Partes
 

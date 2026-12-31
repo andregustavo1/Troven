@@ -1,5 +1,4 @@
-import type { CombatControls } from './combat';
-import type { Controls } from './player';
+import type { Pad } from './life/hero';
 
 /** Medidas dos controles, em pixels do jogo. */
 export const STICK_RADIUS = 20;
@@ -35,11 +34,16 @@ export class Input {
   private pressed = new Set<ButtonName>();
   private released = new Set<ButtonName>();
 
+  /** Quem mais quer os toques e as teclas antes dos controles: a bolsa. Verdadeiro é dele. */
+  tap: ((x: number, y: number) => boolean) | null = null;
+  key: ((code: string) => boolean) | null = null;
+
   constructor(target: HTMLElement, private view: View) {
     target.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       const x = e.clientX / view.scale;
       const y = e.clientY / view.scale;
+      if (!this.asleep && this.tap?.(x, y)) return;
       if (e.pointerType === 'mouse') return;
       this.touch = true;
       if (x < view.width / 2) {
@@ -65,6 +69,7 @@ export class Input {
     }
 
     addEventListener('keydown', (e) => {
+      if (!e.repeat && !this.asleep && this.key?.(e.code)) { e.preventDefault(); return; }
       const action = KEYS[e.code];
       if (!action) return;
       e.preventDefault();
@@ -138,7 +143,7 @@ export class Input {
   }
 
   /** Lê os controles do próximo passo; apertar e soltar são entregues uma única vez. */
-  read(): Controls & CombatControls {
+  read(): Pad {
     const { x: aimX, y: aimY } = this.aim;
     const { knobX, knobY } = this.stick;
     const axis = !this.asleep && Math.hypot(knobX, knobY) >= DEAD_ZONE ? stickAxis(knobX, knobY) : aimX;
@@ -152,6 +157,7 @@ export class Input {
       attackHeld: this.held('attack'),
       attackReleased: this.released.has('attack'),
       parryPressed: this.pressed.has('parry'),
+      parryHeld: this.held('parry'),
     };
     this.pressed.clear();
     this.released.clear();

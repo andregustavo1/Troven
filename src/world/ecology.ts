@@ -1,0 +1,392 @@
+import { coldForge, type ForgeState } from '../items';
+import { mishap } from '../mishap';
+import { Actor } from '../life/actor';
+import { Folk } from '../life/folk';
+import { feel, type Being } from '../life/being';
+import { adult, hatch, type Genes } from '../life/brood';
+import type { Ground, Peer, Realm, Tow } from '../life/ground';
+import type { Call, Clutch, Haunt, Life, Mark, Self, Thing } from '../life/life';
+import type { Mind } from '../life/mind';
+import { fade } from '../life/memory';
+import { SPECIES, isApex, type Kind } from '../life/species';
+import { MUTE, Stage, type Dweller, type Fx, type Lit } from '../life/stage';
+import { ROOMS, plan, type RegionKey } from './atlas';
+import type { Site } from './build';
+import { Field, Ghost } from './field';
+import { halfOf, isPiece, plenty, sprung, treasures } from './lodes';
+import { dice, type Dice } from './random';
+import { most, settlers } from './settlers';
+import { exitsOf, hop, roomFor } from './spots';
+import { DAY } from './sky';
+
+/**
+ * O mundo inteiro. Todos existem o tempo todo, com nome, lugar e memória: a sala do jogador tem corpos de verdade
+ * (`Stage`), as outras têm os mesmos indivíduos em corpos simples (`Field`), e a cabeça de cada um passa de um para o
+ * outro. Ninguém é criado para repor ninguém: só nasce quem tem pais.
+ */
+
+/** O que ficou no chão de quem morreu ali, depois de a carne acabar. */
+export interface Bones { x: number; y: number; kind: Kind; size: number; at: number }
+/** Alguém no meio de uma passagem. */
+interface Passage { who: Being; mind: Mind | null; from: string; to: string; at: number; tow?: Tow }
+/** Um lugar que o jogador já viu, com o que ele sabe de lá. */
+export type Embody = (being: Being, stage: Stage, x: number, y: number, mind?: Mind) => Dweller;
+
+/** O corpo de cada um: os pinguins têm o deles. */
+const embodied: Embody = (b, stage, x, y, mind) => (b.kind === 'penguin' ? new Folk(b, stage, x, y, mind) : new Actor(b, stage, x, y, mind));
+
+/** Dias que os ossos levam para sumir. */
+const DUSTY = 7;
+const VERSION = 4;
+/** Segundos de jogo para atravessar uma passagem. */
+const CROSS = 1.1;
+
+export class World implements Realm {
+  time = 0.3 * DAY;
+  readonly beings = new Map<number, Being>();
+  readonly fields = new Map<string, Field>();
+  readonly bones = new Map<string, Bones[]>();
+  /** A sala em que o jogador está, com corpos de verdade. */
+  stage: Stage | null = null;
+  private live: Field | null = null;
+  private passing: Passage[] = [];
+  private last = 0;
+  private aged = 0.3 * DAY;
+  /** Quando a terra repôs suas peças pela última vez, e o que ficou na forja do templo. */
+  private sown = 0.3 * DAY;
+  readonly forge = coldForge();
+  readonly random: Dice;
+  /** Quem é o do jogador: o mundo só precisa saber para não o fazer andar sozinho. */
+  hero = 0;
+  /** Por onde o do jogador acaba de sair. */
+  gate: Haunt | null = null;
+  /** As salas em que o do jogador já esteve. */
+  readonly known = new Set<string>();
+  /** Só para conferir e para os testes: ninguém do mundo lê isto. */
+  readonly tally = { births: 0, deaths: 0, crossings: 0, by: {} as Record<string, number> };
+
+  constructor(readonly seed: number, readonly embody: Embody = embodied, empty = false) {
+    this.random = dice(seed ^ 0x5bd1e995);
+    for (const r of ROOMS) {
+      const f = new Field(r.id, this.time, seed, this);
+      f.random = this.random;
+      this.fields.set(r.id, f);
+    }
+    if (empty) return;
+    for (const b of settlers(this.random, () => this.next())) this.admit(b);
+    for (const [room, item] of treasures()) { const t = sprung(room, this.field(room).things, this.random, item); if (t) this.field(room).things.push(t); }
+    this.sow(1);
+    // Os passos das salas não caem todos juntos.
+    let i = 0;
+    for (const f of this.fields.values()) f.next = this.time + (i++ / this.fields.size) * 3;
+  }
+
+  // ------------------------------------------------------------------ pôr no lugar
+
+  /** Entra no mundo por um lugar que lhe sirva. */
+  admit(b: Being) {
+    b.dawn ||= this.time - (b.grown + this.random() * 6) * DAY;
+    this.beings.set(b.id, b);
+    if (Number.isNaN(b.x)) {
+      const spots = roomFor(SPECIES[b.kind].legs, b.room);
+      const mates = [...this.field(b.room).lives].find((g) => b.pack && g.being.pack === b.pack);
+      const h = mates && this.random() < 0.8 ? null : spots[Math.floor(this.random() * spots.length)];
+      [b.x, b.y] = h ? [h.x, h.y] : mates ? [mates.x + (this.random() - 0.5) * 40, mates.foot] : [this.field(b.room).width / 2, 60];
+    }
+    this.put(b, b.room, b.x, b.y, null);
+  }
+  field(id: string): Field {
+    return this.fields.get(id)!;
+  }
+  /** O lugar vivo ou simples desta sala. */
+  ground(id: string): Ground {
+    return this.stage?.id === id ? this.stage : this.field(id);
+  }
+  /** `y` é onde pisa. */
+  private put(b: Being, room: string, x: number, y: number, mind: Mind | null) {
+    b.room = room;
+    if (this.stage?.id === room) {
+      const at = this.seat(b, x, y);
+      this.stage.enter(this.embody(b, this.stage, at.x, at.y, mind ?? undefined));
+    } else {
+      const field = this.field(room);
+      field.enter(new Ghost(b, field, x, y - (SPECIES[b.kind].tall * b.size) / 2, mind ?? undefined));
+      // Chegou alguém: a sala acorda logo.
+      field.next = Math.min(field.next, this.time + 0.6);
+    }
+  }
+  /** Um ponto de verdade para o corpo: se este cai dentro da rocha ou no ar, o lugar mais perto a que ele chega. */
+  private seat(b: Being, x: number, y: number): { x: number; y: number } {
+    const { land } = this.stage!;
+    const { legs, rest } = SPECIES[b.kind];
+    const inside = x > 4 && x < land.width - 4 && y > 4 && y < land.height + 8;
+    const free = inside && !land.solid(x, y - 5);
+    const firm = legs.swim === 'only' ? land.water(x, y - 4) !== null : rest === 'fly' || land.floor(x, 4, y - 10, y + 20) !== null || land.water(x, y - 4) !== null;
+    if (free && firm) return { x, y };
+    let best = { x, y };
+    let top = Infinity;
+    for (const h of [...roomFor(legs, b.room), ...this.stage!.haunts.filter((q) => q.to)]) {
+      const d = Math.hypot(h.x - x, h.y - y) + (h.to ? 60 : 0);
+      if (d < top) [best, top] = [{ x: h.x, y: h.y }, d];
+    }
+    return best;
+  }
+
+  // ------------------------------------------------------------------ o jogador entra e sai
+
+  /** A sala passa a ter corpos de verdade: cada um retoma de onde estava. */
+  open(site: Site, fx: Fx = MUTE, lit: Lit | null = null): Stage {
+    this.close();
+    const field = this.field(site.plan.id);
+    const stage = (this.stage = new Stage(site, this.time, this.seed, fx, this, lit));
+    this.live = field;
+    stage.random = this.random;
+    for (const [i, h] of field.haunts.entries()) { const s = stage.haunts[i]; if (s) s.lush = h.lush; }
+    stage.things = field.things;
+    // As coisas largadas longe daqui ainda não sabem onde é o chão.
+    for (const t of stage.things) {
+      t.still = !!t.stuck;
+      if (!t.root) continue;
+      const low = stage.land.floor(t.x, 0, t.y - 12, t.y + 40);
+      if (low !== null) t.y = low - halfOf(t.item) + 4;
+    }
+    stage.clutches = field.clutches;
+    stage.fruits = field.fruits;
+    this.hand(field, stage);
+    for (const g of field.lives) { g.close(); this.put(g.being, field.id, g.being.x, g.being.y, g.mind); }
+    this.rebind(field, stage);
+    field.lives = [];
+    field.things = [];
+    field.clutches = [];
+    return stage;
+  }
+  /** A sala volta a ser simples, e todos continuam nela. */
+  close() {
+    const { stage, live } = this;
+    if (!stage || !live) return;
+    this.stage = this.live = null;
+    for (const [i, h] of live.haunts.entries()) { const s = stage.haunts[i]; if (s) h.lush = s.lush; }
+    live.things = stage.things;
+    for (const t of live.things) t.still = true;
+    live.clutches = stage.clutches;
+    live.calls = [];
+    this.hand(stage, live);
+    live.last = live.time = this.time;
+    live.next = this.time + 0.4;
+    for (const l of stage.lives) {
+      l.close();
+      if (l.being.id !== this.hero) this.put(l.being, live.id, l.being.x, l.being.y, l.mind);
+    }
+    this.rebind(stage, live);
+    stage.lives = [];
+  }
+  /** Quem estava preso a alguém continua, no corpo novo. */
+  private rebind(from: Ground, to: Ground) {
+    for (const { by, who, firm } of from.ties) this.bind({ by: by.being.id, who: who.being.id, firm }, to);
+    from.ties.length = 0;
+  }
+  private bind(tow: Tow | undefined, g: Ground) {
+    if (!tow) return;
+    const of = (id: number) => g.lives.find((l) => l.being.id === id);
+    const [by, who] = [of(tow.by), of(tow.who)];
+    if (by && who) g.clasp(by, who, tow.firm);
+  }
+  private hand(from: Ground, to: Ground) {
+    to.owner = from.owner;
+    to.rival = from.rival;
+    to.strife = from.strife;
+    to.vacant = from.vacant;
+    to.marks = from.marks;
+  }
+
+  // ------------------------------------------------------------------ o tempo
+
+  /** Anda até `time`: as salas longe do jogador dão o passo quando chega a vez delas, poucas de cada vez. */
+  step(time: number, budget = 3) {
+    this.time = time;
+    for (let i = this.passing.length - 1; i >= 0; i--) if (this.passing[i]!.at <= time) this.arrive(this.passing.splice(i, 1)[0]!);
+    for (; budget > 0; budget--) {
+      let late: Field | null = null;
+      for (const f of this.fields.values()) if (f !== this.live && f.next <= time && (!late || f.next < late.next)) late = f;
+      if (!late) break;
+      try { late.step(time); } catch (error) { mishap(error); late.last = time; late.next = time + 5; }
+    }
+    if (time - this.sown > DAY * 0.4) { this.sown = time; this.sow(0.24); }
+    if (time - this.aged > 60) { this.age(time - this.aged); this.aged = time; }
+  }
+  /** Só o mundo distante, sem jogador, por tantos segundos: o que veio antes dele. */
+  skip(seconds: number, tick = 0.5) {
+    const end = this.time + seconds;
+    while (this.time < end) this.step(Math.min(end, this.time + tick), 99);
+  }
+
+  /** A terra repõe devagar o que dela levaram: peças para lança, cada uma no seu lugar. Nunca à vista de quem joga. */
+  private sow(chance: number) {
+    for (const f of this.fields.values()) {
+      if (f === this.live) continue;
+      const want = plenty(f.id);
+      for (let i = f.things.filter((t) => isPiece(t) && !t.by).length; i < want; i++) if (this.random() < chance) { const t = sprung(f.id, f.things, this.random); if (t) f.things.push(t); }
+    }
+  }
+
+  /** Quem vive muito e apanha muito fica maior, mais duro e mais marcado que os outros. */
+  private age(dt: number) {
+    for (const b of this.beings.values()) {
+      if (b.died === null) fade(b, dt, this.time);
+      if (b.rank !== 'common' || b.died !== null || !adult(b) || b.scars.length < 3 || this.time - b.dawn < 9 * DAY || this.random() > 0.03) continue;
+      b.rank = 'elder';
+      b.prime *= 1.12;
+      b.size = b.prime;
+      b.tough *= 1.25;
+      b.temper.brave = Math.min(1, b.temper.brave + 0.15);
+    }
+    for (const [id, list] of this.bones) {
+      const left = list.filter((q) => this.time - q.at < DUSTY * DAY);
+      if (left.length) this.bones.set(id, left); else this.bones.delete(id);
+    }
+  }
+
+  // ------------------------------------------------------------------ o que as salas avisam
+
+  next() { return ++this.last; }
+
+  left(who: Self, by: Haunt, from: Ground, tow?: Tow) {
+    const { being } = who;
+    if (being.id === this.hero) { this.gate = by; return; }
+    if (being.errand) being.errand = null;
+    being.trail = [from.id, ...being.trail.filter((r) => r !== from.id)].slice(0, 3);
+    this.tally.crossings++;
+    this.passing.push({ who: being, mind: (who as Dweller).mind, from: from.id, to: by.to!, at: this.time + CROSS, tow });
+  }
+  private arrive({ who, mind, from, to, tow }: Passage) {
+    const g = this.ground(to);
+    const door = g.haunts.find((h) => h.to === from) ?? g.haunts[0]!;
+    this.put(who, to, door.x, door.y, mind);
+    this.bind(tow, g);
+  }
+  /** O do jogador acaba de entrar numa sala: quem atravessou preso a ele chega junto. */
+  join(hero: Peer) {
+    const { stage } = this;
+    const { id } = hero.being;
+    for (const p of this.passing.filter((q) => q.to === stage?.id && (q.tow?.by === id || q.tow?.who === id))) {
+      this.passing.splice(this.passing.indexOf(p), 1);
+      this.put(p.who, p.to, hero.x, hero.foot, p.mind);
+      this.bind(p.tow, stage!);
+    }
+  }
+
+  died(who: Self, by: Life | null, _from: Ground) {
+    this.tally.deaths++;
+    const key = `${by ? by.badge.kind : '-'}>${who.being.kind}`;
+    this.tally.by[key] = (this.tally.by[key] ?? 0) + 1;
+  }
+  /** A carne acabou. Ficam os ossos, por uns dias; e quem ele era sai do mundo de vez. */
+  gone(who: Self) {
+    const { being } = who;
+    if (being.id === this.hero) return;
+    const { made } = SPECIES[being.kind];
+    if (made === 'meat' || made === 'fish') {
+      const list = this.bones.get(being.room) ?? [];
+      list.push({ x: Math.round(who.x), y: Math.round(who.foot), kind: being.kind, size: being.size, at: this.time });
+      this.bones.set(being.room, list.slice(-12));
+    }
+    this.beings.delete(being.id);
+    for (const b of this.beings.values()) b.bonds.delete(being.id);
+  }
+
+  hatched(genes: Genes, x: number, y: number, from: Ground) {
+    const baby = hatch(genes, this.next(), from.id, this.time);
+    this.tally.births++;
+    this.beings.set(baby.id, baby);
+    // Os pais que estiverem por perto o reconhecem.
+    for (const l of from.lives) if (l.being.id === genes.parent || (genes.pack && l.being.pack === genes.pack)) feel(l.being, baby.id, { like: l.being.id === genes.parent ? 0.7 : 0.3 }, this.time);
+    this.put(baby, from.id, x, y, null);
+  }
+
+  /** O que a terra sustenta: além disto, os ninhos não vingam. Conta só por dentro; bicho nenhum sabe. */
+  fits(kind: Kind, from: Ground) {
+    // De cada apex só existe um, para sempre.
+    if (isApex(kind)) return false;
+    const { region } = plan(from.id);
+    let n = 0;
+    for (const b of this.beings.values()) if (b.kind === kind && b.died === null && plan(b.room).region === region) n++;
+    return n < most(kind, region);
+  }
+
+  way(who: Being, from: string, to: string) {
+    return hop(SPECIES[who.kind].legs, from, to);
+  }
+
+  /** O que é gritado bem alto se ouve nas salas vizinhas. */
+  echo(call: Call, from: Ground) {
+    for (const h of this.field(from.id).haunts) {
+      if (!h.to) continue;
+      const g = this.ground(h.to);
+      for (const l of g.lives) if (!l.dead && l.mind && exitsOf(SPECIES[l.being.kind].legs, g.id).includes(from.id)) l.mind.hears(call, from.id, this.time);
+    }
+  }
+
+  // ------------------------------------------------------------------ contas, só para conferir
+
+  census(): Map<Kind, number> {
+    const out = new Map<Kind, number>();
+    for (const b of this.beings.values()) if (b.died === null) out.set(b.kind, (out.get(b.kind) ?? 0) + 1);
+    return out;
+  }
+  living(region?: RegionKey) {
+    let n = 0;
+    for (const b of this.beings.values()) if (b.died === null && (!region || plan(b.room).region === region)) n++;
+    return n;
+  }
+
+  // ------------------------------------------------------------------ guardar
+
+  save(): string {
+    // Quem está na sala do jogador também entra, do jeito que está agora.
+    for (const f of this.fields.values()) for (const l of (f === this.live ? this.stage! : f).lives) l.mark();
+    const rooms: Record<string, SavedRoom> = {};
+    for (const f of this.fields.values()) {
+      const g: Ground = f === this.live ? this.stage! : f;
+      const flying = g.lives.flatMap((l): Thing[] => { const a = l.astray; return a ? [{ ...a, vx: 0, vy: 0, angle: 0, still: true, by: l.being.id, age: 0, kept: l.dead }] : []; });
+      rooms[f.id] = { marks: g.marks, owner: g.owner, rival: g.rival, strife: g.strife, vacant: g.vacant, things: flying.length ? [...g.things, ...flying] : g.things, clutches: g.clutches, fruits: g.fruits.map((q) => Math.round(q.ripe * 100)), bones: this.bones.get(f.id) ?? [], lush: g.haunts.slice(0, f.haunts.length).map((h) => Math.round(h.lush * 9)).join('') };
+    }
+    const data: Saved = { version: VERSION, seed: this.seed, time: this.time, last: this.last, sown: this.sown, forge: this.forge, hero: this.hero, known: [...this.known], beings: [...this.beings.values()].map((b) => ({ ...b, bonds: [...b.bonds] })), rooms, passing: this.passing.map(({ who, from, to, at }) => ({ who: who.id, from, to, at })) };
+    return JSON.stringify(data, (_, v) => (typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1000) / 1000 : v));
+  }
+  /** Volta de onde parou; nulo se o que foi guardado não serve mais. */
+  static load(text: string, embody?: Embody): World | null {
+    let data: Saved;
+    try { data = JSON.parse(text) as Saved; } catch { return null; }
+    if (data?.version !== VERSION || !Array.isArray(data.beings)) return null;
+    const w = new World(data.seed, embody, true);
+    w.time = data.time;
+    w.last = data.last;
+    w.sown = data.sown;
+    Object.assign(w.forge, data.forge);
+    w.hero = data.hero;
+    for (const id of data.known ?? []) if (w.fields.has(id)) w.known.add(id);
+    w.aged = data.time;
+    let i = 0;
+    for (const f of w.fields.values()) {
+      const r = data.rooms[f.id];
+      f.last = f.time = data.time;
+      f.next = data.time + (i++ / w.fields.size) * 3;
+      if (!r) continue;
+      [f.owner, f.rival, f.strife, f.vacant, f.things, f.clutches, f.marks] = [r.owner, r.rival, r.strife, r.vacant, r.things, r.clutches, r.marks];
+      if (r.bones.length) w.bones.set(f.id, r.bones);
+      for (const [k, h] of f.haunts.entries()) h.lush = +(r.lush[k] ?? 5) / 9;
+      for (const [k, q] of f.fruits.entries()) q.ripe = (r.fruits[k] ?? 50) / 100;
+    }
+    const crossing = new Map(data.passing.map((p) => [p.who, p]));
+    for (const { bonds, ...rest } of data.beings) {
+      const b: Being = { ...rest, bonds: new Map(bonds) };
+      w.beings.set(b.id, b);
+      const p = crossing.get(b.id);
+      if (p) w.passing.push({ ...p, who: b, mind: null });
+      else if (b.id !== w.hero) w.put(b, b.room, b.x, b.y, null);
+    }
+    return w;
+  }
+}
+interface SavedRoom { marks: Mark[]; owner: number; rival: number; strife: number; vacant: number; things: Thing[]; clutches: Clutch[]; fruits: number[]; bones: Bones[]; lush: string }
+interface Saved { version: number; seed: number; time: number; last: number; sown: number; forge: ForgeState; hero: number; known?: string[]; beings: (Omit<Being, 'bonds'> & { bonds: [number, Being['bonds'] extends Map<number, infer V> ? V : never][] })[]; rooms: Record<string, SavedRoom>; passing: { who: number; from: string; to: string; at: number }[] }

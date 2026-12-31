@@ -1,5 +1,6 @@
 import { PACE } from './pace';
-import { touches, type Box, type Player } from './player';
+import { touches, type Box } from './player';
+import type { Land } from './terrain';
 
 /** Regras do combate, sem desenho. Mesmas unidades do jogador; ângulos em radianos, 0 = direita. */
 export const COMBAT = {
@@ -47,7 +48,21 @@ export type CombatEvent =
     /** Velocidade da lança na direção do golpe, na hora do acerto. */
     speed: number };
 
-export type SpearState = 'held' | 'flying' | 'falling' | 'grounded';
+/** Quem empunha a lança: o jogador ou qualquer outro que saiba usá-la do mesmo jeito. */
+export interface Fighter {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  facing: 1 | -1;
+  grounded: boolean;
+  ducking: boolean;
+  stun: number;
+  dead: boolean;
+}
+
+/** `none`: ele não tem lança nenhuma. */
+export type SpearState = 'none' | 'held' | 'flying' | 'falling' | 'grounded';
 
 /** Lança fora da mão; (x, y) é o meio dela. */
 export interface Spear {
@@ -63,6 +78,8 @@ export interface Spear {
   power: number;
   /** Já bateu num alvo ou na parede: dá para pegá-la no ar, enquanto cai. */
   struck?: boolean;
+  /** Linha do chão que a ponta acabou de atravessar: ela entra só um pouco nele. */
+  into?: number;
 }
 
 const HELD: Spear = { state: 'held', x: 0, y: 0, vx: 0, vy: 0, angle: 0, spin: 0, age: 0, power: 0 };
@@ -73,6 +90,10 @@ const BURIED = 3;
 
 export class Combat {
   spear: Spear = { ...HELD };
+  /** Densidade da lança: quanto mais densa, mais ela demora entre os golpes e para carregar. */
+  density = 1;
+  /** Presa nas costas, porque a mão está ocupada com outra coisa. */
+  stowed = false;
   /** Direção da mira livre (arremesso). */
   aim = 0;
   stabAngle = 0;
@@ -89,8 +110,14 @@ export class Combat {
   private stabQueued = 0;
   private stabLanded = false;
 
-  get armed() {
+  /** Está com ele, na mão ou nas costas. */
+  get owned() {
     return this.spear.state === 'held';
+  }
+
+  /** Na mão, pronta para usar. */
+  get armed() {
+    return this.owned && !this.stowed;
   }
 
   get stabbing() {
@@ -98,7 +125,7 @@ export class Combat {
   }
 
   get stabReady() {
-    return this.stabAge >= COMBAT.stabCooldown;
+    return this.stabAge >= COMBAT.stabCooldown * this.density;
   }
 
   /** Segurou o bastante para não ser um toque: está mirando o arremesso. */
@@ -108,7 +135,7 @@ export class Combat {
 
   /** Força acumulada do arremesso, de 0 a 1. */
   get power() {
-    return clamp((this.hold - COMBAT.throwHold) / (COMBAT.throwFull - COMBAT.throwHold), 0, 1);
+    return clamp((this.hold - COMBAT.throwHold) / (COMBAT.throwFull * this.density - COMBAT.throwHold), 0, 1);
   }
 
   get parrying() {
@@ -136,7 +163,7 @@ export class Combat {
     return COMBAT.stabReach * (t < 0.3 ? t / 0.3 : 1 - ((t - 0.3) / 0.7) ** 2);
   }
 
-  step(dt: number, input: CombatControls, player: Player, width: number, targets: Box[]): CombatEvent[] {
+  step(dt: number, input: CombatControls, player: Fighter, land: Land, targets: Box[]): CombatEvent[] {
     const events: CombatEvent[] = [];
     this.parryAge += dt;
     this.stabAge += dt;
@@ -197,8 +224,8 @@ export class Combat {
         events.push({ type: 'stab' });
       }
       this.checkStab(player, targets, events);
-    } else {
-      this.moveSpear(dt, width, targets, events);
+    } else if (!this.owned && this.spear.state !== 'none') {
+      this.moveSpear(dt, land, targets, events);
     }
     return events;
   }
@@ -217,7 +244,7 @@ export class Combat {
   }
 
   /** Trajetória de um arremesso solto agora: pontos a cada `every` pixels, a partir de `start`, até `length`. */
-  preview(player: Player, start: number, every: number, length: number): { x: number; y: number; along: number }[] {
+  preview(player: Fighter, start: number, every: number, length: number, land?: Land): { x: number; y: number; along: number }[] {
     const ghost = launch(player, this.aim, this.power);
     const dt = 1 / 240;
     const points = [];
@@ -226,7 +253,7 @@ export class Combat {
       fly(ghost, dt);
       along += Math.hypot(ghost.vx, ghost.vy) * dt;
       const tip = tipOf(ghost);
-      if (tip.y > 0) break;
+      if (land ? land.solid(tip.x, tip.y) : tip.y > 0) break;
       if (along >= next) {
         points.push({ ...tip, along: next });
         next += every;
@@ -236,18 +263,27 @@ export class Combat {
   }
 
   /** Derrubado: a lança escapa da mão. */
-  disarm(player: Player) {
+  disarm(player: Fighter) {
     this.hold = -1;
-    if (!this.armed) return;
+    if (!this.owned) return;
+    this.stowed = false;
     const hand = handOf(player);
     this.spear = {
       state: 'falling', x: hand.x, y: hand.y, vx: player.facing * 45, vy: -150, angle: -1, spin: 10 * player.facing, age: 0, power: 0,
     };
   }
 
-  /** Volta ao começo da luta, com a lança na mão. */
+  /** Uma lança nova na mão, de densidade `density`; sem ela, fica de mãos vazias. */
+  arm(density: number | null) {
+    this.density = density ?? 1;
+    this.spear = { ...HELD, state: density === null ? 'none' : 'held' };
+    this.canPick = this.stowed = false;
+    this.hold = -1;
+  }
+
+  /** Volta ao começo da luta, com a lança na mão, se tiver uma. */
   reset() {
-    this.spear = { ...HELD };
+    this.spear = { ...HELD, state: this.spear.state === 'none' ? 'none' : 'held' };
     this.canPick = false;
     this.pointed = { aimX: 0, aimY: 0 };
     this.hold = -1;
@@ -255,17 +291,50 @@ export class Combat {
     this.stabQueued = 0;
   }
 
-  /** Mantém a lança alcançável quando a tela muda de tamanho. */
-  resize(ratio: number, width: number) {
-    this.spear.x = clamp(this.spear.x * ratio, HALF, width - HALF);
+  /** Quem não é guiado pelos botões diz direto o que faz: mira com esta força, ou só deixa o tempo passar. */
+  mimic(dt: number, aim: { angle: number; power: number } | null) {
+    this.parryAge += dt;
+    this.stabAge += dt;
+    this.defenseAge += dt;
+    this.hold = aim ? COMBAT.throwHold + clamp(aim.power, 0, 1) * (COMBAT.throwFull * this.density - COMBAT.throwHold) : -1;
+    if (aim) this.aim = aim.angle;
+  }
+  /** Espeta nesta direção. */
+  thrust(angle: number) {
+    this.hold = -1;
+    this.stabAngle = angle;
+    this.stabAge = 0;
+    this.stabLanded = true;
+  }
+  /** Gira a lança para aparar; `hit` é já ter aparado. */
+  guard(hit: boolean) {
+    this.hold = -1;
+    this.parryAge = hit ? Infinity : 0;
+    this.defenseAge = hit ? 0 : Infinity;
   }
 
-  private throwSpear(player: Player, power: number, events: CombatEvent[]) {
+  /** Fora da mão e ainda em movimento. */
+  get loose() {
+    return this.spear.state === 'flying' || this.spear.state === 'falling';
+  }
+  /** Atira nesta direção, com força de 0 a 1. */
+  hurl(player: Fighter, angle: number, power: number) {
+    this.hold = -1;
+    this.spear = launch(player, angle, power);
+  }
+  /** A lança solta segue sozinha. */
+  travel(dt: number, land: Land, targets: Box[]): CombatEvent[] {
+    const events: CombatEvent[] = [];
+    if (this.loose) this.moveSpear(dt, land, targets, events);
+    return events;
+  }
+
+  private throwSpear(player: Fighter, power: number, events: CombatEvent[]) {
     this.spear = launch(player, this.aim, power);
     events.push({ type: 'throw', power });
   }
 
-  private checkStab(player: Player, targets: Box[], events: CombatEvent[]) {
+  private checkStab(player: Fighter, targets: Box[], events: CombatEvent[]) {
     if (this.stabLanded) return;
     const hit = this.stabContact(player, targets);
     if (!hit) return;
@@ -273,7 +342,7 @@ export class Combat {
     events.push({ type: 'hit', ...hit });
   }
 
-  private stabContact(player: Player, targets: Box[]) {
+  private stabContact(player: Fighter, targets: Box[]) {
     if (this.stabAge < COMBAT.stabHitFrom || this.stabAge > COMBAT.stabHitTo) return null;
     const hand = handOf(player);
     const reach = HALF + 4 + this.stabReach;
@@ -288,32 +357,49 @@ export class Combat {
     return null;
   }
 
-  private moveSpear(dt: number, width: number, targets: Box[], events: CombatEvent[]) {
+  private moveSpear(dt: number, land: Land, targets: Box[], events: CombatEvent[]) {
     const s = this.spear;
+    // A água segura qualquer lança.
+    if (land.water(s.x, s.y) !== null) {
+      const slow = Math.exp(-(s.state === 'flying' ? 2.4 : 5) * dt);
+      s.vx *= slow;
+      s.vy *= slow;
+    }
     if (s.state === 'flying') {
+      const before = tipOf(s);
       fly(s, dt);
       const tip = tipOf(s);
       const target = targets.findIndex((b) => touches(b, tip.x, tip.y));
+      if (s.into === undefined && s.vy > 0) s.into = land.floor(tip.x, 0, before.y, tip.y) ?? undefined;
       if (target >= 0) {
         events.push({ type: 'hit', kind: 'throw', target, power: s.power, x: tip.x, y: tip.y, angle: s.angle, speed: Math.hypot(s.vx, s.vy) });
         drop(s);
-      } else if (tip.x < 0 || tip.x > width) {
-        drop(s);
-      } else if (tip.y >= BURIED && s.vy > 0) {
+      } else if (s.into !== undefined) {
+        if (tip.y < s.into + BURIED) return;
         // Recua pela própria haste até só a ponta ficar enterrada.
-        const back = (tip.y - BURIED) / Math.max(0.1, Math.sin(s.angle));
+        const back = (tip.y - s.into - BURIED) / Math.max(0.1, Math.sin(s.angle));
         s.x -= Math.cos(s.angle) * back;
         s.y -= Math.sin(s.angle) * back;
         s.state = 'grounded';
+        s.into = undefined;
         events.push({ type: 'stick' });
+      } else if (land.solid(tip.x, tip.y)) {
+        // Parede ou teto.
+        s.x -= s.vx * dt;
+        s.y -= s.vy * dt;
+        drop(s);
       }
     } else if (s.state === 'falling') {
+      const from = s.y - GROUND_REST;
       s.vy += 700 * dt;
-      s.x += s.vx * dt;
+      const to = s.x + s.vx * dt;
+      s.x = land.slide(s.x, to, 4, s.y, 6, 4);
+      if (s.x !== to) s.vx *= -0.3;
       s.y += s.vy * dt;
       s.angle += s.spin * dt;
-      if (s.y >= GROUND_REST && s.vy > 0) {
-        s.y = GROUND_REST;
+      const floor = s.vy > 0 ? land.floor(s.x, 0, from, s.y - GROUND_REST) : null;
+      if (floor !== null) {
+        s.y = floor + GROUND_REST;
         if (s.vy > 90) {
           s.vy *= -0.35;
           s.vx *= 0.5;
@@ -321,13 +407,24 @@ export class Combat {
         } else {
           s.angle = Math.cos(s.angle) >= 0 ? 0 : Math.PI;
           s.state = 'grounded';
+          clear(s, land);
           events.push({ type: 'drop' });
         }
       }
     }
-    if (s.state !== 'flying') s.x = clamp(s.x, HALF, width - HALF);
   }
 
+}
+
+/** Deitada no chão, não entra na parede: chega para o lado que tem espaço. */
+function clear(s: Spear, land: Land) {
+  const gap = (side: 1 | -1) => {
+    for (let d = 0; d <= HALF; d += 2) if (land.solid(s.x + side * d, s.y - 2)) return d;
+    return HALF;
+  };
+  const [left, right] = [gap(-1), gap(1)];
+  if (left < HALF && right >= HALF) s.x += HALF - left;
+  else if (right < HALF && left >= HALF) s.x -= HALF - right;
 }
 
 /** Bateu em algo: quica para trás e cai rodando. */
@@ -340,7 +437,7 @@ function drop(s: Spear) {
 }
 
 /** Do pinguim ao ponto mais próximo da lança. */
-function distance(s: Spear, player: Player) {
+function distance(s: Spear, player: Fighter) {
   const dx = Math.cos(s.angle);
   const dy = Math.sin(s.angle);
   const px = player.x - s.x;
@@ -350,7 +447,7 @@ function distance(s: Spear, player: Player) {
 }
 
 /** Altura da mão, de onde saem os golpes. */
-export function handOf(player: Player) {
+export function handOf(player: Fighter) {
   return { x: player.x, y: player.y - (player.ducking ? 7 : 11) };
 }
 
@@ -372,10 +469,10 @@ export function stabDirection(input: Aim, facing: number, grounded: boolean): nu
 }
 
 /** Embalo do corpo na direção `angle`; para trás não conta. */
-const along = (player: Player, angle: number) => Math.max(0, player.vx * Math.cos(angle) + player.vy * Math.sin(angle));
+const along = (player: Fighter, angle: number) => Math.max(0, player.vx * Math.cos(angle) + player.vy * Math.sin(angle));
 
 /** A lança sai com a força da carga mais o embalo de quem arremessa. */
-export function launch(player: Player, angle: number, power: number): Spear {
+export function launch(player: Fighter, angle: number, power: number): Spear {
   const hand = handOf(player);
   const speed = COMBAT.throwMinSpeed + (COMBAT.throwMaxSpeed - COMBAT.throwMinSpeed) * power ** COMBAT.throwCurve + along(player, angle);
   return {

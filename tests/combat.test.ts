@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { COMBAT, Combat, stabDirection, type CombatControls, type CombatEvent } from '../src/combat';
 import { stickAxis } from '../src/input';
 import { Player, type Box } from '../src/player';
+import { flat } from '../src/terrain';
 
 const DT = 1 / 120;
 const none: CombatControls = {
@@ -14,7 +15,7 @@ function arena(targets: Box[] = []) {
   player.x = 100;
   const combat = new Combat();
   const events: CombatEvent[] = [];
-  const step = (c: Partial<CombatControls> = {}) => events.push(...combat.step(DT, { ...none, ...c }, player, 390, targets));
+  const step = (c: Partial<CombatControls> = {}) => events.push(...combat.step(DT, { ...none, ...c }, player, flat(0, 390), targets));
   const wait = (seconds: number, c: Partial<CombatControls> = {}) => {
     for (let i = 0; i < Math.round(seconds / DT); i++) step(c);
   };
@@ -283,7 +284,7 @@ describe('pose depois do parry', () => {
           c.step(DT, {
             aimX: 0, aimY: 0, attackPressed: false, attackHeld: false, attackReleased: false,
             parryPressed: parryPressed && t === 0,
-          }, p, 390, []);
+          }, p, flat(0, 390), []);
         }
       };
       go(delay, true);
@@ -310,7 +311,7 @@ describe('pegar a lança no ar', () => {
       // Sempre junto da lança, para só o estado dela decidir.
       if (thrown) Object.assign(player, { x: combat.spear.x, y: Math.min(0, combat.spear.y + 6) });
       const near = combat.canPick;
-      combat.step(1 / 120, { ...none, attackPressed: n === 0 || (grab && near), attackHeld: n < 80, attackReleased: n === 80 }, player, width, targets);
+      combat.step(1 / 120, { ...none, attackPressed: n === 0 || (grab && near), attackHeld: n < 80, attackReleased: n === 80 }, player, flat(0, width), targets);
       if (combat.canPick) seen.add(combat.spear.state);
       if (thrown && combat.armed) return { seen, combat, n };
     }

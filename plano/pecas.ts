@@ -1,5 +1,5 @@
 /** Lanças, cabos e pontas que `templo.py` põe em cena: `node pecas.ts saida.json`. */
-import { MATERIALS, spearPixels } from './lancas.ts'; import { writeFileSync } from 'node:fs';
+import { MATERIALS, spearPixels } from '../src/materials.ts'; import { writeFileSync } from 'node:fs';
 const N = 12, UP = -Math.PI / 2, out: Record<string, unknown> = {};
 for (const m of MATERIALS) {
   const time = (i: number) => (i * 2) / N;

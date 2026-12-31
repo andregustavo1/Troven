@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { Layer } from '../src/layer';
 import { airTime, Player, TUNING } from '../src/player';
+import { flat } from '../src/terrain';
 
 const rotated = (angle: number) => {
   const layer = new Layer();
@@ -22,8 +23,8 @@ it('airTime bate com a duração real do pulo cheio', () => {
   const p = new Player();
   const dt = 1 / 120;
   const idle = { axis: 0, jumpPressed: false };
-  p.step(dt, { ...idle, jumpPressed: true, jumpHeld: true }, -100, 100);
+  p.step(dt, { ...idle, jumpPressed: true, jumpHeld: true }, flat(-100, 100));
   let steps = 1;
-  for (; !p.grounded; steps++) p.step(dt, { ...idle, jumpHeld: true }, -100, 100);
+  for (; !p.grounded; steps++) p.step(dt, { ...idle, jumpHeld: true }, flat(-100, 100));
   expect(steps * dt).toBeCloseTo(airTime(TUNING.jumpHeight), 1);
 });
