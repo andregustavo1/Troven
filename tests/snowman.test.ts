@@ -127,13 +127,11 @@ describe('boneco de neve', () => {
     expect(walk.player.pushing).toBe(true);
     expect(walk.pace).toBeGreaterThan(25);
     expect(walk.pace).toBeLessThan(TUNING.runSpeed * 0.6);
-    const dash = ram({ axis: 0 }, 0.5);
-    expect(dash.after[0]).toBeLessThan(dash.after[1]);
-    expect(dash.moved).toBeGreaterThan(6);
     const slide = ram({ axis: 0, aimY: 1 }, 0.6);
+    expect(slide.after[0]).toBeLessThan(slide.after[1]);
     expect(slide.moved).toBeGreaterThan(6);
     // Nunca um dentro do outro.
-    for (const r of [walk, dash, slide]) expect(300 + r.moved - r.player.x).toBeGreaterThan(14);
+    for (const r of [walk, slide]) expect(300 + r.moved - r.player.x).toBeGreaterThan(14);
   });
 
   it('encostado no limite, é uma parede', () => {

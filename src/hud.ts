@@ -4,16 +4,16 @@ import type { JumpKind } from './player';
 /** O botão de pulo mostra o pulo que sairia com o direcional na posição atual. */
 const JUMP_ICONS: Record<JumpKind, string[]> = {
   jump: ['.....#.....', '....###....', '...#####...', '..#######..', '.#########.', '###########'],
-  highJump: [
-    '.....#.....', '....###....', '...#####...', '..#######..', '.#########.', '...........',
-    '.....#.....', '....###....', '...#####...', '..#######..', '.#########.',
-  ],
   duck: ['.#########.', '..#######..', '...#####...', '....###....', '.....#.....', '...........', '.#########.'],
   slide: [
     '##.........', '###......#.', '.###....##.', '..###..###.', '...###.###.', '....######.', '.....#####.', '....######.', '...........', '###########',
   ],
-  dashJump: [
-    '.....#.....', '.....##....', '##.#.###...', '.....####..', '###.######.', '.....####..', '##.#.###...', '.....##....', '.....#.....',
+  // Os dois saltos longos: um arco para a frente; o do deslize sai de uma linha rasteira.
+  pounce: [
+    '...####....', '.##....##..', '#........#.', '#......#.##', '........###', '.......####',
+  ],
+  slideJump: [
+    '...####....', '.##....##..', '#........#.', '#......#.##', '........###', '.......####', '...........', '######.....',
   ],
 };
 
@@ -48,7 +48,7 @@ export interface HudState {
   jump: JumpKind;
   /** Quartos de volta do ícone do parry, que gira junto com a lança. */
   parryTurn: number;
-  /** Lado do pulo com impulso. */
+  /** Lado para onde ele sai. */
   jumpSide: 1 | -1;
   /** Quanto cada botão está carregado, de 0 a 1. */
   fill: Record<ButtonName, number>;

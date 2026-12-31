@@ -20,7 +20,7 @@ npm run preview  # serve dist/, com service worker
 | | iPhone | Computador |
 |---|---|---|
 | Andar e mirar | direcional fixo à esquerda | A D W S / setas |
-| Pular, conforme o direcional: solto, médio; para cima ou na diagonal para cima, alto com mortal; para baixo, abaixa (segure para continuar abaixado); na diagonal para baixo, deslize rasteiro; só para os lados, médio com impulso | botão da seta | espaço |
+| Pular: um toque pula baixo, segurar pula alto, em qualquer direção. Com o direcional para baixo, abaixa (segure para continuar abaixado); na diagonal para baixo, deslize rasteiro. Bote: abaixado, segurar 0,35 s e soltar apontando para um lado. Pular no meio do deslize dá o salto mais longo, com mortal | botão da seta | espaço |
 | Espetar (16 direções): toque; arremessar (360°, a partir de 0,15 s, mais força até 0,5 s; parado enquanto carrega): segurar e soltar; pegar a lança caída: toque perto dela | botão da lança | J / F |
 | Parry, com a lança na mão (0,2 s; perfeito nos primeiros 0,1 s) | botão da lança girando | K / G |
 
@@ -31,7 +31,7 @@ Adicionar à Tela de Início.
 
 - O pinguim cai com um golpe não aparado. Depois de 1,5 s renasce, e a luta recomeça do zero.
 - O dano é a velocidade do encontro: 1 × (1 + velocidade ÷ 225) × 1,5 no ponto fraco. Conta o embalo do pinguim e do inimigo na direção do golpe, na hora do acerto; para trás não desconta. O arremesso soma a força da carga ao embalo de quem arremessa.
-- Parado, o espeto tira 1; correndo, 1,5; no pico do impulso, 2,1; deslizando, até 2,2; a lança no máximo, 2,9. O máximo encontrado no ponto fraco é 4,1 no espeto e 6,7 no arremesso, os dois caindo sobre a cabeça.
+- Parado, o espeto tira 1; correndo, 1,5; no bote, 1,9; deslizando, até 2,2; a lança no máximo, 2,9. O máximo encontrado no ponto fraco é 4,1 no espeto e 6,8 no arremesso, os dois caindo sobre a cabeça.
 - O dano não aparece em números: a pausa, o tranco, as faíscas e o som crescem com ele.
 - O boneco de neve tem 20 de vida (em teste); a barra é pequena, lisa e desce de forma contínua. O ponto fraco dele é a cabeça. Derrotado, desmancha-se e, 3 s depois, monta-se de novo inteiro, nunca em cima do pinguim.
 - Ele só tem um ataque: anda até perto, ergue o galho (aviso sorteado de 0,45 a 0,7 s reais) e bate na frente dele. Depois fica 0,7 s parado. Recuar, pular por cima ou passar para trás dele desvia; abaixar, não.
@@ -41,9 +41,11 @@ Adicionar à Tela de Início.
 - Os golpes saem na última direção apontada, mesmo com o direcional solto.
 - O pinguim tem peso: arranca forte, custa um pouco a chegar ao máximo (0,2 s) e, solto o direcional, escorrega cerca de 10 pixels até parar.
 - Os pulos não têm espera: tocou o chão, já pode pular de novo (apertar até 0,12 s antes também vale). Só o deslize espera 0,95 s para se repetir, e precisa correr 0,18 s antes de virar pulo. O botão de pulo só fica aceso quando dá para pular.
-- Pular no meio do deslize leva o embalo dele: vai mais longe e mais rápido, e quase não freia no ar. Virar para trás corta o embalo.
+- O pulo só leva a velocidade que o pinguim já tinha, sem impulso extra. A velocidade se conquista no deslize, no bote e na queda.
+- Pular no meio do deslize leva o embalo dele: é o salto mais longo, mais baixo que o pulo cheio, e quase não freia no ar. Virar para trás corta o embalo e dá um pulo comum.
+- O bote se arma abaixado: o pinguim arqueia as costas e treme de leve quando está pronto, e o botão enche. Sem apontar para um lado ao soltar, ele só se levanta.
 - Os corpos têm peso: o boneco de neve pesa 2,2 pinguins. A trombada divide o embalo entre os dois, e andando contra ele dá para empurrá-lo devagar. Nada disso tira vida nem interrompe o ataque.
-- O pulo alto dá sempre o mortal para a frente e atravessa o corpo do inimigo; os outros esbarram. Por cima, o pinguim escorrega.
+- O único mortal é o do salto que sai do deslize. Nenhum pulo atravessa o corpo do inimigo: para passar por cima, é preciso segurar o botão. Por cima, o pinguim escorrega.
 - Na parede, o pinguim se agarra e desce devagar.
 - Escorado na parede no ar, o botão de pulo dá um segundo pulo, para longe dela, uma vez até voltar ao chão.
 
@@ -57,7 +59,7 @@ Adicionar à Tela de Início.
 - `src/slug.ts`: o slugpenguin, o protagonista: corpo mole de duas bolas, rabo em corrente e pés que pisam, tudo só desenho
 - `src/penguin.ts`: o pinguim de antes, para comparar: abre com `?pinguim` no fim do endereço
 - `src/spear.ts`: desenho da lança
-- `src/layer.ts`: rotação do sprite em pixel art, usada nos mortais do pulo alto
+- `src/layer.ts`: rotação do sprite em pixel art, usada no mortal
 - `src/damage.ts`: a conta do dano, em `DAMAGE`, e o que todo inimigo precisa dizer (`Foe`: corpo, ponto fraco, velocidade)
 - `src/health.ts`: vida e barra do inimigo
 - `src/input.ts`, `src/hud.ts`: toque, teclado e controles na tela

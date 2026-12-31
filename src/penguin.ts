@@ -115,15 +115,8 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** Aproximação suave que não depende da taxa de quadros. */
 const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 
-/** Acrobacias do pulo alto. Voltas positivas giram para a frente, negativas para trás. */
-const FLIPS = {
-  /** Parado: mortal para trás, com o corpo arqueado. */
-  back: { turns: -1, crouch: 0, lean: -4, flipper: 2.5 },
-  /** Correndo: mortal duplo, encolhido como uma bola. */
-  tuck: { turns: 2, crouch: 1, lean: 2, flipper: 0.5 },
-  /** Impulso na parede: uma volta para a frente, meio encolhido. */
-  kick: { turns: 1, crouch: 0.7, lean: 2.5, flipper: 1.8 },
-};
+/** Mortal do salto que sai do deslize: uma volta para a frente, encolhido como uma bola. */
+const FLIPS = { tuck: { turns: 1, crouch: 1, lean: 2, flipper: 0.5 } };
 
 /** O giro é mostrado em poses, como numa animação quadro a quadro. */
 const SPIN_POSES = 24;
@@ -187,15 +180,11 @@ export class Penguin {
   react(event: PlayerEvent, player: Player) {
     if (event === 'jump') this.squashSpeed = 5;
     // O impulso alonga o corpo na horizontal.
-    if (event === 'dashJump') this.squashSpeed = -6;
-    if (event === 'highJump') {
+    if (event === 'pounce') this.squashSpeed = -6;
+    if (event === 'wallJump') this.squashSpeed = 9;
+    if (event === 'slideJump') {
       this.squashSpeed = 9;
-      const running = Math.abs(player.vx) > TUNING.runSpeed * 0.3;
-      this.flip = { move: running ? FLIPS.tuck : FLIPS.back, time: 0, direction: player.facing };
-    }
-    if (event === 'wallJump') {
-      this.squashSpeed = 9;
-      this.flip = { move: FLIPS.kick, time: 0, direction: player.facing };
+      this.flip = { move: FLIPS.tuck, time: 0, direction: player.facing };
     }
     if (event === 'land' && this.flip) {
       this.flip = null;
@@ -268,7 +257,7 @@ export class Penguin {
       lean = 2;
       near = 0.9;
     }
-    if (player.dashing) {
+    if (player.leaping) {
       // Esticado para a frente, nadadeira colada para trás.
       lean = 8;
       near = 1.5;
@@ -360,7 +349,7 @@ export class Penguin {
     if (player.leaning) {
       return player.leaning === player.facing ? { x: -7, y: -11, angle: -1.15, ahead: 1 } : { x: 3, y: -10, angle: -0.35, ahead: 1 };
     }
-    if (player.dashing) return { x: -8, y: -11, angle: 0.02, ahead: 2 };
+    if (player.leaping) return { x: -8, y: -11, angle: 0.02, ahead: 2 };
     if (this.flourish > 0) return { x: -6, y: -9, angle: -0.35, ahead: 1 };
     if (!player.grounded) {
       // A ponta sobe com o salto e desce com a queda.
@@ -523,7 +512,7 @@ export class Penguin {
     }
     this.drawFlipper((px, py, color) => place(px, py, tint(color)), from, to, 2);
 
-    if (((this.flip && angle) || player.dashing || player.sliding) && (!this.ghosts[0] || this.time - this.ghosts[0].at >= GHOST_EVERY)) {
+    if (((this.flip && angle) || player.leaping || player.sliding) && (!this.ghosts[0] || this.time - this.ghosts[0].at >= GHOST_EVERY)) {
       this.ghosts.unshift({ at: this.time, cells });
     }
   }
@@ -543,7 +532,7 @@ export class Penguin {
   }
 
   private flipProgress() {
-    return this.flip ? this.flip.time / airTime(TUNING.highJumpHeight) : 0;
+    return this.flip ? this.flip.time / airTime(TUNING.slideJumpHeight) : 0;
   }
 
   /** Ângulo atual do mortal na tela; 0 quando está de pé. Termina antes do pouso. */
@@ -579,7 +568,7 @@ export class Penguin {
       // Parado: o de perto atrás, o de longe à frente. Num golpe, eles se abrem.
       let fx = side ? 2 + Math.round(this.wide * 3) : -4 - Math.round(this.wide * 1.6);
       let fy = 0;
-      if (player.dashing) {
+      if (player.leaping) {
         // No impulso, as pernas ficam para trás.
         fx = side ? -5 : -9;
         fy = side ? 0 : -1;

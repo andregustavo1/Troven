@@ -31,11 +31,8 @@ const STEP = { reach: 10, time: 0.13, lift: 3.5 };
 /** Segundos parado até apoiar a lança no chão. */
 const REST = 0.3;
 
-const FLIPS = {
-  /** Pulo alto: sempre para a frente, parado ou correndo. */
-  tuck: { turns: 2, tuck: 0.8 },
-  kick: { turns: 1, tuck: 0.6 },
-};
+/** O mortal do salto que sai do deslize: voltas para a frente e quanto o corpo se encolhe. */
+const FLIP = { turns: 1, tuck: 0.8 };
 
 interface Node { x: number; y: number; vx: number; vy: number }
 interface Foot extends Point {
@@ -87,7 +84,7 @@ export class Slug {
   private stride = 0;
   private still = 0;
   private blinkAt = 2;
-  private flip: { move: (typeof FLIPS)[keyof typeof FLIPS]; time: number; side: 1 | -1 } | null = null;
+  private flip: { time: number; side: 1 | -1 } | null = null;
   private thrown = { left: 0, angle: 0 };
   /** Quanto o peito está fora da pose, para a lança ir junto. */
   private sway: Point = at(0, 0);
@@ -111,13 +108,13 @@ export class Slug {
   }
 
   react(event: PlayerEvent, player: Player) {
-    if (event === 'jump') this.squashSpeed += 5;
-    if (event === 'dashJump') this.squashSpeed -= 3;
-    if (event === 'highJump') {
+    if (event === 'jump' || event === 'wallJump') this.squashSpeed += 5;
+    if (event === 'pounce') this.squashSpeed += 7;
+    // O único mortal é o do salto que sai do deslize.
+    if (event === 'slideJump') {
       this.squashSpeed += 6;
-      this.flip = { move: FLIPS.tuck, time: 0, side: player.facing };
+      this.flip = { time: 0, side: player.facing };
     }
-    if (event === 'wallJump') this.flip = { move: FLIPS.kick, time: 0, side: player.facing };
     if (event === 'land') {
       this.flip = null;
       this.squashSpeed -= 2 + player.impact / 45;
@@ -189,7 +186,7 @@ export class Slug {
   /** Mola até `to`, no referencial do jogador; cada tranco dele joga a parte para o lado contrário. */
   private pull(n: Node, to: Point, { rate, feel }: { rate: number; feel: number }, jolt: Point, dt: number, player: Player) {
     // Derrubado, o corpo fica mole.
-    const k = player.dead ? 13 : player.stun > 0 ? 18 : player.dashing || player.sliding ? rate * 1.2 : rate;
+    const k = player.dead ? 13 : player.stun > 0 ? 18 : player.leaping || player.sliding ? rate * 1.2 : rate;
     n.vx += -clamp(jolt.x, -300, 300) * feel + ((to.x - n.x) * k * k - n.vx * 2 * DAMPING * k) * dt;
     n.vy += -clamp(jolt.y, -300, 300) * feel + ((to.y - n.y) * k * k - n.vy * 2 * DAMPING * k) * dt;
     n.x += n.vx * dt;
@@ -246,9 +243,12 @@ export class Slug {
       tail = TAILS.belly;
       feet = [at(-13, -2), at(-10, -0.5)];
     } else if (player.ducking) {
-      hip = at(-2.5, -4.6);
-      chest = at(3, -7.5 - breath * 0.3);
-      head = at(8, -11.6 - breath * 0.3);
+      // Armando o bote, recua e arqueia as costas; pronto, treme de leve.
+      const c = player.charge;
+      const shiver = c === 1 ? Math.sin(this.time * 55) * 0.45 : 0;
+      hip = at(lerp(-2.5, -5, c) + shiver, lerp(-4.6, -6.2, c));
+      chest = at(lerp(3, 0, c) + shiver, lerp(-7.5, -9.6, c) - breath * 0.3);
+      head = at(lerp(8, 6, c) + shiver, lerp(-11.6, -9.6, c) - breath * 0.3);
       feet = [at(-4, 0), at(4, 0)];
     } else if (player.leaning) {
       // Colado na parede, com os pés nela.
@@ -258,7 +258,7 @@ export class Slug {
       head = at(1.4 * wall, -21.8);
       tail = [at(-0.4 * wall, 0.9), at(-0.2 * wall, 1), at(0, 1), at(0.3 * wall, 0.9)];
       feet = [at(6 * wall, -3), at(6.5 * wall, -8)];
-    } else if (player.dashing) {
+    } else if (player.leaping) {
       hip = at(-4.5, -9);
       chest = at(1.8, -11.4);
       head = at(9.4, -15);
@@ -288,7 +288,7 @@ export class Slug {
       tail = TAILS.run;
     }
     if (this.flip) {
-      const { tuck } = this.flip.move;
+      const { tuck } = FLIP;
       hip = at(lerp(-1, -2, tuck), lerp(-9.5, -10.5, tuck));
       chest = at(lerp(0.5, 2, tuck), lerp(-16, -14.5, tuck));
       head = at(lerp(-0.5, 5, tuck), lerp(-23.5, -17.5, tuck));
@@ -326,7 +326,7 @@ export class Slug {
   /** No chão, cada pé fica onde pisou até o corpo passar dele; no ar, pende atrás do quadril. */
   private walk(dt: number, player: Player, pose: Pose, moving: boolean) {
     this.stepped = false;
-    const planted = player.grounded && !player.sliding && !player.dead && !player.dashing;
+    const planted = player.grounded && !player.sliding && !player.dead && !player.leaping;
     const way = Math.sign(player.vx) || player.facing;
     this.feet.forEach((foot, i) => {
       const home = pose.feet[i as 0 | 1];
@@ -438,9 +438,9 @@ export class Slug {
 
   private spin(player: Player) {
     if (!this.flip || player.dead) return 0;
-    const t = clamp((this.flip.time / airTime(TUNING.highJumpHeight) - 0.03) / 0.87, 0, 1);
+    const t = clamp((this.flip.time / airTime(TUNING.slideJumpHeight) - 0.03) / 0.87, 0, 1);
     const eased = lerp(t, t * t * (3 - 2 * t), 0.7);
-    return eased * Math.PI * 2 * this.flip.move.turns * this.flip.side;
+    return eased * Math.PI * 2 * FLIP.turns * this.flip.side;
   }
 
   /** Onde a lança descansa agora. Parado, em pé no chão, na frente dele. */
@@ -450,7 +450,7 @@ export class Slug {
     if (player.sliding) return { x: 3, y: -9.5, angle: -0.04, ahead: -1, under: true };
     if (player.ducking) return { x: 2, y: -4.5, angle: -0.04, ahead: 1 };
     if (player.leaning) return player.leaning === player.facing ? { x: -6, y: -11, angle: -1.15, ahead: 1 } : { x: 5, y: -11, angle: -0.35, ahead: 1 };
-    if (player.dashing) return { x: 1, y: -7.5, angle: -0.05, ahead: 1 };
+    if (player.leaping) return { x: 1, y: -7.5, angle: -0.05, ahead: 1 };
     if (!player.grounded) {
       const fall = clamp(player.vy / 220, -1, 1);
       return { x: 6, y: -13 - fall, angle: -0.2 + fall * 0.3, ahead: 0 };
@@ -486,9 +486,9 @@ export class Slug {
 
     // Pernas da cor do corpo, pés laranja.
     for (const foot of this.feet) {
-      const planted = player.grounded && !player.sliding && !player.dead && !player.dashing;
+      const planted = player.grounded && !player.sliding && !player.dead && !player.leaping;
       const to = planted ? at(foot.x, foot.y) : this.around(foot, spin);
-      const toe = planted ? at(f, 0) : player.dead ? at(0.5 * f, -0.8) : player.sliding || player.dashing ? at(-0.9 * f, 0.3) : turned(at(0.6 * f, 0.8), spin);
+      const toe = planted ? at(f, 0) : player.dead ? at(0.5 * f, -0.8) : player.sliding || player.leaping ? at(-0.9 * f, 0.3) : turned(at(0.6 * f, 0.8), spin);
       blob(put, at(lerp(hip.x, to.x, 0.35), lerp(hip.y, to.y, 0.35)), at(to.x, to.y - 1.5), 2.1, 1.4, COLORS.body);
       blob(put, at(to.x - toe.x * 0.8, to.y - 1), at(to.x + toe.x * 3, to.y - 1 + toe.y * 3), 1.1, 1, COLORS.feet);
     }

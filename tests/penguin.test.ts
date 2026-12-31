@@ -41,9 +41,10 @@ const SCENES: Record<string, (n: number) => Input> = {
   espeto: (n) => tap(n, 10),
   'espeto para cima': (n) => ({ ...tap(n, 10), aimX: -0.7, aimY: -0.7 }),
   parry: (n) => ({ parryPressed: n === 10 }),
-  'pulo alto': (n) => ({ aimY: -1, jumpPressed: n === 10 }),
-  'pulo alto correndo': (n) => ({ axis: 1, aimX: 0.7, aimY: -0.7, jumpPressed: n === 20 }),
-  impulso: (n) => ({ aimX: 1, jumpPressed: n === 10 }),
+  'pulo cheio': (n) => ({ jumpPressed: n === 10, jumpHeld: n >= 10 }),
+  'pulo curto correndo': (n) => ({ axis: 1, aimX: 1, jumpPressed: n === 20 }),
+  bote: (n) => (n < 60 ? { aimY: 1, jumpPressed: n === 10, jumpHeld: n >= 10 } : { axis: 1, aimX: 1 }),
+  'salto do deslize': (n) => ({ aimX: 0.7, aimY: 0.7, jumpPressed: n === 10 || n === 40 }),
   deslize: (n) => ({ aimX: 0.7, aimY: 0.7, jumpPressed: n === 10 }),
   abaixado: (n) => ({ aimY: 1, jumpPressed: n === 10, jumpHeld: n >= 10 && n < 80 }),
   mirando: (n) => ({ aimX: 0.9, aimY: -0.4, attackPressed: n === 10, attackHeld: n >= 10 }),
@@ -184,20 +185,21 @@ describe('slugpenguin', () => {
     }
   });
 
-  it('o pulo alto gira sempre para a frente, parado, correndo ou barrado por um inimigo', () => {
-    for (const side of [1, -1] as const) for (const axis of [0, side]) for (const blocked of [false, true]) {
+  it('só o salto do deslize dá o mortal, sempre uma volta para a frente', () => {
+    for (const side of [1, -1] as const) for (const slide of [true, false]) {
       const [player, slug] = [new Player(), new Slug()];
       player.x = 200;
       player.facing = side;
-      const wall = { x0: 200 + side * 20 - 7, x1: 200 + side * 20 + 7, y0: -24, y1: 0 };
       const spins: number[] = [];
-      for (let n = 0; n < 60; n++) {
-        for (const e of player.step(DT, { axis, aimX: axis, aimY: -1, jumpPressed: n === 40 }, 0, 400)) slug.react(e, player);
-        if (blocked) player.collide(wall);
+      for (let n = 0; n < 84; n++) {
+        const aim = { axis: side, aimX: side, aimY: slide && n < 15 ? 1 : 0 };
+        for (const e of player.step(DT, { ...aim, jumpPressed: (slide && n === 10) || n === 36, jumpHeld: n >= 36 }, 0, 600)) slug.react(e, player);
         slug.update(DT, player);
-        if (n > 46) spins.push(slug.place(player, 0, 0).spin * side);
+        if (n > 42) spins.push(slug.place(player, 0, 0).spin * side);
       }
-      spins.forEach((s, i) => expect(s).toBeGreaterThan(i ? spins[i - 1]! : 0));
+      if (slide) spins.forEach((s, i) => expect(s).toBeGreaterThan(i ? spins[i - 1]! : 0));
+      else expect(spins.every((s) => s === 0)).toBe(true);
+      expect(Math.max(...spins)).toBeLessThanOrEqual(Math.PI * 2);
     }
   });
 });

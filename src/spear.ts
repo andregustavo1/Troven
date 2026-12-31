@@ -127,7 +127,7 @@ export class SpearView {
     }
     // Enquanto ela ainda gira, a mão fica à frente e só volta no fim.
     const loose = this.coast ? (1 - this.coast.left / this.coast.time) ** 2 : 1;
-    const near = 1 - Math.exp(-(player.sliding || player.dashing ? 45 : 22 * loose) * dt);
+    const near = 1 - Math.exp(-(player.sliding || player.leaping ? 45 : 22 * loose) * dt);
     carry.x += (target.x - carry.x) * near;
     carry.y += (target.y - carry.y) * near;
     carry.ahead += (target.ahead - carry.ahead) * near;

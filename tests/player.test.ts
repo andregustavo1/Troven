@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { stickAxis } from '../src/input';
-import { airTime, jumpKind, Player, TUNING, type Controls, type JumpKind } from '../src/player';
+import { jumpKind, Player, TUNING, type Controls, type JumpKind } from '../src/player';
 
 const DT = 1 / 120;
 const idle: Controls = { axis: 0, jumpPressed: false };
@@ -51,19 +51,73 @@ describe('movimento', () => {
 
 describe('pulo', () => {
   const press = { jumpPressed: true };
-  const up = { ...press, aimY: -1 };
+  const hold = { ...press, jumpHeld: true };
+  const slide = { ...press, aimX: 1, aimY: 1 };
   const down = { ...press, aimY: 1 };
-  const side = (dir: 1 | -1) => ({ ...press, axis: dir, aimX: dir });
+  /** Aperta uma vez, segura o botão por `held` segundos e vai até o pouso. */
+  const jump = (p: Player, held: number, c: Partial<Controls> = {}) => {
+    const from = p.x;
+    let top = 0;
+    const seen: string[] = [];
+    for (let i = 0; i < 200; i++) {
+      seen.push(...p.step(DT, { ...idle, ...c, jumpPressed: i === 0, jumpHeld: i * DT < held }, -5000, 5000));
+      top = Math.max(top, -p.y);
+      if (seen.includes('land')) break;
+    }
+    return { far: p.x - from, top, speed: p.vx, seen };
+  };
+  const running = () => {
+    const p = new Player();
+    run(p, 0.5, { axis: 1 });
+    return p;
+  };
 
-  it('o direcional escolhe o pulo', () => {
+  it('só para baixo muda o que o botão faz; no resto é o mesmo pulo', () => {
     const cases: [number, number, JumpKind][] = [
-      [0, 0, 'jump'], [0, -1, 'highJump'], [0, 1, 'duck'], [1, 0, 'dashJump'], [-1, 0, 'dashJump'],
-      [1, -0.5, 'highJump'], [-1, -0.5, 'highJump'], [1, -0.4, 'dashJump'], [-1, -0.4, 'dashJump'], [1, 0.4, 'dashJump'], [0.4, -1, 'highJump'], [1, -1, 'highJump'], [-1, 1, 'slide'], [1, 1, 'slide'], [1, 0.5, 'slide'], [0.5, 1, 'slide'], [0.4, 1, 'duck'],
+      [0, 0, 'jump'], [0, -1, 'jump'], [1, 0, 'jump'], [-1, 0, 'jump'], [1, -1, 'jump'], [1, 0.4, 'jump'],
+      [0, 1, 'duck'], [0.4, 1, 'duck'], [-1, 1, 'slide'], [1, 1, 'slide'], [1, 0.5, 'slide'], [0.5, 1, 'slide'],
     ];
     for (const [x, y, kind] of cases) {
       expect(jumpKind(x, y)).toBe(kind);
       expect(new Player().step(DT, { ...idle, ...press, aimX: x, aimY: y }, -1000, 1000)).toContain(kind);
     }
+  });
+
+  it('a altura vem do tempo que o botão fica seguro, em qualquer direção', () => {
+    for (const c of [{}, { axis: 1, aimX: 1 }, { aimY: -1 }, { axis: 1, aimX: 1, aimY: -1 }]) {
+      const [tap, middle, full] = [0.05, 0.15, 1].map((held) => jump(new Player(), held, c).top) as [number, number, number];
+      expect(tap).toBeGreaterThan(18);
+      expect(tap).toBeLessThan(32);
+      expect(middle).toBeGreaterThan(tap + 8);
+      expect(full).toBeGreaterThan(middle + 5);
+      expect(Math.abs(full - TUNING.jumpHeight)).toBeLessThan(0.6);
+    }
+  });
+
+  it('soltar e apertar de novo no ar não volta a subir', () => {
+    const height = (again: boolean) => {
+      const p = new Player();
+      let top = 0;
+      for (let i = 0; i < 100; i++) {
+        p.step(DT, { ...idle, jumpPressed: i === 0 || (again && i === 9), jumpHeld: i < 6 || (again && i >= 9) }, -1000, 1000);
+        if (i < 50) top = Math.max(top, -p.y);
+      }
+      return top;
+    };
+    expect(height(true)).toBeCloseTo(height(false));
+  });
+
+  it('só leva a velocidade que ele já tinha', () => {
+    const p = new Player();
+    run(p, DT, { ...hold, axis: 1, aimX: 1 });
+    expect(p.vx).toBeLessThan(10);
+    const q = running();
+    let fastest = 0;
+    for (let i = 0; i < 60; i++) {
+      q.step(DT, { ...idle, axis: 1, aimX: 1, jumpHeld: true, jumpPressed: i === 0 }, -1000, 1000);
+      fastest = Math.max(fastest, q.vx);
+    }
+    expect(fastest).toBe(TUNING.runSpeed);
   });
 
   it('na diagonal para baixo, desliza abaixado e para o lado apontado', () => {
@@ -84,7 +138,6 @@ describe('pulo', () => {
   });
 
   it('o deslize espera para se repetir, esbarra nos corpos e segue abaixado se segurar', () => {
-    const slide = { ...press, aimX: 1, aimY: 1 };
     const p = new Player();
     run(p, 0.45, slide);
     const { x } = p;
@@ -100,30 +153,17 @@ describe('pulo', () => {
     run(held, 0.6, { ...slide, jumpHeld: true });
     expect([held.sliding, held.ducking, held.vx]).toEqual([false, true, 0]);
     held.knock(50, -50, 0.2);
-    expect(held.ducking).toBe(false);
-  });
-
-  it('cada pulo tem sua altura', () => {
-    for (const [c, height] of [
-      [press, TUNING.jumpHeight], [side(1), TUNING.jumpHeight], [up, TUNING.highJumpHeight],
-    ] as const) {
-      const p = new Player();
-      expect(Math.abs(run(p, 1.5, c) - height)).toBeLessThan(0.6);
-      expect(p.y).toBe(0);
-    }
+    expect([held.ducking, held.charge]).toEqual([false, 0]);
   });
 
   it('para baixo abaixa enquanto segura, sem sair do chão nem andar', () => {
-    const p = new Player();
-    run(p, 0.5, { axis: 1 });
+    const p = running();
     p.step(DT, { ...idle, ...down, axis: 1, jumpHeld: true }, -1000, 1000);
     expect(p.height).toBe(TUNING.duckHeight);
     expect(run(p, 1, { axis: 1, jumpHeld: true })).toBeCloseTo(0);
-    expect(p.ducking).toBe(true);
-    expect(p.vx).toBe(0);
+    expect([p.ducking, p.vx]).toEqual([true, 0]);
     run(p, 2 * DT);
-    expect(p.ducking).toBe(false);
-    expect(p.height).toBe(TUNING.height);
+    expect([p.ducking, p.height]).toEqual([false, TUNING.height]);
   });
 
   it('um toque curto abaixa por um instante, e outro pulo o interrompe', () => {
@@ -133,157 +173,120 @@ describe('pulo', () => {
     run(p, 0.1);
     expect(p.ducking).toBe(false);
     run(p, 0.1, down);
-    expect(run(p, 1.5, up)).toBeGreaterThan(50);
+    expect(run(p, 1.5, hold)).toBeGreaterThan(50);
     expect(p.ducking).toBe(false);
   });
 
-  it('o dos lados dá um impulso curto e volta à velocidade normal ainda no ar', () => {
-    for (const dir of [1, -1] as const) {
-      const p = new Player();
-      run(p, 0.08, side(dir));
-      expect(p.vx).toBe(dir * TUNING.dashSpeed);
-      expect(p.facing).toBe(dir);
-      run(p, 0.3, { axis: dir });
-      expect(p.grounded).toBe(false);
-      expect(p.vx).toBe(dir * TUNING.runSpeed);
-    }
-  });
-
-  it('o impulso acrescenta uma distância pequena', () => {
-    const distance = (c: Partial<Controls>) => {
-      const p = new Player();
-      run(p, 0.5, { axis: 1 });
-      const from = p.x;
-      run(p, airTime(TUNING.jumpHeight), { axis: 1, ...c });
-      return p.x - from;
-    };
-    const extra = distance(side(1)) - distance({});
-    expect(extra).toBeGreaterThan(18);
-    expect(extra).toBeLessThan(35);
-  });
-
-  it('sem impulso, o ar não é mais rápido que o chão', () => {
+  it('pula de novo assim que toca o chão', () => {
     const p = new Player();
-    run(p, 0.5, { axis: 1 });
-    run(p, 0.2, { axis: 1, ...up });
-    expect(p.grounded).toBe(false);
-    expect(p.vx).toBe(TUNING.runSpeed);
-  });
-
-  it('bater na parede ou num inimigo acaba com o impulso', () => {
-    const p = new Player();
-    p.x = 95;
-    for (let i = 0; i < 6; i++) p.step(DT, { ...idle, ...side(1), jumpPressed: i === 0 }, 0, 105);
-    expect(p.dashing).toBe(false);
-    const q = new Player();
-    run(q, DT, side(1));
-    expect(q.dashing).toBe(true);
-    q.collide({ x0: q.x + 5, x1: q.x + 19, y0: -24, y1: 0 });
-    expect(q.dashing).toBe(false);
-    expect(q.vx).toBe(0);
-  });
-
-  it('pula de novo assim que toca o chão, qualquer pulo', () => {
-    for (const c of [press, side(1), up]) {
-      const p = new Player();
-      let landed = -1;
-      let jumps = 0;
-      for (let i = 0; i < 4 / DT; i++) {
-        const events = p.step(DT, { ...idle, ...c, jumpPressed: i % 4 === 0 }, -5000, 5000);
-        if (events.some((e) => e === 'jump' || e === 'dashJump' || e === 'highJump')) {
-          // Um passo depois do pouso, com o botão já pedido.
-          if (landed >= 0) expect(i - landed).toBe(1);
-          jumps++;
-        }
-        if (events.includes('land')) landed = i;
+    let landed = -1;
+    let jumps = 0;
+    for (let i = 0; i < 4 / DT; i++) {
+      const events = p.step(DT, { ...idle, axis: 1, aimX: 1, jumpPressed: i % 4 === 0 }, -5000, 5000);
+      if (events.includes('jump')) {
+        // Um passo depois do pouso, com o botão já pedido.
+        if (landed >= 0) expect(i - landed).toBe(1);
+        jumps++;
       }
-      expect(jumps).toBeGreaterThan(4);
+      if (events.includes('land')) landed = i;
     }
+    expect(jumps).toBeGreaterThan(4);
   });
 
-  it('o deslize espera só outro deslize, não um pulo', () => {
-    const slide = { ...press, aimX: 1, aimY: 1 };
-    const p = new Player();
-    run(p, 0.5, slide);
-    expect(p.canJump('slide')).toBe(false);
-    run(p, DT, slide);
-    expect(p.sliding).toBe(false);
-    run(p, 0.05, press);
-    expect(p.grounded).toBe(false);
+  describe('bote', () => {
+    /** Abaixa, segura e solta apontando. */
+    const pounce = (held: number, release: Partial<Controls>) => {
+      const p = new Player();
+      run(p, held, { ...down, jumpHeld: true });
+      const { charge } = p;
+      const flight = jump2(p, release);
+      return { p, charge, ...flight };
+    };
+    const jump2 = (p: Player, c: Partial<Controls>) => {
+      const seen: string[] = [];
+      const from = p.x;
+      for (let i = 0; i < 120 && !seen.includes('land'); i++) seen.push(...p.step(DT, { ...idle, ...c }, -5000, 5000));
+      return { seen, far: p.x - from };
+    };
+
+    it('armado, soltar para um lado salta longe, mesmo parado', () => {
+      for (const dir of [1, -1]) {
+        const { charge, seen, far, p } = pounce(TUNING.pounceCharge + 0.05, { axis: dir, aimX: dir });
+        expect([charge, seen.includes('pounce'), p.facing]).toEqual([1, true, dir]);
+        expect(far * dir).toBeGreaterThan(jump(running(), 1, { axis: 1 }).far);
+      }
+    });
+
+    it('sem armar, ou sem apontar para um lado, só se levanta', () => {
+      expect(pounce(0.2, { axis: 1, aimX: 1 }).seen).not.toContain('pounce');
+      for (const c of [{}, { aimY: 1 }, { aimY: -1 }]) {
+        const { seen, p } = pounce(0.6, c);
+        expect([seen.length, p.ducking]).toEqual([0, false]);
+      }
+    });
   });
 
   describe('no meio do deslize', () => {
-    const slide = { ...press, aimX: 1, aimY: 1 };
-    /** Corre, faz o que vier e devolve até onde chegou no pulo e a velocidade no pouso. */
-    const leap = (slideFirst: boolean, c: Partial<Controls>) => {
-      const p = new Player();
-      run(p, 0.5, { axis: 1 });
-      if (slideFirst) run(p, 0.2, { ...slide, axis: 1 });
-      const from = p.x;
-      let top = 0;
-      for (let i = 0; i < 200; i++) {
-        const events = p.step(DT, { ...idle, axis: 1, ...c, jumpPressed: i === 0 }, -5000, 5000);
-        top = Math.min(top, p.y);
-        if (events.includes('land')) break;
-      }
-      return { far: p.x - from, speed: p.vx, top: -top };
+    const slid = () => {
+      const p = running();
+      run(p, 0.2, { ...slide, axis: 1 });
+      return p;
     };
 
-    it('o pulo sai mais longe e mais rápido, na mesma altura', () => {
-      const normal = leap(false, side(1));
-      for (const aim of [side(1), { ...press, aimX: 1, aimY: 1 }, press]) {
-        const flung = leap(true, aim);
-        expect(flung.far).toBeGreaterThan(normal.far * 1.1);
-        expect(flung.far).toBeLessThan(normal.far * 1.35);
-        expect(flung.speed).toBeGreaterThan(normal.speed * 1.1);
-        expect(flung.top).toBeCloseTo(normal.top, 0);
+    it('é o salto mais longo, mais baixo que o pulo cheio', () => {
+      const normal = jump(running(), 1, { axis: 1, aimX: 1 });
+      for (const aim of [{ aimX: 1 }, { aimX: 1, aimY: 1 }, { aimX: 1, aimY: -1 }, {}]) {
+        const flung = jump(slid(), 0, { axis: 1, ...aim });
+        expect(flung.seen).toContain('slideJump');
+        expect(flung.far).toBeGreaterThan(normal.far * 1.15);
+        expect(flung.far).toBeLessThan(normal.far * 1.5);
+        expect(flung.top).toBeLessThan(normal.top * 0.65);
       }
+      const p = new Player();
+      run(p, 0.5, { ...down, jumpHeld: true });
+      const from = p.x;
+      for (let i = 0; i < 120 && (i < 3 || !p.grounded); i++) p.step(DT, { ...idle, axis: 1, aimX: 1 }, -5000, 5000);
+      expect(jump(slid(), 0, { axis: 1, aimX: 1 }).far).toBeGreaterThan(p.x - from);
     });
 
     it('só dá para pular depois de um pedaço dele, e o botão avisa', () => {
-      for (const c of [press, side(1), up] as Partial<Controls>[]) {
-        const p = new Player();
-        run(p, 0.05, slide);
-        const lit: boolean[] = [];
-        const jumped: boolean[] = [];
-        for (let t = 0; t < 0.25; t += DT) {
-          lit.push(p.canJump(p.nextJump(c.aimX, c.aimY)));
-          p.step(DT, { ...idle, ...c }, -5000, 5000);
-          jumped.push(!p.grounded);
-          if (!p.grounded) break;
-        }
-        const wait = jumped.length * DT + 0.05;
-        expect(wait).toBeGreaterThan(TUNING.slideJumpWait - DT);
-        expect(wait).toBeLessThan(TUNING.slideJumpWait + 3 * DT);
-        // Apagado até a hora; o próprio passo do pulo pode ser o que o libera.
-        expect(lit.slice(0, -1).some(Boolean)).toBe(false);
-        const q = new Player();
-        run(q, TUNING.slideJumpWait + 2 * DT, slide);
-        expect([q.sliding, q.canJump(q.nextJump(c.aimX, c.aimY))]).toEqual([true, true]);
-      }
-    });
-
-    it('o pulo alto também leva o embalo', () => {
-      expect(leap(true, up).far).toBeGreaterThan(leap(false, up).far * 1.15);
-    });
-
-    it('virar para trás corta o embalo', () => {
       const p = new Player();
-      run(p, 0.2, slide);
-      run(p, DT, side(-1));
-      expect([p.facing, p.vx]).toEqual([-1, -TUNING.dashSpeed]);
+      run(p, 0.05, slide);
+      const lit: boolean[] = [];
+      while (p.grounded && lit.length < 60) {
+        lit.push(p.canJump(p.nextJump(1, 0)));
+        p.step(DT, { ...idle, ...press, aimX: 1 }, -5000, 5000);
+      }
+      const wait = lit.length * DT + 0.05;
+      expect(wait).toBeGreaterThan(TUNING.slideJumpWait - DT);
+      expect(wait).toBeLessThan(TUNING.slideJumpWait + 3 * DT);
+      // Apagado até a hora; o próprio passo do pulo pode ser o que o libera.
+      expect(lit.slice(0, -1).some(Boolean)).toBe(false);
       const q = new Player();
-      run(q, 0.2, slide);
-      run(q, 0.15, side(1));
-      run(q, 0.2, { axis: -1 });
-      expect(q.vx).toBeLessThan(TUNING.runSpeed);
+      run(q, 0.5, slide);
+      expect([q.canJump('slide'), q.canJump('jump')]).toEqual([false, true]);
+    });
+
+    it('para trás, é um pulo comum que perde o embalo', () => {
+      const p = slid();
+      const { seen, speed } = jump(p, 1, { axis: -1, aimX: -1 });
+      expect(seen).toContain('jump');
+      expect(speed).toBeGreaterThanOrEqual(-TUNING.runSpeed);
+      expect(speed).toBeLessThan(0);
     });
 
     it('emendar pulos depois dele não mantém a velocidade para sempre', () => {
-      const p = new Player();
-      run(p, 0.2, slide);
+      const p = slid();
       for (let i = 0; i < 4 / DT; i++) p.step(DT, { ...idle, axis: 1, jumpPressed: i % 4 === 0 }, -5000, 5000);
       expect(p.vx).toBe(TUNING.runSpeed);
+    });
+
+    it('bater num inimigo ou na parede acaba com o embalo', () => {
+      const p = slid();
+      run(p, DT, { ...press, aimX: 1 });
+      expect(p.leaping).toBe(true);
+      p.collide({ x0: p.x + 5, x1: p.x + 19, y0: -24, y1: 0 });
+      expect(p.vx).toBe(0);
     });
   });
 });
@@ -337,7 +340,7 @@ describe('pulo na parede', () => {
     let top = 0;
     for (let i = 0; i < 240; i++) {
       const jumpPressed = i === 0 || presses.includes(i);
-      events.push(...p.step(DT, { axis, jumpPressed, aimX: i ? axis : 0, aimY: i ? 0 : -1 }, 0, WIDTH));
+      events.push(...p.step(DT, { axis, jumpPressed, jumpHeld: true, aimX: i ? axis : 0, aimY: i ? 0 : -1 }, 0, WIDTH));
       top = Math.max(top, -p.y);
       if (events.includes('land')) break;
     }
@@ -348,7 +351,7 @@ describe('pulo na parede', () => {
   it('dá um segundo pulo, para longe da parede', () => {
     const { p, events, top } = climb([35]);
     expect(kicks(events)).toBe(1);
-    expect(top).toBeGreaterThan(TUNING.highJumpHeight + 25);
+    expect(top).toBeGreaterThan(TUNING.jumpHeight + 25);
     expect(p.x).toBeLessThan(WIDTH - TUNING.halfWidth);
   });
 
@@ -363,8 +366,8 @@ describe('pulo na parede', () => {
     expect(p.wallReady).toBe(false);
     const q = new Player();
     q.x = TUNING.halfWidth;
-    q.step(DT, { axis: -1, jumpPressed: true, aimX: 0, aimY: -1 }, 0, WIDTH);
-    for (let i = 0; i < 80; i++) q.step(DT, { axis: -1, jumpPressed: false }, 0, WIDTH);
+    q.step(DT, { axis: -1, jumpPressed: true, jumpHeld: true, aimX: 0, aimY: -1 }, 0, WIDTH);
+    for (let i = 0; i < 80; i++) q.step(DT, { axis: -1, jumpPressed: false, jumpHeld: true }, 0, WIDTH);
     expect(q.step(DT, { axis: -1, jumpPressed: true, aimX: -1 }, 0, WIDTH)).toContain('wallJump');
     expect(q.facing).toBe(1);
   });
@@ -375,7 +378,7 @@ describe('pulo na parede', () => {
       p.x = 9;
       let slow = 0;
       for (let i = 0; i < 300; i++) {
-        p.step(DT, { axis: kick && i > 30 ? 1 : -1, jumpPressed: i === 0 || (kick && i === 30), aimX: 0, aimY: -1 }, 0, 60);
+        p.step(DT, { axis: kick && i > 30 ? 1 : -1, jumpPressed: i === 0 || (kick && i === 30), jumpHeld: true, aimX: 0, aimY: -1 }, 0, 60);
         if (p.leaning && p.vy > 0) slow = Math.max(slow, i);
         if (p.leaning && i > 110) expect(p.vy).toBeLessThanOrEqual(TUNING.wallFall);
         if (p.grounded && i > 5) break;
@@ -390,44 +393,29 @@ describe('pulo na parede', () => {
     p.x = TUNING.halfWidth;
     let bounced = false;
     for (let i = 0; i < 160; i++) {
-      p.step(DT, { axis: i < 40 ? -1 : 1, jumpPressed: i === 0 || i === 40, aimX: i ? 1 : 0, aimY: i ? 0 : -1 }, 0, WIDTH);
+      p.step(DT, { axis: i < 40 ? -1 : 1, jumpPressed: i === 0 || i === 40, jumpHeld: true, aimX: i ? 1 : 0, aimY: i ? 0 : -1 }, 0, WIDTH);
       if (p.collide(bear)) bounced = true;
     }
     expect([bounced, p.x > bear.x1]).toEqual([false, true]);
   });
 });
 
-describe('pulo alto atravessa inimigos', () => {
-  const bear = { x0: 150, x1: 180, y0: -62, y1: 0 };
-  /** Corre para a direita e pula do lado do urso. */
-  const leap = (aimY: number, axis = 1) => {
+describe('pulo por cima de um inimigo', () => {
+  /** Do tamanho do boneco de neve. */
+  const foe = { x0: 150, x1: 164, y0: -24, y1: 0 };
+  const over = (held: number) => {
     const p = new Player();
-    p.x = bear.x0 - TUNING.halfWidth;
-    p.vx = axis * TUNING.runSpeed;
-    let jolt = 0;
-    for (let i = 0; i < 130; i++) {
-      const before = p.x;
-      p.step(DT, { axis: p.grounded && i ? 0 : axis, jumpPressed: i === 0, aimX: 0, aimY }, 0, 363);
-      p.collide(bear);
-      jolt = Math.max(jolt, Math.abs(p.x - before));
+    p.x = foe.x0 - 32;
+    p.vx = TUNING.runSpeed;
+    let touched = false;
+    for (let i = 0; i < 90; i++) {
+      p.step(DT, { axis: 1, jumpPressed: i === 0, jumpHeld: i * DT < held, aimX: 1 }, 0, 363);
+      if (p.collide(foe)) touched = true;
     }
-    return { p, jolt };
+    return touched;
   };
 
-  it('sai do outro lado, sem saltos bruscos', () => {
-    const { p, jolt } = leap(-1);
-    expect(p.x).toBeGreaterThanOrEqual(bear.x1 + TUNING.halfWidth);
-    expect(jolt).toBeLessThan(5);
-  });
-
-  it('o pulo médio continua barrado', () => {
-    expect(leap(0).p.x).toBeLessThanOrEqual(bear.x0 - TUNING.halfWidth);
-  });
-
-  it('pousando dentro dele, desliza para fora e volta a esbarrar', () => {
-    const { p, jolt } = leap(-1, 0.3);
-    expect(p.x <= bear.x0 - TUNING.halfWidth || p.x >= bear.x1 + TUNING.halfWidth).toBe(true);
-    expect(jolt).toBeLessThan(5);
-    expect(p.passing).toBe(false);
+  it('com o botão seguro passa; com um toque, esbarra', () => {
+    expect([over(1), over(0.05)]).toEqual([false, true]);
   });
 });

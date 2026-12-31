@@ -205,15 +205,11 @@ function onBody(event: PlayerEvent) {
     dust.burst(player.x, 5, 45);
     sfx('jump', player.x);
   }
-  if (event === 'highJump') {
-    dust.burst(player.x, 14, 95);
-    sfx('flip', player.x);
-  }
   if (event === 'wallJump') {
     // A poeira salta da parede, para o lado do impulso.
     const wall = player.x - player.facing * 8;
     for (let i = 0; i < 14; i++) dust.spark(wall, player.y - 6, 1, 130, player.facing > 0 ? 0 : Math.PI, 1.3, grit());
-    sfx('flip', player.x, { rate: 1.15 });
+    sfx('jump', player.x);
     sfx('land', player.x, { volume: 0.7 });
   }
   if (event === 'duck') {
@@ -225,9 +221,9 @@ function onBody(event: PlayerEvent) {
     sfx('dash', player.x, { rate: 0.8 });
     sfx('turn', player.x);
   }
-  if (event === 'dashJump') {
-    dust.burst(player.x, 10, 120, -player.facing);
-    sfx('dash', player.x);
+  if (event === 'pounce' || event === 'slideJump') {
+    dust.burst(player.x, 12, 120, -player.facing);
+    sfx(event === 'pounce' ? 'dash' : 'flip', player.x);
   }
   if (event === 'land') {
     const hard = player.impact > 300;
@@ -372,7 +368,8 @@ function draw() {
     jump,
     parryTurn: combat.parrying ? Math.floor((combat.parryAge / COMBAT.parryWindow) * 4) : 0,
     jumpSide: aimX ? (aimX < 0 ? -1 : 1) : player.facing,
-    fill: { jump: 1, attack: combat.power, parry: 1 },
+    // Abaixado, o botão enche enquanto o bote se arma.
+    fill: { jump: player.ducking && !player.sliding ? player.charge : 1, attack: combat.power, parry: 1 },
     ready: {
       jump: player.canJump(jump),
       attack: combat.armed ? combat.stabReady : combat.canPick,
