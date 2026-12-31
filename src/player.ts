@@ -68,6 +68,17 @@ export const TUNING = {
 
 /** Corpo sólido de um personagem. */
 export interface Box { x0: number; x1: number; y0: number; y1: number }
+/** Um corpo que pode ser empurrado; o pinguim tem massa 1. */
+export interface Mass {
+  mass: number;
+  vx: number;
+  /** Recebe um tranco: a mudança de velocidade. */
+  push(dv: number): void;
+}
+/** Trombada: acima desta velocidade os dois quicam um pouco; abaixo, seguem juntos. */
+const BUMP = { speed: 100, bounce: 0.25 };
+/** Segundos sem encostar até ele deixar a pose de empurrar. */
+const PUSH_GRACE = 0.1;
 /** O ponto está no alvo? */
 export function touches(box: Box, x: number, y: number): boolean {
   return x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1;
@@ -119,6 +130,9 @@ export class Player {
   stun = 0;
   /** Só tem 1 de vida: qualquer golpe não aparado derruba. */
   dead = false;
+  /** Velocidade da última batida de lado contra um corpo; zero quando não encostou. */
+  bump = 0;
+  private push = 0;
   private buffer = 0;
   /** Pulo pedido, guardado até ele tocar o chão. */
   private queued: JumpKind = 'jump';
@@ -137,6 +151,11 @@ export class Player {
   private kick = 0;
   /** Tempo restante atravessando corpos: todo o pulo alto e um instante depois do pouso. */
   private through = 0;
+
+  /** Fazendo força contra um corpo. */
+  get pushing() {
+    return this.push > 0;
+  }
 
   /** O pulo alto passa por dentro dos inimigos; os golpes deles continuam acertando. */
   get passing() {
@@ -203,7 +222,7 @@ export class Player {
   /** Recomeça de pé em `x`. */
   revive(x: number, facing: 1 | -1 = 1) {
     Object.assign(this, { x, y: 0, vx: 0, vy: 0, facing, grounded: true, stun: 0, dead: false });
-    this.buffer = this.dash = this.slide = this.slideWait = this.kick = this.wallLeft = this.through = 0;
+    this.buffer = this.dash = this.slide = this.slideWait = this.kick = this.wallLeft = this.through = this.push = this.bump = 0;
     this.kicked = this.carrying = false;
     this.duck = -1;
   }
@@ -211,8 +230,10 @@ export class Player {
   /**
    * Não deixa atravessar um inimigo: pelos lados ele barra; por cima, o pinguim escorrega
    * para o lado mais próximo. No pulo alto, atravessa; se pousar dentro, sai deslizando.
+   * Com `other`, a batida divide o embalo entre os dois conforme a massa; sem ele, o corpo é uma parede.
    */
-  collide(body: Box): 'side' | 'top' | null {
+  collide(body: Box, other?: Mass): 'side' | 'top' | null {
+    this.bump = 0;
     const half = TUNING.halfWidth;
     if (this.x + half <= body.x0 || this.x - half >= body.x1) {
       // Pousou fora dele: o próximo pulo volta a esbarrar.
@@ -237,7 +258,20 @@ export class Player {
       return 'top';
     }
     this.x = side > 0 ? body.x1 + half : body.x0 - half;
-    if (this.vx * side < 0) this.vx = this.dash = this.slide = this.kick = 0;
+    if (!other) {
+      if (this.vx * side < 0) this.vx = this.dash = this.slide = this.kick = 0;
+      return 'side';
+    }
+    const closing = (other.vx - this.vx) * side;
+    if (closing <= 0) return 'side';
+    this.bump = closing;
+    if (this.vx * side < 0) this.push = PUSH_GRACE;
+    // Deslizando, ele segue colado, empurrando de barriga.
+    const bounce = closing > BUMP.speed && !this.sliding ? BUMP.bounce : 0;
+    const blow = (side * closing * (1 + bounce)) / (1 + other.mass);
+    this.vx += blow * other.mass;
+    other.push(-blow);
+    this.dash = this.kick = 0;
     return 'side';
   }
 
@@ -295,6 +329,7 @@ export class Player {
     }
 
     this.buffer -= dt;
+    this.push = this.grounded ? this.push - dt : 0;
     this.slideWait -= dt;
     if (input.jumpPressed) {
       this.buffer = t.buffer;

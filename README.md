@@ -39,7 +39,8 @@ Adicionar à Tela de Início.
 - O pinguim tem peso: arranca forte, custa um pouco a chegar ao máximo (0,2 s) e, solto o direcional, escorrega cerca de 10 pixels até parar.
 - Os pulos não têm espera: tocou o chão, já pode pular de novo (apertar até 0,12 s antes também vale). Só o deslize espera 0,75 s para se repetir.
 - Pular no meio do deslize leva o embalo dele: vai mais longe e mais rápido, e quase não freia no ar. Virar para trás corta o embalo.
-- O pulo alto atravessa o corpo do inimigo; os outros esbarram. Por cima, o pinguim escorrega.
+- Os corpos têm peso: o boneco de neve pesa 2,2 pinguins. A trombada divide o embalo entre os dois, e andando contra ele dá para empurrá-lo devagar. Nada disso tira vida nem interrompe o ataque.
+- O pulo alto dá sempre o mortal para a frente e atravessa o corpo do inimigo; os outros esbarram. Por cima, o pinguim escorrega.
 - Escorado na parede no ar, o botão de pulo dá um segundo pulo, para longe dela, uma vez até voltar ao chão.
 
 ## Estrutura

@@ -32,7 +32,7 @@ const STEP = { reach: 10, time: 0.13, lift: 3.5 };
 const REST = 0.3;
 
 const FLIPS = {
-  back: { turns: -1, tuck: 0 },
+  /** Pulo alto: sempre para a frente, parado ou correndo. */
   tuck: { turns: 2, tuck: 0.8 },
   kick: { turns: 1, tuck: 0.6 },
 };
@@ -115,8 +115,7 @@ export class Slug {
     if (event === 'dashJump') this.squashSpeed -= 3;
     if (event === 'highJump') {
       this.squashSpeed += 6;
-      const running = Math.abs(player.vx) > TUNING.runSpeed * 0.3;
-      this.flip = { move: running ? FLIPS.tuck : FLIPS.back, time: 0, side: player.facing };
+      this.flip = { move: FLIPS.tuck, time: 0, side: player.facing };
     }
     if (event === 'wallJump') this.flip = { move: FLIPS.kick, time: 0, side: player.facing };
     if (event === 'land') {
@@ -273,6 +272,13 @@ export class Slug {
       tail = TAILS.air;
       // Subindo, as pernas ficam para trás; caindo, procuram o chão.
       feet = fall < 0.15 ? [at(-6.5, -1.5), at(-1.5, -2.5)] : [at(-4, 0), at(4.5, -0.5)];
+    } else if (player.pushing) {
+      // Fazendo força: o quadril fica para trás, e o tronco se deita contra o corpo da frente.
+      const effort = Math.sin(this.stride * 2) * 0.5;
+      hip = at(-6, -7);
+      chest = at(-0.6 + effort, -11.2);
+      head = at(4.2 + effort, -18);
+      tail = TAILS.run;
     } else if (speed > 0.05) {
       const way = player.vx * f > 0 ? 1 : -0.5;
       const bob = Math.abs(Math.sin(this.stride)) * 1.3 * speed;

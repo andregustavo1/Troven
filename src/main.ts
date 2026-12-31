@@ -140,14 +140,28 @@ function step() {
   }
   const controls = input.read();
   for (const event of player.step(STEP, { ...controls, slow: combat.aiming }, 0, view.width)) onBody(event);
-  if (snowman.alive && !player.dead && player.collide(snowman.box) === 'top') {
-    dust.spark(player.x, player.y, 6, 60);
-    sfx('land');
-  }
+  if (snowman.alive && !player.dead) onTouch(player.collide(snowman.box, snowman));
   for (const event of combat.step(STEP, controls, player, view.width, snowman.alive ? [snowman.box] : [])) onCombat(event);
   stepSnowman();
   updatePenguin();
   dust.update(STEP);
+}
+
+/** Os corpos se encostaram: quanto mais forte a trombada, mais poeira e som. */
+function onTouch(side: 'side' | 'top' | null) {
+  if (side === 'top') {
+    dust.spark(player.x, player.y, 6, 60);
+    sfx('land');
+  } else if (side && player.bump > 60) {
+    const force = Math.min(1, player.bump / 260);
+    const to = snowman.x > player.x ? 1 : -1;
+    dust.burst(snowman.x - to * 6, Math.round(3 + force * 9), 40 + force * 70, to);
+    sfx('land', snowman.x, { volume: 0.5 + force * 0.5, rate: 0.85 });
+    if (force > 0.7) {
+      freeze = 0.04;
+      shake = 0.07;
+    }
+  }
 }
 
 function stepSnowman() {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PACE, WARN } from '../src/pace';
-import { Player, TUNING } from '../src/player';
+import { Player, TUNING, type Controls } from '../src/player';
 import { SNOWMAN, Snowman, type SnowmanStep } from '../src/snowman';
 
 /** Um passo de tempo real, e quanto o jogo anda nele. */
@@ -105,6 +105,49 @@ describe('boneco de neve', () => {
     until('rebuilt');
     run(0.5);
     expect([snowman.alive, snowman.health.current]).toEqual([true, SNOWMAN.life]);
+  });
+
+  it('tem peso: a trombada o empurra e segura o pinguim, e andando dá para arrastá-lo devagar', () => {
+    /** Vai para cima dele; devolve o que ele andou e as velocidades logo depois da batida. */
+    const ram = (input: Partial<Controls>, seconds: number, from = 262) => {
+      const { snowman, player } = arena(from);
+      snowman.x = 300;
+      let after: [number, number] | null = null;
+      let last = 0;
+      for (let t = 0; t < seconds; t += DT) {
+        player.step(DT, { axis: 1, jumpPressed: t === 0, aimX: 1, ...input }, 0, 900);
+        player.collide(snowman.box, snowman);
+        if (player.bump > 60) after ??= [player.vx, snowman.vx];
+        last = snowman.x;
+        snowman.step(DT, player, 900);
+      }
+      return { moved: snowman.x - 300, after: after!, player, pace: (snowman.x - last) / DT };
+    };
+    const walk = ram({ jumpPressed: false }, 1.2);
+    expect(walk.player.pushing).toBe(true);
+    expect(walk.pace).toBeGreaterThan(25);
+    expect(walk.pace).toBeLessThan(TUNING.runSpeed * 0.6);
+    const dash = ram({ axis: 0 }, 0.5);
+    expect(dash.after[0]).toBeLessThan(dash.after[1]);
+    expect(dash.moved).toBeGreaterThan(6);
+    const slide = ram({ axis: 0, aimY: 1 }, 0.6);
+    expect(slide.moved).toBeGreaterThan(6);
+    // Nunca um dentro do outro.
+    for (const r of [walk, dash, slide]) expect(300 + r.moved - r.player.x).toBeGreaterThan(14);
+  });
+
+  it('encostado no limite, é uma parede', () => {
+    const { snowman, player } = arena(270);
+    for (let i = 0; i < 400; i++) {
+      player.step(DT, { axis: 1, jumpPressed: false }, 0, WIDTH);
+      player.collide(snowman.box, snowman);
+      snowman.step(DT, player, WIDTH);
+    }
+    const end = snowman.x;
+    expect(WIDTH - snowman.box.x1).toBeGreaterThanOrEqual(TUNING.halfWidth * 2);
+    player.step(DT, { axis: 1, jumpPressed: false }, 0, WIDTH);
+    player.collide(snowman.box, snowman);
+    expect([snowman.x, player.x]).toEqual([end, end - 15]);
   });
 
   it('empurrado contra a parede, ainda deixa espaço para o pinguim', () => {

@@ -183,4 +183,21 @@ describe('slugpenguin', () => {
       }, slug);
     }
   });
+
+  it('o pulo alto gira sempre para a frente, parado, correndo ou barrado por um inimigo', () => {
+    for (const side of [1, -1] as const) for (const axis of [0, side]) for (const blocked of [false, true]) {
+      const [player, slug] = [new Player(), new Slug()];
+      player.x = 200;
+      player.facing = side;
+      const wall = { x0: 200 + side * 20 - 7, x1: 200 + side * 20 + 7, y0: -24, y1: 0 };
+      const spins: number[] = [];
+      for (let n = 0; n < 60; n++) {
+        for (const e of player.step(DT, { axis, aimX: axis, aimY: -1, jumpPressed: n === 40 }, 0, 400)) slug.react(e, player);
+        if (blocked) player.collide(wall);
+        slug.update(DT, player);
+        if (n > 46) spins.push(slug.place(player, 0, 0).spin * side);
+      }
+      spins.forEach((s, i) => expect(s).toBeGreaterThan(i ? spins[i - 1]! : 0));
+    }
+  });
 });

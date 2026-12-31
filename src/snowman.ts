@@ -1,12 +1,15 @@
 import { Health, STUN } from './health';
 import { warning } from './pace';
 import type { Plot } from './penguin';
-import { TUNING, type Box, type Player } from './player';
+import { TUNING, type Box, type Mass, type Player } from './player';
 
 /** O boneco de neve: anda até o pinguim e bate com o galho, o único ataque dele. */
 export const SNOWMAN = {
   life: 7,
   speed: 34,
+  /** Peso em pinguins, e quanto a neve o segura quando é empurrado. */
+  mass: 2.2,
+  friction: 7,
   /** Até onde o golpe chega, a partir do meio dele, e até que altura; o pulo passa por cima. */
   reach: 25,
   high: 22,
@@ -72,7 +75,8 @@ export interface SnowmanStep {
   hit: boolean;
 }
 
-export class Snowman {
+export class Snowman implements Mass {
+  readonly mass = SNOWMAN.mass;
   x = 0;
   /** Onde se monta. */
   home = 0;
@@ -84,7 +88,7 @@ export class Snowman {
   /** Quanto dura o aviso deste golpe. */
   private warn = 0;
   private landed = false;
-  private vx = 0;
+  vx = 0;
   /** Segundos desde que se desmanchou; negativo enquanto está de pé. */
   private down = -1;
   private stun = 0;
@@ -126,6 +130,12 @@ export class Snowman {
     return { critical, destroyed };
   }
 
+  /** Trombada do pinguim: sai do lugar e balança, sem interromper o ataque. */
+  push(dv: number) {
+    this.vx += dv;
+    this.tiltSpeed += dv * 0.8;
+  }
+
   /** Parry perfeito: atordoa e desfaz o ataque, sem tirar vida. */
   daze(direction: number) {
     this.stun = STUN;
@@ -142,8 +152,10 @@ export class Snowman {
     this.tilt = Math.max(-7, Math.min(7, this.tilt + this.tiltSpeed * dt));
     // Sempre sobra espaço para o pinguim entre ele e a parede.
     const margin = 7 + TUNING.halfWidth * 2 + 2;
-    this.vx *= Math.exp(-7 * dt);
-    this.x = clamp(this.x + this.vx * dt, margin, width - margin);
+    this.vx *= Math.exp(-SNOWMAN.friction * dt);
+    const to = this.x + this.vx * dt;
+    this.x = clamp(to, margin, width - margin);
+    if (this.x !== to) this.vx = 0;
 
     if (!this.alive) {
       this.rebuild(dt, player, events);
