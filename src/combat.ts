@@ -56,7 +56,7 @@ export interface Spear {
   age: number;
   /** Força do arremesso, de 0 a 1. */
   power: number;
-  /** Já acertou um alvo: dá para pegá-la no ar, enquanto cai. */
+  /** Já bateu num alvo ou na parede: dá para pegá-la no ar, enquanto cai. */
   struck?: boolean;
 }
 
@@ -288,7 +288,6 @@ export class Combat {
       if (target >= 0) {
         events.push({ type: 'hit', kind: 'throw', target, power: s.power, x: tip.x, y: tip.y, angle: s.angle });
         drop(s);
-        s.struck = true;
       } else if (tip.x < 0 || tip.x > width) {
         drop(s);
       } else if (tip.y >= BURIED && s.vy > 0) {
@@ -325,6 +324,7 @@ export class Combat {
 /** Bateu em algo: quica para trás e cai rodando. */
 function drop(s: Spear) {
   s.state = 'falling';
+  s.struck = true;
   s.spin = s.vx > 0 ? -11 : 11;
   s.vx *= -0.16;
   s.vy = -110;

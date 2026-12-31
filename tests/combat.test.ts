@@ -302,8 +302,8 @@ describe('pegar a lança no ar', () => {
     expect(n).toBeLessThan(140);
   });
 
-  it('sem acertar ninguém, só depois de parar', () => {
-    expect([...follow([], 180).seen]).toEqual(['grounded']);
+  it('depois de bater na parede também; caindo direto no chão, só depois de fincar', () => {
+    expect([...follow([], 180).seen]).toEqual(['falling', 'grounded']);
     expect([...follow([], 900).seen]).toEqual(['grounded']);
   });
 });
