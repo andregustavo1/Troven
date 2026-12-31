@@ -1,12 +1,9 @@
 import { Layer } from './layer';
-import { FIRE } from './phoenix-art';
 import { TUNING, airTime, type Player, type PlayerEvent } from './player';
 
 export type Plot = (x: number, y: number, color: string) => void;
 
-type Palette = Record<'K' | 'N' | 'W' | 'G' | 'E' | 'O' | 'D' | 'R' | 'S', string>;
-
-const PALETTE: Palette = {
+const PALETTE = {
   K: '#16151f', // penas
   N: '#3b3d5e', // brilho das penas
   W: '#f6f4ef', // barriga
@@ -16,20 +13,6 @@ const PALETTE: Palette = {
   D: '#c4661f',
   R: '#d8343c', // cachecol
   S: '#9c2036',
-};
-
-/** O clone: igual ao jogador, só o cachecol é azul. */
-export const CLONE_PALETTE: Palette = { ...PALETTE, R: '#3f74dc', S: '#1d3f94' };
-
-/** O irmão que o clone chama: penas azuis, com o cachecol dele. */
-export const CLONE_TWIN_PALETTE: Palette = { ...PALETTE, K: '#2a6fb0', N: '#74bdf0', G: '#bcd3ec', R: CLONE_PALETTE.R, S: CLONE_PALETTE.S };
-
-/** O irmão do jogador: igual a ele, de cachecol azul. */
-export const TWIN_PALETTE: Palette = { ...PALETTE, R: '#3f9be8', S: '#2361a8' };
-
-/** O espectro: todo roxo, de cachecol magenta. */
-export const SPECTRUM_PALETTE: Palette = {
-  K: '#4a1f9c', N: '#8a4fe0', W: '#d9b8ff', G: '#b58cf0', E: '#fbefff', O: '#e58bff', D: '#a95bd6', R: '#f04de0', S: '#a02ab8',
 };
 
 /** Pinguim de perfil, olhando para a direita. Pés, cauda, nadadeira e ponta do cachecol são à parte. Só a nadadeira de perto existe. */
@@ -152,8 +135,6 @@ export class Penguin {
   private nod = 0;
   /** Nadadeira: 0 aponta para baixo, positivo para trás, π para cima. Com a lança na mão, é ela que manda no braço. */
   private near = 0.3;
-  /** Onde ficou o olho no último desenho, em coordenadas dele. */
-  private eye: Point = { x: 3, y: -21 };
   private squash = 0;
   private squashSpeed = 0;
   private turn = 0;
@@ -165,8 +146,6 @@ export class Penguin {
   private fallen = 0;
   /** Quanto os pés estão abertos: um avança e o outro firma atrás. */
   private wide = 0;
-  /** Fica sempre com a lança apoiada no chão, como na tela de início. */
-  waiting = false;
   /** Segundos parado; de tempos em tempos ele apoia a lança no chão ou a ajeita. */
   private still = 0;
   private flip: Flip | null = null;
@@ -180,8 +159,6 @@ export class Penguin {
   private ghosts: { at: number; cells: number[] }[] = [];
   private blinkAt = 2;
   private scarf: Knot[] = [];
-
-  constructor(private palette: Palette = PALETTE) {}
 
   /** A tela mudou de tamanho e o pinguim com ela: o cachecol vai junto, sem esvoaçar. */
   shift(dx: number) {
@@ -358,7 +335,7 @@ export class Penguin {
   /** Parado, com a lança em pé e o cabo no chão. */
   private get planted() {
     const t = this.still % REST.cycle;
-    return this.still > 0 && (this.waiting || (t >= REST.plant && t < REST.lift));
+    return this.still > 0 && t >= REST.plant && t < REST.lift;
   }
 
   /** Onde a lança descansa agora: recuada, na horizontal, ao lado do corpo. */
@@ -495,8 +472,7 @@ export class Penguin {
       sheet.forEach((row, dy) => [...row].forEach((cell, dx) => {
         if (cell === '.') return;
         const drop = dy < 8 ? sunk : 0;
-        if (cell === 'E') this.eye = { x: left + dx, y: dy + drop - sheet.length + low };
-        put(left + dx, dy + drop - sheet.length + low, this.palette[(blink && cell === 'E' ? 'K' : cell) as keyof Palette]);
+        put(left + dx, dy + drop - sheet.length + low, PALETTE[(blink && cell === 'E' ? 'K' : cell) as keyof typeof PALETTE]);
       }));
     } else {
       this.drawTail(put, bob, moving ? Math.round(Math.sin(this.stride)) : this.fidget() > 0.5 ? Math.round(Math.sin(this.time * 30)) : 0);
@@ -513,9 +489,8 @@ export class Penguin {
         for (let c = 0; c < spread; c++) {
           let cell = BODY[row]![Math.floor(((c + 0.5) / spread) * BODY_W)]!;
           if (cell === '.') continue;
-          if (cell === 'E') this.eye = { x: left + c + slant, y: base - 1 - up };
           if (blink && cell === 'E') cell = 'K';
-          put(left + c + slant, base - 1 - up, this.palette[cell as keyof Palette]);
+          put(left + c + slant, base - 1 - up, PALETTE[cell as keyof typeof PALETTE]);
         }
       }
     }
@@ -543,35 +518,8 @@ export class Penguin {
     }
   }
 
-  /** Chamas saindo do olho, para trás e para cima. Vai depois do desenho dele. */
-  drawEyeFire(plot: Plot, x: number, y: number, player: Player) {
-    const eye = this.place(player, this.eye.x, this.eye.y);
-    const [ex, ey] = [x + eye.x, y + this.fallen * 5 + eye.y];
-    const drift = -player.facing * (0.3 + Math.min(1, Math.abs(player.vx) / 90) * 0.6);
-    const long = 10 + Math.sin(this.time * 13) * 1.4 + Math.sin(this.time * 21);
-    for (let i = Math.floor(long); i >= 0; i--) {
-      const t = i / long;
-      const sway = Math.sin(this.time * 16 - i * 0.9) * t * 1.3;
-      const cx = Math.round(ex + drift * i + sway);
-      const cy = Math.round(ey - i * 0.85);
-      const half = t < 0.6 ? 1 : 0;
-      for (let k = -half; k <= half; k++) plot(cx + k, cy, FIRE[Math.max(1, 4 - Math.floor(t * 3.2) - (k ? 1 : 0))]!);
-    }
-    for (const [dx, dy] of [[0, 0], [-1, 0], [0, 1], [-1, 1]] as const) plot(Math.round(ex) + dx * player.facing, Math.round(ey) - dy, '#fff6c8');
-  }
-
   private tip(sx: number, sy: number, angle: number, length: number): Point {
     return { x: sx - Math.sin(angle) * length, y: sy + Math.cos(angle) * length };
-  }
-
-  /** Onde fica o cajado guardado nas costas, e a inclinação dele: a ponta aparece atrás da cabeça. */
-  back(player: Player) {
-    const f = player.facing;
-    const spin = this.spin(player);
-    if (player.sliding && !spin) return { x: player.x - 3 * f, y: player.y - 5, angle: f > 0 ? Math.PI : 0 };
-    const low = this.duck > 0.5;
-    const { x, y } = this.place(player, -5 + this.lean * 0.5, low ? -8 : -FEET_H - this.torso(1) * 0.85);
-    return { x: player.x + x, y: player.y + y, angle: -Math.PI / 2 - f * (0.65 + this.duck * 0.6) + spin };
   }
 
   /** Rastro claro do giro, que some aos poucos. Vai atrás de tudo, para não recortar ninguém. */
@@ -612,7 +560,7 @@ export class Penguin {
   /** Presa ao corpo, `up` pixels acima do chão; abana para cima. */
   private drawTail(put: Plot, up: number, wag: number) {
     const lift = up + Math.max(0, wag);
-    for (const [x, y] of [[-6, -2 - up], [-7, -2 - up], [-7, -1 - lift], [-8, -1 - lift]] as const) put(x, y, this.palette.K);
+    for (const [x, y] of [[-6, -2 - up], [-7, -2 - up], [-7, -1 - lift], [-8, -1 - lift]] as const) put(x, y, PALETTE.K);
   }
 
   private drawFeet(put: Plot, player: Player, moving: boolean) {
@@ -644,8 +592,8 @@ export class Penguin {
       }
       const long = side ? 5 : 6;
       for (let i = 0; i < long; i++) {
-        if (i < 4) put(fx + i, fy - 2, this.palette.O);
-        put(fx + i, fy - 1, this.palette.D);
+        if (i < 4) put(fx + i, fy - 2, PALETTE.O);
+        put(fx + i, fy - 1, PALETTE.D);
       }
     }
   }
@@ -659,8 +607,8 @@ export class Penguin {
         const along = Math.max(0, Math.min(1, ((x - from.x) * dx + (y - from.y) * dy) / (length * length)));
         const dist = Math.hypot(x - from.x - dx * along, y - from.y - dy * along);
         const radius = lerp(thick, 1.25, along);
-        if (dist < radius - 0.55) put(x, y, this.palette.N);
-        else if (dist < radius + 0.45) put(x, y, this.palette.K);
+        if (dist < radius - 0.55) put(x, y, PALETTE.N);
+        else if (dist < radius + 0.45) put(x, y, PALETTE.K);
       }
     }
   }
@@ -674,7 +622,7 @@ export class Penguin {
       }
     };
     // A sombra primeiro, inteira, para não riscar a dobra seguinte. A ponta é mais fina.
-    row((x, y, tip) => { for (const w of [0, 1]) plot(x + w, y + (tip ? 1 : 2), this.palette.S); });
-    row((x, y, tip) => { for (const w of [0, 1]) for (let h = 0; h < (tip ? 1 : 2); h++) plot(x + w, y + h, this.palette.R); });
+    row((x, y, tip) => { for (const w of [0, 1]) plot(x + w, y + (tip ? 1 : 2), PALETTE.S); });
+    row((x, y, tip) => { for (const w of [0, 1]) for (let h = 0; h < (tip ? 1 : 2); h++) plot(x + w, y + h, PALETTE.R); });
   }
 }

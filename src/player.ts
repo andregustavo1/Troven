@@ -56,12 +56,9 @@ export const TUNING = {
 
 /** Corpo sólido de um personagem. */
 export interface Box { x0: number; x1: number; y0: number; y1: number }
-/** Onde um inimigo pode ser atingido: o corpo sólido e as partes que passam dele, como a cabeça, em que não se esbarra. */
-export interface Target extends Box { parts?: Box[] }
-/** O ponto está no alvo, com `slack` de folga? */
-export function touches(target: Target, x: number, y: number, slack = 0): boolean {
-  const within = (b: Box) => x >= b.x0 - slack && x <= b.x1 + slack && y >= b.y0 - slack && y <= b.y1 + slack;
-  return within(target) || !!target.parts?.some(within);
+/** O ponto está no alvo? */
+export function touches(box: Box, x: number, y: number): boolean {
+  return x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1;
 }
 
 export interface Controls {
@@ -227,14 +224,6 @@ export class Player {
     this.buffer = this.dash = this.slide = this.kick = this.through = 0;
     this.duck = -1;
     this.stun = stun;
-  }
-
-  /** Reaparece em (x, y), quase parado no ar e atravessando corpos até pousar. */
-  blink(x: number, y: number, facing: 1 | -1) {
-    Object.assign(this, { x, y, facing, vx: 0, vy: y < 0 ? -70 : 0, grounded: y >= 0, kicked: false });
-    this.buffer = this.dash = this.slide = this.kick = this.wallLeft = 0;
-    this.duck = -1;
-    this.through = TUNING.throughTime;
   }
 
   /** Avança um passo fixo dentro de [minX, maxX] e devolve o que aconteceu. */

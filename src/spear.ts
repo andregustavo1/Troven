@@ -1,15 +1,19 @@
 import { COMBAT, handOf, type Combat } from './combat';
 import type { Carry, Held, Penguin, Plot, Point } from './penguin';
 import type { Player } from './player';
-import { SKINS, type SkinArt, type SkinName } from './skins';
 
-type Binding = readonly [string, string];
-const RED_BINDING: Binding = ['#d8343c', '#9c2036'];
-/** A do irmão do jogador, da cor do cachecol dele. */
-export const TWIN_BINDING: Binding = ['#3f9be8', '#2361a8'];
-export const CLONE_BINDING: Binding = ['#4a83dc', '#1d3f94'];
-/** Cor do ar atrás dos rastros, que somem nela; cada cenário tem a sua. */
-export const AIR = { color: '#adb1bc' };
+/** Espeto de madeira deitado, com a ponta para a direita, um caractere por pixel. */
+const WOOD: { colors: Record<string, string>; rows: string[] } = {
+  colors: { h: '#a8744a', H: '#c9955f', d: '#6b4329', D: '#4a2c1e', c: '#f0d2a0', e: '#cfa068' },
+  rows: [
+    '......h...........................',
+    'hhhhhhhHhhhhhhhhhHhhhhhhhhhcccccc.',
+    'dddddddddddDddddddddDdddddddeeeeee',
+    '..................................',
+  ],
+};
+/** Cor do céu: os rastros somem nela. */
+export const SKY = '#adb1bc';
 const WHITE = '#ffffff';
 /** Pontos da mira: distância entre eles e velocidade com que correm pela trajetória. */
 const DOT_GAP = 9;
@@ -52,22 +56,11 @@ export class SpearView {
   private away: { x: number; y: number; angle: number } | null = null;
   private time = 0;
   private flow = 0;
-  skin: SkinName = 'common';
-
-  /** `binding` são as cores da amarração, que dizem de quem é a lança. */
-  constructor(private binding: Binding = RED_BINDING, private dots = true) {}
 
   update(dt: number, player: Player, combat: Combat, penguin: Penguin) {
     this.time += dt;
     this.flow = combat.aiming ? this.flow + (14 + combat.power * 40) * dt : 0;
     this.settle(dt, player, combat, penguin);
-  }
-
-  /** Tira das costas: parte de trás do ombro, com a ponta para cima. */
-  unsheathe() {
-    this.carry = { x: -5, y: -19, angle: -2.2, ahead: 0 };
-    this.swing = 0;
-    this.struck = this.away = this.coast = null;
   }
 
   /** Leva a lança carregada para o descanso desta pose, a partir de onde ela estiver. */
@@ -197,7 +190,7 @@ export class SpearView {
     };
   }
 
-  /** Fora da mão: no ar, voltando ou no chão. */
+  /** Fora da mão: no ar ou no chão. */
   drawAway(plot: Plot, groundY: number, combat: Combat) {
     if (combat.armed) return;
     const { spear } = combat;
@@ -207,7 +200,7 @@ export class SpearView {
     };
     if (spear.state === 'flying') this.drawStreak(plot, groundY, combat);
     // O contorno só avisa que já dá para pegar.
-    drawSpear(above, spear.x, groundY + spear.y, spear.angle, combat.reach === 'spear' ? mix(AIR.color, WHITE, 0.6 + Math.sin(this.time * 4) * 0.2) : undefined, this.binding, this.skin);
+    drawSpear(above, spear.x, groundY + spear.y, spear.angle, combat.canPick ? mix(SKY, WHITE, 0.6 + Math.sin(this.time * 4) * 0.2) : undefined);
   }
 
   /** `hand` é relativo ao ponto entre os pés, e o meio da lança fica `ahead` pixels adiante dela. */
@@ -218,13 +211,13 @@ export class SpearView {
     const x = player.x + hand.x;
     const y = groundY + player.y + hand.y;
     if (combat.aiming) {
-      if (this.dots) this.drawDots(above, groundY, player, combat);
+      this.drawDots(above, groundY, player, combat);
     } else if (combat.stabbing) {
       const from = handOf(player);
       drawWind(above, from.x, groundY + from.y, angle, combat.stabAge / COMBAT.stabTime);
     } else if (combat.guarding || this.coast) this.drawGuard(above, x, y, player.facing, angle, combat);
     const [cx, cy] = [x + Math.cos(angle) * ahead, y + Math.sin(angle) * ahead];
-    drawSpear(above, cx, cy, angle, undefined, this.binding, this.skin);
+    drawSpear(above, cx, cy, angle);
   }
 
   /** O disco do giro: borrão das duas metades da lança e linhas de vento em volta do punho. No perfeito, um anel se abre. */
@@ -242,7 +235,7 @@ export class SpearView {
     if (!perfect || t >= 1) return;
     const radius = HALF + 4 + easeOut(t) * 9;
     const wide = Math.ceil(radius);
-    const color = mix(AIR.color, WHITE, 1 - t * 0.7);
+    const color = mix(SKY, WHITE, 1 - t * 0.7);
     for (let dy = -wide; dy <= wide; dy++) {
       for (let dx = -wide; dx <= wide; dx++) {
         const d = Math.hypot(dx, dy);
@@ -256,7 +249,7 @@ export class SpearView {
     const length = 30 + combat.power * 115;
     for (const p of combat.preview(player, this.flow % DOT_GAP, DOT_GAP, length)) {
       const fade = Math.min(1, p.along / 14, (length - p.along) / 30);
-      if (fade > 0.05) plot(Math.round(p.x), groundY + Math.round(p.y), mix(AIR.color, WHITE, fade));
+      if (fade > 0.05) plot(Math.round(p.x), groundY + Math.round(p.y), mix(SKY, WHITE, fade));
     }
   }
 
@@ -302,7 +295,7 @@ function drawSpin(plot: Plot, cx: number, cy: number, angle: number, smear: numb
       const fan = fresh > 0.72 || (fresh > 0.5 && (x + y) % 2 === 0);
       if (!rim && !line && !fan) continue;
       const light = rim ? 0.35 + fresh * 0.65 : line ? 0.2 + fresh * 0.5 : fresh * 0.45;
-      plot(Math.round(cx) + x, Math.round(cy) + y, mix(AIR.color, WHITE, light * strength * (tip ? 1 : 0.75)));
+      plot(Math.round(cx) + x, Math.round(cy) + y, mix(SKY, WHITE, light * strength * (tip ? 1 : 0.75)));
     }
   }
 }
@@ -333,7 +326,7 @@ function drawWind(plot: Plot, x: number, y: number, angle: number, t: number) {
     for (let u = tail; u < head; u += 0.5) {
       // Finos e apagados atrás, cheios perto da ponta.
       const near = (u - tail) / Math.max(1, to - from);
-      const color = mix(AIR.color, WHITE, Math.min(1, 0.25 + near * 1.3) * (1 - own * 0.35));
+      const color = mix(SKY, WHITE, Math.min(1, 0.25 + near * 1.3) * (1 - own * 0.35));
       for (let k = 0; k < (near > 0.4 ? thick : 1); k++) {
         const v = side + Math.sign(side) * ((to - u) * open + k);
         plot(Math.round(x + dx * u - dy * v), Math.round(y + dy * u + dx * v), color);
@@ -342,77 +335,29 @@ function drawWind(plot: Plot, x: number, y: number, angle: number, t: number) {
   }
 }
 
-/** Cor da lâmina a `at` pixels do cabo e `side` do eixo: gume claro, face e nervura; nada fora dela. */
-function bladeColor({ from, half, edge, face, ridge }: NonNullable<SkinArt['blade']>, at: number, side: number): string | undefined {
-  const t = at - from - 0.5;
-  if (t < -0.5 || t > half.length - 0.5) return undefined;
-  const i = Math.min(half.length - 1, Math.max(0, Math.floor(t)));
-  const wide = half[i]! + ((half[i + 1] ?? half[i]!) - half[i]!) * Math.max(0, t - i);
-  return side >= wide ? undefined : wide > 1.5 && side > wide - 1 ? edge : side < 1 ? ridge : face;
-}
-
-/** Até que inclinação (seno do ângulo) a lança simétrica anda em degraus em vez de girar. */
-const EVEN = 0.16;
-/** Os degraus ficam no cabo: a lâmina inteira segue a altura do meio dela. */
-const bend = (along: number) => (along > HALF - 14 ? HALF - 7 : along);
-
-/** Até que diferença entre seno e cosseno vale a lâmina desenhada a 45 graus: metade do caminho até a reta. */
-const TILT = 0.54;
-/** Coluna em que cai a ponta da lança a 45 graus. */
-const TILT_TIP = Math.floor(HALF * Math.SQRT1_2) - 1;
-
 /** `outline` é a cor de um contorno de um pixel; sem ela, não há contorno. */
-export function drawSpear(plot: Plot, cx: number, cy: number, angle: number, outline?: string, binding: Binding = RED_BINDING, skin: SkinName = 'common') {
+export function drawSpear(plot: Plot, cx: number, cy: number, angle: number, outline?: string) {
   const dx = Math.cos(angle);
   const dy = Math.sin(angle);
-  // O eixo passa sempre entre dois pixels: reta, a lança mantém os dois lados e a lâmina.
+  // O eixo passa sempre entre dois pixels: reta, a lança mantém os dois lados e a ponta.
   const ox = Math.round(cx);
   const oy = Math.round(cy);
   const reach = HALF + 3;
   const filled = new Set<number>();
   const key = (x: number, y: number) => (y + 64) * 128 + x + 64;
-  const art = SKINS[skin];
-  const paint = (x: number, y: number, color: string) => {
-    filled.add(key(x, y));
-    plot(ox + x, oy + y, color);
-  };
   // A luz vem de cima, mesmo com a lança virada para a esquerda.
   const upright = dx > -1e-6 ? 1 : -1;
   for (let y = -reach; y <= reach; y++) {
     for (let x = -reach; x <= reach; x++) {
       const px = x + 0.5;
       const py = y + 0.5;
-      let along = px * dx + py * dy;
-      let side = (py * dx - px * dy) * upright;
-      if (art.even && Math.abs(dy) < EVEN) {
-        along = px / dx;
-        side = py - Math.round(bend(along) * dy);
-      } else if (art.even && Math.abs(dx) < EVEN) {
-        along = py / dy;
-        side = (px - Math.round(bend(along) * dx)) * -Math.sign(dy) * upright;
-      }
-      if (art.shape) {
-        // A 45 graus o eixo passa bem no meio dos pixels: sem arredondar, um lado sairia diferente do outro.
-        const color = art.shape(along + HALF, Math.round(side * 1e6) / 1e6);
-        if (color) paint(x, y, color);
-        continue;
-      }
-      let cell = art.rows[Math.floor(side + art.rows.length / 2)]?.[Math.floor(along + HALF)] ?? '.';
-      if (art.tilt && Math.abs(Math.abs(dx) - Math.abs(dy)) < TILT) {
-        const tx = Math.floor((along + side) * Math.SQRT1_2) - TILT_TIP + art.tilt[0]!.length - 1;
-        const tilted = art.tilt[Math.floor((side - along) * Math.SQRT1_2) + TILT_TIP + 1]?.[tx] ?? '.';
-        if (tilted !== '.' || along > 5) cell = tilted;
-      }
-      const tie = art.tie?.indexOf(cell) ?? -1;
-      const color = (art.blade && bladeColor(art.blade, along + HALF, Math.abs(side))) ?? (tie < 0 ? art.colors[cell] : binding[tie]);
-      if (color) paint(x, y, color);
+      const along = px * dx + py * dy;
+      const side = (py * dx - px * dy) * upright;
+      const color = WOOD.colors[WOOD.rows[Math.floor(side + WOOD.rows.length / 2)]?.[Math.floor(along + HALF)] ?? '.'];
+      if (!color) continue;
+      filled.add(key(x, y));
+      plot(ox + x, oy + y, color);
     }
-  }
-  if (art.flower) {
-    const { at, rows, colors } = art.flower;
-    const fx = Math.round(dx * (at - HALF) - rows.length / 2);
-    const fy = Math.round(dy * (at - HALF) - rows.length / 2);
-    rows.forEach((row, y) => [...row].forEach((c, x) => colors[c] && paint(fx + x, fy + y, colors[c])));
   }
   if (!outline) return;
   for (let y = -reach - 1; y <= reach + 1; y++) {
