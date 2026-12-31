@@ -15,7 +15,10 @@ O que está decidido para o próximo patch, que entra **inteiro de uma vez**. Na
 - Cada material tem o seu cabo e a sua ponta, com desenho próprio, e dá para misturar o cabo de um com a ponta de outro.
 - **Só o material do cabo define a densidade**, e ela é sempre a mesma para aquele material. Não há versão leve, média e
   pesada do mesmo material. A ponta não pesa.
-- **Um material para cada densidade, de 0,7 a 1,5** (nove). 1,0 é a lança de hoje.
+- **Um material para cada densidade, de 0,7 a 1,5, de 0,05 em 0,05** (17). 1,0 é a lança de hoje.
+- Materiais do usuário: diamante, ametista, cristal de gelo, pyro ore (minério de fogo) e pena de fênix; mais os nove
+  aprovados: bambu, espinha de peixe, osso, madeira, coral, pedra, obsidiana, ferro e meteorito.
+- Com a lança arremessada, o pinguim fica sem o peso dela até pegá-la de volta.
 - A ponta, por enquanto, é só o desenho. A ideia original, para depois: ela define um dos multiplicadores de dano.
 - Materiais raros caem de chefes difíceis.
 
@@ -28,24 +31,26 @@ O que está decidido para o próximo patch, que entra **inteiro de uma vez**. Na
 ### Forja
 - Fica no centro da sala de um templo, e é onde se cria tudo.
 - Três pedestais (cabo, ponta, alma), sem menu: cada peça é posta com a mão, e bater na forja termina a lança.
-- Para desmontar, gasta-se uma **resina** na forja.
+- Para desmontar, gasta-se uma **resina** na forja, e todas as peças voltam.
 
 ### Bolsa e mão
 - Bolsa pequena na coxa do pinguim, com 7 espaços, mais 1 item na mão.
-- Desenho: a de couro com fivela (conceito 1), um pouco maior que no conceito.
+- Desenho: a de couro com fivela, aprovada no tamanho maior (`plano/bolsa.png`).
 - Aberta: fila de 7 espaços no alto da tela, com a mão separada, num círculo dourado (conceito 2).
+- Um botão pequeno com o desenho da bolsa a abre e fecha; ela também fecha ao atacar. O jogo não pausa.
+- Tocar num espaço põe o item na mão, e o que estava nela volta para a bolsa. Tocar no círculo dourado volta para a lança.
 - Qualquer item vai na mão: consumível, material ou a lança.
 - Com a mão ocupada, a lança vai para as costas: só uma, sem gastar espaço da bolsa.
 
 ## Em aberto
-- [ ] Quais são os nove materiais (sugestão abaixo).
-- [ ] Aprovar o tamanho novo da bolsa (enviado). Que botão a abre e como se escolhe o item na fila.
-- [ ] Desenho de cada cabo e de cada ponta; desenho do templo e da forja.
+- [ ] Três materiais sugeridos para completar os degraus: chifre (0,95), concha (1,15) e ouro (1,45).
+- [ ] Em que densidade fica cada material do usuário (sugestão na tabela).
+- [ ] Aprovar os desenhos dos 17 cabos e das 17 pontas (enviados: `plano/lancas.png` e `plano/misturas.png`, feitos por
+      `plano/lancas.py`).
+- [ ] Desenho do templo e da forja.
+- [ ] Se algum material faz algo além do peso (fogo no pyro ore, por exemplo) ou se isso é só da alma. Sugestão: só da alma.
 - [ ] Quais almas existem, o que fazem e como se enchem. O usuário não gostou de só o parry encher. Sugestão: cada
       alma se enche de um jeito (parry perfeito, velocidade, ponto fraco, tempo no ar).
-- [ ] Ao desmontar, todas as peças voltam? Sugestão: sim.
-- [ ] Abrir a bolsa pausa o jogo? Sugestão: não.
-- [ ] Com a lança arremessada, o pinguim fica sem o peso dela? Sugestão: sim.
 - [ ] De onde vêm os materiais e a resina.
 - [ ] O mundo. Ideias dadas: a maré que sobe e desce, o último fogo, os gigantes adormecidos.
 - [ ] Inimigos e chefes.
@@ -56,14 +61,22 @@ O que está decidido para o próximo patch, que entra **inteiro de uma vez**. Na
 
 | Densidade | Material | Dano | Entre espetos | Carga cheia | Armar o bote | Movimento |
 |---|---|---|---|---|---|---|
-| 0,7 | Bambu | ×0,7 | 0,35 s | 0,35 s | 0,25 s | ×1,05 |
-| 0,8 | Espinha de peixe | ×0,8 | 0,40 s | 0,40 s | 0,28 s | ×1,03 |
-| 0,9 | Osso | ×0,9 | 0,45 s | 0,45 s | 0,32 s | ×1,02 |
-| 1,0 | Madeira | ×1,0 | 0,50 s | 0,50 s | 0,35 s | ×1,00 |
-| 1,1 | Coral | ×1,1 | 0,55 s | 0,55 s | 0,39 s | ×0,98 |
-| 1,2 | Pedra | ×1,2 | 0,60 s | 0,60 s | 0,42 s | ×0,97 |
-| 1,3 | Obsidiana | ×1,3 | 0,65 s | 0,65 s | 0,46 s | ×0,95 |
-| 1,4 | Ferro | ×1,4 | 0,70 s | 0,70 s | 0,49 s | ×0,94 |
-| 1,5 | Meteorito | ×1,5 | 0,75 s | 0,75 s | 0,53 s | ×0,92 |
+| 0,70 | Bambu | ×0,70 | 0,35 s | 0,35 s | 0,25 s | ×1,05 |
+| 0,75 | Pena de fênix | ×0,75 | 0,38 s | 0,38 s | 0,26 s | ×1,04 |
+| 0,80 | Espinha de peixe | ×0,80 | 0,40 s | 0,40 s | 0,28 s | ×1,03 |
+| 0,85 | Cristal de gelo | ×0,85 | 0,43 s | 0,43 s | 0,30 s | ×1,02 |
+| 0,90 | Osso | ×0,90 | 0,45 s | 0,45 s | 0,32 s | ×1,02 |
+| 0,95 | Chifre | ×0,95 | 0,48 s | 0,48 s | 0,33 s | ×1,01 |
+| 1,00 | Madeira | ×1,00 | 0,50 s | 0,50 s | 0,35 s | ×1,00 |
+| 1,05 | Ametista | ×1,05 | 0,53 s | 0,53 s | 0,37 s | ×0,99 |
+| 1,10 | Coral | ×1,10 | 0,55 s | 0,55 s | 0,39 s | ×0,98 |
+| 1,15 | Concha | ×1,15 | 0,58 s | 0,58 s | 0,40 s | ×0,98 |
+| 1,20 | Pedra | ×1,20 | 0,60 s | 0,60 s | 0,42 s | ×0,97 |
+| 1,25 | Pyro ore | ×1,25 | 0,63 s | 0,63 s | 0,44 s | ×0,96 |
+| 1,30 | Obsidiana | ×1,30 | 0,65 s | 0,65 s | 0,46 s | ×0,95 |
+| 1,35 | Diamante | ×1,35 | 0,68 s | 0,68 s | 0,47 s | ×0,94 |
+| 1,40 | Ferro | ×1,40 | 0,70 s | 0,70 s | 0,49 s | ×0,94 |
+| 1,45 | Ouro | ×1,45 | 0,73 s | 0,73 s | 0,51 s | ×0,93 |
+| 1,50 | Meteorito | ×1,50 | 0,75 s | 0,75 s | 0,53 s | ×0,92 |
 
 Movimento: 1 − (densidade − 1) × 0,16, sobre a velocidade de correr, a altura do pulo, o deslize e o bote.
