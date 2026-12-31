@@ -41,6 +41,13 @@ O que está decidido para o próximo patch, que entra **inteiro de uma vez**. Na
 - Templo escolhido: **o último fogo** (`plano/templo-1.png`, feito por `plano/templo.py`): a bacia dentro de um sol de
   pedra, a bigorna na frente e, ao lado, a balança e a laje que examinam a lança. Os outros dois conceitos ficaram de fora.
 - **O fogo começa apagado** e só acende quando se põe algo nele. Reage ao material e, principalmente, à alma.
+- O fogo, aprovado como desenhado (`plano/fogo-*.png`):
+  - o cabo e a ponta ficam nos pedestais, e sulcos no chão levam a cor deles até a bacia; só a alma vai dentro do fogo;
+  - a chama tem a cor do material e solta algo dele (folhas, bolhas, flocos, faíscas); o leve queima alto e nervoso, o
+    denso, baixo e largo, e assim se vê o peso sem número;
+  - a alma toma a chama inteira: muda a forma, o movimento e a luz da sala; o material fica só na borda;
+  - pinos do aro: os da esquerda acendem com o cabo, os da direita com a ponta, e os raios do sol, com a alma;
+  - as seis almas do desenho (fogo, gelo, raio, vento, sombra, vida) são só exemplo.
 - Para desmontar, gasta-se uma **resina** na forja, e todas as peças voltam.
 
 ### Bolsa e mão
@@ -52,23 +59,21 @@ O que está decidido para o próximo patch, que entra **inteiro de uma vez**. Na
 - Qualquer item vai na mão: consumível, material ou a lança.
 - Com a mão ocupada, a lança vai para as costas: só uma, sem gastar espaço da bolsa.
 
+### Inimigos
+- Parecem vivos: seguem com os olhos e a cabeça, reagem à lança, sentem dor e têm partes com vida própria. Perna atacada
+  manca, asa atacada não voa direito, cabeça muito atacada atordoa. Regras gerais e tabela de partes em `INIMIGOS.md`; o
+  boneco de neve do protótipo já segue todas.
+
 ## Em aberto
 - [ ] Confirmar as 17 lanças com a ponta mais fina e o cabo mais comprido, como o usuário pediu (enviadas). O desenho em si,
       ele achou incrível.
-- [ ] Confirmar o fogo do templo (`plano/fogo-*.png`). O que é sugestão:
-      - o cabo e a ponta ficam nos pedestais, e sulcos no chão levam a cor deles até a bacia; só a alma vai dentro do fogo;
-      - a chama tem a cor do material e solta algo dele (folhas, bolhas, flocos, faíscas); o leve queima alto e nervoso, o
-        denso, baixo e largo, e assim se vê o peso sem número;
-      - a alma toma a chama inteira: muda a forma, o movimento e a luz da sala; o material fica só na borda;
-      - pinos do aro: os da esquerda acendem com o cabo, os da direita com a ponta, e os raios do sol, com a alma.
-      As seis almas do desenho (fogo, gelo, raio, vento, sombra, vida) são só exemplo.
 - [ ] O que a pedra mostra. Nos conceitos, por sugestão: densidade, dano e espera entre espetos, com ícone e número. Hoje
       dano e densidade seriam sempre o mesmo número; só ficam diferentes quando a ponta tiver o multiplicador dela.
 - [ ] Quais almas existem, o que fazem e como se enchem. O usuário não gostou de só o parry encher. Sugestão: cada
       alma se enche de um jeito (parry perfeito, velocidade, ponto fraco, tempo no ar).
 - [ ] De onde vêm os materiais e a resina.
 - [ ] O mundo. Ideias dadas: a maré que sobe e desce, o último fogo, os gigantes adormecidos.
-- [ ] Inimigos e chefes.
+- [ ] Quais inimigos e chefes existem.
 - [ ] O parry, pouco usado: já virou sempre perfeito, na animação inteira (0,35 s); ver se bastou. Desviar rende 0,7 s
       livres, e ele, 0,5 s. Ideias: devolver a força do golpe no
       próximo acerto; uma alma que se enche com ele.

@@ -36,7 +36,9 @@ Adicionar à Tela de Início.
 - O boneco de neve tem 20 de vida (em teste); a barra é pequena, lisa e desce de forma contínua. O ponto fraco dele é a cabeça. Derrotado, desmancha-se e, 3 s depois, monta-se de novo inteiro, nunca em cima do pinguim.
 - Ele só tem um ataque: anda até perto, ergue o galho (aviso sorteado de 0,45 a 0,7 s reais) e bate na frente dele. Depois fica 0,7 s parado. Recuar, pular por cima ou passar para trás dele desvia; abaixar, não.
 - O parry só vale de frente para o golpe: vale a animação inteira, 0,35 s, e todo parry é perfeito: desfaz o ataque e atordoa por 0,5 s, sem tirar vida. Atacar com a lança ainda freando fecha a defesa. Errar custa 0,5 s; acertar libera outro na hora.
-- Nenhum golpe, nem no ponto fraco, interrompe o ataque dele.
+- Só o parry e a tontura interrompem o ataque dele: 6 de dano na cabeça, em pouco tempo, o atordoa por 0,8 s; da vez seguinte, custa 1,6 vez mais.
+- As partes dele têm vida própria: base, galho que bate, galho de trás e cabeça. Ferida, a base o faz mancar; quebrada, ele se arrasta e fica mais baixo. O galho partido alcança menos. Cada parte quebrada encurta em 15% o descanso dele. As regras gerais e os números estão em `INIMIGOS.md`.
+- Ele vê a lança apontada ou voando pela frente e protege o rosto com o galho de trás. Por trás, em arco ou no meio do golpe dele, não.
 - Arremessada, a lança fica onde cair: é preciso ir buscá-la. Se bateu no alvo ou na parede, já dá para pegá-la no ar, enquanto cai; antes de bater em algo, não. O contorno claro nela avisa que já dá para pegar.
 - Os golpes saem na última direção apontada, mesmo com o direcional solto.
 - O pinguim tem peso: arranca forte, custa um pouco a chegar ao máximo (0,2 s) e, solto o direcional, escorrega cerca de 10 pixels até parar.
@@ -54,10 +56,13 @@ Adicionar à Tela de Início.
 - `src/main.ts`: tela, escala inteira de pixels, laço do jogo e o que cada golpe causa
 - `src/player.ts`: física do jogador; os ajustes de sensação ficam em `TUNING`
 - `src/combat.ts`: regras do combate (espeto, arremesso, parry); ajustes em `COMBAT`
-- `src/snowman.ts`: o boneco de neve, regras e desenho; ajustes em `SNOWMAN`
+- `src/living.ts`: o que todo inimigo vivo tem: partes com vida, tontura e dor
+- `src/snowman.ts`: as regras do boneco de neve; ajustes em `SNOWMAN`
+- `src/snowman-look.ts`: o desenho dele, em blocos soltos, com as feridas
+- `src/debris.ts`: os pedaços que caem dele e ficam no chão
 - `src/pace.ts`: o ritmo do jogo (92% do tempo real) e o aviso do golpe inimigo
 - `src/slug.ts`: o slugpenguin, o protagonista: corpo mole de duas bolas, rabo em corrente e pés que pisam, tudo só desenho
-- `src/gaze.ts`: para onde o slugpenguin olha: escolhe o que chama mais a atenção, num círculo em volta dele, e descansa depois de um tempo; os olhos vão primeiro e a cabeça segue; a lista do que ele vê é `sights`, em `src/main.ts`
+- `src/gaze.ts`: para onde o slugpenguin olha: escolhe o que chama mais a atenção, num círculo em volta dele, e descansa depois de um tempo; os olhos vão primeiro e a cabeça segue; os inimigos usam o mesmo, sem círculo e quase sem descanso (`HUNTER`); a lista do que o pinguim vê é `sights`, em `src/main.ts`
 - `src/penguin.ts`: o pinguim de antes, para comparar: abre com `?pinguim` no fim do endereço
 - `src/spear.ts`: desenho da lança
 - `src/layer.ts`: rotação do sprite em pixel art, usada nos mortais

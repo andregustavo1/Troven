@@ -1,14 +1,17 @@
-import { COMBAT, Combat, handOf, type CombatEvent } from './combat';
+import { COMBAT, Combat, handOf, tipOf, type CombatEvent } from './combat';
+import { Debris } from './debris';
 import type { Sight } from './gaze';
 import { weightOf } from './damage';
 import { Dust, SNOW, grit } from './dust';
 import { drawHud } from './hud';
 import { Input, type View } from './input';
+import { BROKEN, type Menace } from './living';
 import { PACE } from './pace';
 import { Penguin, type Plot } from './penguin';
 import { Player, type PlayerEvent } from './player';
 import { Slug } from './slug';
-import { Snowman } from './snowman';
+import { Snowman, type Blow } from './snowman';
+import { PIECES } from './snowman-look';
 import { Sound, type SoundName, type SoundOptions } from './sound';
 import { SKY, SpearView } from './spear';
 import { TurnScreen, isUpright } from './turn';
@@ -42,6 +45,8 @@ const penguin = new URLSearchParams(location.search).has('pinguim') ? new Pengui
 const spear = new SpearView();
 const snowman = new Snowman();
 const dust = new Dust();
+/** O que se soltou do boneco: chapéu, galhos. Fica no chão até ele se refazer. */
+const debris = new Debris();
 
 /** Interrompe o rangido da lança sendo puxada, se estiver tocando. */
 let stopAim: (() => void) | null = null;
@@ -147,6 +152,7 @@ function step() {
   stepSnowman();
   updatePenguin();
   dust.update(STEP);
+  debris.update(STEP, view.width);
 }
 
 /** Os corpos se encostaram: quanto mais forte a trombada, mais poeira e som. */
@@ -166,12 +172,30 @@ function onTouch(side: 'side' | 'top' | null) {
   }
 }
 
+/** A lança como os inimigos a veem: é o que os deixa em guarda, ou à vontade quando ela está longe da mão. */
+function menace(): Menace {
+  const { state, x, y, angle } = combat.spear;
+  if (state === 'flying') return { state, ...tipOf(combat.spear), angle };
+  if (state !== 'held') return { state: 'away', x, y, angle };
+  const hand = handOf(player);
+  const [now, aim, long] = combat.stabbing ? ['stabbing', combat.stabAngle, 21 + combat.stabReach] as const
+    : combat.aiming ? ['aiming', combat.aim, 12] as const : ['held', combat.aim, 12] as const;
+  return { state: now, x: hand.x + Math.cos(aim) * long, y: hand.y + Math.sin(aim) * long, angle: aim };
+}
+
 function stepSnowman() {
-  const { warned, swung, rebuilt, hit } = snowman.step(STEP, player, view.width);
+  const { warned, swung, rebuilt, hit, foot, shed } = snowman.step(STEP, player, view.width, menace());
+  if (foot) {
+    // A base ferida arrasta na neve.
+    dust.burst(snowman.x, foot === 'drag' ? 5 : 3, 34, -snowman.facing, SNOW);
+    sfx('turn', snowman.x, { volume: foot === 'drag' ? 0.55 : 0.4, rate: foot === 'drag' ? 0.7 : 0.85 });
+  }
+  if (shed) dust.spark(shed.x, shed.y, 1, 18, Math.PI / 2, 1, SNOW);
   if (warned) sfx('snowman-strike', snowman.x);
   if (swung) sfx('toss', snowman.x);
   if (rebuilt) {
     sfx('rebuild', snowman.x);
+    debris.clear();
     dust.burst(snowman.x, 12, 70, 0, SNOW);
   }
   if (hit) onHit();
@@ -182,7 +206,7 @@ function sights(): Sight[] {
   const { state, x, y } = combat.spear;
   const list: Sight[] = [
     // De pé, o boneco de neve; erguendo o galho, o galho; desmanchado, o monte de neve.
-    snowman.alive ? { what: 'snowman', x: snowman.x, y: snowman.attacking ? -30 : -19, pull: snowman.attacking ? 5 : 2 } : { what: 'snow', x: snowman.x, y: -3, pull: 1 },
+    snowman.alive ? { what: 'snowman', x: snowman.x, y: snowman.head.y - (snowman.attacking ? 13 : 2), pull: snowman.attacking ? 5 : 2 } : { what: 'snow', x: snowman.x, y: -3, pull: 1 },
   ];
   if (state !== 'held') list.push({ what: 'spear', x, y, pull: state === 'flying' ? 9 : state === 'falling' ? 6 : 2.2 });
   return list;
@@ -279,7 +303,8 @@ function onCombat(event: CombatEvent) {
 
 /** A lança acertou o boneco de neve: o peso do dano aparece na pausa, no tranco, nas faíscas e no som. */
 function strike({ x, y, angle, speed, kind }: Extract<CombatEvent, { type: 'hit' }>) {
-  const { weak, damage, destroyed } = snowman.hit(x, y, speed - snowman.motion * Math.cos(angle));
+  const blow = snowman.hit(x, y, speed - snowman.motion * Math.cos(angle), { angle, thrown: kind === 'throw' });
+  const { weak, damage, destroyed } = blow;
   const weight = weightOf(damage);
   snowman.knock((Math.cos(angle) >= 0 ? 1 : -1) * ((kind === 'stab' ? 70 : 95) + weight * 110));
   dust.spark(x, y, 7 + weight * 22, 85 + weight * 110, angle + Math.PI, 1);
@@ -294,12 +319,46 @@ function strike({ x, y, angle, speed, kind }: Extract<CombatEvent, { type: 'hit'
     if (weight > 0.5) dust.ring(x, y, 0.06);
     dust.spark(x, y, 8 + weight * 14, 140 + weight * 60, 0, Math.PI, '#ffd25a');
   }
+  // A neve arrancada pela lança.
+  dust.spark(x, y, 3 + Math.round(weight * 8), 60 + weight * 60, angle, 1.2, SNOW);
+  onWound(blow, x, y, Math.cos(angle) >= 0 ? 1 : -1);
   if (!destroyed) return;
   sfx('crumble', snowman.x);
   dust.spark(snowman.x, -12, 34, 150, -Math.PI / 2, 1.6, SNOW);
   dust.burst(snowman.x, 16, 90, 0, SNOW);
   freeze = Math.max(freeze, 0.12);
   shake = 0.18;
+}
+
+/** Uma parte dele se feriu ou quebrou, ou a tontura o derrubou: cada coisa se solta, soa e pesa do seu jeito. */
+function onWound({ part, harm, dazed }: Blow, x: number, y: number, away: 1 | -1) {
+  const { x: sx, facing } = snowman;
+  if (harm) {
+    freeze = Math.max(freeze, harm === BROKEN ? 0.13 : 0.09);
+    shake = Math.max(shake, harm === BROKEN ? 0.16 : 0.09);
+  }
+  if (harm && part === 'head') {
+    if (harm === BROKEN) debris.toss(PIECES.eye, sx + facing * 4, y, facing * 40, -90);
+    else debris.toss(PIECES.hat, sx, snowman.head.y - 5, away * 55, -170);
+    sfx(harm === BROKEN ? 'snowman-wound' : 'flip', x, { rate: 1.1 });
+  }
+  if (harm && (part === 'arm' || part === 'guard')) {
+    const side = part === 'arm' ? facing : -facing;
+    debris.toss(harm === BROKEN ? PIECES.branch : PIECES.twig, sx + side * 12, y - 2, away * 70, -140, side > 0 ? 0 : Math.PI);
+    // Madeira partindo.
+    sfx('stick', x, { rate: harm === BROKEN ? 1.15 : 1.5, volume: harm === BROKEN ? 1 : 0.6 });
+  }
+  if (harm && part === 'leg') {
+    for (const side of harm === BROKEN ? [1, -1] : [facing]) debris.toss(PIECES.lump, sx + side * 8, -4, side * (45 + Math.random() * 25), -80);
+    dust.burst(sx, harm === BROKEN ? 18 : 8, 80, 0, SNOW);
+    sfx('crumble', sx, { rate: harm === BROKEN ? 1.15 : 1.4, volume: harm === BROKEN ? 0.8 : 0.45 });
+  }
+  if (dazed) {
+    dust.star(sx, snowman.head.y, 14, '#ffe9a8');
+    dust.ring(sx, snowman.head.y, 0.03, '#ffd25a');
+    sfx('block', sx, { rate: 0.6 });
+    freeze = Math.max(freeze, 0.13);
+  }
 }
 
 /** O golpe do boneco de neve chegou no pinguim: aparado ou certeiro. */
@@ -335,6 +394,7 @@ function restart() {
   player.revive(view.width * START);
   combat.reset();
   snowman.reset();
+  debris.clear();
   hushAim();
   sfx('revive');
   dust.burst(player.x, 14, 80);
@@ -360,6 +420,7 @@ function draw() {
   ctx.save();
   if (shake > 0) ctx.translate(Math.round(Math.random() * 2 - 1), Math.round(Math.random() * 2 - 1));
   if (penguin instanceof Penguin) penguin.drawGhosts(plot);
+  cast((to) => debris.draw(to, groundY));
   cast((to) => snowman.draw(to, groundY));
   cast((to) => penguin.draw(to, player.x, groundY + player.y, player, spear.held(to, groundY, player, penguin, combat, plot)));
   cast((to) => spear.drawAway(to, groundY, combat, plot));

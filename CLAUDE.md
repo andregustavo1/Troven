@@ -33,7 +33,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 ## Dificuldade
 
 - O jogo é para ser difícil e mecânico: não facilitar golpes, tempos ou recomeços por conta própria.
-- Todo parry é perfeito, e a janela é a animação inteira (0,35 s): lança girando, defende. Não existe bloqueio comum. Só o parry atordoa (0,5 s) e zera o ataque, sem tirar vida; nenhum golpe de lança interrompe nada.
+- Todo parry é perfeito, e a janela é a animação inteira (0,35 s): lança girando, defende. Não existe bloqueio comum. O parry atordoa (0,5 s) e zera o ataque, sem tirar vida. Fora ele, só a tontura, de muitas pancadas na cabeça, interrompe um ataque.
 - O golpe acerta até o pixel em que a ponta da lança aparece, nem menos nem mais. Só isso: o trecho do espeto que machuca (até 0,13 s) e o arremesso, que acerta só com a ponta, ficam como estão. Mudou o tamanho da lança, conferir de novo.
 - O dano da lança vem da velocidade do encontro, na direção do golpe e na hora do acerto, com ×1,5 no ponto fraco (`src/damage.ts`). "Ponto fraco", não "cabeça": na maioria é a cabeça, mas cada inimigo define o seu.
 - Na luta, o dano nunca aparece em números: só na pausa, no tranco, nas partículas, no som e na barra.
@@ -42,6 +42,14 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - O aviso de todo golpe inimigo é sorteado a cada vez, de 0,45 a 0,7 s reais (`src/pace.ts`), para não dar para decorar o ritmo. A pose aparece inteira logo no começo, e é o único aviso: sem brilho nem outro sinal da hora do golpe.
 - O jogo inteiro anda a 92% (`PACE`), sem mudar a janela do parry nem os avisos, que são em tempo real.
 - O golpe certeiro tem uma pausa curta, para dar peso.
+
+## Inimigos vivos
+
+- As regras gerais estão em `INIMIGOS.md`: ler antes de criar ou mexer num inimigo. Todo inimigo segue o pinguim e a lança com os olhos e a cabeça, reage à lança, sente dor e tem partes com vida própria (`src/living.ts`).
+- Parte ferida ou quebrada se vê no corpo, nunca em barra, ícone ou número, e muda o jeito de lutar. Nenhum golpe sozinho quebra uma parte.
+- Quebrar uma parte troca o perigo, não acaba com ele. O aviso do golpe não muda.
+- A dor não interrompe ataque.
+- A pose de defesa não pode se parecer com a do aviso do golpe.
 
 ## Sons
 

@@ -14,11 +14,19 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 /** Distância em que o interesse cai pela metade. */
 const FAR = 260;
-/** Só repara no que está neste círculo em volta dele, em pixels; no que é urgente, um pouco mais longe. */
-const CIRCLE = { near: 95, urgent: 150 };
-/** Segundos que uma coisa sem urgência prende o olhar, e de descanso depois, olhando para a frente: mínimo e sorteio. */
-const INTEREST = { min: 1, extra: 1.2 };
-const REST = { min: 3, extra: 3.5 };
+/** O jeito de olhar de cada um. */
+export interface Habits {
+  /** Só repara no que está neste círculo em volta dele, em pixels; no que é urgente, um pouco mais longe. */
+  near: number;
+  urgent: number;
+  /** Segundos que uma coisa sem urgência prende o olhar, e de descanso depois, olhando para a frente: mínimo e sorteio. */
+  interest: readonly [min: number, extra: number];
+  rest: readonly [min: number, extra: number];
+}
+/** O pinguim: distraído, na maior parte do tempo olha para a frente. */
+const CALM: Habits = { near: 95, urgent: 150, interest: [1, 1.2], rest: [3, 3.5] };
+/** Um inimigo: vê a tela toda e quase não tira os olhos do pinguim e da lança. */
+export const HUNTER: Habits = { near: Infinity, urgent: Infinity, interest: [2.5, 3], rest: [0.3, 0.5] };
 /** Quanto o alvo atual vale a mais: sem isto, ele ficaria indeciso entre dois parecidos. */
 const LOYAL = 1.35;
 /** Rapidez dos olhos e da cabeça, e quanto a cabeça se inclina no máximo, em radianos. */
@@ -57,11 +65,13 @@ export class Gaze {
   /** Distração: tempo até a próxima, quanto resta desta e para onde. */
   private idle = 4;
   /** Quanto ainda aguenta olhar para algo sem urgência, e quanto falta do descanso. */
-  private interest = INTEREST.min;
+  private interest: number;
   private rest = 0;
   private glance = { left: 0, side: 1 as 1 | -1, pitch: 0 };
 
-  constructor(private random: () => number = Math.random) {}
+  constructor(private random: () => number = Math.random, private habits: Habits = CALM) {
+    this.interest = habits.interest[0];
+  }
 
   settle(facing: 1 | -1) {
     this.turn = this.side = facing;
@@ -102,7 +112,7 @@ export class Gaze {
       const far = Math.hypot(s.x - me.head.x, s.y - me.head.y);
       const alarm = s.pull >= URGENT;
       // Na beira do círculo, o que ele já olha não fica entrando e saindo.
-      if (far > (alarm ? CIRCLE.urgent : CIRCLE.near) * (s.what === this.focus ? 1.15 : 1) || (!alarm && this.rest > 0)) continue;
+      if (far > (alarm ? this.habits.urgent : this.habits.near) * (s.what === this.focus ? 1.15 : 1) || (!alarm && this.rest > 0)) continue;
       const worth = (s.pull / (1 + far / FAR)) * (s.what === this.focus ? LOYAL : 1);
       if (worth > most) [best, most] = [s, worth];
     }
@@ -117,12 +127,13 @@ export class Gaze {
     } else this.next = this.focus;
     const seen = sights.find((s) => s.what === this.focus) ?? null;
     const urgent = !!best && best.pull >= URGENT;
-    if (urgent) this.interest = INTEREST.min;
+    const { interest, rest } = this.habits;
+    if (urgent) this.interest = interest[0];
     else if (seen && this.rest <= 0) {
       this.interest -= dt;
       if (this.interest <= 0) {
-        this.rest = REST.min + this.random() * REST.extra;
-        this.interest = INTEREST.min + this.random() * INTEREST.extra;
+        this.rest = rest[0] + this.random() * rest[1];
+        this.interest = interest[0] + this.random() * interest[1];
       }
     }
 

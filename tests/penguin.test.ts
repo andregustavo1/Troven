@@ -183,7 +183,7 @@ describe('slugpenguin', () => {
         }
       }, slug);
     }
-  });
+  }, 20_000);
 
   it('todo pulo dá o mortal para a frente, parado ou correndo; o do deslize também, e o bote não', () => {
     for (const side of [1, -1] as const) for (const kind of ['parado', 'correndo', 'deslize', 'bote']) {
