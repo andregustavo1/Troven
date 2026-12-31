@@ -32,12 +32,14 @@ O que está decidido para o próximo patch, que entra **inteiro de uma vez**. Na
 
 ### Bolsa e mão
 - Bolsa pequena na coxa do pinguim, com 7 espaços, mais 1 item na mão.
+- Desenho: a de couro com fivela (conceito 1), um pouco maior que no conceito.
+- Aberta: fila de 7 espaços no alto da tela, com a mão separada, num círculo dourado (conceito 2).
 - Qualquer item vai na mão: consumível, material ou a lança.
 - Com a mão ocupada, a lança vai para as costas: só uma, sem gastar espaço da bolsa.
 
 ## Em aberto
 - [ ] Quais são os nove materiais (sugestão abaixo).
-- [ ] Desenho da bolsa e como ela abre (três conceitos enviados).
+- [ ] Aprovar o tamanho novo da bolsa (enviado). Que botão a abre e como se escolhe o item na fila.
 - [ ] Desenho de cada cabo e de cada ponta; desenho do templo e da forja.
 - [ ] Quais almas existem, o que fazem e como se enchem. O usuário não gostou de só o parry encher. Sugestão: cada
       alma se enche de um jeito (parry perfeito, velocidade, ponto fraco, tempo no ar).
