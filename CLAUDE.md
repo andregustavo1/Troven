@@ -38,7 +38,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 
 ## Slugpenguin
 
-- É o protagonista (`src/slug.ts`), com desenho aprovado: mancha preta com rabo comprido, sem barriga branca, cachecol vermelho, patas laranja, nadadeira azul-escura. Não redesenhar sem pedido.
+- É o protagonista (`src/slug.ts`), com desenho aprovado: mancha preta com cauda curta que afina, como a do slugcat (no deslize, apontada de leve para cima), sem barriga branca, cachecol vermelho, patas laranja, nadadeira azul-escura. Não redesenhar sem pedido.
 - O corpo é mole e sem quadros prontos: duas bolas presas a uma distância fixa, puxadas por molas para a pose do momento; o rabo é firme na base e mole na ponta. É tudo desenho: quem manda no jogo é o `Player`.
 - Valem para ele as regras da empunhadura, da área que leva golpe, da lança apoiada e das animações, abaixo.
 - O pinguim de antes continua no jogo para comparar, com `?pinguim` no endereço.

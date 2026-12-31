@@ -13,7 +13,7 @@ const COLORS = {
 };
 
 /** Raios de cada parte, em pixels. */
-const SIZE = { hip: 5, chest: 4.5, head: 4.7, tail: [4, 4.1, 3.2, 2.2, 0.9] };
+const SIZE = { hip: 5, chest: 4.5, head: 4.7, tail: [4, 3.2, 2.5, 1.8, 1.2] };
 /** Distância entre as duas bolas do corpo, e até onde a cabeça se afasta do peito. */
 const BONE = 6.8;
 const NECK = 10;
@@ -22,7 +22,7 @@ const SOFT = { hip: { rate: 42, feel: 0.35 }, chest: { rate: 27, feel: 0.8 }, he
 /** Abaixo de 1 a mola passa um pouco do ponto antes de assentar. */
 const DAMPING = 0.72;
 /** Rabo: comprimento e firmeza de cada pedaço, da base para a ponta; `follow` é quanto ele acompanha os trancos do corpo. */
-const TAIL = { long: [6, 5, 4.6, 4], stiff: [620, 260, 120, 60], gravity: 230, drag: 5, follow: 0.6 };
+const TAIL = { long: [5, 4, 3.6, 3.2], stiff: [620, 260, 120, 60], gravity: 230, drag: 5, follow: 0.6 };
 /** Centro em volta do qual ele gira nos mortais. */
 const PIVOT = -13;
 const ARM = 13;
@@ -56,9 +56,9 @@ const turned = ({ x, y }: Point, angle: number): Point => ({ x: x * Math.cos(ang
 
 /** Para onde o rabo aponta em cada pose, da base para a ponta; x positivo é a frente. */
 const TAILS = {
-  rest: [at(-0.85, 0.5), at(-0.95, 0.3), at(-1, 0.1), at(-0.9, -0.45)],
+  rest: [at(-0.7, 0.7), at(-0.95, 0.3), at(-1, 0.1), at(-1, 0)],
   run: [at(-1, -0.15), at(-0.97, -0.25), at(-1, 0.2), at(-0.85, 0.5)],
-  belly: [at(-1, -0.1), at(-0.95, -0.35), at(-0.8, -0.6), at(-0.45, -0.9)],
+  belly: [at(-1, -0.05), at(-0.97, -0.25), at(-0.9, -0.45), at(-0.85, -0.55)],
   air: [at(-0.55, 0.83), at(-0.5, 0.86), at(-0.65, 0.75), at(-0.9, 0.4)],
 };
 
@@ -356,17 +356,20 @@ export class Slug {
   private dragTail(dt: number, player: Player, pose: Pose, jolt: Point) {
     const spin = this.spin(player);
     const base = this.world(player, this.hip);
-    const drag = Math.exp(-TAIL.drag * dt);
-    const firm = player.sliding ? 2.5 : player.dead ? 0.3 : !player.grounded ? 0.45 : 1;
+    // De barriga ela fica quase firme, levada com o corpo; no resto, o ar a segura para trás.
+    const drag = Math.exp(-(player.sliding ? 45 : TAIL.drag) * dt);
+    const along = player.sliding ? player.vx : 0;
+    const firm = player.dead ? 0.3 : !player.grounded ? 0.45 : 1;
     const wag = Math.sin(this.time * 1.7) * 0.12 + (this.still > 0 ? 0 : Math.sin(this.stride) * 0.25);
     let prev: Point = base;
     this.tail.forEach((n, i) => {
       const long = TAIL.long[i]!;
       const way = turned(pose.tail[i]!, spin + wag * (i / 3) * player.facing);
       const size = Math.hypot(way.x, way.y);
-      const k = TAIL.stiff[i]! * firm;
-      n.vx += jolt.x * TAIL.follow;
-      n.vx = (n.vx + (prev.x + (way.x / size) * long - n.x) * k * dt) * drag;
+      const k = player.sliding ? 1500 : TAIL.stiff[i]! * firm;
+      // De barriga, acompanha inteiro: a freada não a joga por cima do corpo.
+      n.vx += jolt.x * (player.sliding ? 1 : TAIL.follow);
+      n.vx = along + (n.vx - along + (prev.x + (way.x / size) * long - n.x) * k * dt) * drag;
       n.vy = (n.vy + ((prev.y + (way.y / size) * long - n.y) * k + TAIL.gravity) * dt) * drag;
       const [ox, oy] = [n.x, n.y];
       n.x += n.vx * dt;
