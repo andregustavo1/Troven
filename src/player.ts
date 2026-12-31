@@ -4,10 +4,19 @@ export const TUNING = {
   runSpeed: 112.5,
   /** Carregando o arremesso ele não anda; o impulso do pulo e do deslize sai com esta fração. */
   aimDash: 0.25,
+  /**
+   * Peso: o arrasto cresce com a velocidade, então ele arranca forte e custa a chegar ao máximo; ao soltar, o atrito
+   * do chão o segura aos poucos, e ele ainda escorrega um pouco. No ar quase não há o que o freie.
+   */
   groundAccel: 850,
-  groundBrake: 1100,
+  groundDrag: 4.5,
+  friction: 360,
+  frictionDrag: 3.2,
+  /** Virar no chão empurra contra o embalo, além do atrito. */
+  turnPush: 400,
   airAccel: 560,
-  airBrake: 220,
+  airDrag: 1.2,
+  airFriction: 150,
   gravity: 800,
   /** A queda é mais rápida que a subida, para o pulo não parecer flutuante. */
   fallGravity: 1.4,
@@ -261,8 +270,10 @@ export class Player {
     const target = this.ducking || input.slow ? 0 : input.axis * t.runSpeed;
     const speedingUp = target !== 0 && Math.sign(target) === Math.sign(this.vx || target)
       && Math.abs(target) > Math.abs(this.vx);
-    const braking = this.grounded ? t.groundBrake : target === 0 ? t.airBrake : t.airAccel;
-    const rate = speedingUp ? (this.grounded ? t.groundAccel : t.airAccel) : braking;
+    const speed = Math.abs(this.vx);
+    const rate = this.grounded
+      ? speedingUp ? t.groundAccel - t.groundDrag * speed : t.friction + t.frictionDrag * speed + (target * this.vx < 0 ? t.turnPush : 0)
+      : speedingUp ? t.airAccel - t.airDrag * speed : target === 0 ? t.airFriction + t.airDrag * speed : t.airAccel;
     // Mirar no ar não freia um pulo que já vinha embalado.
     const keep = input.slow && input.axis !== 0 && Math.sign(input.axis) === Math.sign(this.vx);
     this.dash = Math.max(0, this.dash - dt);

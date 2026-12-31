@@ -36,6 +36,7 @@ Adicionar à Tela de Início.
 - Nenhum golpe, nem o crítico, interrompe o ataque dele.
 - Arremessada, a lança fica onde cair: é preciso ir buscá-la. O contorno claro nela avisa que já dá para pegar.
 - Os golpes saem na última direção apontada, mesmo com o direcional solto.
+- O pinguim tem peso: arranca forte, custa um pouco a chegar ao máximo (0,2 s) e, solto o direcional, escorrega cerca de 10 pixels até parar.
 - Os pulos não têm espera: tocou o chão, já pode pular de novo (apertar até 0,12 s antes também vale). Só o deslize espera 0,75 s para se repetir.
 - Pular no meio do deslize leva o embalo dele: vai mais longe e mais rápido, e quase não freia no ar. Virar para trás corta o embalo.
 - O pulo alto atravessa o corpo do inimigo; os outros esbarram. Por cima, o pinguim escorrega.

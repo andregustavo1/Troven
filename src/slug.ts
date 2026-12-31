@@ -21,8 +21,8 @@ const NECK = 10;
 const SOFT = { hip: { rate: 42, feel: 0.35 }, chest: { rate: 27, feel: 0.8 }, head: { rate: 25, feel: 1 } };
 /** Abaixo de 1 a mola passa um pouco do ponto antes de assentar. */
 const DAMPING = 0.72;
-/** Rabo: comprimento e firmeza de cada pedaço, da base para a ponta. */
-const TAIL = { long: [6, 5, 4.6, 4], stiff: [620, 260, 120, 60], gravity: 230, drag: 5 };
+/** Rabo: comprimento e firmeza de cada pedaço, da base para a ponta; `follow` é quanto ele acompanha os trancos do corpo. */
+const TAIL = { long: [6, 5, 4.6, 4], stiff: [620, 260, 120, 60], gravity: 230, drag: 5, follow: 0.6 };
 /** Centro em volta do qual ele gira nos mortais. */
 const PIVOT = -13;
 const ARM = 13;
@@ -154,7 +154,7 @@ export class Slug {
     this.sway = at(clamp(this.chest.x - pose.chest.x, -4, 4), clamp(this.chest.y - pose.chest.y, -4, 4));
 
     this.walk(dt, player, pose, moving);
-    this.dragTail(dt, player, pose);
+    this.dragTail(dt, player, pose, jolt);
     this.dragScarf(dt, player);
     // A nadadeira solta balança com o corpo; caindo, bate para segurar a queda.
     const flap = !player.grounded && player.vy > 0 ? Math.sin(this.time * 34) * 4 : 0;
@@ -353,11 +353,11 @@ export class Slug {
     });
   }
 
-  private dragTail(dt: number, player: Player, pose: Pose) {
+  private dragTail(dt: number, player: Player, pose: Pose, jolt: Point) {
     const spin = this.spin(player);
     const base = this.world(player, this.hip);
     const drag = Math.exp(-TAIL.drag * dt);
-    const firm = player.sliding ? 1.5 : player.dead ? 0.3 : !player.grounded ? 0.45 : 1;
+    const firm = player.sliding ? 2.5 : player.dead ? 0.3 : !player.grounded ? 0.45 : 1;
     const wag = Math.sin(this.time * 1.7) * 0.12 + (this.still > 0 ? 0 : Math.sin(this.stride) * 0.25);
     let prev: Point = base;
     this.tail.forEach((n, i) => {
@@ -365,14 +365,18 @@ export class Slug {
       const way = turned(pose.tail[i]!, spin + wag * (i / 3) * player.facing);
       const size = Math.hypot(way.x, way.y);
       const k = TAIL.stiff[i]! * firm;
+      n.vx += jolt.x * TAIL.follow;
       n.vx = (n.vx + (prev.x + (way.x / size) * long - n.x) * k * dt) * drag;
       n.vy = (n.vy + ((prev.y + (way.y / size) * long - n.y) * k + TAIL.gravity) * dt) * drag;
       const [ox, oy] = [n.x, n.y];
       n.x += n.vx * dt;
       n.y += n.vy * dt;
-      // Preso ao pedaço anterior; o que a corrente corrige vira velocidade.
+      // Preso ao pedaço anterior: não estica, e só encurta quando está virado para o lado errado. É o que o deixa passar
+      // pelo corpo ao virar, em vez de ficar dobrado ali. O que isso corrige vira velocidade.
       const [dx, dy] = [n.x - prev.x, n.y - prev.y];
-      const d = Math.hypot(dx, dy) || 1;
+      const far = Math.hypot(dx, dy) || 1;
+      const right = clamp((dx * way.x + dy * way.y) / (far * size), 0, 1);
+      const d = far / clamp(far / long, right, 1);
       n.x = prev.x + (dx / d) * long;
       n.y = Math.min(prev.y + (dy / d) * long, -SIZE.tail[i + 1]!);
       n.vx = clamp((n.x - ox) / dt, -500, 500);

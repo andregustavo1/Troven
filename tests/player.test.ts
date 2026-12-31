@@ -18,8 +18,21 @@ describe('movimento', () => {
     const p = new Player();
     run(p, 0.5, { axis: 1 });
     expect(p.vx).toBe(TUNING.runSpeed);
-    run(p, 0.2);
+    run(p, 0.3);
     expect(p.vx).toBe(0);
+  });
+
+  it('tem peso: arranca forte e custa a chegar ao máximo; solto, escorrega um pouco', () => {
+    const p = new Player();
+    run(p, 0.08, { axis: 1 });
+    expect(p.vx).toBeGreaterThan(TUNING.runSpeed * 0.4);
+    run(p, 0.07, { axis: 1 });
+    expect(p.vx).toBeLessThan(TUNING.runSpeed);
+    run(p, 0.5, { axis: 1 });
+    const from = p.x;
+    run(p, 0.5);
+    expect(p.x - from).toBeGreaterThan(7);
+    expect(p.x - from).toBeLessThan(13);
   });
 
   it('vira para o lado em que anda', () => {
@@ -265,7 +278,7 @@ describe('carregando o arremesso', () => {
   it('para de andar, mas ainda pode se virar', () => {
     const p = new Player();
     run(p, 1, false);
-    run(p, 0.15, true);
+    run(p, 0.3, true);
     expect(p.vx).toBe(0);
     const { x } = p;
     p.facing = -1;

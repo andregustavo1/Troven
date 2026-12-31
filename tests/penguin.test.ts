@@ -169,4 +169,18 @@ describe('slugpenguin', () => {
     expect(Math.min(...tops)).toBeGreaterThanOrEqual(TUNING.height - 1);
     expect(Math.max(...tops)).toBeLessThanOrEqual(TUNING.height + 1);
   });
+
+  it('o rabo nunca fica preso na frente do corpo ao virar', () => {
+    for (let first = 5; first <= 100; first += 5) for (const second of [6, 15, 30, 60]) {
+      const slug = new Slug();
+      play(first + second + 160, (n) => ({ axis: n < first ? 1 : n < first + second ? -1 : 0 }), ({ n, player }) => {
+        const nodes = (slug as unknown as { tail: { x: number }[] }).tail;
+        // Parado, ele já passou inteiro para trás, esticado.
+        if (n === first + second + 159) {
+          const behind = nodes.map((t) => (player.x - t.x) * player.facing);
+          behind.forEach((b, i) => expect(b, `${first}/${second}, pedaço ${i}`).toBeGreaterThan(i ? behind[i - 1]! : 2));
+        }
+      }, slug);
+    }
+  });
 });
