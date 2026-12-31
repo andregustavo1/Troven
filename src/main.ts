@@ -5,6 +5,7 @@ import { Input, type View } from './input';
 import { PACE } from './pace';
 import { Penguin, type Plot } from './penguin';
 import { Player, type PlayerEvent } from './player';
+import { Slug } from './slug';
 import { Snowman } from './snowman';
 import { Sound, type SoundName, type SoundOptions } from './sound';
 import { SKY, SpearView } from './spear';
@@ -12,6 +13,8 @@ import { TurnScreen, isUpright } from './turn';
 
 const GROUND = '#1f1626';
 const GROUND_EDGE = '#3a3044';
+/** Sombra dos corpos no fundo, logo abaixo e à direita. */
+const SHADE = '#969aa7';
 /** Menor lado da tela, em pixels do jogo (aproximado: a escala é sempre inteira). */
 const TARGET_SIZE = 180;
 /** Passos fixos de tempo real, e quanto o jogo anda em cada um. */
@@ -32,7 +35,8 @@ const input = new Input(canvas, view);
 const sound = new Sound();
 const player = new Player();
 const combat = new Combat();
-const penguin = new Penguin();
+/** O slugpenguin; com `?pinguim` no endereço entra o pinguim de antes, para comparar os dois. */
+const penguin = new URLSearchParams(location.search).has('pinguim') ? new Penguin() : new Slug();
 const spear = new SpearView();
 const snowman = new Snowman();
 const dust = new Dust();
@@ -315,6 +319,14 @@ function restart() {
   dust.spark(player.x, -11, 14, 90);
 }
 
+/** Desenha o que `paint` pintar, com a sombra dele por baixo. */
+function cast(paint: (plot: Plot) => void) {
+  const cells: [number, number, string][] = [];
+  paint((x, y, color) => cells.push([x, y, color]));
+  for (const [x, y] of cells) if (y + 2 < groundY) plot(x + 2, y + 2, SHADE);
+  for (const [x, y, color] of cells) plot(x, y, color);
+}
+
 function draw() {
   ctx.fillStyle = SKY;
   ctx.fillRect(0, 0, view.width, groundY);
@@ -325,10 +337,10 @@ function draw() {
 
   ctx.save();
   if (shake > 0) ctx.translate(Math.round(Math.random() * 2 - 1), Math.round(Math.random() * 2 - 1));
-  penguin.drawGhosts(plot);
-  snowman.draw(plot, groundY);
-  penguin.draw(plot, player.x, groundY + player.y, player, spear.held(plot, groundY, player, penguin, combat));
-  spear.drawAway(plot, groundY, combat);
+  if (penguin instanceof Penguin) penguin.drawGhosts(plot);
+  cast((to) => snowman.draw(to, groundY));
+  cast((to) => penguin.draw(to, player.x, groundY + player.y, player, spear.held(to, groundY, player, penguin, combat, plot)));
+  cast((to) => spear.drawAway(to, groundY, combat, plot));
   dust.draw(plot, groundY);
   snowman.drawBar(plot, groundY, view.width);
   ctx.restore();

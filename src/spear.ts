@@ -1,5 +1,5 @@
 import { COMBAT, handOf, type Combat } from './combat';
-import type { Carry, Held, Penguin, Plot, Point } from './penguin';
+import type { Carry, Held, Holder, Plot, Point } from './penguin';
 import type { Player } from './player';
 
 /** Espeto de madeira deitado, com a ponta para a direita, um caractere por pixel. */
@@ -57,14 +57,14 @@ export class SpearView {
   private time = 0;
   private flow = 0;
 
-  update(dt: number, player: Player, combat: Combat, penguin: Penguin) {
+  update(dt: number, player: Player, combat: Combat, penguin: Holder) {
     this.time += dt;
     this.flow = combat.aiming ? this.flow + (14 + combat.power * 40) * dt : 0;
     this.settle(dt, player, combat, penguin);
   }
 
   /** Leva a lança carregada para o descanso desta pose, a partir de onde ela estiver. */
-  private settle(dt: number, player: Player, combat: Combat, penguin: Penguin) {
+  private settle(dt: number, player: Player, combat: Combat, penguin: Holder) {
     const f = player.facing;
     if (f !== this.facing) {
       // Ao se virar, ela passa por cima, de um lado para o outro.
@@ -175,8 +175,8 @@ export class SpearView {
     return combat.recovering ? pose : { ...blend(pose, combat.parryAge / DRAW_IN), angle: pose.angle };
   }
 
-  /** A lança na mão, para o pinguim desenhar no meio do próprio corpo; nulo quando ela está fora dela. */
-  held(plot: Plot, groundY: number, player: Player, penguin: Penguin, combat: Combat): Held | null {
+  /** A lança na mão, para o pinguim desenhar no meio do próprio corpo; nulo quando ela está fora dela. O vento e a mira saem em `fx`. */
+  held(plot: Plot, groundY: number, player: Player, penguin: Holder, combat: Combat, fx = plot): Held | null {
     if (!combat.armed) return null;
     const f = player.facing;
     const strike = this.strike(player, combat);
@@ -185,39 +185,41 @@ export class SpearView {
     return {
       hand: at,
       // Mirando, aparando ou apontada para cima, ela passa atrás da cabeça.
-      behind: combat.aiming || combat.guarding || this.coast !== null || Math.sin(pose.angle) < (strike ? -0.3 : -0.6),
-      draw: () => this.draw(plot, groundY, player, at, facingAngle(pose.angle, f) + at.spin, pose.ahead, combat),
+      behind: combat.aiming || combat.guarding || this.coast !== null || Math.sin(pose.angle) < (strike ? -0.3 : -0.6)
+        || (!strike && penguin.carry(player).under === true),
+      draw: () => this.draw(plot, fx, groundY, player, at, facingAngle(pose.angle, f) + at.spin, pose.ahead, combat),
     };
   }
 
   /** Fora da mão: no ar ou no chão. */
-  drawAway(plot: Plot, groundY: number, combat: Combat) {
+  drawAway(plot: Plot, groundY: number, combat: Combat, fx = plot) {
     if (combat.armed) return;
     const { spear } = combat;
     // O que passa do chão some dentro dele: a ponta enterrada.
     const above: Plot = (x, y, color) => {
       if (y < groundY) plot(x, y, color);
     };
-    if (spear.state === 'flying') this.drawStreak(plot, groundY, combat);
+    if (spear.state === 'flying') this.drawStreak(fx, groundY, combat);
     // O contorno só avisa que já dá para pegar.
     drawSpear(above, spear.x, groundY + spear.y, spear.angle, combat.canPick ? mix(SKY, WHITE, 0.6 + Math.sin(this.time * 4) * 0.2) : undefined);
   }
 
   /** `hand` é relativo ao ponto entre os pés, e o meio da lança fica `ahead` pixels adiante dela. */
-  private draw(plot: Plot, groundY: number, player: Player, hand: Point, angle: number, ahead: number, combat: Combat) {
-    const above: Plot = (x, y, color) => {
-      if (y < groundY) plot(x, y, color);
+  private draw(plot: Plot, fx: Plot, groundY: number, player: Player, hand: Point, angle: number, ahead: number, combat: Combat) {
+    const over = (to: Plot): Plot => (x, y, color) => {
+      if (y < groundY) to(x, y, color);
     };
+    const light = over(fx);
     const x = player.x + hand.x;
     const y = groundY + player.y + hand.y;
     if (combat.aiming) {
-      this.drawDots(above, groundY, player, combat);
+      this.drawDots(light, groundY, player, combat);
     } else if (combat.stabbing) {
       const from = handOf(player);
-      drawWind(above, from.x, groundY + from.y, angle, combat.stabAge / COMBAT.stabTime);
-    } else if (combat.guarding || this.coast) this.drawGuard(above, x, y, player.facing, angle, combat);
+      drawWind(light, from.x, groundY + from.y, angle, combat.stabAge / COMBAT.stabTime);
+    } else if (combat.guarding || this.coast) this.drawGuard(light, x, y, player.facing, angle, combat);
     const [cx, cy] = [x + Math.cos(angle) * ahead, y + Math.sin(angle) * ahead];
-    drawSpear(above, cx, cy, angle);
+    drawSpear(over(plot), cx, cy, angle);
   }
 
   /** O disco do giro: borrão das duas metades da lança e linhas de vento em volta do punho. No perfeito, um anel se abre. */

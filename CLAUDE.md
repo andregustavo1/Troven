@@ -36,7 +36,14 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Depois de uma ligação o iPhone pode deixar o canal de áudio mudo para sempre: o primeiro toque abre um canal novo (`Sound.wake`), em vez de religar o antigo.
 - O pinguim não faz nenhum som que pareça de bicho ou de gente. Só gravações CC0 do OpenGameArt, com crédito em `src/sfx/CREDITOS.md`; nunca inventar sons sintetizados.
 
-## Pinguim
+## Slugpenguin
+
+- É o protagonista (`src/slug.ts`), com desenho aprovado: mancha preta com rabo comprido, sem barriga branca, cachecol vermelho, patas laranja, nadadeira azul-escura. Não redesenhar sem pedido.
+- O corpo é mole e sem quadros prontos: duas bolas presas a uma distância fixa, puxadas por molas para a pose do momento; o rabo é firme na base e mole na ponta. É tudo desenho: quem manda no jogo é o `Player`.
+- Valem para ele as regras da empunhadura, da área que leva golpe, da lança apoiada e das animações, abaixo.
+- O pinguim de antes continua no jogo para comparar, com `?pinguim` no endereço.
+
+## Pinguim de antes
 
 - Modelo aprovado pixel a pixel em `src/penguin.ts` (olho branco, bico preto e laranja, cachecol logo abaixo do bico): não redesenhar sem pedido.
 - Ícone aprovado (rosto de frente, cachecol e lança atrás): é o do PWA e o do favicon, em `public/`; o desenho está em `src/trophies.ts` (`penguin`), no commit `301684a`, guardado para usos futuros. Não redesenhar sem pedido.

@@ -97,7 +97,17 @@ export interface Act { kind: 'stab' | 'aim' | 'guard' | 'block' | 'counter'; ang
  * Como a lança é carregada: o punho em coordenadas do pinguim (x para a frente, y para baixo, 0 no chão), o ângulo
  * (0 é a frente, negativo é para cima) e quanto o meio dela fica adiante do punho.
  */
-export interface Carry extends Point { angle: number; ahead: number }
+export interface Carry extends Point {
+  angle: number;
+  ahead: number;
+  /** Passa por trás do corpo, seja qual for o ângulo. */
+  under?: boolean;
+}
+/** O que a lança precisa saber do corpo de quem a segura. */
+export interface Holder {
+  carry(player: Player): Carry;
+  place(player: Player, lx: number, ly: number): Point & { spin: number };
+}
 /** A lança na mão. `hand` é relativo ao ponto entre os pés; `behind` a põe entre o corpo e a cabeça, sem cobrir o rosto. */
 export interface Held { hand: Point; behind: boolean; draw: () => void }
 

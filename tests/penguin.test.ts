@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { COMBAT, Combat, type CombatControls } from '../src/combat';
 import { Penguin, type Act } from '../src/penguin';
 import { Player, TUNING, touches, type Controls } from '../src/player';
+import { Slug } from '../src/slug';
 import { SpearView } from '../src/spear';
 
 const DT = 1 / 120;
@@ -10,10 +11,9 @@ const IDLE = { axis: 0, aimX: 0, aimY: 0, jumpPressed: false, jumpHeld: false, a
 type Input = Partial<Controls & CombatControls>;
 
 /** Roda `steps` passos com o pinguim desenhado em cada um; `see` recebe o que saiu na tela. */
-function play(steps: number, input: (n: number) => Input, see: (f: { n: number; spear: SpearView; cells: [number, number][]; player: Player; combat: Combat; hand: { x: number; y: number } | null }) => void) {
+function play(steps: number, input: (n: number) => Input, see: (f: { n: number; spear: SpearView; cells: [number, number][]; player: Player; combat: Combat; hand: { x: number; y: number } | null }) => void, penguin: Penguin | Slug = new Penguin()) {
   const player = new Player();
   const combat = new Combat();
-  const penguin = new Penguin();
   const spear = new SpearView();
   player.x = 200;
   for (let n = 0; n < steps; n++) {
@@ -141,5 +141,32 @@ describe('pinguim', () => {
       expect(hand === null).toBe(!combat.armed);
       expect(cells.length).toBeGreaterThan(200);
     });
+  });
+});
+
+describe('slugpenguin', () => {
+  for (const [name, input] of Object.entries(SCENES)) {
+    it(`${name}: inteiro, sem entrar no chão, sem se esticar, com a mão na lança`, () => {
+      play(400, input, ({ cells, player, combat, hand }) => {
+        expect(cells.length).toBeGreaterThan(200);
+        for (const [x, y] of cells) {
+          if (!Number.isInteger(x) || !Number.isInteger(y) || y >= GROUND) throw new Error(`pixel em ${x}, ${y}`);
+          // O rabo e o cachecol arrastam, mas nada se solta do corpo.
+          if (Math.hypot(x - player.x, y - GROUND - player.y + 13) > 44) throw new Error(`solto em ${x}, ${y}`);
+        }
+        expect(combat.armed).toBe(true);
+        expect(Math.hypot(hand!.x, hand!.y + 14)).toBeLessThan(22);
+      }, new Slug());
+    });
+  }
+
+  it('volta a ficar em pé e quieto depois de correr', () => {
+    const tops: number[] = [];
+    play(400, (n) => ({ axis: n < 60 ? 1 : 0 }), ({ n, cells }) => {
+      if (n > 330) tops.push(GROUND - Math.min(...cells.map(([, y]) => y)));
+    }, new Slug());
+    // Em pé tem a altura da área de acerto; só a respiração mexe.
+    expect(Math.min(...tops)).toBeGreaterThanOrEqual(TUNING.height - 1);
+    expect(Math.max(...tops)).toBeLessThanOrEqual(TUNING.height + 1);
   });
 });

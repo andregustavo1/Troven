@@ -1,7 +1,7 @@
 # Troven
 
 Jogo 2D em pixel art, para jogar como PWA no iPhone. Por enquanto é um protótipo de combate e
-movimentação: um pinguim com a lança de madeira contra um boneco de neve, numa tela só. Abriu, está jogando.
+movimentação: o slugpenguin, um pinguim de corpo mole, com a lança de madeira contra um boneco de neve, numa tela só. Abriu, está jogando.
 
 O jogo completo de antes (aventura com chefes, cajados, clone, treino, cenários) está no commit `301684a`.
 
@@ -48,7 +48,8 @@ Adicionar à Tela de Início.
 - `src/combat.ts`: regras do combate (espeto, arremesso, parry); ajustes em `COMBAT`
 - `src/snowman.ts`: o boneco de neve, regras e desenho; ajustes em `SNOWMAN`
 - `src/pace.ts`: o ritmo do jogo (92% do tempo real) e o aviso do golpe inimigo
-- `src/penguin.ts`: desenho do pinguim (em texto, um caractere por pixel) e animação
+- `src/slug.ts`: o slugpenguin, o protagonista: corpo mole de duas bolas, rabo em corrente e pés que pisam, tudo só desenho
+- `src/penguin.ts`: o pinguim de antes, para comparar: abre com `?pinguim` no fim do endereço
 - `src/spear.ts`: desenho da lança
 - `src/layer.ts`: rotação do sprite em pixel art, usada nos mortais do pulo alto
 - `src/health.ts`: vida e barra do inimigo
