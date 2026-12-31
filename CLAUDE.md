@@ -34,7 +34,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 
 - O jogo é para ser difícil e mecânico: não facilitar golpes, tempos ou recomeços por conta própria.
 - Todo parry é perfeito, e a janela é a animação inteira (0,42 s): lança girando, defende. Não existe bloqueio comum. Só o parry atordoa (0,5 s) e zera o ataque, sem tirar vida; nenhum golpe de lança interrompe nada.
-- O alcance é a lança desenhada: onde ela encosta, machuca, na ida e na volta do espeto e de colado no arremesso. Lança nova segue a mesma regra.
+- O golpe acerta até o pixel em que a ponta da lança aparece, nem menos nem mais. Só isso: o trecho do espeto que machuca (até 0,13 s) e o arremesso, que acerta só com a ponta, ficam como estão. Mudou o tamanho da lança, conferir de novo.
 - O dano da lança vem da velocidade do encontro, na direção do golpe e na hora do acerto, com ×1,5 no ponto fraco (`src/damage.ts`). "Ponto fraco", não "cabeça": na maioria é a cabeça, mas cada inimigo define o seu.
 - O dano nunca aparece em números: só na pausa, no tranco, nas partículas, no som e na barra.
 - A barra de vida do inimigo é pequena e lisa, sem divisões.

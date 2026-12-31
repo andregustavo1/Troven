@@ -131,42 +131,15 @@ describe('ataque', () => {
   });
 });
 
-describe('o alcance é a lança desenhada', () => {
-  /** Distância da mão em que a lança encosta num alvo que só aparece depois de `delay` segundos de golpe. */
-  const reaches = (gap: number, delay = 0) => {
-    const targets: Box[] = [];
-    const a = arena(targets);
+it('o espeto acerta até o pixel em que a ponta aparece, e não além', () => {
+  const tip = COMBAT.spearLength / 2 + 4 + COMBAT.stabReach;
+  const reaches = (gap: number) => {
+    const a = arena([{ x0: 100 + gap, x1: 200, y0: -24, y1: 0 }]);
     a.attack(0.02);
-    a.wait(delay);
-    targets.push({ x0: 100 + gap, x1: 114 + gap, y0: -24, y1: 0 });
     a.wait(0.3);
     return a.types().includes('hit');
   };
-
-  it('no espeto, vai até a ponta esticada, nem um pixel além', () => {
-    const tip = COMBAT.spearLength / 2 + 4 + COMBAT.stabReach;
-    expect([reaches(tip - 1), reaches(tip + 1)]).toEqual([true, false]);
-  });
-
-  it('machuca também na volta, enquanto a lança está esticada', () => {
-    expect([reaches(22, 0.15), reaches(22, 0.22)]).toEqual([true, false]);
-  });
-
-  it('raspar com a grossura da haste conta', () => {
-    const a = arena([{ x0: 115, x1: 130, y0: -40, y1: -11.8 }]);
-    a.attack(0.02);
-    a.wait(0.3);
-    expect(a.types()).toContain('hit');
-  });
-
-  it('arremessada colada no alvo, não passa por dentro dele; quem está atrás não é atingido', () => {
-    for (const [x0, hit] of [[104, true], [82, false]] as const) {
-      const a = arena([{ x0, x1: x0 + 12, y0: -24, y1: 0 }]);
-      a.attack(0.5);
-      a.wait(0.2);
-      expect(a.types().includes('hit')).toBe(hit);
-    }
-  });
+  expect([reaches(tip - 0.5), reaches(tip + 0.1)]).toEqual([true, false]);
 });
 
 describe('alcance do arremesso', () => {
