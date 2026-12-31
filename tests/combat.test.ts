@@ -273,3 +273,37 @@ describe('pose depois do parry', () => {
     }
   });
 });
+
+describe('pegar a lança no ar', () => {
+  const none = { aimX: 0, aimY: 0, attackPressed: false, attackHeld: false, attackReleased: false, parryPressed: false };
+  /** Arremessa para a direita e segue a lança até ela parar; devolve os estados em que dava para pegar. */
+  const follow = (targets: Box[], width: number, grab = false) => {
+    const player = new Player();
+    player.x = 100;
+    const combat = new Combat();
+    const seen = new Set<string>();
+    for (let n = 0; n < 600; n++) {
+      const thrown = n > 80;
+      // Sempre junto da lança, para só o estado dela decidir.
+      if (thrown) Object.assign(player, { x: combat.spear.x, y: Math.min(0, combat.spear.y + 6) });
+      const near = combat.canPick;
+      combat.step(1 / 120, { ...none, attackPressed: n === 0 || (grab && near), attackHeld: n < 80, attackReleased: n === 80 }, player, width, targets);
+      if (combat.canPick) seen.add(combat.spear.state);
+      if (thrown && combat.armed) return { seen, combat, n };
+    }
+    return { seen, combat, n: 600 };
+  };
+  const target = { x0: 160, x1: 174, y0: -24, y1: 0 };
+
+  it('depois de acertar o alvo, enquanto cai; nunca voando', () => {
+    expect([...follow([target], 400).seen]).toEqual(['falling', 'grounded']);
+    const { combat, n } = follow([target], 400, true);
+    expect(combat.armed).toBe(true);
+    expect(n).toBeLessThan(140);
+  });
+
+  it('sem acertar ninguém, só depois de parar', () => {
+    expect([...follow([], 180).seen]).toEqual(['grounded']);
+    expect([...follow([], 900).seen]).toEqual(['grounded']);
+  });
+});

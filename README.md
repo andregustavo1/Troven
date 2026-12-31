@@ -34,7 +34,7 @@ Adicionar à Tela de Início.
 - Ele só tem um ataque: anda até perto, ergue o galho (aviso sorteado de 0,45 a 0,7 s reais) e bate na frente dele. Depois fica 0,7 s parado. Recuar, pular por cima ou passar para trás dele desvia; abaixar, não.
 - O parry só vale de frente para o golpe: até 0,1 s é perfeito, até 0,2 s é bloqueio. O perfeito desfaz o ataque e atordoa por 0,5 s, sem tirar vida; o bloqueio só protege. Errar custa 0,5 s; acertar libera outro na hora.
 - Nenhum golpe, nem o crítico, interrompe o ataque dele.
-- Arremessada, a lança fica onde cair: é preciso ir buscá-la. O contorno claro nela avisa que já dá para pegar.
+- Arremessada, a lança fica onde cair: é preciso ir buscá-la. Se acertou o alvo, já dá para pegá-la no ar, enquanto cai; se errou, só depois que ela parar. O contorno claro nela avisa que já dá para pegar.
 - Os golpes saem na última direção apontada, mesmo com o direcional solto.
 - O pinguim tem peso: arranca forte, custa um pouco a chegar ao máximo (0,2 s) e, solto o direcional, escorrega cerca de 10 pixels até parar.
 - Os pulos não têm espera: tocou o chão, já pode pular de novo (apertar até 0,12 s antes também vale). Só o deslize espera 0,95 s para se repetir, e precisa correr 0,18 s antes de virar pulo. O botão de pulo só fica aceso quando dá para pular.

@@ -56,6 +56,8 @@ export interface Spear {
   age: number;
   /** Força do arremesso, de 0 a 1. */
   power: number;
+  /** Já acertou um alvo: dá para pegá-la no ar, enquanto cai. */
+  struck?: boolean;
 }
 
 export type Defense = 'perfect' | 'block' | null;
@@ -152,11 +154,12 @@ export class Combat {
       events.push({ type: 'parry' });
     }
 
-    this.canPick = this.spear.state === 'grounded' && distance(this.spear, player) < COMBAT.pickupRange;
+    const { state, struck } = this.spear;
+    this.canPick = (state === 'grounded' || (state === 'falling' && !!struck)) && distance(this.spear, player) < COMBAT.pickupRange;
     if (input.attackPressed && !stunned) {
       if (this.armed) this.hold = 0;
       else if (this.canPick) {
-        this.spear.state = 'held';
+        this.spear = { ...HELD };
         this.canPick = false;
         events.push({ type: 'pickup' });
       }
@@ -285,6 +288,7 @@ export class Combat {
       if (target >= 0) {
         events.push({ type: 'hit', kind: 'throw', target, power: s.power, x: tip.x, y: tip.y, angle: s.angle });
         drop(s);
+        s.struck = true;
       } else if (tip.x < 0 || tip.x > width) {
         drop(s);
       } else if (tip.y >= BURIED && s.vy > 0) {
