@@ -2,17 +2,21 @@ import type { Plot } from './penguin';
 
 interface Puff { x: number; y: number; vx: number; vy: number; age: number; life: number; gravity: number; color: string }
 
-const DUST = '#e4e6ec';
+/** Poeira do chão e das paredes, em dois tons: é do cenário, então um chão de outra matéria troca estas cores. */
+const GRIT = ['#857e90', '#655d72'];
+export const grit = () => GRIT[Math.floor(Math.random() * GRIT.length)]!;
+/** Só do que é feito de neve. */
+export const SNOW = '#f6f4ef';
 const STAR_LIFE = 0.13;
 
-/** Partículas: poeira do chão, neve e faíscas dos golpes. */
+/** Partículas: poeira do cenário, neve do boneco e faíscas dos golpes. */
 export class Dust {
   private puffs: Puff[] = [];
   private stars: { x: number; y: number; size: number; color: string; age: number }[] = [];
   private rings: { x: number; y: number; age: number; color: string }[] = [];
 
   /** direction 0 espalha para os dois lados. */
-  burst(x: number, count: number, speed: number, direction = 0) {
+  burst(x: number, count: number, speed: number, direction = 0, color?: string) {
     for (let i = 0; i < count; i++) {
       const side = direction || (i % 2 ? 1 : -1);
       this.puffs.push({
@@ -23,7 +27,7 @@ export class Dust {
         age: 0,
         life: 0.22 + Math.random() * 0.25,
         gravity: 40,
-        color: DUST,
+        color: color ?? grit(),
       });
     }
   }

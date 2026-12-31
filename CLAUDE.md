@@ -59,6 +59,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Pixel art de verdade: tudo na mesma grade de pixels, em escala inteira, sem suavização.
 - O jogo é só deitado: não há layout em pé. Com o celular em pé, o jogo para e uma tela sem textos mostra um celular girando com duas setas (`src/turn.ts`).
 - Sem parallax.
+- Nem todo cenário vai ser de neve: o que sai do chão e das paredes é poeira da cor do cenário; neve, só do que é feito de neve.
 - Interface discreta, pensada para toque e para a área segura do iPhone.
 - Na tela, ícones em vez de palavras; só números aparecem escritos. Os ícones
   são desenhados no canvas, em `src/hud.ts`.

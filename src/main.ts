@@ -1,5 +1,5 @@
 import { COMBAT, Combat, handOf, type CombatEvent } from './combat';
-import { Dust } from './dust';
+import { Dust, SNOW, grit } from './dust';
 import { drawHud } from './hud';
 import { Input, type View } from './input';
 import { PACE } from './pace';
@@ -170,7 +170,7 @@ function stepSnowman() {
   if (swung) sfx('toss', snowman.x);
   if (rebuilt) {
     sfx('rebuild', snowman.x);
-    dust.burst(snowman.x, 12, 70);
+    dust.burst(snowman.x, 12, 70, 0, SNOW);
   }
   if (hit) onHit();
 }
@@ -188,10 +188,10 @@ function updatePenguin() {
     : combat.guarding ? { kind: !combat.recovering ? 'guard' : combat.defense === 'perfect' ? 'counter' : 'block', angle: ahead, power: 1 }
     : null;
   penguin.update(STEP, player);
-  // O deslize espirra neve para trás.
+  // O deslize levanta poeira para trás.
   if (player.sliding && Math.random() < 0.3) dust.burst(player.x - player.facing * 6, 1, 70, -player.facing);
-  // Agarrado na parede, raspa a neve dela ao descer.
-  if (player.leaning && player.vy > 0 && Math.random() < 0.12) dust.spark(player.x + player.leaning * 8, player.y - 12, 1, 35, -Math.PI / 2, 0.8, '#e4e6ec');
+  // Agarrado na parede, solta poeira dela ao descer.
+  if (player.leaning && player.vy > 0 && Math.random() < 0.12) dust.spark(player.x + player.leaning * 8, player.y - 12, 1, 35, -Math.PI / 2, 0.8, grit());
   if (penguin.stepped) sfx('step');
   spear.update(STEP, player, combat, penguin);
   // No meio do giro do parry, um sopro de vento.
@@ -209,9 +209,9 @@ function onBody(event: PlayerEvent) {
     sfx('flip', player.x);
   }
   if (event === 'wallJump') {
-    // A neve salta da parede, para o lado do impulso.
+    // A poeira salta da parede, para o lado do impulso.
     const wall = player.x - player.facing * 8;
-    dust.spark(wall, player.y - 6, 14, 130, player.facing > 0 ? 0 : Math.PI, 1.3, '#e4e6ec');
+    for (let i = 0; i < 14; i++) dust.spark(wall, player.y - 6, 1, 130, player.facing > 0 ? 0 : Math.PI, 1.3, grit());
     sfx('flip', player.x, { rate: 1.15 });
     sfx('land', player.x, { volume: 0.7 });
   }
@@ -283,8 +283,8 @@ function strike(direction: 1 | -1, power: number, x: number, y: number) {
   }
   if (!destroyed) return;
   sfx('crumble', snowman.x);
-  dust.spark(snowman.x, -12, 34, 150, -Math.PI / 2, 1.6, '#f6f4ef');
-  dust.burst(snowman.x, 16, 90);
+  dust.spark(snowman.x, -12, 34, 150, -Math.PI / 2, 1.6, SNOW);
+  dust.burst(snowman.x, 16, 90, 0, SNOW);
   freeze = Math.max(freeze, 0.12);
   shake = 0.18;
 }

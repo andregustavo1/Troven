@@ -32,7 +32,7 @@ export const TUNING = {
   dashTime: 0.12,
   dashBrake: 900,
   /**
-   * Direcional na diagonal para baixo: deslize rasteiro, abaixado, que vai freando na neve.
+   * Direcional na diagonal para baixo: deslize rasteiro, abaixado, que vai freando no chão.
    * Pouco mais curto que o pulo para os lados, e esbarra nos corpos.
    */
   slideSpeed: 280,

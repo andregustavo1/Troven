@@ -57,7 +57,7 @@ Adicionar à Tela de Início.
 - `src/layer.ts`: rotação do sprite em pixel art, usada nos mortais do pulo alto
 - `src/health.ts`: vida e barra do inimigo
 - `src/input.ts`, `src/hud.ts`: toque, teclado e controles na tela
-- `src/dust.ts`: poeira, neve e faíscas
+- `src/dust.ts`: poeira do cenário (cores em `GRIT`), neve do boneco e faíscas
 - `src/sound.ts`, `src/sfx/`: efeitos sonoros (CC0; fontes em `src/sfx/CREDITOS.md`), montados por `tools/sfx.py`
 - `src/turn.ts`: a tela do celular em pé
 
