@@ -48,7 +48,8 @@ O que está decidido para o próximo patch, que entra **inteiro de uma vez**. Na
 - Com a mão ocupada, a lança vai para as costas: só uma, sem gastar espaço da bolsa.
 
 ## Em aberto
-- [ ] Confirmar a largura nova das pontas das 17 lanças (enviada). O usuário achou o desenho incrível, só grosso demais.
+- [ ] Confirmar as 17 lanças com a ponta mais fina e o cabo mais comprido, como o usuário pediu (enviadas). O desenho em si,
+      ele achou incrível.
 - [ ] Desenho do templo e da forja.
 - [ ] Quais almas existem, o que fazem e como se enchem. O usuário não gostou de só o parry encher. Sugestão: cada
       alma se enche de um jeito (parry perfeito, velocidade, ponto fraco, tempo no ar).
@@ -58,13 +59,15 @@ O que está decidido para o próximo patch, que entra **inteiro de uma vez**. Na
 - [ ] O parry, hoje pouco usado: desviar rende 0,7 s livres, e o perfeito, 0,5 s. Ideias: devolver a força do golpe no
       próximo acerto; uma alma que se enche com ele.
 
-## Desenho das lanças (gostou; falta confirmar a largura)
+## Desenho das lanças (gostou; falta confirmar o tamanho)
 
 `plano/lancas.ts` tem os cabos e as pontas, prontos para o jogo: `python3 plano/folha.py [pasta]` gera as folhas e a animação.
 
 - Toda ponta tem silhueta só dela, amarração, borda iluminada e uma parte que se mexe ou acende.
 - Pontas desenhadas por forma: iguais dos dois lados em qualquer ângulo e todas do mesmo comprimento, para não mudar o alcance.
 - Pontas finas: de 8 a 12 pixels de largura. `slim`, em cada uma, aperta as laterais sem mexer no miolo.
+- Cabo 7 pixels mais comprido, só para trás: a lança vai a 41, e a ponta fica no mesmo lugar, então o alcance não muda. No
+  patch, conferir as poses de correr, deslizar e abaixar, para o cabo não entrar no chão, e subir a lança apoiada.
 - O que pende (fita, anzol, dente, estandarte) cai sempre para baixo, em qualquer direção da lança.
 
 | Material | História | O que tem vida |

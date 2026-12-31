@@ -508,6 +508,8 @@ const meteor: Head = {
  * Cores: escuro, sombra, meio, claro, brilho e dois detalhes (`oabcwxy`); depois, as extras de cada um (`ABCDE`).
  */
 const LETTERS = 'oabcwxyABCDE';
+/** Quanto o cabo passa para trás do começo da lança de hoje: ela cresce só do lado do punho, e o alcance não muda. */
+export const TAIL = 7;
 const shaft = (colors: string, top: string, low: string, deco: Shaft['deco'], glow?: Shaft['glow']): Shaft => ({ colors, top, low, deco, glow });
 
 const HOT = ['#d43c14', '#ff7a1c', '#ffb02e', '#ffe27a'];
@@ -519,33 +521,33 @@ export const MATERIALS: Material[] = [
   { key: 'fenix', name: 'Pena de fênix', density: 0.75, story: 'Caiu acesa e nunca apagou.', head: phoenix,
     shaft: shaft('#7a1f1c #b8321f #ea6a22 #f8a72c #ffe489 #f04a26 #ffcf4a #5ae0d0 #1f8fa0', 'cccw', 'bbbc', [[1, 1, 'a.b.a.b'], [0, 0, 'a.a.a'], [4, 0, 'aabab.a'], [5, 0, 'a.a'], [2, 9, 'A'], [3, 9, 'B'], [2, 11, 'A'], [3, 11, 'B']]) },
   { key: 'espinha', name: 'Espinha de peixe', density: 0.8, story: 'Um espadarte. O anzol de quem o perdeu continua nele.', head: swordfish,
-    shaft: shaft('#6d6a78 #9b97a0 #cfcabb #ece7d6 #ffffff #b9b3a6 #8b8791 #d8343c #9c2036', 'cwcb', 'babo', [[1, 1, 'c..c...c'], [0, 0, 'x..x...x'], [4, 1, 'x..x...x'], [5, 0, 'y..y...y'], [2, 11, 'A.A.A'], [3, 11, '.B.B.']]) },
+    shaft: shaft('#6d6a78 #9b97a0 #cfcabb #ece7d6 #ffffff #b9b3a6 #8b8791 #d8343c #9c2036', 'cwcb', 'babo', [[1, 1, 'c..c...c'], [0, 0, 'x..x...x'], [4, 1, 'x..x...x'], [5, 0, 'y..y...y'], [2, 11, 'A.A.A'], [3, 11, '.B.B.'], [1, 17, 'c'], [0, 16, 'x'], [4, 17, 'x'], [5, 16, 'y']]) },
   { key: 'gelo', name: 'Cristal de gelo', density: 0.85, story: 'Congelou num inverno só, com uma frutinha dentro.', head: ice,
-    shaft: shaft('#3f74a6 #5fa0cc #93cfe8 #c6eef8 #ffffff #4b8abb #e4fbff', 'ccwcccbw', 'abbbaabb', [[1, 5, 'c'], [0, 4, 'w'], [1, 13, 'cw'], [4, 9, 'a'], [5, 8, 'b'], [1, 0, 'w'], [4, 0, 'b']]) },
+    shaft: shaft('#3f74a6 #5fa0cc #93cfe8 #c6eef8 #ffffff #4b8abb #e4fbff', 'ccwcccbw', 'abbbaabb', [[1, 5, 'c'], [0, 4, 'w'], [1, 13, 'cw'], [4, 9, 'a'], [5, 8, 'b'], [1, 0, 'w'], [4, 0, 'b'], [4, 17, 'a'], [5, 16, 'b'], [1, 19, 'c']]) },
   { key: 'osso', name: 'Osso', density: 0.9, story: 'Mandíbula de um lobo velho. O que ela morde, não solta.', head: bone,
-    shaft: shaft('#75654f #a8957a #d8c9a8 #f0e6cc #fffdf2 #8d7b62 #c1b08e #b8303a #4a3222 #7a5236', 'cccccccwcccc', 'abbbbbbbbbba', [[1, 0, 'cc'], [4, 0, 'aa'], [2, 4, 'A.A.A'], [3, 5, 'A.A'], [2, 9, 'CBCB'], [3, 9, 'BCBC']]) },
+    shaft: shaft('#75654f #a8957a #d8c9a8 #f0e6cc #fffdf2 #8d7b62 #c1b08e #b8303a #4a3222 #7a5236', 'cccccccwcccc', 'abbbbbbbbbba', [[1, 0, 'cc'], [4, 0, 'aa'], [2, 4, 'A.A.A'], [3, 5, 'A.A'], [2, 9, 'CBCB'], [3, 9, 'BCBC'], [1, 18, 'cc'], [4, 18, 'aa'], [2, 15, 'x'], [3, 16, 'x']]) },
   { key: 'chifre', name: 'Chifre', density: 0.95, story: 'Do líder da manada. O ouro foi presente, a crina é dele.', head: horn,
     shaft: shaft('#38261c #5e4029 #8f6840 #c09a66 #e8d2a2 #4a3222 #f6ead0 #ffe07a #c98a24', 'bcbbo', 'aabao', [[1, 2, 'b....b....b'], [2, 0, 'A'], [3, 0, 'B'], [2, 13, 'A'], [3, 13, 'B'], [2, 5, 'y'], [3, 6, 'w']]) },
   { key: 'madeira', name: 'Madeira', density: 1, story: 'A primeira. Feita à faca, com um pedaço do cachecol.', head: wood,
-    shaft: shaft('#4a2c1e #6b4329 #a8744a #c9955f #f0d2a0 #cfa068 #f0d2a0 #8cc152', 'bbbbbbbcbbbbbbbbbcbb', 'aaaaaaaaaaoaaaaaaaaa', [[1, 6, 'b'], [0, 5, 'A'], [2, 11, 'w.w.w'], [3, 12, 'o.o'], [2, 0, 'c']]) },
+    shaft: shaft('#4a2c1e #6b4329 #a8744a #c9955f #f0d2a0 #cfa068 #f0d2a0 #8cc152', 'bbbbbbbcbbbbbbbbbcbb', 'aaaaaaaaaaoaaaaaaaaa', [[1, 6, 'b'], [0, 5, 'A'], [2, 11, 'w.w.w'], [3, 12, 'o.o'], [2, 0, 'c'], [2, 18, 'a'], [3, 17, 'oo'], [4, 18, 'a']]) },
   { key: 'ametista', name: 'Ametista', density: 1.05, story: 'Pedra feia por fora. Partiu-se, e a cor estava dentro.', head: amethyst,
     shaft: shaft('#3a1f5c #5f3591 #8d57c4 #bd8de6 #f0d8ff #4c2876 #d9b3f5 #dfe4f0 #8087a6', 'bbcwbb', 'aabbao', [[1, 3, 'c'], [0, 2, 'w'], [4, 9, 'a'], [5, 10, 'b'], [2, 6, 'A'], [3, 6, 'B'], [2, 13, 'A'], [3, 13, 'B'], [2, 0, 'A'], [3, 0, 'B']]) },
   { key: 'coral', name: 'Coral', density: 1.1, story: 'Um recife inteiro. A anêmona ainda sente a maré.', head: coral,
     shaft: shaft('#7c2338 #b03a48 #e2605a #f5907c #ffd0bc #94293e #ffb49e #5fe0c8 #ffcf4a', 'bcbbcb', 'abaaba', [[1, 2, 'b'], [0, 1, 'y'], [1, 8, 'b'], [0, 9, 'y'], [4, 5, 'a'], [5, 4, 'y'], [4, 12, 'a'], [5, 13, 'y'], [1, 5, 'B'], [2, 4, 'BBB'], [3, 4, 'B.B']]) },
   { key: 'concha', name: 'Concha', density: 1.15, story: 'O caracol aponta. O leque guarda uma pérola.', head: shell,
-    shaft: shaft('#7a5a72 #a87f97 #dcb0ba #f3d6d2 #ffffff #8a6a9a #a8d8d0 #f3ecff #c9c4e8', 'cccwc', 'bbbab', [[1, 4, 'A..A..A'], [4, 4, 'B..B..B'], [2, 0, 'A'], [3, 0, 'B'], [2, 2, 'y'], [3, 2, 'y'], [2, 12, 'y'], [3, 12, 'y']]) },
+    shaft: shaft('#7a5a72 #a87f97 #dcb0ba #f3d6d2 #ffffff #8a6a9a #a8d8d0 #f3ecff #c9c4e8', 'cccwc', 'bbbab', [[1, 4, 'A..A..A'], [4, 4, 'B..B..B'], [2, 0, 'A'], [3, 0, 'B'], [2, 2, 'y'], [3, 2, 'y'], [2, 12, 'y'], [3, 12, 'y'], [1, 16, 'A'], [4, 16, 'B'], [2, 19, 'y'], [3, 19, 'y']]) },
   { key: 'pedra', name: 'Pedra', density: 1.2, story: 'Lasca de uma pedra antiga. A marca ainda acende.', head: stone,
-    shaft: shaft('#3e3c44 #5e5b63 #85818a #aaa6ab #d2cfcf #8a5a34 #d6a765 #9cc25a #5b8a3e', 'cbbcbbbcb', 'abaabaoab', [[2, 8, 'xyxyx'], [3, 8, 'yxyxy'], [1, 1, 'AA'], [2, 0, 'BAB'], [4, 5, 'B'], [3, 4, 'BA'], [5, 5, 'B']]) },
+    shaft: shaft('#3e3c44 #5e5b63 #85818a #aaa6ab #d2cfcf #8a5a34 #d6a765 #9cc25a #5b8a3e', 'cbbcbbbcb', 'abaabaoab', [[2, 8, 'xyxyx'], [3, 8, 'yxyxy'], [1, 1, 'AA'], [2, 0, 'BAB'], [4, 5, 'B'], [3, 4, 'BA'], [5, 5, 'B'], [2, 16, 'A'], [1, 17, 'A'], [3, 18, 'B'], [4, 19, 'B']]) },
   { key: 'pyro', name: 'Pyro ore', density: 1.25, story: 'Nunca esfriou. O fogo corre por baixo da crosta.', head: pyro,
     shaft: shaft('#241a1c #43292a #6b3a30 #ff7a1c #ffe27a #d43c14 #ffb02e #7d7f90 #3f4152', 'bbcwcbbx', 'aaaxaoac', [[1, 3, 'b'], [4, 11, 'a'], [2, 0, 'A'], [3, 0, 'B'], [2, 7, 'A'], [3, 7, 'B'], [1, 7, 'A'], [4, 7, 'B']], { c: HOT, w: HOT, x: HOT }) },
   { key: 'obsidiana', name: 'Obsidiana', density: 1.3, story: 'Vidro de vulcão, lascado para um rei que ninguém lembra.', head: obsidian,
     shaft: shaft('#0f0c18 #1f1a2e #37304e #6a5f8c #d5ccf2 #2a2340 #9a8cc4 #ffdf7a #b8781e #4fd0a0', 'bbbcwbbb', 'aoaaaaoa', [[2, 0, 'A'], [3, 0, 'B'], [2, 3, 'ACA'], [3, 3, 'BCB'], [2, 12, 'A'], [3, 12, 'B'], [4, 8, 'o']]) },
   { key: 'diamante', name: 'Diamante', density: 1.35, story: 'A pedra de uma coroa. Quem a usava caiu; ela, não.', head: diamond,
-    shaft: shaft('#4e7f9c #86b8cc #bfe6ee #e6fbff #ffffff #6a9db8 #ffd9f0 #dfe4f0 #8087a6', 'cwccwb', 'abbabx', [[2, 0, 'AA'], [3, 0, 'BB'], [1, 6, 'cwc'], [4, 6, 'aba'], [2, 11, 'A'], [3, 11, 'B'], [2, 3, 'y']]) },
+    shaft: shaft('#4e7f9c #86b8cc #bfe6ee #e6fbff #ffffff #6a9db8 #ffd9f0 #dfe4f0 #8087a6', 'cwccwb', 'abbabx', [[2, 0, 'AA'], [3, 0, 'BB'], [1, 6, 'cwc'], [4, 6, 'aba'], [2, 11, 'A'], [3, 11, 'B'], [2, 3, 'y'], [2, 17, 'A'], [3, 17, 'B'], [2, 15, 'y']]) },
   { key: 'ferro', name: 'Ferro', density: 1.4, story: 'Todas as guerras. Partiu uma vez, e a emenda é de ouro.', head: iron,
-    shaft: shaft('#2c313c #4b5361 #747e8d #a3adb9 #e8eef2 #3a404d #c9d2da #7a4a34 #4a2c28 #b5633a', 'cccccccwcccc', 'aaaaaaaaaaaa', [[1, 0, 'bb'], [4, 0, 'oo'], [2, 6, 'ABABAB'], [3, 6, 'BABABA'], [2, 3, 'C'], [3, 13, 'C'], [2, 14, 'C']]) },
+    shaft: shaft('#2c313c #4b5361 #747e8d #a3adb9 #e8eef2 #3a404d #c9d2da #7a4a34 #4a2c28 #b5633a', 'cccccccwcccc', 'aaaaaaaaaaaa', [[1, 0, 'bb'], [4, 0, 'oo'], [2, 6, 'ABABAB'], [3, 6, 'BABABA'], [2, 3, 'C'], [3, 13, 'C'], [2, 14, 'C'], [1, 17, 'b'], [2, 17, 'y'], [3, 17, 'b'], [4, 17, 'o']]) },
   { key: 'ouro', name: 'Ouro', density: 1.45, story: 'O sol do templo. De vez em quando, o olho pisca.', head: gold,
-    shaft: shaft('#6e4312 #a8701c #dca32c #f7cf4e #fff3b0 #b22c3a #ffdf7a #2f5fc4 #1d3a86', 'ccwccccb', 'abbbbaab', [[1, 0, 'cc'], [4, 0, 'aa'], [2, 4, 'A'], [3, 4, 'B'], [2, 6, 'x'], [3, 6, 'x'], [2, 8, 'A'], [3, 8, 'B'], [1, 6, 'c'], [4, 6, 'a'], [3, 11, 'o.o']]) },
+    shaft: shaft('#6e4312 #a8701c #dca32c #f7cf4e #fff3b0 #b22c3a #ffdf7a #2f5fc4 #1d3a86', 'ccwccccb', 'abbbbaab', [[1, 0, 'cc'], [4, 0, 'aa'], [2, 4, 'A'], [3, 4, 'B'], [2, 6, 'x'], [3, 6, 'x'], [2, 8, 'A'], [3, 8, 'B'], [1, 6, 'c'], [4, 6, 'a'], [3, 11, 'o.o'], [2, 16, 'A'], [3, 16, 'B'], [2, 18, 'x'], [3, 18, 'x']]) },
   { key: 'meteorito', name: 'Meteorito', density: 1.5, story: 'Caiu em pedaços. Eles ainda querem se juntar.', head: meteor,
     shaft: shaft('#17151f #2f2b3a #4e485c #7d768c #c8ffe4 #3fd6a0 #8ff5cc', 'bcbbxbbb', 'aoaaxaoa', [[1, 1, 'bb'], [4, 6, 'aa'], [1, 10, 'b'], [3, 9, 'x'], [2, 13, 'x']], { x: STAR }) },
 ];
@@ -554,7 +556,7 @@ export const MATERIALS: Material[] = [
 
 const shaftColor = (m: Shaft, a: number, s: number, t: number): Color => {
   const row = floor(s + 3);
-  const col = floor(a);
+  const col = floor(a + TAIL);
   if (row < 0 || row > 5 || col < 0) return;
   let c = row === 2 ? m.top[col % m.top.length] : row === 3 ? m.low[col % m.low.length] : undefined;
   for (const [r, from, text] of m.deco) {
@@ -591,8 +593,9 @@ export function spearPixels(handle: Material, tip: Material, angle: number, t: n
       [...row].forEach((c, x) => colors[c] && put(Math.round(cx - 0.5) + x + sway, Math.round(cy) + 1 + y, colors[c]!));
     });
   }
-  for (let y = -24; y <= 24; y++) {
-    for (let x = -24; x <= 24; x++) {
+  const reach = HALF + TAIL + 3;
+  for (let y = -reach; y <= reach; y++) {
+    for (let x = -reach; x <= reach; x++) {
       const a = (x + 0.5) * dx + (y + 0.5) * dy + HALF;
       const s = Math.round(((y + 0.5) * dx - (x + 0.5) * dy) * upright * 1e6) / 1e6;
       const c = (a > 9 ? headColor(head, a, s, t) : undefined) ?? (a < head.from ? shaftColor(handle.shaft, a, s, t) : undefined);

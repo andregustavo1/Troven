@@ -11,12 +11,13 @@ d=json.load(open(P+'pinguim.json'))['parado']; wood={'#a8744a','#c9955f','#6b432
 body={(x,y):k for x,y,k in d['f']}; w=[p for p,k in body.items() if k in wood]
 for p in w: del body[p]
 ys=[p[1] for p in w]; lo=[p[0]+.5 for p in w if p[1]>=max(ys)-1]; hi=[p[0]+.5 for p in w if p[1]<=min(ys)+1]
-a=(sum(lo)/len(lo),max(ys)+1); b=(sum(hi)/len(hi),min(ys)); ang=math.atan2(b[1]-a[1],b[0]-a[0]); cx,cy=round((a[0]+b[0])/2),round((a[1]+b[1])/2)
+a=(sum(lo)/len(lo),max(ys)+1); b=(sum(hi)/len(hi),min(ys)); ang=math.atan2(b[1]-a[1],b[0]-a[0]); TAIL=7 # o cabo cresce para trás: apoiada no chão, a lança sobe
+cx,cy=round((a[0]+b[0])/2+math.cos(ang)*TAIL),round((a[1]+b[1])/2+math.sin(ang)*TAIL)
 BAG=(['.lllllll.','lllllllbk','bbbbbbbbk','bbbggbbbk','bkkggkkbk','bbbbbbbbk','.kkkkkkk.']); BP={'k':'#3a2218','b':'#8a5430','l':'#b5773f','g':'#f0c24a'}
 hx,hy=round(d['hip'][0]),round(d['hip'][1])
 subprocess.run(['node','--experimental-strip-types','--no-warnings',P+'cenas.ts',J,str(ang)],check=True)
 D=json.load(open(J))
-def scene(px,w0=44,h0=48,ox=17):
+def scene(px,w0=44,h0=54,ox=17):
     I=Image.new('RGB',(w0,h0),SKY); q=ImageDraw.Draw(I); g=h0-5; q.rectangle((0,g,w0,h0),fill=GR); q.line((0,g+2,w0,g+2),fill=ED)
     al={(x+cx,y+cy):k for x,y,k in px if y+cy<0}; al.update(body)
     for y,r in enumerate(BAG):
@@ -29,19 +30,19 @@ def scene(px,w0=44,h0=48,ox=17):
     return I
 def num(v): return f'{v:.2f}'.replace('.',',')
 # fichas
-Z=11; cw,ch=48,19; W=Image.new('RGB',(2*(cw*Z+14)+14,9*(ch*Z+92)+10),BG); q=ImageDraw.Draw(W)
+Z=11; cw,ch=52,19; W=Image.new('RGB',(2*(cw*Z+14)+14,9*(ch*Z+92)+10),BG); q=ImageDraw.Draw(W)
 for i,c in enumerate(D['cards']):
     X=14+(i%2)*(cw*Z+14); Y=10+(i//2)*(ch*Z+92)
     q.text((X,Y),c['n'],font=F(28),fill=(246,244,239)); q.text((X+cw*Z,Y),num(c['d']),font=F(28),fill=(240,194,74),anchor='ra')
     I=Image.new('RGB',(cw,ch),SKY)
     for off in (1,0):
         for x,y,k in c['p']:
-            p=(23+x+off,9+y+off)
+            p=(28+x+off,9+y+off)
             if 0<=p[0]<cw and 0<=p[1]<ch: I.putpixel(p,SH if off else H(k))
     W.paste(I.resize((cw*Z,ch*Z),0),(X,Y+36)); q.text((X,Y+42+ch*Z),c['s'],font=F(19,False),fill=(200,196,210))
 W.save(S+'fichas.png')
 # misturas
-Z=8; w0,h0=44,48; W=Image.new('RGB',(4*(w0*Z+8)+8,3*(h0*Z+74)+4),BG); q=ImageDraw.Draw(W)
+Z=8; w0,h0=44,54; W=Image.new('RGB',(4*(w0*Z+8)+8,3*(h0*Z+74)+4),BG); q=ImageDraw.Draw(W)
 for i,c in enumerate(D['mix']):
     X=8+(i%4)*(w0*Z+8); Y=(i//4)*(h0*Z+74)
     q.text((X+2,Y+8),'cabo de '+c['a'].lower(),font=F(23),fill=(246,244,239)); q.text((X+2,Y+38),'ponta de '+c['b'].lower(),font=F(23),fill=(240,194,74)); W.paste(scene(c['p']).resize((w0*Z,h0*Z),0),(X,Y+70))
