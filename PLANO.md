@@ -36,6 +36,8 @@ O que está decidido para o próximo patch, que entra **inteiro de uma vez**. Na
 ### Forja
 - Fica no centro da sala de um templo, e é onde se cria tudo.
 - Três pedestais (cabo, ponta, alma), sem menu: cada peça é posta com a mão, e bater na forja termina a lança.
+- **As especificações da lança (dano, densidade) só aparecem dentro do templo**, num lugar próprio para examinar a arma.
+  No resto do jogo não aparece número nenhum.
 - Para desmontar, gasta-se uma **resina** na forja, e todas as peças voltam.
 
 ### Bolsa e mão
@@ -50,7 +52,13 @@ O que está decidido para o próximo patch, que entra **inteiro de uma vez**. Na
 ## Em aberto
 - [ ] Confirmar as 17 lanças com a ponta mais fina e o cabo mais comprido, como o usuário pediu (enviadas). O desenho em si,
       ele achou incrível.
-- [ ] Desenho do templo e da forja.
+- [ ] Escolher o templo entre os três conceitos (`plano/templo-1.png` a `templo-3.png`, feitos por `plano/templo.py`):
+      1. **O último fogo**: a única chama acesa, dentro de um sol de pedra. Examina-se numa balança, e a laje acende os números.
+      2. **O templo afundado**: uma concha gigante com uma pérola. Examina-se num tanque: a leve boia, a pesada afunda.
+      3. **O gigante adormecido**: a forja fica nas mãos dele, e a alma vira o coração. Examina-se noutra mão dele, que cede
+         com o peso, e ele abre os olhos.
+- [ ] O que a pedra mostra. Nos conceitos, por sugestão: densidade, dano e espera entre espetos, com ícone e número. Hoje
+      dano e densidade seriam sempre o mesmo número; só ficam diferentes quando a ponta tiver o multiplicador dela.
 - [ ] Quais almas existem, o que fazem e como se enchem. O usuário não gostou de só o parry encher. Sugestão: cada
       alma se enche de um jeito (parry perfeito, velocidade, ponto fraco, tempo no ar).
 - [ ] De onde vêm os materiais e a resina.

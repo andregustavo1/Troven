@@ -36,7 +36,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Todo parry é perfeito, e a janela é a animação inteira (0,35 s): lança girando, defende. Não existe bloqueio comum. Só o parry atordoa (0,5 s) e zera o ataque, sem tirar vida; nenhum golpe de lança interrompe nada.
 - O golpe acerta até o pixel em que a ponta da lança aparece, nem menos nem mais. Só isso: o trecho do espeto que machuca (até 0,13 s) e o arremesso, que acerta só com a ponta, ficam como estão. Mudou o tamanho da lança, conferir de novo.
 - O dano da lança vem da velocidade do encontro, na direção do golpe e na hora do acerto, com ×1,5 no ponto fraco (`src/damage.ts`). "Ponto fraco", não "cabeça": na maioria é a cabeça, mas cada inimigo define o seu.
-- O dano nunca aparece em números: só na pausa, no tranco, nas partículas, no som e na barra.
+- Na luta, o dano nunca aparece em números: só na pausa, no tranco, nas partículas, no som e na barra.
 - A barra de vida do inimigo é pequena e lisa, sem divisões.
 - Atordoado, o inimigo mostra três estrelas em volta da cabeça.
 - O aviso de todo golpe inimigo é sorteado a cada vez, de 0,45 a 0,7 s reais (`src/pace.ts`), para não dar para decorar o ritmo. A pose aparece inteira logo no começo, e é o único aviso: sem brilho nem outro sinal da hora do golpe.
@@ -79,7 +79,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Sem parallax.
 - Nem todo cenário vai ser de neve: o que sai do chão e das paredes é poeira da cor do cenário; neve, só do que é feito de neve.
 - Interface discreta, pensada para toque e para a área segura do iPhone.
-- Na tela, ícones em vez de palavras; só números aparecem escritos. Os ícones
+- Na tela, ícones em vez de palavras, e nenhum número. A única exceção, no jogo novo, é o lugar de examinar a lança, dentro do templo. Os ícones
   são desenhados no canvas, em `src/hud.ts`.
 - O Safari do iPhone não informa a bateria a PWAs; não recriar esse indicador.
 
