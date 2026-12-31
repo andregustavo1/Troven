@@ -494,4 +494,8 @@ if __name__=='__main__':
         k=len(frames)//4 or 1; a=frames[::k][:4]; pal=Image.new('RGB',(a[0].width,a[0].height*len(a))); [pal.paste(x,(0,i*x.height)) for i,x in enumerate(a)]; pal=pal.quantize(256,method=0,dither=0)
         q=[x.quantize(palette=pal,dither=0) for x in frames]; q[0].save(OUT+name,save_all=True,append_images=q[1:],duration=ms,loop=0)
     film('fogo-almas.gif',[souls(f,3) for f in range(N)]); film('fogo-materiais.gif',[mats(f,3) for f in range(N)])
-    film('fogo-passos.gif',[fire(f%N,False,**k).resize((W*3,H*3),0) for _,k in STEPS for f in range(N*2)])
+    # Cada passo tem a sua paleta: numa só, as cores das peças desbotam.
+    q=[]
+    for _,k in STEPS:
+        a=[fire(f,False,**k).resize((W*3,H*3),0) for f in range(N)]; pal=a[3].quantize(256,method=1,dither=0); q+=[x.quantize(palette=pal,dither=0) for x in a]*2
+    q[0].save(OUT+'fogo-passos.gif',save_all=True,append_images=q[1:],duration=110,loop=0)
