@@ -17,7 +17,12 @@ O que está decidido para o próximo patch, que entra **inteiro de uma vez**. Na
   pesada do mesmo material. A ponta não pesa.
 - **Um material para cada densidade, de 0,7 a 1,5, de 0,05 em 0,05** (17). 1,0 é a lança de hoje.
 - Materiais do usuário: diamante, ametista, cristal de gelo, pyro ore (minério de fogo) e pena de fênix; mais os nove
-  aprovados: bambu, espinha de peixe, osso, madeira, coral, pedra, obsidiana, ferro e meteorito.
+  aprovados: bambu, espinha de peixe, osso, madeira, coral, pedra, obsidiana, ferro e meteorito; e chifre, concha e
+  ouro. O peso de cada um, aprovado, está na tabela do fim.
+- O material só muda o peso e o desenho. Queimar, congelar e qualquer outro poder é só da alma.
+- As lanças são a parte principal do jogo: precisam parecer vivas e contar uma história. A régua é a lança do lobo
+  vermelho do jogo antigo (`common` em `src/skins.ts`, commit `301684a`). Os cabos do primeiro conceito foram aprovados,
+  com pedido de mais detalhes; as pontas foram recusadas por serem genéricas.
 - Com a lança arremessada, o pinguim fica sem o peso dela até pegá-la de volta.
 - A ponta, por enquanto, é só o desenho. A ideia original, para depois: ela define um dos multiplicadores de dano.
 - Materiais raros caem de chefes difíceis.
@@ -43,12 +48,8 @@ O que está decidido para o próximo patch, que entra **inteiro de uma vez**. Na
 - Com a mão ocupada, a lança vai para as costas: só uma, sem gastar espaço da bolsa.
 
 ## Em aberto
-- [ ] Três materiais sugeridos para completar os degraus: chifre (0,95), concha (1,15) e ouro (1,45).
-- [ ] Em que densidade fica cada material do usuário (sugestão na tabela).
-- [ ] Aprovar os desenhos dos 17 cabos e das 17 pontas (enviados: `plano/lancas.png` e `plano/misturas.png`, feitos por
-      `plano/lancas.py`).
+- [ ] Aprovar os desenhos novos das 17 lanças (enviados: `plano/fichas.png`, `plano/misturas.png` e a animação).
 - [ ] Desenho do templo e da forja.
-- [ ] Se algum material faz algo além do peso (fogo no pyro ore, por exemplo) ou se isso é só da alma. Sugestão: só da alma.
 - [ ] Quais almas existem, o que fazem e como se enchem. O usuário não gostou de só o parry encher. Sugestão: cada
       alma se enche de um jeito (parry perfeito, velocidade, ponto fraco, tempo no ar).
 - [ ] De onde vêm os materiais e a resina.
@@ -56,6 +57,34 @@ O que está decidido para o próximo patch, que entra **inteiro de uma vez**. Na
 - [ ] Inimigos e chefes.
 - [ ] O parry, hoje pouco usado: desviar rende 0,7 s livres, e o perfeito, 0,5 s. Ideias: devolver a força do golpe no
       próximo acerto; uma alma que se enche com ele.
+
+## Desenho das lanças (enviado, falta aprovar)
+
+`plano/lancas.ts` tem os cabos e as pontas, prontos para o jogo: `python3 plano/folha.py [pasta]` gera as folhas e a animação.
+
+- Toda ponta tem silhueta só dela, amarração, borda iluminada e uma parte que se mexe ou acende.
+- Pontas desenhadas por forma: iguais dos dois lados em qualquer ângulo e todas do mesmo comprimento, para não mudar o alcance.
+- O que pende (fita, anzol, dente, estandarte) cai sempre para baixo, em qualquer direção da lança.
+
+| Material | História | O que tem vida |
+|---|---|---|
+| Bambu | Cortada verde, endurecida no fogo. Ainda brota | as folhas balançam |
+| Pena de fênix | Caiu acesa e nunca apagou | arde e solta brasas |
+| Espinha de peixe | Um espadarte; o anzol de quem o perdeu continua nele | o anzol balança |
+| Cristal de gelo | Congelou num inverno só, com uma frutinha dentro | brilho e flocos caindo |
+| Osso | Mandíbula de um lobo velho: o que ela morde, não solta | três brasas em sequência |
+| Chifre | Do líder da manada; o ouro foi presente, a crina é dele | a crina se mexe |
+| Madeira | A primeira, feita à faca, com um pedaço do cachecol | a fita e as folhas balançam |
+| Ametista | Pedra feia por fora; partiu-se, e a cor estava dentro | cada cristal acende na sua vez |
+| Coral | Um recife inteiro; a anêmona ainda sente a maré | a anêmona se mexe, sobem bolhas |
+| Concha | O caracol aponta, o leque guarda uma pérola | um brilho percorre o caracol |
+| Pedra | Lasca de uma pedra antiga; a marca ainda acende | três marcas acendem rumo à ponta |
+| Pyro ore | Nunca esfriou; o fogo corre por baixo da crosta | o fogo pulsa e solta faíscas |
+| Obsidiana | Vidro de vulcão, lascado para um rei que ninguém lembra | um brilho corre pelo fio |
+| Diamante | A pedra de uma coroa; quem a usava caiu, ela não | cintila |
+| Ferro | Todas as guerras; partiu uma vez, e a emenda é de ouro | o estandarte rasgado balança |
+| Ouro | O sol do templo; de vez em quando, o olho pisca | o olho de rubi pisca |
+| Meteorito | Caiu em pedaços, e eles ainda querem se juntar | os pedaços flutuam em volta do núcleo |
 
 ## Sugestões de números, para testar
 
