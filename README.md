@@ -22,7 +22,7 @@ npm run preview  # serve dist/, com service worker
 | Andar e mirar | direcional fixo à esquerda | A D W S / setas |
 | Pular, sempre com mortal e na mesma altura, em qualquer direção. Com o direcional para baixo, abaixa (segure para continuar abaixado); na diagonal para baixo, deslize rasteiro. Bote: abaixado, segurar 0,35 s e soltar apontando para um lado. Pular no meio do deslize dá o salto mais longo | botão da seta | espaço |
 | Espetar (16 direções): toque; arremessar (360°, a partir de 0,15 s, mais força até 0,5 s; parado enquanto carrega): segurar e soltar; pegar a lança caída: toque perto dela | botão da lança | J / F |
-| Parry, com a lança na mão (0,42 s: vale enquanto a lança gira) | botão da lança girando | K / G |
+| Parry, com a lança na mão (0,35 s: vale enquanto a lança gira) | botão da lança girando | K / G |
 
 O service worker exige HTTPS. Com `dist/` servido por HTTPS, use Compartilhar →
 Adicionar à Tela de Início.
@@ -35,7 +35,7 @@ Adicionar à Tela de Início.
 - O dano não aparece em números: a pausa, o tranco, as faíscas e o som crescem com ele.
 - O boneco de neve tem 20 de vida (em teste); a barra é pequena, lisa e desce de forma contínua. O ponto fraco dele é a cabeça. Derrotado, desmancha-se e, 3 s depois, monta-se de novo inteiro, nunca em cima do pinguim.
 - Ele só tem um ataque: anda até perto, ergue o galho (aviso sorteado de 0,45 a 0,7 s reais) e bate na frente dele. Depois fica 0,7 s parado. Recuar, pular por cima ou passar para trás dele desvia; abaixar, não.
-- O parry só vale de frente para o golpe: vale a animação inteira, 0,42 s, e todo parry é perfeito: desfaz o ataque e atordoa por 0,5 s, sem tirar vida. Atacar com a lança ainda freando fecha a defesa. Errar custa 0,5 s; acertar libera outro na hora.
+- O parry só vale de frente para o golpe: vale a animação inteira, 0,35 s, e todo parry é perfeito: desfaz o ataque e atordoa por 0,5 s, sem tirar vida. Atacar com a lança ainda freando fecha a defesa. Errar custa 0,5 s; acertar libera outro na hora.
 - Nenhum golpe, nem no ponto fraco, interrompe o ataque dele.
 - Arremessada, a lança fica onde cair: é preciso ir buscá-la. Se bateu no alvo ou na parede, já dá para pegá-la no ar, enquanto cai; antes de bater em algo, não. O contorno claro nela avisa que já dá para pegar.
 - Os golpes saem na última direção apontada, mesmo com o direcional solto.

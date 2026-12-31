@@ -19,10 +19,10 @@ export const COMBAT = {
   /** Acima de 1, a maior parte da velocidade só vem perto do fim da carga. */
   throwCurve: 1.5,
   /**
-   * Janela do parry: a animação inteira, 0,42 s reais em qualquer ritmo do jogo. Enquanto a lança gira, defende, e todo
+   * Janela do parry: a animação inteira, 0,35 s reais em qualquer ritmo do jogo. Enquanto a lança gira, defende, e todo
    * parry é perfeito. Nos primeiros `parrySpin` ela gira solta; no resto, freia, e já dá para atacar, o que fecha a janela.
    */
-  parryWindow: 0.42 * PACE,
+  parryWindow: 0.35 * PACE,
   parrySpin: 0.2 * PACE,
   /** Espera depois de um parry que errou, contada do fim da janela. Acertar zera. */
   parryCooldown: 0.5,

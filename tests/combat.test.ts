@@ -200,8 +200,8 @@ describe('parry', () => {
     return a.combat.defend(1, 1);
   };
 
-  it('defende na animação inteira, 0,42 s, e depois não', () => {
-    expect([0, 0.1, 0.21, 0.4, 0.44].map((real) => after(real * PACE))).toEqual([true, true, true, true, false]);
+  it('defende na animação inteira, 0,35 s, e depois não', () => {
+    expect([0, 0.1, 0.21, 0.33, 0.37].map((real) => after(real * PACE))).toEqual([true, true, true, true, false]);
   });
 
   it('com a lança já freando dá para atacar, e a defesa acaba aí', () => {
@@ -275,7 +275,7 @@ describe('lado do parry', () => {
 
 describe('pose depois do parry', () => {
   it('é sempre o contragolpe, cedo ou tarde na janela, e um novo parry a interrompe', () => {
-    for (const delay of [0.04, 0.15, 0.35]) {
+    for (const delay of [0.04, 0.15, 0.3]) {
       const c = new Combat();
       const p = new Player();
       const go = (seconds: number, parryPressed = false) => {
