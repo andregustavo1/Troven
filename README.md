@@ -33,7 +33,7 @@ Adicionar à Tela de Início.
 - O dano é a velocidade do encontro: 1 × (1 + velocidade ÷ 225) × 1,5 no ponto fraco. Conta o embalo do pinguim e do inimigo na direção do golpe, na hora do acerto; para trás não desconta. O arremesso soma a força da carga ao embalo de quem arremessa.
 - Parado, o espeto tira 1; correndo, 1,5; no pico do impulso, 2,1; deslizando, até 2,2; a lança no máximo, 2,9. O máximo encontrado no ponto fraco é 4,1 no espeto e 6,7 no arremesso, os dois caindo sobre a cabeça.
 - O dano não aparece em números: a pausa, o tranco, as faíscas e o som crescem com ele.
-- O boneco de neve tem 20 de vida (em teste); a barra desce de forma contínua, com uma marca a cada 5. O ponto fraco dele é a cabeça. Derrotado, desmancha-se e, 3 s depois, monta-se de novo inteiro, nunca em cima do pinguim.
+- O boneco de neve tem 20 de vida (em teste); a barra é pequena, lisa e desce de forma contínua. O ponto fraco dele é a cabeça. Derrotado, desmancha-se e, 3 s depois, monta-se de novo inteiro, nunca em cima do pinguim.
 - Ele só tem um ataque: anda até perto, ergue o galho (aviso sorteado de 0,45 a 0,7 s reais) e bate na frente dele. Depois fica 0,7 s parado. Recuar, pular por cima ou passar para trás dele desvia; abaixar, não.
 - O parry só vale de frente para o golpe: até 0,1 s é perfeito, até 0,2 s é bloqueio. O perfeito desfaz o ataque e atordoa por 0,5 s, sem tirar vida; o bloqueio só protege. Errar custa 0,5 s; acertar libera outro na hora.
 - Nenhum golpe, nem no ponto fraco, interrompe o ataque dele.

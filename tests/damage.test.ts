@@ -48,10 +48,10 @@ describe('dano', () => {
 });
 
 describe('barra de vida', () => {
-  const FULL = '#d8343c';
+  const FULL = '#e8474a';
   const count = (h: Health, color: string) => {
     let n = 0;
-    h.draw((_x, y, c) => { if (y === 3 && c === color) n++; }, 100, 0);
+    h.draw((_x, y, c) => { if (y === 1 && c === color) n++; }, 100, 0);
     return n;
   };
 

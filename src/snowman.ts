@@ -308,7 +308,7 @@ export class Snowman implements Mass, Foe {
   }
 
   drawBar(plot: Plot, groundY: number, width: number) {
-    if (this.alive) this.health.draw(plot, this.health.barX(this.x, width), groundY - HEIGHT - 13);
+    if (this.alive) this.health.draw(plot, this.health.barX(this.x, width), groundY - HEIGHT - 8);
   }
 }
 
