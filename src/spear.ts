@@ -20,10 +20,10 @@ const DOT_GAP = 9;
 export const HALF = COMBAT.spearLength / 2;
 /**
  * Parry: a lança gira como uma hélice em volta do punho, em radianos por segundo. Ela nunca para de repente: aparado o
- * golpe, segue girando (embalada no perfeito, perdendo força no bloqueio) e no fim freia até a ponta voltar para a frente.
+ * golpe, segue girando, embalada, e no fim freia até a ponta voltar para a frente. Sem aparar nada, para com a janela.
  * O rastro cobre `smear` segundos de giro, mais que um quadro, para uma posição se ligar à outra.
  */
-const TWIRL = { guard: [34, 44], perfect: [50, 30], block: [34, 18], smear: 0.062, brake: 0.36 } as const;
+const TWIRL = { guard: [34, 44], perfect: [50, 30], smear: 0.062, brake: 0.36 } as const;
 const RING_TIME = 0.16;
 /** Radianos já rodados quando o vento sopra: meia volta. */
 const WHOOSH = 3;
@@ -47,7 +47,7 @@ export class SpearView {
   /** Giro do parry: ângulo atual e quanto já rodou. */
   private twirl = { angle: 0, turned: 0, speed: 0 };
   /** Fim do giro: o que falta rodar, freando por igual. */
-  private coast: { left: number; time: number; turn: number } | null = null;
+  private coast: { left: number; time: number; turn: number; speed: number } | null = null;
   /** Neste passo o giro embalou: hora do sopro de vento. */
   whirled = false;
   /** Último golpe: terminado, a lança volta ao descanso a partir de onde ele parou. */
@@ -71,8 +71,7 @@ export class SpearView {
       this.facing = f;
       const { x, angle } = this.carry;
       this.carry = { ...this.carry, x: -x, angle: -Math.PI - wrap(angle) };
-      this.swing = this.coast ? -14 : -this.swing;
-      this.coast = null;
+      this.swing = -this.swing;
     }
     if (!combat.armed) {
       const { x, y, angle } = combat.spear;
@@ -109,12 +108,15 @@ export class SpearView {
       this.carry = { ...this.struck, angle: wrap(this.struck.angle - penguin.place(player, 0, 0).spin * f) };
       this.swing = 0;
       if (this.twirl.turned) {
-        // Completa a volta no mesmo sentido, com espaço para frear.
+        // Completa a volta no mesmo sentido, com espaço para frear; enquanto o parry valer, ela não para.
         const full = Math.PI * 2;
+        const { speed } = this.twirl;
+        const left = combat.parrying ? COMBAT.parryWindow - combat.parryAge : 0;
+        const least = left ? (speed * left) / 3 : 2.4;
         let turn = (((target.angle - this.carry.angle) % full) + full) % full;
-        if (turn < 2.4) turn += full;
-        const time = Math.min(TWIRL.brake, (2 * turn) / this.twirl.speed);
-        this.coast = { left: time, time, turn };
+        while (turn < least) turn += full;
+        const time = left || Math.min(TWIRL.brake, (2 * turn) / speed);
+        this.coast = { left: time, time, turn, speed };
         this.twirl.turned = 0;
       }
       this.struck = null;
@@ -132,10 +134,11 @@ export class SpearView {
     carry.y += (target.y - carry.y) * near;
     carry.ahead += (target.ahead - carry.ahead) * near;
     if (coast) {
-      const { left, time, turn } = coast;
-      const k = Math.max(0, left / time);
-      this.twirl.speed = (2 * turn * k) / time;
-      carry.angle = target.angle - turn * k * k;
+      // Sai na velocidade em que girava e chega parada, sem nunca voltar.
+      const { left, time, turn, speed } = coast;
+      const u = 1 - Math.max(0, left / time);
+      this.twirl.speed = (turn / time) * 6 * u * (1 - u) + speed * (1 - u) * (1 - 3 * u);
+      carry.angle = target.angle - turn + turn * u * u * (3 - 2 * u) + speed * time * u * (1 - u) ** 2;
       return;
     }
     this.swing += ((target.angle - carry.angle) * SPRING.pull - this.swing * SPRING.drag) * dt;
@@ -169,8 +172,8 @@ export class SpearView {
       return blend({ x: Math.cos(angle) * hand, y: high + Math.sin(angle) * hand, angle, ahead: middle - hand }, combat.stabAge / DRAW_IN);
     }
     if (!combat.guarding) return null;
-    // No perfeito a mão avança; no bloqueio, cede com a pancada e volta.
-    const jolt = !combat.recovering ? 0 : combat.defense === 'perfect' ? 1 : -Math.round(4 * (1 - combat.defenseAge / 0.16));
+    // Aparado o golpe, a mão avança.
+    const jolt = combat.recovering ? 1 : 0;
     const pose = { x: 10 + jolt, y: high - 2, angle: this.twirl.angle, ahead: 0 };
     return combat.recovering ? pose : { ...blend(pose, combat.parryAge / DRAW_IN), angle: pose.angle };
   }
@@ -222,19 +225,19 @@ export class SpearView {
     drawSpear(over(plot), cx, cy, angle);
   }
 
-  /** O disco do giro: borrão das duas metades da lança e linhas de vento em volta do punho. No perfeito, um anel se abre. */
+  /** O disco do giro: borrão das duas metades da lança e linhas de vento em volta do punho. Aparado o golpe, um anel se abre. */
   private drawGuard(plot: Plot, x: number, y: number, f: 1 | -1, angle: number, combat: Combat) {
     // Passa por trás do tronco, para não apagar o corpo.
     const behind: Plot = (px, py, color) => {
       const across = (px - Math.round(x)) * f;
       if (across > -4 || across < -18 || py < Math.round(y) - 5) plot(px, py, color);
     };
-    const perfect = combat.recovering && combat.defense === 'perfect';
-    const strength = perfect || (combat.parrying && combat.parryAge < COMBAT.perfectWindow) ? 1 : combat.guarding ? 0.75 : 0.6;
+    // Forte enquanto defende.
+    const strength = combat.parrying || combat.recovering ? 1 : 0.6;
     const turned = combat.guarding ? this.twirl.turned : Infinity;
     drawSpin(behind, x, y, facingAngle(angle, f), Math.min(turned, this.twirl.speed * TWIRL.smear), strength, f);
     const t = combat.defenseAge / RING_TIME;
-    if (!perfect || t >= 1) return;
+    if (!combat.recovering || t >= 1) return;
     const radius = HALF + 4 + easeOut(t) * 9;
     const wide = Math.ceil(radius);
     const color = mix(SKY, WHITE, 1 - t * 0.7);
@@ -270,8 +273,7 @@ export class SpearView {
 
 /** Velocidade do giro do parry agora. */
 function twirlSpeed(combat: Combat): number {
-  const [[from, to], t] = !combat.recovering ? [TWIRL.guard, combat.parryAge / 0.08]
-    : combat.defense === 'perfect' ? [TWIRL.perfect, combat.defenseAge / 0.3] : [TWIRL.block, combat.defenseAge / 0.16];
+  const [[from, to], t] = combat.recovering ? [TWIRL.perfect, combat.defenseAge / 0.3] : [TWIRL.guard, combat.parryAge / 0.08];
   return from + (to - from) * Math.min(1, t);
 }
 

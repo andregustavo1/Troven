@@ -131,6 +131,44 @@ describe('ataque', () => {
   });
 });
 
+describe('o alcance é a lança desenhada', () => {
+  /** Distância da mão em que a lança encosta num alvo que só aparece depois de `delay` segundos de golpe. */
+  const reaches = (gap: number, delay = 0) => {
+    const targets: Box[] = [];
+    const a = arena(targets);
+    a.attack(0.02);
+    a.wait(delay);
+    targets.push({ x0: 100 + gap, x1: 114 + gap, y0: -24, y1: 0 });
+    a.wait(0.3);
+    return a.types().includes('hit');
+  };
+
+  it('no espeto, vai até a ponta esticada, nem um pixel além', () => {
+    const tip = COMBAT.spearLength / 2 + 4 + COMBAT.stabReach;
+    expect([reaches(tip - 1), reaches(tip + 1)]).toEqual([true, false]);
+  });
+
+  it('machuca também na volta, enquanto a lança está esticada', () => {
+    expect([reaches(22, 0.15), reaches(22, 0.22)]).toEqual([true, false]);
+  });
+
+  it('raspar com a grossura da haste conta', () => {
+    const a = arena([{ x0: 115, x1: 130, y0: -40, y1: -11.8 }]);
+    a.attack(0.02);
+    a.wait(0.3);
+    expect(a.types()).toContain('hit');
+  });
+
+  it('arremessada colada no alvo, não passa por dentro dele; quem está atrás não é atingido', () => {
+    for (const [x0, hit] of [[104, true], [82, false]] as const) {
+      const a = arena([{ x0, x1: x0 + 12, y0: -24, y1: 0 }]);
+      a.attack(0.5);
+      a.wait(0.2);
+      expect(a.types().includes('hit')).toBe(hit);
+    }
+  });
+});
+
 describe('alcance do arremesso', () => {
   const range = (seconds: number, aimY: number) => {
     const a = arena();
@@ -189,16 +227,28 @@ describe('parry', () => {
     return a.combat.defend(1, 1);
   };
 
-  it('é perfeito até 0,1 s, normal até 0,2 s e depois não defende', () => {
-    expect([0, 0.09, 0.11, 0.19, 0.21].map((real) => after(real * PACE))).toEqual(['perfect', 'perfect', 'block', 'block', null]);
+  it('defende na animação inteira, 0,42 s, e depois não', () => {
+    expect([0, 0.1, 0.21, 0.4, 0.44].map((real) => after(real * PACE))).toEqual([true, true, true, true, false]);
+  });
+
+  it('com a lança já freando dá para atacar, e a defesa acaba aí', () => {
+    const a = arena();
+    a.step({ parryPressed: true });
+    a.wait(0.12);
+    a.attack(0.02);
+    expect(a.types()).toEqual(['parry']);
+    expect(a.combat.parrying).toBe(true);
+    a.wait(0.08);
+    expect(a.types()).toEqual(['parry', 'stab']);
+    expect(a.combat.defend(1, 1)).toBe(false);
   });
 
   it('apertar sem parar não mantém a defesa ligada', () => {
     const a = arena();
     a.step({ parryPressed: true });
-    a.wait(0.25);
+    a.wait(0.45);
     a.step({ parryPressed: true });
-    expect(a.combat.defend(1, 1)).toBe(null);
+    expect(a.combat.defend(1, 1)).toBe(false);
   });
 
   it('errar custa 0,5 s; acertar libera na hora', () => {
@@ -212,7 +262,7 @@ describe('parry', () => {
     const landed = arena();
     landed.step({ parryPressed: true });
     landed.wait(0.15);
-    expect(landed.combat.defend(1, 1)).toBe('block');
+    expect(landed.combat.defend(1, 1)).toBe(true);
     expect(landed.combat.parryReady).toBe(true);
   });
 
@@ -220,7 +270,7 @@ describe('parry', () => {
     const a = arena();
     a.attack(0.3);
     a.step({ parryPressed: true });
-    expect(a.combat.defend(1, 1)).toBe(null);
+    expect(a.combat.defend(1, 1)).toBe(false);
     expect(a.types()).not.toContain('parry');
   });
 
@@ -243,16 +293,16 @@ describe('lado do parry', () => {
   it('só defende de frente para o ataque, e de costas não gasta o parry', () => {
     const c = new Combat();
     c.parryAge = 0.05;
-    expect(c.defend(1, -1)).toBeNull();
-    expect(c.defend(-1, 1)).toBeNull();
+    expect(c.defend(1, -1)).toBe(false);
+    expect(c.defend(-1, 1)).toBe(false);
     expect(c.parrying).toBe(true);
-    expect(c.defend(-1, -1)).toBe('perfect');
+    expect(c.defend(-1, -1)).toBe(true);
   });
 });
 
 describe('pose depois do parry', () => {
-  it('o contragolpe do perfeito dura mais que o tranco do bloqueio, e um novo parry a interrompe', () => {
-    for (const [delay, kind, stillAt] of [[0.04, 'perfect', true], [0.15, 'block', false]] as const) {
+  it('é sempre o contragolpe, cedo ou tarde na janela, e um novo parry a interrompe', () => {
+    for (const delay of [0.04, 0.15, 0.35]) {
       const c = new Combat();
       const p = new Player();
       const go = (seconds: number, parryPressed = false) => {
@@ -264,9 +314,9 @@ describe('pose depois do parry', () => {
         }
       };
       go(delay, true);
-      expect(c.defend(1, 1)).toBe(kind);
+      expect(c.defend(1, 1)).toBe(true);
       go(0.2);
-      expect(c.guarding).toBe(stillAt);
+      expect(c.guarding).toBe(true);
       go(DT, true);
       expect(c.parrying).toBe(true);
       expect(c.recovering).toBe(false);

@@ -92,7 +92,7 @@ const ARM = 13;
 
 export interface Point { x: number; y: number }
 /** O golpe em curso, para o corpo ir junto. `angle` é o da tela; `power` vai de 0 a 1. */
-export interface Act { kind: 'stab' | 'aim' | 'guard' | 'block' | 'counter'; angle: number; power: number }
+export interface Act { kind: 'stab' | 'aim' | 'guard' | 'counter'; angle: number; power: number }
 /**
  * Como a lança é carregada: o punho em coordenadas do pinguim (x para a frente, y para baixo, 0 no chão), o ângulo
  * (0 é a frente, negativo é para cima) e quanto o meio dela fica adiante do punho.
@@ -224,7 +224,6 @@ export class Penguin {
       : this.flourish > 0 ? 0.45
       : !player.grounded || player.ducking ? 0
       : act?.kind === 'stab' ? act.power * 0.3
-      : act?.kind === 'block' ? 0.4
       : act?.kind === 'guard' ? 0.18
       : act?.kind === 'counter' ? 0.28
       : act?.kind === 'aim' ? 0.12 + act.power * 0.2
@@ -300,11 +299,6 @@ export class Penguin {
       if (act.kind === 'guard') {
         lean = 2;
         wide = 0.7;
-      }
-      if (act.kind === 'block') {
-        lean = -6;
-        wide = 1;
-        hurry = 45;
       }
       if (act.kind === 'counter') {
         lean = 7;

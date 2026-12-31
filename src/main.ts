@@ -197,8 +197,8 @@ function updatePenguin() {
   const ahead = player.facing > 0 ? 0 : Math.PI;
   penguin.act = combat.stabbing ? { kind: 'stab', angle: combat.stabAngle, power: combat.stabReach / COMBAT.stabReach }
     : combat.aiming ? { kind: 'aim', angle: combat.aim, power: combat.power }
-    // No perfeito o corpo entra no contragolpe; no bloqueio, recua com a pancada.
-    : combat.guarding ? { kind: !combat.recovering ? 'guard' : combat.defense === 'perfect' ? 'counter' : 'block', angle: ahead, power: 1 }
+    // Aparado o golpe, o corpo entra no contragolpe.
+    : combat.guarding ? { kind: combat.recovering ? 'counter' : 'guard', angle: ahead, power: 1 }
     : null;
   if (penguin instanceof Slug) penguin.sights = sights();
   penguin.update(STEP, player);
@@ -302,12 +302,11 @@ function strike({ x, y, angle, speed, kind }: Extract<CombatEvent, { type: 'hit'
   shake = 0.18;
 }
 
-/** O golpe do boneco de neve chegou no pinguim: aparado, bloqueado ou certeiro. */
+/** O golpe do boneco de neve chegou no pinguim: aparado ou certeiro. */
 function onHit() {
   const from = snowman.x >= player.x ? 1 : -1;
-  const defense = combat.defend(player.facing, from);
   const [x, y] = [player.x + from * 9, player.y - 12];
-  if (defense === 'perfect') {
+  if (combat.defend(player.facing, from)) {
     snowman.daze(from);
     sfx('perfect');
     sfx('block', snowman.x, { rate: 0.7 });
@@ -318,12 +317,6 @@ function onHit() {
     dust.spark(x, y, 10, 130, 0, Math.PI, '#ffd25a');
     freeze = 0.11;
     shake = 0.12;
-  } else if (defense === 'block') {
-    player.vx = -from * 90;
-    dust.star(x, y, 8);
-    if (player.grounded) dust.burst(player.x, 4, 60, -from);
-    sfx('block');
-    freeze = 0.04;
   } else {
     player.facing = from;
     player.knock(-from * 110, -150, 0.35);

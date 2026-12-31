@@ -56,7 +56,8 @@ O que está decidido para o próximo patch, que entra **inteiro de uma vez**. Na
 - [ ] De onde vêm os materiais e a resina.
 - [ ] O mundo. Ideias dadas: a maré que sobe e desce, o último fogo, os gigantes adormecidos.
 - [ ] Inimigos e chefes.
-- [ ] O parry, hoje pouco usado: desviar rende 0,7 s livres, e o perfeito, 0,5 s. Ideias: devolver a força do golpe no
+- [ ] O parry, pouco usado: já virou sempre perfeito, na animação inteira (0,42 s); ver se bastou. Desviar rende 0,7 s
+      livres, e ele, 0,5 s. Ideias: devolver a força do golpe no
       próximo acerto; uma alma que se enche com ele.
 
 ## Desenho das lanças (gostou; falta confirmar o tamanho)

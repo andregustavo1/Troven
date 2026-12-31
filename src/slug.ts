@@ -324,7 +324,6 @@ export class Slug {
       // Quanto o tronco avança e quanto os joelhos dobram em cada golpe.
       const [push, sink, wide] = act.kind === 'stab' ? [5.5 * act.power, 2 * act.power, 4]
         : act.kind === 'aim' ? [-1.5 - act.power * 2.5, act.power * 1.5, 2 + act.power * 3]
-        : act.kind === 'block' ? [-4.5, 2, 4]
         : act.kind === 'counter' ? [4.5, 1.5, 4] : [1, 1, 2.5];
       chest.x += push * side;
       chest.y += sink + push * up * 0.4;

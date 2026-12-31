@@ -4,10 +4,9 @@ import { touches, type Box, type Player } from './player';
 /** Regras do combate, sem desenho. Mesmas unidades do jogador; ângulos em radianos, 0 = direita. */
 export const COMBAT = {
   spearLength: 34,
-  /** Espeto: tempo total, trecho em que machuca e quanto a lança avança. */
+  /** Espeto: tempo total, quando a lança chega na linha do golpe (dali até o fim, onde ela encosta, machuca) e quanto avança. */
   stabTime: 0.2,
   stabHitFrom: 0.03,
-  stabHitTo: 0.13,
   stabReach: 15,
   /** Intervalo mínimo entre o início de um espeto e o do próximo. */
   stabCooldown: 0.5,
@@ -18,9 +17,12 @@ export const COMBAT = {
   throwMaxSpeed: 430,
   /** Acima de 1, a maior parte da velocidade só vem perto do fim da carga. */
   throwCurve: 1.5,
-  /** Janela do parry e, dentro dela, o começo que conta como perfeito: 0,2 e 0,1 s reais, em qualquer ritmo do jogo. */
-  parryWindow: 0.2 * PACE,
-  perfectWindow: 0.1 * PACE,
+  /**
+   * Janela do parry: a animação inteira, 0,42 s reais em qualquer ritmo do jogo. Enquanto a lança gira, defende, e todo
+   * parry é perfeito. Nos primeiros `parrySpin` ela gira solta; no resto, freia, e já dá para atacar, o que fecha a janela.
+   */
+  parryWindow: 0.42 * PACE,
+  parrySpin: 0.2 * PACE,
   /** Espera depois de um parry que errou, contada do fim da janela. Acertar zera. */
   parryCooldown: 0.5,
   pickupRange: 20,
@@ -62,11 +64,11 @@ export interface Spear {
   struck?: boolean;
 }
 
-export type Defense = 'perfect' | 'block' | null;
-
 const HELD: Spear = { state: 'held', x: 0, y: 0, vx: 0, vy: 0, angle: 0, spin: 0, age: 0, power: 0 };
 const HALF = COMBAT.spearLength / 2;
 const GROUND_REST = -2;
+/** Quanto a mão fica atrás do meio da lança na hora de soltá-la. */
+const GRIP = 6;
 /** Quanto da ponta entra no chão. */
 const BURIED = 3;
 
@@ -80,8 +82,7 @@ export class Combat {
   parryAge = Infinity;
   /** De mão vazia, com a lança ao alcance. */
   canPick = false;
-  /** Último parry certeiro e há quantos segundos; dá a pose que vem depois dele. */
-  defense: Defense = null;
+  /** Há quantos segundos foi o último parry certeiro; dá a pose que vem depois dele. */
   defenseAge = Infinity;
   /** Última direção apontada: vale para os golpes mesmo com o direcional solto. */
   private pointed = { aimX: 0, aimY: 0 };
@@ -115,14 +116,14 @@ export class Combat {
     return this.parryAge < COMBAT.parryWindow;
   }
 
-  /** Em pose de defesa: durante a janela e por um instante depois de acertar. */
+  /** Com a lança girando solta: no começo do parry e por um instante depois de acertar. */
   get guarding() {
-    return this.parrying || this.recovering;
+    return this.parryAge < COMBAT.parrySpin || this.recovering;
   }
 
-  /** Ainda na pose do parry que acertou: o contragolpe do perfeito dura mais. */
+  /** Ainda no contragolpe do parry que acertou. */
   get recovering() {
-    return this.defenseAge < (this.defense === 'perfect' ? 0.3 : 0.16);
+    return this.defenseAge < 0.3;
   }
 
   get parryReady() {
@@ -185,7 +186,10 @@ export class Combat {
     if (this.armed) {
       this.aim = aimAngle(this.pointed, player.facing);
       if (this.aiming && Math.abs(Math.cos(this.aim)) > 0.2) player.facing = Math.cos(this.aim) > 0 ? 1 : -1;
-      if (this.stabQueued > 0 && this.stabReady && !this.parrying) {
+      // Atacar interrompe o giro, e a defesa acaba com ele.
+      if (this.aiming) this.endParry();
+      if (this.stabQueued > 0 && this.stabReady && this.parryAge >= COMBAT.parrySpin) {
+        this.endParry();
         this.stabQueued = 0;
         this.stabAge = 0;
         this.stabLanded = false;
@@ -200,15 +204,17 @@ export class Combat {
     return events;
   }
 
+  private endParry() {
+    if (this.parrying) this.parryAge = COMBAT.parryWindow;
+  }
+
   /** Um ataque chegou agora, vindo do lado `from`: o parry pegou? Acertar libera outro parry na hora. */
-  defend(facing: 1 | -1, from: 1 | -1): Defense {
+  defend(facing: 1 | -1, from: 1 | -1): boolean {
     // De costas para o ataque, o parry não protege.
-    if (!this.parrying || facing !== from) return null;
-    const result = this.parryAge < COMBAT.perfectWindow ? 'perfect' : 'block';
+    if (!this.parrying || facing !== from) return false;
     this.parryAge = Infinity;
-    this.defense = result;
     this.defenseAge = 0;
-    return result;
+    return true;
   }
 
   /** Trajetória de um arremesso solto agora: pontos a cada `every` pixels, a partir de `start`, até `length`. */
@@ -268,17 +274,14 @@ export class Combat {
     events.push({ type: 'hit', ...hit });
   }
 
+  /** O alcance é a própria lança: da mão à ponta, na grossura dela, enquanto o espeto está no ar, na ida e na volta. */
   private stabContact(player: Player, targets: Box[]) {
-    if (this.stabAge < COMBAT.stabHitFrom || this.stabAge > COMBAT.stabHitTo) return null;
+    if (this.stabAge < COMBAT.stabHitFrom || this.stabAge >= COMBAT.stabTime) return null;
     const hand = handOf(player);
     const reach = HALF + 4 + this.stabReach;
-    for (let d = 4; d <= reach; d += 2) {
-      const x = hand.x + Math.cos(this.stabAngle) * d;
-      const y = hand.y + Math.sin(this.stabAngle) * d;
-      const target = targets.findIndex((b) => touches(b, x, y));
-      if (target >= 0) return { kind: 'stab' as const, target, power: 0, x, y, angle: this.stabAngle, speed: along(player, this.stabAngle) };
-    }
-    return null;
+    const from = { x: hand.x + Math.cos(this.stabAngle) * 4, y: hand.y + Math.sin(this.stabAngle) * 4 };
+    const hit = contact(from, this.stabAngle, reach - 4, targets);
+    return hit && { kind: 'stab' as const, ...hit, power: 0, angle: this.stabAngle, speed: along(player, this.stabAngle) };
   }
 
   private moveSpear(dt: number, width: number, targets: Box[], events: CombatEvent[]) {
@@ -286,9 +289,10 @@ export class Combat {
     if (s.state === 'flying') {
       fly(s, dt);
       const tip = tipOf(s);
-      const target = targets.findIndex((b) => touches(b, tip.x, tip.y));
-      if (target >= 0) {
-        events.push({ type: 'hit', kind: 'throw', target, power: s.power, x: tip.x, y: tip.y, angle: s.angle, speed: Math.hypot(s.vx, s.vy) });
+      // Da ponta até onde a mão a segurava: de perto, ela não passa por dentro do alvo.
+      const hit = contact(tip, s.angle, -HALF - GRIP, targets);
+      if (hit) {
+        events.push({ type: 'hit', kind: 'throw', ...hit, power: s.power, angle: s.angle, speed: Math.hypot(s.vx, s.vy) });
         drop(s);
       } else if (tip.x < 0 || tip.x > width) {
         drop(s);
@@ -321,6 +325,23 @@ export class Combat {
     if (s.state !== 'flying') s.x = clamp(s.x, HALF, width - HALF);
   }
 
+}
+
+/** Primeiro ponto da lança que encosta num alvo, andando `length` pixels a partir de `from` (negativo, para trás). */
+function contact(from: { x: number; y: number }, angle: number, length: number, targets: Box[]) {
+  const [dx, dy] = [Math.cos(angle), Math.sin(angle)];
+  const steps = Math.ceil(Math.abs(length));
+  for (let i = 0; i <= steps; i++) {
+    const d = (length * i) / steps;
+    // O meio da haste e os dois lados dela.
+    for (const side of [0, -1, 1]) {
+      const x = from.x + dx * d - dy * side;
+      const y = from.y + dy * d + dx * side;
+      const target = targets.findIndex((b) => touches(b, x, y));
+      if (target >= 0) return { target, x, y };
+    }
+  }
+  return null;
 }
 
 /** Bateu em algo: quica para trás e cai rodando. */
@@ -373,8 +394,8 @@ export function launch(player: Player, angle: number, power: number): Spear {
   const speed = COMBAT.throwMinSpeed + (COMBAT.throwMaxSpeed - COMBAT.throwMinSpeed) * power ** COMBAT.throwCurve + along(player, angle);
   return {
     state: 'flying',
-    x: hand.x + Math.cos(angle) * 6,
-    y: hand.y + Math.sin(angle) * 6,
+    x: hand.x + Math.cos(angle) * GRIP,
+    y: hand.y + Math.sin(angle) * GRIP,
     vx: Math.cos(angle) * speed,
     vy: Math.sin(angle) * speed,
     angle,

@@ -20,7 +20,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 
 ## Pendente
 
-- Rever o parry: com os movimentos novos, quase não é mais usado. O usuário pediu para ser lembrado disso; tirar daqui quando for resolvido.
+- Rever o parry: quase não era usado. Já virou sempre perfeito, na animação inteira; falta o usuário dizer se resolveu, e aí tirar daqui.
 
 ## Git: sempre direto na `main`
 
@@ -33,7 +33,8 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 ## Dificuldade
 
 - O jogo é para ser difícil e mecânico: não facilitar golpes, tempos ou recomeços por conta própria.
-- Só o parry perfeito atordoa (0,5 s) e zera o ataque, sem tirar vida; nenhum golpe de lança interrompe nada.
+- Todo parry é perfeito, e a janela é a animação inteira (0,42 s): lança girando, defende. Não existe bloqueio comum. Só o parry atordoa (0,5 s) e zera o ataque, sem tirar vida; nenhum golpe de lança interrompe nada.
+- O alcance é a lança desenhada: onde ela encosta, machuca, na ida e na volta do espeto e de colado no arremesso. Lança nova segue a mesma regra.
 - O dano da lança vem da velocidade do encontro, na direção do golpe e na hora do acerto, com ×1,5 no ponto fraco (`src/damage.ts`). "Ponto fraco", não "cabeça": na maioria é a cabeça, mas cada inimigo define o seu.
 - O dano nunca aparece em números: só na pausa, no tranco, nas partículas, no som e na barra.
 - A barra de vida do inimigo é pequena e lisa, sem divisões.
