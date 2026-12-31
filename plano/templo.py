@@ -1,7 +1,7 @@
-"""Três conceitos do templo com a forja: `python3 plano/templo.py [pasta]` grava templo-1.png a templo-3.png e templos.gif."""
+"""O templo com a forja: `python3 plano/templo.py [pasta]` grava os três conceitos (templo-1 a 3) e o fogo do escolhido, o 1."""
 import json,math,os,random,subprocess,sys,tempfile
 import numpy as np
-from PIL import Image,ImageDraw
+from PIL import Image,ImageDraw,ImageFont
 P=os.path.dirname(os.path.abspath(__file__))+'/'
 OUT=(sys.argv[1] if len(sys.argv)>1 else P).rstrip('/')+'/'
 W,H,G,N=340,150,130,12   # a sala inteira, o chão e os quadros da animação
@@ -110,19 +110,103 @@ def dust(R,n,seed,f,c,box,up=1,glow=True):
         R.px(a+sin((p+f/N)*2*pi)*2,y1-u*(y1-y0),c[i%len(c)],glow)
 
 # ---------------------------------------------------------------- 1. o último fogo
-def flame(R,x,y,h,w,f,ramp,seed=0):
+def flame(R,x,y,h,w,f,ramp,seed=0,thin=.23,wild=1,lean=0):
     """Labareda em camadas, que se fecha em N quadros; `y` é a base."""
     t=f/N*2*pi
     for k,c in enumerate(ramp):
-        z=1-k*.23; hh,ww=h*z,w*z
+        z=1-k*thin; hh,ww=h*z,w*z
         for j in range(int(hh)):
-            u=j/hh; half=ww*(1-u)**.75*(.72+.5*sin(min(1,u*2.4)*pi/1.55))*(1+.16*sin(u*9-t*2+seed))
-            off=sin(u*5-t+seed)*u*w*.34+sin(u*11-2*t+k)*u*1.6
+            u=j/hh; half=ww*(1-u)**.75*(.72+.5*sin(min(1,u*2.4)*pi/1.55))*(1+.16*wild*sin(u*9-t*2+seed))
+            off=sin(u*5-t+seed)*u*w*.34*wild+sin(u*11-2*t+k)*u*1.6*wild+lean*u*u
             if half>=.4: R.rect(round(x+off-half),y-j,max(1,round(half*2)),1,c,True)
-    for i in range(6):
-        u=(f/N+i/6+.07*seed)%1; R.px(x+sin(i*2.4+u*4)*w*.8,y-h*.7-u*h*.6,ramp[1 if u<.5 else 0],True)
-FIRE=['#d8401c','#ff8420','#ffc23c','#fff0a8']
-def fire(f,use):
+# Cada material: as cores da chama, de fora para dentro, e o que ela solta.
+BURN={'bambu':('#4d8a3a #8cc152 #dceba0 #fffbe0','folha'),'fenix':('#b8321f #f8a72c #ffe489 #ffffff','brasa'),'espinha':('#5f7f98 #a9c4cf #ece7d6 #ffffff','bolha'),
+'gelo':('#3f74a6 #6fb4dc #c6eef8 #ffffff','floco'),'osso':('#b8303a #d8c9a8 #f0e6cc #fffdf2','brasa'),'chifre':('#8f5a30 #c98a24 #ffe07a #fff6d8','brasa'),
+'madeira':('#d8401c #ff8420 #ffc23c #fff0a8','brasa'),'ametista':('#5f3591 #8d57c4 #d9b3f5 #ffffff','brilho'),'coral':('#b03a48 #f5907c #ffd0bc #5fe0c8','bolha'),
+'concha':('#c2718f #f3b6c6 #a8d8d0 #ffffff','bolha'),'pedra':('#6e6a76 #aaa6ab #5fd6cc #d8fff6','faisca'),'pyro':('#8a1e10 #d43c14 #ff7a1c #ffe27a','faisca'),
+'obsidiana':('#37304e #6a4fa8 #b6a2ea #ffffff','brilho'),'diamante':('#86b8cc #d8f4ff #ffd9f0 #ffffff','brilho'),'ferro':('#6a7488 #ff7a1c #ffd08a #ffffff','faisca'),
+'ouro':('#a8701c #f7cf4e #fff3b0 #ffffff','brilho'),'meteorito':('#4e485c #1f7f68 #3fd6a0 #c8ffe4','orbita')}
+BURN={k:(a.split(),b) for k,(a,b) in BURN.items()}
+def motes(R,x,y,h,w,f,c,kind,n=7,seed=0):
+    """O que a chama solta, e como anda: é a segunda pista de quem está queimando."""
+    for i in range(n):
+        u=(f/N+i/n+.07*seed)%1; a=i*2.4+seed; col=c[1] if i%2 else c[2]
+        if kind=='brasa': R.px(x+sin(a+u*4)*w*.9,y-h*.5-u*h*.8,c[1] if u<.6 else c[0],True)
+        elif kind=='folha':
+            X,Y=x+sin(a+u*5)*(w+6),y-h*.3-u*h; q=int(u*8+i)%2; R.px(X,Y,'#8cc152',True); R.px(X+1,Y-q,'#dceba0',True); R.px(X-1,Y+q,'#4d8a3a',True)
+        elif kind=='floco':
+            X,Y=x+sin(a*1.7+u*3)*(w+9),y-h*1.15+u*h*1.1; R.px(X,Y,'#ffffff',True)
+            if i%3==0: [R.px(X+p,Y+q,'#c6eef8',True) for p,q in ((1,0),(-1,0),(0,1),(0,-1))]
+        elif kind=='bolha':
+            X,Y=x+sin(a+u*3)*(w+3),y-h*.35-u*h*.9
+            if u<.86: [R.px(X+p,Y+q,c[2],True) for p,q in ((1,0),(-1,0),(0,1),(0,-1))]
+            else: [R.px(X+p,Y+q,c[3],True) for p,q in ((2,2),(-2,2),(2,-2),(-2,-2))]
+        elif kind=='brilho':
+            X,Y=x+sin(a*1.9)*(w+6),y-h*.25-(i/n)*h*.95; v=abs(u-.5)*2
+            if v>.45: R.px(X,Y,c[2],True)
+            if v>.75: [R.px(X+p,Y+q,c[2] if v<.9 else '#ffffff',True) for p,q in ((1,0),(-1,0),(0,1),(0,-1))]
+        elif kind=='faisca':
+            q=(-1 if i%2 else 1)*(.5+(i*7%5)/5); X,Y=x+q*u*(w+13),y-h*.45-sin(min(1,u*1.25)*pi*.8)*h*.62+u*u*8; R.px(X,Y,c[3] if u<.5 else c[2],True); R.px(X-q*1.2,Y+(1 if u>.4 else 1),c[1],True)
+        elif kind=='orbita':
+            b=(f/N+i/n)*2*pi; X,Y=x+cos(b)*(w+7),y-h*.5+sin(b)*h*.16+(i%3-1)*3
+            if sin(b)>-.55 or abs(cos(b))>.7: R.rect(X,Y,2+(i%3==0),2,'#7d768c',True); R.px(X,Y,'#c8ffe4' if i%2 else '#3fd6a0',True)
+# Almas de exemplo, só para mostrar o tamanho da reação: quais existem ainda não foi decidido.
+SOUL={'fogo':('#d8401c #ff8420 #ffc23c #fff0a8',(1.16,1.0,.86),'brasa'),'gelo':('#2f6cb0 #5fb4e8 #b8ecff #ffffff',(.72,.98,1.42),'floco'),'raio':('#6a5cff #8fd0ff #fff6a0 #ffffff',(.80,.94,1.50),'faisca'),
+'vento':('#4f9aa0 #9fe0d0 #e2fff2 #ffffff',(.70,1.10,1.22),'folha'),'sombra':('#a04ce8 #4a1f78 #1c0f30 #0c0716',(.82,.62,1.16),'sobe'),'vida':('#2f7d3c #62c04a #c8f07a #fffbd0',(.88,1.2,.72),'petala')}
+SOUL={k:(a.split(),b,c) for k,(a,b,c) in SOUL.items()}
+def soulfire(R,k,x,y,f,edge=None):
+    """A alma toma a chama inteira: muda a cor, a forma, o movimento e a luz da sala."""
+    c=SOUL[k][0]; t=f/N*2*pi; rnd=random.Random(f*31+7); out=edge or c[0]
+    if k=='fogo': flame(R,x,y,62,17,f,c,thin=.21); motes(R,x,y,62,16,f,c,'brasa',11)
+    if k=='gelo':
+        # Queima parada, em cristais; só o brilho anda.
+        for bx,hh,hw,an in ((-14,30,5,-.42),(14,33,5,.4),(-8,46,6,-.18),(9,44,6,.2),(0,62,8,0)):
+            tip=(x+bx+math.sin(an)*hh,y-hh*cos(an)); b0,b1=(x+bx*.6-hw,y),(x+bx*.6+hw,y); m=(x+bx*.6+math.sin(an)*hh*.55,y-hh*.55)
+            L,Q=(m[0]-hw,m[1]),(m[0]+hw,m[1]); R.poly([b0,L,tip,Q,b1],c[0],True); R.poly([(b0[0]+1,y),(L[0]+1,L[1]),(tip[0],tip[1]+2),(m[0],m[1]),(x+bx*.6,y)],c[2],True); R.poly([(x+bx*.6,y),m,(tip[0],tip[1]+2),(Q[0]-1,Q[1]),(b1[0]-1,y)],c[1],True); R.line([(x+bx*.6,y),m,tip],c[3],1,True)
+            v=(f/N*1.0+bx*.03)%1; R.line([(L[0]+1,y-v*hh*.9),(m[0],y-v*hh*.9-3)],'#ffffff',1,True)
+        for i in range(9): a=i*2.1; R.rect(x-22+i*5,y-2-(i*5%4),2,3+(i*5%4),c[2] if i%2 else c[1],True)
+        if edge: [R.px(x-16+i*4,y-3-(i*7%9),edge,True) for i in range(9)]
+        motes(R,x,y,62,20,f,c,'floco',13)
+    if k=='raio':
+        flame(R,x,y,50,13,f,[out]+c,thin=.17,wild=1.5)
+        for i in range(4):
+            a=-pi/2+(-1.25,-.45,.5,1.3)[i]+rnd.uniform(-.25,.25); px,py=x,y-20; X,Y=CX+cos(a)*40,72+sin(a)*40; pts=[(px,py)]
+            for q in range(1,6): u=q/6; pts.append((px+(X-px)*u+rnd.uniform(-5,5),py+(Y-py)*u+rnd.uniform(-5,5)))
+            pts.append((X,Y))
+            if (f+i)%3: R.line(pts,c[1],2 if (f+i)%3==1 else 1,True); R.line(pts,c[3],1,True); R.oval(X,Y,2,2,c[2],True)
+        motes(R,x,y,46,16,f,c,'faisca',10)
+    if k=='vento':
+        # Um redemoinho: as faixas dão a volta e deixam ver o fundo.
+        for j in range(64):
+            u=j/64; half=3+u*20*(1-.35*max(0,u-.75)*4)+sin(u*8-t)*1.2; o=sin(u*4-t)*3*u
+            for q in range(3):
+                b=u*9-t+q*2.09; X=cos(b)*half; back=sin(b)<0; ln=max(2,abs(sin(b))*half*.9); col=(out if q==0 and edge else c[0]) if back else (c[2] if q%2 else c[1])
+                if (j+q)%2==0 or not back: R.rect(x+o+X-ln/2,y-j,ln,1,col,True)
+                if not back and j%5==0: R.px(x+o+X,y-j,'#ffffff',True)
+        flame(R,x,y,24,6,f,c[1:],thin=.25); motes(R,x,y,58,18,f,BURN['bambu'][0],'folha',7)
+    if k=='sombra':
+        flame(R,x,y,64,20,f,[c[0],c[1],c[2],c[3]],thin=.1,wild=1.25)
+        if edge: motes(R,x,y,40,18,f,[edge]*4,'brasa',6)
+        for i in range(6):
+            u=(f/N+i/6)%1; R.oval(x+sin(i*2.1+u*4)*20,y-24-u*46,max(1,3-u*3),max(1,3-u*3),c[1] if u<.6 else c[0],True)
+        o=round(sin(t)*1); shut=f in (7,)
+        for q in (-5,4): R.rect(x+q+o,y-(24 if not shut else 23),3,1 if shut else 4,'#ffffff',True)
+    if k=='vida':
+        flame(R,x,y,56,16,f,[out]+c,thin=.17,wild=.7)
+        for sd in (-1,1):
+            for j in range(44):
+                a=pi/2-sd*(.5+j/44*1.9); X,Y=CX+cos(a)*36+sin(j*.8)*1.4,72+sin(a)*36; R.rect(X,Y,2,2,'#3f8f3e',True)
+                if j%5==2: R.rect(X-sd*3,Y-2,3,2,'#8fe05a',True); R.px(X-sd*3,Y-2,'#e0ffa0',True)
+                if j%11==7: [R.px(X+p,Y+q,'#ffd6ec' if p or q else '#ffd24a',True) for p,q in ((0,0),(1,0),(-1,0),(0,1),(0,-1))]
+        for i in range(9): u=(f/N+i/9)%1; X,Y=x+sin(i*2.3+u*5)*24,y-6-u*58; R.px(X,Y,'#ffb0d8',True); R.px(X+1,Y-(f+i)%2,'#ffd6ec',True)
+    # A própria alma, no miolo.
+    if k not in ('sombra',):
+        R.oval(x,y-13+round(sin(t)),4,4,c[2],True); R.oval(x,y-13+round(sin(t)),2.5,2.5,'#ffffff',True)
+def tone(c,k=.55):
+    v=np.array(H3(c),float); v=v/v.max(); return tuple(1.12*(1-k)+1.22*k*v)
+def fire(f,use,cabo=None,ponta=None,alma=None):
+    lit=cabo or ponta or alma; first=BURN[cabo or ponta][0] if cabo or ponta else SOUL[alma][0] if alma else None
+    cold='#5d4248'
     R=Room('#8d5a4c'); bricks(R,['#7d4c44','#a56a54','#b0745a','#bb7f62','#d29c78'],3)
     # O friso: uma procissão de pinguins levando lanças ao fogo.
     R.rect(0,50,W,24,'#8a5248'); R.rect(0,50,W,1,'#603a3c'); R.rect(0,73,W,1,'#dcaa84'); 
@@ -139,10 +223,10 @@ def fire(f,use):
     for i in range(24):
         a=i/24*2*pi; long=(66,58)[i%2]
         if i in (15,16): long=52
-        R.poly([(CX+cos(a-.07)*46,72+sin(a-.07)*46),(CX+cos(a)*long,72+sin(a)*long),(CX+cos(a+.07)*46,72+sin(a+.07)*46)],'#d9a566' if i%2 else '#b87a48')
+        R.poly([(CX+cos(a-.07)*46,72+sin(a-.07)*46),(CX+cos(a)*long,72+sin(a)*long),(CX+cos(a+.07)*46,72+sin(a+.07)*46)],SOUL[alma][0][2 if i%2 else 1] if alma else '#d9a566' if i%2 else '#b87a48',bool(alma))
     for r,c in ((51,'#5e3536'),(50,'#e2b173'),(47,'#b87a48'),(41,'#7a4638'),(39,'#40222b')): R.oval(CX,72,r,r,c)
     for i in range(16):
-        a=(i+.5)/16*2*pi; R.oval(CX+cos(a)*44,72+sin(a)*44,1.5,1.5,'#f2cd8c')
+        a=(i+.5)/16*2*pi; k=cabo if cos(a)<0 else ponta; c=BURN[k][0][2] if k else cold; R.oval(CX+cos(a)*44,72+sin(a)*44,1.5,1.5,c,bool(k))
     # Colunas com fogareiros apagados: só um fogo restou.
     for x in (6,114,226,334):
         R.rect(x-7,14,14,G-14,'#a06650'); R.rect(x-7,14,3,G-14,'#d29c78'); R.rect(x+3,14,4,G-14,'#6f4240'); R.rect(x-1,18,1,G-24,'#7d4c44')
@@ -153,17 +237,28 @@ def fire(f,use):
     floor(R,'#d29c78','#4a2c36','#2e1b28',4)
     # Degraus, a bacia e a chama.
     for i,(w,y) in enumerate(((112,G-4),(88,G-8))): R.rect(CX-w/2,y,w,4,'#8a5448'); R.rect(CX-w/2,y,w,1,'#f0c08c'); R.rect(CX-w/2,y+3,w,1,'#4a2c36')
-    flame(R,CX,G-37,56,15,f,FIRE)
+    if alma: soulfire(R,alma,CX,G-40,f,first[1] if cabo or ponta else None)
+    elif lit:
+        # Material leve queima alto e nervoso; o denso, baixo, largo e lento.
+        d=PART[cabo or ponta]['density'] if not (cabo and ponta) else PART[cabo]['density']; q=(d-.7)/.8; both=bool(cabo and ponta)
+        h,w=(34-q*13)*(1.3 if both else 1),(8+q*5)*(1.2 if both else 1); c=first if not both else BURN[cabo][0][:2]+BURN[ponta][0][1:3]
+        flame(R,CX,G-39,h,w,f,c,wild=1.25-q*.7)
+        for k in filter(None,(cabo,ponta)): motes(R,CX,G-39,h,w,f,*BURN[k],n=6,seed=1 if k==ponta else 0)
+    else:
+        for i in range(7): R.rect(CX-15+i*4.4,G-43-(i*3%4),4,3+(i*3%4),('#4a3a42','#5f4c52')[i%2])
+        for i in range(9): u=(f/N+i/9)%1; R.px(CX+sin(u*7+i)*(1+u*4),G-46-u*30,'#6f5660' if u<.6 else '#54404a')
     R.poly([(CX-24,G-40),(CX+24,G-40),(CX+16,G-29),(CX-16,G-29)],'#6e3f34'); R.rect(CX-25,G-41,51,3,'#c98a3c'); R.rect(CX-25,G-41,51,1,'#ffe08c'); R.rect(CX-10,G-34,20,1,'#c98a3c')
     R.rect(CX-7,G-29,14,6,'#5a3230')
     # Bigorna, no pé do fogo.
     R.art(['..####################','#######################','.######################','....###############....','.......#########.......','.......#########.......','.....#############.....','....###############....'],CX-11,G-16,{'#':'#5c566e'})
     R.rect(CX-8,G-8,15,1,'#9a7a78'); R.rect(CX+3,G-13,4,7,'#3a3444'); R.rect(CX-9,G-16,20,1,'#fff0a8'); R.rect(CX-9,G-15,20,1,'#ffb060'); R.rect(CX-11,G-15,3,1,'#ffcf8a'); R.rect(CX-4,G-12,1,3,'#7a5a5c')
     st=('#f0c08c','#a86e56','#6f4240','#4a2c36')
-    pedestal(R,CX-38,G-26,st,16,'cabo','#ffc23c'); pedestal(R,CX+38,G-26,st,16,'ponta','#ffc23c')
-    piece(R,'shaft',CX-38,G-26,f,'ferro'); piece(R,'head',CX+38,G-26,f,'obsidiana')
-    # A alma vai suspensa em cima da chama.
-    piece(R,'alma',CX,27,f,('#ffffff','#bff4ff','#4fc0e8')); R.line([(CX-8,10),(CX-8,24),(CX-5,27)],'#c98a3c'); R.line([(CX+8,10),(CX+8,24),(CX+5,27)],'#c98a3c'); R.rect(CX-5,27,11,2,'#e2a94c')
+    pedestal(R,CX-38,G-26,st,16,'cabo',BURN[cabo][0][2] if cabo else '#7a5358'); pedestal(R,CX+38,G-26,st,16,'ponta',BURN[ponta][0][2] if ponta else '#7a5358')
+    cabo and piece(R,'shaft',CX-38,G-26,f,cabo); ponta and piece(R,'head',CX+38,G-26,f,ponta)
+    # Os sulcos levam a cor de cada peça até a bacia.
+    for k,sd in ((cabo,-1),(ponta,1)):
+        c=BURN[k][0][2] if k else '#5a3437'
+        for i in range(19): R.px(CX+sd*(30-i),G-8,c if not k or (i-f*19//N)%6 else '#ffffff',bool(k))
     # A balança: a lança de um lado, os pesos do outro.
     tilt=5 if use else -3; y=G-46; B=('#ffe08c','#c98a3c','#7a4c2c')
     R.rect(EX-1,y,3,46,B[1]); R.rect(EX-1,y,1,46,B[0]); R.rect(EX-8,G-4,17,4,B[1]); R.rect(EX-8,G-4,17,1,B[0]); R.oval(EX,y-1,3,3,B[1]); R.px(EX-1,y-2,B[0])
@@ -182,9 +277,18 @@ def fire(f,use):
         for i in range(3): R.rect(EX-16,41+i*11,3,1,'#4a2c36'); R.rect(EX-9,41+i*11,20-i*3,1,'#4a2c36')
     if use: R.light(EX,52,50,.55)
     penguin(R,EX-68 if use else 44,None if use else 'madeira',f)
-    dust(R,16,5,f,['#ff8420','#ffc23c'],(100,6,240,110))
-    k=.05*sin(f/N*2*pi*2); R.light(CX,72,190,.95+k); R.light(CX,85,70,.5)
-    return R.finish((.40,.30,.46),(1.16,1.0,.86),.22)
+    k=.05*sin(f/N*2*pi*2)
+    if alma:
+        c=SOUL[alma][0]
+        if alma!='sombra': dust(R,12,5,f,[c[1],c[2]],(100,6,240,110),-1 if alma=='gelo' else 1)
+        R.light(CX,72,200,(.95 if alma!='sombra' else .62)+k); R.light(CX,85,70,.5)
+        return R.finish((.40,.30,.46),SOUL[alma][1],.24 if alma!='sombra' else .2)
+    if lit:
+        R.light(CX,80,120 if not (cabo and ponta) else 155,.72+k); R.light(CX,85,60,.35)
+        return R.finish((.40,.32,.50),tone((BURN[ponta or cabo][0])[1]),.3)
+    # Apagado: só a noite que entra pelas janelas.
+    for x in (24,94,248,318): R.light(x,26,60,.3); R.light(x+14,95,46,.22)
+    return R.finish((.36,.32,.52),(.86,.84,1.06),.36)
 
 # ---------------------------------------------------------------- 2. o templo afundado
 def tide(f,use):
@@ -370,13 +474,24 @@ if __name__=='__main__':
     for i,s in enumerate(SCENES,1):
         a=s(3,False).resize((W*4,H*4),0); b=s(3,True).crop((W//2,8,W,H-4)).resize((1360,1104),0)
         I=Image.new('RGB',(1360,600+16+1104),(24,18,30)); I.paste(a,(0,0)); I.paste(b,(0,616)); I.save(OUT+f'templo-{i}.png')
-    # Os três vivos: primeiro vazios, depois com a lança sendo examinada.
-    frames=[]
-    for use in (False,True):
-        for f in range(N*2):
-            I=Image.new('RGB',(W*3,H*9+16),(24,18,30))
-            for i,s in enumerate(SCENES): I.paste(s(f%N,use).resize((W*3,H*3),0),(0,i*(H*3+8)))
-            frames.append(I)
-    pal=Image.new('RGB',(W*3,(H*9+16)*2)); pal.paste(frames[3],(0,0)); pal.paste(frames[-3],(0,H*9+16)); pal=pal.quantize(256,method=0,dither=0)
-    q=[x.quantize(palette=pal,dither=0) for x in frames]
-    q[0].save(OUT+'templos.gif',save_all=True,append_images=q[1:],duration=130,loop=0)
+    # O fogo do templo escolhido.
+    FT=lambda n:ImageFont.truetype('/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf',n)
+    BG,INK=(24,18,30),(246,244,239)
+    STEPS=[('1. Apagado, à espera',{}),('2. O cabo acende o fogo: bambu',dict(cabo='bambu')),('3. A ponta se mistura: ametista',dict(cabo='bambu',ponta='ametista')),('4. A alma toma tudo: gelo',dict(cabo='bambu',ponta='ametista',alma='gelo'))]
+    NAMES={'bambu':'Bambu','fenix':'Pena de fênix','espinha':'Espinha de peixe','gelo':'Cristal de gelo','osso':'Osso','chifre':'Chifre','madeira':'Madeira','ametista':'Ametista','coral':'Coral','concha':'Concha','pedra':'Pedra','pyro':'Pyro ore','obsidiana':'Obsidiana','diamante':'Diamante','ferro':'Ferro','ouro':'Ouro','meteorito':'Meteorito'}
+    def steps(f,z=4):
+        I=Image.new('RGB',(W*z,4*(H*z+50)),BG); q=ImageDraw.Draw(I)
+        for i,(n,k) in enumerate(STEPS): q.text((10,i*(H*z+50)+8),n,font=FT(30),fill=INK); I.paste(fire(f,False,**k).resize((W*z,H*z),0),(0,i*(H*z+50)+50))
+        return I
+    def grid(items,box,cols,z,f):
+        w,h=box[2]-box[0],box[3]-box[1]; rows=-(-len(items)//cols); I=Image.new('RGB',(cols*(w*z+8)+8,rows*(h*z+44)+4),BG); q=ImageDraw.Draw(I)
+        for i,(n,k) in enumerate(items): X,Y=8+i%cols*(w*z+8),i//cols*(h*z+44); q.text((X+2,Y+9),n,font=FT(25),fill=INK); I.paste(fire(f,False,**k).crop(box).resize((w*z,h*z),0),(X,Y+42))
+        return I
+    mats=lambda f,z=5:grid([(n,dict(cabo=k)) for k,n in NAMES.items()],(120,44,204,H-14),3,z,f)
+    souls=lambda f,z=5:grid([(n,dict(cabo='madeira',ponta='madeira',alma=k)) for k,n in (('fogo','Fogo'),('gelo','Gelo'),('raio','Raio'),('vento','Vento'),('sombra','Sombra'),('vida','Vida'))],(104,2,236,H-10),2,z,f)
+    steps(3).save(OUT+'fogo-passos.png'); mats(3).save(OUT+'fogo-materiais.png'); souls(3).save(OUT+'fogo-almas.png')
+    def film(name,frames,ms=110):
+        k=len(frames)//4 or 1; a=frames[::k][:4]; pal=Image.new('RGB',(a[0].width,a[0].height*len(a))); [pal.paste(x,(0,i*x.height)) for i,x in enumerate(a)]; pal=pal.quantize(256,method=0,dither=0)
+        q=[x.quantize(palette=pal,dither=0) for x in frames]; q[0].save(OUT+name,save_all=True,append_images=q[1:],duration=ms,loop=0)
+    film('fogo-almas.gif',[souls(f,3) for f in range(N)]); film('fogo-materiais.gif',[mats(f,3) for f in range(N)])
+    film('fogo-passos.gif',[fire(f%N,False,**k).resize((W*3,H*3),0) for _,k in STEPS for f in range(N*2)])
