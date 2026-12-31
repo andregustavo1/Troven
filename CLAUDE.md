@@ -13,6 +13,11 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - O jogo completo de antes, com chefes, cajados, clone, cenários e as regras dele neste arquivo, está no commit `301684a`.
   Não trazer nada de volta sem pedido; quando houver, buscar lá em vez de refazer.
 
+## Jogo novo
+
+- Está sendo planejado em `PLANO.md`: ler antes de falar do rumo do jogo, e anotar lá cada decisão nova, separando o que o
+  usuário decidiu do que é só sugestão. Vai entrar inteiro, num patch só: não começar a implementar sem o usuário pedir.
+
 ## Pendente
 
 - Rever o parry: com os movimentos novos, quase não é mais usado. O usuário pediu para ser lembrado disso; tirar daqui quando for resolvido.
