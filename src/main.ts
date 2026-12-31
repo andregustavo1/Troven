@@ -202,14 +202,14 @@ function updatePenguin() {
 function onBody(event: PlayerEvent) {
   penguin.react(event, player);
   if (event === 'jump') {
-    dust.burst(player.x, 5, 45);
-    sfx('jump', player.x);
+    dust.burst(player.x, 14, 95);
+    sfx('flip', player.x);
   }
   if (event === 'wallJump') {
     // A poeira salta da parede, para o lado do impulso.
     const wall = player.x - player.facing * 8;
     for (let i = 0; i < 14; i++) dust.spark(wall, player.y - 6, 1, 130, player.facing > 0 ? 0 : Math.PI, 1.3, grit());
-    sfx('jump', player.x);
+    sfx('flip', player.x, { rate: 1.15 });
     sfx('land', player.x, { volume: 0.7 });
   }
   if (event === 'duck') {

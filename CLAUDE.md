@@ -45,8 +45,9 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 
 - É o protagonista (`src/slug.ts`), com desenho aprovado: mancha preta com cauda curta que afina, como a do slugcat (no deslize, apontada de leve para cima), sem barriga branca, cachecol vermelho, patas laranja, nadadeira azul-escura. Não redesenhar sem pedido.
 - O corpo é mole e sem quadros prontos: duas bolas presas a uma distância fixa, puxadas por molas para a pose do momento; o rabo é firme na base e mole na ponta. É tudo desenho: quem manda no jogo é o `Player`.
-- Pulos no estilo de Rain World: um só, com a altura pelo tempo do botão e sem impulso para os lados; velocidade se conquista no deslize, no bote (abaixado, segurar e soltar para um lado) e na queda. Abaixar e deslizar continuam como estavam.
-- O mortal é só o do salto que sai do deslize, uma volta para a frente; nenhum outro pulo gira, e não há cambalhota para trás.
+- O pulo é um só, sempre na mesma altura (44), sem impulso para os lados e sem altura pelo tempo do botão; velocidade se conquista no deslize, no bote (abaixado, segurar e soltar para um lado) e na queda. Abaixar e deslizar continuam como estavam.
+- O bote precisa dar mais dano que o deslize, por ser mais rápido, sem ir mais longe.
+- Todo pulo dá o mortal, sempre para a frente, parado ou correndo; não há cambalhota para trás. O bote não gira.
 - Todo corpo tem massa (`Mass` em `src/player.ts`; o pinguim é 1): inimigo novo também precisa ter a sua, para poder ser empurrado.
 - Valem para ele as regras da empunhadura, da área que leva golpe, da lança apoiada e das animações, abaixo.
 - O pinguim de antes continua no jogo para comparar, com `?pinguim` no endereço.

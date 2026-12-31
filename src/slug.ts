@@ -31,8 +31,12 @@ const STEP = { reach: 10, time: 0.13, lift: 3.5 };
 /** Segundos parado até apoiar a lança no chão. */
 const REST = 0.3;
 
-/** O mortal do salto que sai do deslize: voltas para a frente e quanto o corpo se encolhe. */
-const FLIP = { turns: 1, tuck: 0.8 };
+/** Mortais, sempre para a frente: voltas, quanto o corpo se encolhe e a altura do salto, que dá a duração. */
+const FLIPS = {
+  jump: { turns: 2, tuck: 0.8, height: TUNING.jumpHeight },
+  slideJump: { turns: 1, tuck: 0.8, height: TUNING.slideJumpHeight },
+  wallJump: { turns: 1, tuck: 0.6, height: TUNING.jumpHeight },
+};
 
 interface Node { x: number; y: number; vx: number; vy: number }
 interface Foot extends Point {
@@ -84,7 +88,7 @@ export class Slug {
   private stride = 0;
   private still = 0;
   private blinkAt = 2;
-  private flip: { time: number; side: 1 | -1 } | null = null;
+  private flip: { move: (typeof FLIPS)[keyof typeof FLIPS]; time: number; side: 1 | -1 } | null = null;
   private thrown = { left: 0, angle: 0 };
   /** Quanto o peito está fora da pose, para a lança ir junto. */
   private sway: Point = at(0, 0);
@@ -108,12 +112,10 @@ export class Slug {
   }
 
   react(event: PlayerEvent, player: Player) {
-    if (event === 'jump' || event === 'wallJump') this.squashSpeed += 5;
     if (event === 'pounce') this.squashSpeed += 7;
-    // O único mortal é o do salto que sai do deslize.
-    if (event === 'slideJump') {
+    if (event === 'jump' || event === 'slideJump' || event === 'wallJump') {
       this.squashSpeed += 6;
-      this.flip = { time: 0, side: player.facing };
+      this.flip = { move: FLIPS[event], time: 0, side: player.facing };
     }
     if (event === 'land') {
       this.flip = null;
@@ -288,7 +290,7 @@ export class Slug {
       tail = TAILS.run;
     }
     if (this.flip) {
-      const { tuck } = FLIP;
+      const { tuck } = this.flip.move;
       hip = at(lerp(-1, -2, tuck), lerp(-9.5, -10.5, tuck));
       chest = at(lerp(0.5, 2, tuck), lerp(-16, -14.5, tuck));
       head = at(lerp(-0.5, 5, tuck), lerp(-23.5, -17.5, tuck));
@@ -438,9 +440,9 @@ export class Slug {
 
   private spin(player: Player) {
     if (!this.flip || player.dead) return 0;
-    const t = clamp((this.flip.time / airTime(TUNING.slideJumpHeight) - 0.03) / 0.87, 0, 1);
+    const t = clamp((this.flip.time / airTime(this.flip.move.height) - 0.03) / 0.87, 0, 1);
     const eased = lerp(t, t * t * (3 - 2 * t), 0.7);
-    return eased * Math.PI * 2 * FLIP.turns * this.flip.side;
+    return eased * Math.PI * 2 * this.flip.move.turns * this.flip.side;
   }
 
   /** Onde a lança descansa agora. Parado, em pé no chão, na frente dele. */

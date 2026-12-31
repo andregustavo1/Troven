@@ -185,21 +185,23 @@ describe('slugpenguin', () => {
     }
   });
 
-  it('só o salto do deslize dá o mortal, sempre uma volta para a frente', () => {
-    for (const side of [1, -1] as const) for (const slide of [true, false]) {
+  it('todo pulo dá o mortal para a frente, parado ou correndo; o do deslize também, e o bote não', () => {
+    for (const side of [1, -1] as const) for (const kind of ['parado', 'correndo', 'deslize', 'bote']) {
       const [player, slug] = [new Player(), new Slug()];
-      player.x = 200;
+      player.x = 300;
       player.facing = side;
       const spins: number[] = [];
-      for (let n = 0; n < 84; n++) {
-        const aim = { axis: side, aimX: side, aimY: slide && n < 15 ? 1 : 0 };
-        for (const e of player.step(DT, { ...aim, jumpPressed: (slide && n === 10) || n === 36, jumpHeld: n >= 36 }, 0, 600)) slug.react(e, player);
+      for (let n = 0; n < 114; n++) {
+        const [slide, pounce] = [kind === 'deslize', kind === 'bote'];
+        const go = kind === 'correndo' || slide || (pounce && n >= 66) ? side : 0;
+        const aimY = (slide && n < 45) || (pounce && n < 66) ? 1 : 0;
+        const jumpPressed = n === 10 ? pounce : n === 40 ? slide : n === 66 && !pounce;
+        for (const e of player.step(DT, { axis: go, aimX: go, aimY, jumpPressed, jumpHeld: pounce && n < 66 }, 0, 600)) slug.react(e, player);
         slug.update(DT, player);
-        if (n > 42) spins.push(slug.place(player, 0, 0).spin * side);
+        if (n > 72) spins.push(slug.place(player, 0, 0).spin * side);
       }
-      if (slide) spins.forEach((s, i) => expect(s).toBeGreaterThan(i ? spins[i - 1]! : 0));
-      else expect(spins.every((s) => s === 0)).toBe(true);
-      expect(Math.max(...spins)).toBeLessThanOrEqual(Math.PI * 2);
+      if (kind === 'bote') expect(spins.every((s) => s === 0)).toBe(true);
+      else spins.forEach((s, i) => expect(s, kind).toBeGreaterThan(i ? spins[i - 1]! : 0));
     }
   });
 });

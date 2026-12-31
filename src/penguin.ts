@@ -115,8 +115,12 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** Aproximação suave que não depende da taxa de quadros. */
 const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 
-/** Mortal do salto que sai do deslize: uma volta para a frente, encolhido como uma bola. */
-const FLIPS = { tuck: { turns: 1, crouch: 1, lean: 2, flipper: 0.5 } };
+/** Mortais, sempre para a frente; a altura do salto dá a duração. */
+const FLIPS = {
+  jump: { turns: 2, crouch: 1, lean: 2, flipper: 0.5, height: TUNING.jumpHeight },
+  slideJump: { turns: 1, crouch: 1, lean: 2, flipper: 0.5, height: TUNING.slideJumpHeight },
+  wallJump: { turns: 1, crouch: 0.7, lean: 2.5, flipper: 1.8, height: TUNING.jumpHeight },
+};
 
 /** O giro é mostrado em poses, como numa animação quadro a quadro. */
 const SPIN_POSES = 24;
@@ -178,13 +182,11 @@ export class Penguin {
   }
 
   react(event: PlayerEvent, player: Player) {
-    if (event === 'jump') this.squashSpeed = 5;
     // O impulso alonga o corpo na horizontal.
     if (event === 'pounce') this.squashSpeed = -6;
-    if (event === 'wallJump') this.squashSpeed = 9;
-    if (event === 'slideJump') {
+    if (event === 'jump' || event === 'slideJump' || event === 'wallJump') {
       this.squashSpeed = 9;
-      this.flip = { move: FLIPS.tuck, time: 0, direction: player.facing };
+      this.flip = { move: FLIPS[event], time: 0, direction: player.facing };
     }
     if (event === 'land' && this.flip) {
       this.flip = null;
@@ -532,7 +534,7 @@ export class Penguin {
   }
 
   private flipProgress() {
-    return this.flip ? this.flip.time / airTime(TUNING.slideJumpHeight) : 0;
+    return this.flip ? this.flip.time / airTime(this.flip.move.height) : 0;
   }
 
   /** Ângulo atual do mortal na tela; 0 quando está de pé. Termina antes do pouso. */
