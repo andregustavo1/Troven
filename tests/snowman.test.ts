@@ -77,12 +77,12 @@ describe('boneco de neve', () => {
     expect(run(3).some((e) => e.warned || e.hit)).toBe(false);
   });
 
-  it('perde 1 no corpo e 2 na cabeça, e nem o crítico interrompe o ataque', () => {
+  it('parado perde 1 no corpo e 1,5 no ponto fraco, e nem ele interrompe o ataque', () => {
     const { snowman, until } = arena(280);
     until('warned');
-    expect(snowman.hit(1, 0, -5).critical).toBe(false);
-    expect(snowman.hit(1, 0, -20).critical).toBe(true);
-    expect(snowman.health.current).toBe(SNOWMAN.life - 3);
+    expect(snowman.hit(snowman.x, -5, 0)).toEqual({ weak: false, damage: 1, destroyed: false });
+    expect(snowman.hit(snowman.x, -20, 0)).toEqual({ weak: true, damage: 1.5, destroyed: false });
+    expect(snowman.health.current).toBe(SNOWMAN.life - 2.5);
     expect(until('swung')).toBeLessThan(WARN.max + 2 * TICK);
   });
 
@@ -97,7 +97,7 @@ describe('boneco de neve', () => {
 
   it('derrotado, se desmancha e se monta de novo inteiro, nunca em cima do pinguim', () => {
     const { snowman, player, until, run } = arena(280);
-    for (let i = 0; i < SNOWMAN.life; i++) snowman.hit(1, 70, -5);
+    for (let i = 0; i < SNOWMAN.life; i++) snowman.hit(snowman.x, -5, 0);
     expect(snowman.alive).toBe(false);
     player.x = snowman.home;
     expect(run(SNOWMAN.down + 2).some((e) => e.rebuilt || e.warned || e.hit)).toBe(false);
@@ -153,7 +153,7 @@ describe('boneco de neve', () => {
   it('empurrado contra a parede, ainda deixa espaço para o pinguim', () => {
     const { snowman, run } = arena(60);
     snowman.x = 370;
-    snowman.hit(1, 200, -5);
+    snowman.knock(200);
     run(0.5);
     expect(WIDTH - snowman.box.x1).toBeGreaterThanOrEqual(TUNING.halfWidth * 2);
   });
@@ -164,7 +164,7 @@ describe('boneco de neve', () => {
     for (let i = 0; i < 1500; i++) {
       step();
       if (i === 900) snowman.daze(1);
-      if (i === 1200) while (snowman.alive) snowman.hit(1, 70, -5);
+      if (i === 1200) while (snowman.alive) snowman.hit(snowman.x, -5, 0);
       snowman.draw((x, y) => {
         if (!Number.isInteger(x) || !Number.isInteger(y) || y >= ground) throw new Error(`pixel em ${x}, ${y}`);
       }, ground);

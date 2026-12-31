@@ -30,10 +30,13 @@ Adicionar à Tela de Início.
 ## Regras
 
 - O pinguim cai com um golpe não aparado. Depois de 1,5 s renasce, e a luta recomeça do zero.
-- O boneco de neve tem 7 de vida: 1 por golpe no corpo, 2 na cabeça. Derrotado, desmancha-se e, 3 s depois, monta-se de novo inteiro, nunca em cima do pinguim.
+- O dano é a velocidade do encontro: 1 × (1 + velocidade ÷ 225) × 1,5 no ponto fraco. Conta o embalo do pinguim e do inimigo na direção do golpe, na hora do acerto; para trás não desconta. O arremesso soma a força da carga ao embalo de quem arremessa.
+- Parado, o espeto tira 1; correndo, 1,5; no pico do impulso, 2,1; deslizando, até 2,2; a lança no máximo, 2,9. O máximo encontrado no ponto fraco é 4,1 no espeto e 6,7 no arremesso, os dois caindo sobre a cabeça.
+- O dano não aparece em números: a pausa, o tranco, as faíscas e o som crescem com ele.
+- O boneco de neve tem 20 de vida (em teste); a barra desce de forma contínua, com uma marca a cada 5. O ponto fraco dele é a cabeça. Derrotado, desmancha-se e, 3 s depois, monta-se de novo inteiro, nunca em cima do pinguim.
 - Ele só tem um ataque: anda até perto, ergue o galho (aviso sorteado de 0,45 a 0,7 s reais) e bate na frente dele. Depois fica 0,7 s parado. Recuar, pular por cima ou passar para trás dele desvia; abaixar, não.
 - O parry só vale de frente para o golpe: até 0,1 s é perfeito, até 0,2 s é bloqueio. O perfeito desfaz o ataque e atordoa por 0,5 s, sem tirar vida; o bloqueio só protege. Errar custa 0,5 s; acertar libera outro na hora.
-- Nenhum golpe, nem o crítico, interrompe o ataque dele.
+- Nenhum golpe, nem no ponto fraco, interrompe o ataque dele.
 - Arremessada, a lança fica onde cair: é preciso ir buscá-la. Se bateu no alvo ou na parede, já dá para pegá-la no ar, enquanto cai; antes de bater em algo, não. O contorno claro nela avisa que já dá para pegar.
 - Os golpes saem na última direção apontada, mesmo com o direcional solto.
 - O pinguim tem peso: arranca forte, custa um pouco a chegar ao máximo (0,2 s) e, solto o direcional, escorrega cerca de 10 pixels até parar.
@@ -55,6 +58,7 @@ Adicionar à Tela de Início.
 - `src/penguin.ts`: o pinguim de antes, para comparar: abre com `?pinguim` no fim do endereço
 - `src/spear.ts`: desenho da lança
 - `src/layer.ts`: rotação do sprite em pixel art, usada nos mortais do pulo alto
+- `src/damage.ts`: a conta do dano, em `DAMAGE`, e o que todo inimigo precisa dizer (`Foe`: corpo, ponto fraco, velocidade)
 - `src/health.ts`: vida e barra do inimigo
 - `src/input.ts`, `src/hud.ts`: toque, teclado e controles na tela
 - `src/dust.ts`: poeira do cenário (cores em `GRIT`), neve do boneco e faíscas

@@ -1,11 +1,12 @@
+import { damageOf, type Foe } from './damage';
 import { Health, STUN } from './health';
 import { warning } from './pace';
 import type { Plot } from './penguin';
-import { TUNING, type Box, type Mass, type Player } from './player';
+import { TUNING, touches, type Box, type Mass, type Player } from './player';
 
 /** O boneco de neve: anda até o pinguim e bate com o galho, o único ataque dele. */
 export const SNOWMAN = {
-  life: 7,
+  life: 20,
   speed: 34,
   /** Peso em pinguins, e quanto a neve o segura quando é empurrado. */
   mass: 2.2,
@@ -57,7 +58,7 @@ const BODY = [
 ];
 const HEIGHT = BODY.length;
 const HAT_ROWS = 4;
-/** Golpes acima desta altura pegam na cabeça. */
+/** Daqui para cima é a cabeça, o ponto fraco dele. */
 const HEAD_Y = -13;
 /** Quanto dura desmanchar-se e montar-se. */
 const MELT = 0.3;
@@ -75,7 +76,7 @@ export interface SnowmanStep {
   hit: boolean;
 }
 
-export class Snowman implements Mass {
+export class Snowman implements Mass, Foe {
   readonly mass = SNOWMAN.mass;
   x = 0;
   /** Onde se monta. */
@@ -89,6 +90,8 @@ export class Snowman implements Mass {
   private warn = 0;
   private landed = false;
   vx = 0;
+  /** Velocidade do próprio andar. */
+  private gait = 0;
   /** Segundos desde que se desmanchou; negativo enquanto está de pé. */
   private down = -1;
   private stun = 0;
@@ -102,6 +105,14 @@ export class Snowman implements Mass {
 
   get box(): Box {
     return { x0: this.x - 7, x1: this.x + 7, y0: -HEIGHT, y1: 0 };
+  }
+
+  get weakPoint(): Box {
+    return { ...this.box, y1: HEAD_Y };
+  }
+
+  get motion() {
+    return this.vx + this.gait;
   }
 
   get alive() {
@@ -118,16 +129,21 @@ export class Snowman implements Mass {
     this.become('walk');
   }
 
-  /** Tira 2 de vida na cabeça e 1 no corpo; `power` é a força do empurrão. Nenhum golpe interrompe o ataque dele. */
-  hit(direction: number, power: number, y: number): { critical: boolean; destroyed: boolean } {
-    const critical = y < HEAD_Y;
-    this.health.damage(critical ? 2 : 1);
+  /** Golpe em (x, y), com a velocidade do encontro; devolve o dano. Nenhum golpe interrompe o ataque dele. */
+  hit(x: number, y: number, closing: number): { weak: boolean; damage: number; destroyed: boolean } {
+    const weak = touches(this.weakPoint, x, y);
+    const damage = damageOf(closing, weak);
+    this.health.damage(damage);
     this.flash = 0.09;
-    this.tiltSpeed += direction * power;
-    this.vx = direction * power * 0.9;
     const destroyed = this.health.current === 0;
     if (destroyed) this.down = this.stun = 0;
-    return { critical, destroyed };
+    return { weak, damage, destroyed };
+  }
+
+  /** Empurrão de um golpe. */
+  knock(speed: number) {
+    this.tiltSpeed += speed;
+    this.vx = speed * 0.9;
   }
 
   /** Trombada do pinguim: sai do lugar e balança, sem interromper o ataque. */
@@ -145,6 +161,7 @@ export class Snowman implements Mass {
   }
 
   step(dt: number, player: Player, width: number): SnowmanStep {
+    this.gait = 0;
     const events: SnowmanStep = { warned: false, swung: false, rebuilt: false, hit: false };
     this.flash -= dt;
     this.health.update(dt);
@@ -170,6 +187,7 @@ export class Snowman implements Mass {
       this.facing = player.x > this.x ? 1 : -1;
       if (Math.abs(player.x - this.x) > SNOWMAN.range) {
         this.x = clamp(this.x + this.facing * SNOWMAN.speed * dt, margin, width - margin);
+        this.gait = this.facing * SNOWMAN.speed;
         this.stride += dt / 0.32;
       } else {
         this.warn = warning(this.random);

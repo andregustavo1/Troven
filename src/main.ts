@@ -1,4 +1,5 @@
 import { COMBAT, Combat, handOf, type CombatEvent } from './combat';
+import { weightOf } from './damage';
 import { Dust, SNOW, grit } from './dust';
 import { drawHud } from './hud';
 import { Input, type View } from './input';
@@ -263,23 +264,26 @@ function onCombat(event: CombatEvent) {
     sfx('pickup');
   }
   if (event.type === 'hit') {
-    dust.spark(event.x, event.y, 8 + event.power * 14, 90 + event.power * 75, event.angle + Math.PI, 1);
-    freeze = 0.08 + event.power * 0.03;
-    if (event.power > 0.4) shake = 0.1;
-    strike(Math.cos(event.angle) >= 0 ? 1 : -1, event.kind === 'stab' ? 70 : 105 + event.power * 90, event.x, event.y);
+    strike(event);
   }
 }
 
-/** A lança acertou o boneco de neve. */
-function strike(direction: 1 | -1, power: number, x: number, y: number) {
-  const { critical, destroyed } = snowman.hit(direction, power, y);
-  sfx(critical ? 'critical' : 'hit', x);
+/** A lança acertou o boneco de neve: o peso do dano aparece na pausa, no tranco, nas faíscas e no som. */
+function strike({ x, y, angle, speed, kind }: Extract<CombatEvent, { type: 'hit' }>) {
+  const { weak, damage, destroyed } = snowman.hit(x, y, speed - snowman.motion * Math.cos(angle));
+  const weight = weightOf(damage);
+  snowman.knock((Math.cos(angle) >= 0 ? 1 : -1) * ((kind === 'stab' ? 70 : 95) + weight * 110));
+  dust.spark(x, y, 7 + weight * 22, 85 + weight * 110, angle + Math.PI, 1);
+  freeze = 0.06 + weight * 0.12;
+  if (weight > 0.2) shake = 0.06 + weight * 0.14;
+  // Quanto mais forte, mais alto e mais grave.
+  sfx(weak ? 'critical' : 'hit', x, { volume: 0.65 + weight * 0.5, rate: 1.1 - weight * 0.3 });
+  if (weight > 0.4) sfx('landHard', x, { volume: 0.6 + weight * 0.6, rate: 0.8 });
   sfx(destroyed ? 'snowman-fall' : 'snowman-wound', snowman.x);
-  if (critical) {
+  if (weak) {
     dust.ring(x, y);
-    dust.spark(x, y, 14, 170, 0, Math.PI, '#ffd25a');
-    freeze = Math.max(freeze, 0.14);
-    shake = 0.14;
+    if (weight > 0.5) dust.ring(x, y, 0.06);
+    dust.spark(x, y, 8 + weight * 14, 140 + weight * 60, 0, Math.PI, '#ffd25a');
   }
   if (!destroyed) return;
   sfx('crumble', snowman.x);

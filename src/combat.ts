@@ -40,7 +40,9 @@ export type CombatEvent =
   | { type: 'stab' | 'pickup' | 'parry' | 'stick' | 'drop' | 'full' }
   | { type: 'throw'; power: number }
   /** `target` é a posição na lista de alvos. */
-  | { type: 'hit'; kind: 'stab' | 'throw'; target: number; power: number; x: number; y: number; angle: number };
+  | { type: 'hit'; kind: 'stab' | 'throw'; target: number; power: number; x: number; y: number; angle: number;
+    /** Velocidade da lança na direção do golpe, na hora do acerto. */
+    speed: number };
 
 export type SpearState = 'held' | 'flying' | 'falling' | 'grounded';
 
@@ -274,7 +276,7 @@ export class Combat {
       const x = hand.x + Math.cos(this.stabAngle) * d;
       const y = hand.y + Math.sin(this.stabAngle) * d;
       const target = targets.findIndex((b) => touches(b, x, y));
-      if (target >= 0) return { kind: 'stab' as const, target, power: 0, x, y, angle: this.stabAngle };
+      if (target >= 0) return { kind: 'stab' as const, target, power: 0, x, y, angle: this.stabAngle, speed: along(player, this.stabAngle) };
     }
     return null;
   }
@@ -286,7 +288,7 @@ export class Combat {
       const tip = tipOf(s);
       const target = targets.findIndex((b) => touches(b, tip.x, tip.y));
       if (target >= 0) {
-        events.push({ type: 'hit', kind: 'throw', target, power: s.power, x: tip.x, y: tip.y, angle: s.angle });
+        events.push({ type: 'hit', kind: 'throw', target, power: s.power, x: tip.x, y: tip.y, angle: s.angle, speed: Math.hypot(s.vx, s.vy) });
         drop(s);
       } else if (tip.x < 0 || tip.x > width) {
         drop(s);
@@ -362,9 +364,13 @@ export function stabDirection(input: Aim, facing: number, grounded: boolean): nu
   return (Math.abs(x) > 0.1 ? x : facing) > 0 ? 0 : Math.PI;
 }
 
+/** Embalo do corpo na direção `angle`; para trás não conta. */
+const along = (player: Player, angle: number) => Math.max(0, player.vx * Math.cos(angle) + player.vy * Math.sin(angle));
+
+/** A lança sai com a força da carga mais o embalo de quem arremessa. */
 export function launch(player: Player, angle: number, power: number): Spear {
   const hand = handOf(player);
-  const speed = COMBAT.throwMinSpeed + (COMBAT.throwMaxSpeed - COMBAT.throwMinSpeed) * power ** COMBAT.throwCurve;
+  const speed = COMBAT.throwMinSpeed + (COMBAT.throwMaxSpeed - COMBAT.throwMinSpeed) * power ** COMBAT.throwCurve + along(player, angle);
   return {
     state: 'flying',
     x: hand.x + Math.cos(angle) * 6,

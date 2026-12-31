@@ -24,7 +24,9 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 ## Dificuldade
 
 - O jogo é para ser difícil e mecânico: não facilitar golpes, tempos ou recomeços por conta própria.
-- Só o parry perfeito atordoa (0,5 s) e zera o ataque, sem tirar vida; o crítico tira 2 e não interrompe nada.
+- Só o parry perfeito atordoa (0,5 s) e zera o ataque, sem tirar vida; nenhum golpe de lança interrompe nada.
+- O dano da lança vem da velocidade do encontro, na direção do golpe e na hora do acerto, com ×1,5 no ponto fraco (`src/damage.ts`). "Ponto fraco", não "cabeça": na maioria é a cabeça, mas cada inimigo define o seu.
+- O dano nunca aparece em números: só na pausa, no tranco, nas partículas, no som e na barra.
 - Atordoado, o inimigo mostra três estrelas em volta da cabeça.
 - O aviso de todo golpe inimigo é sorteado a cada vez, de 0,45 a 0,7 s reais (`src/pace.ts`), para não dar para decorar o ritmo. A pose aparece inteira logo no começo, e é o único aviso: sem brilho nem outro sinal da hora do golpe.
 - O jogo inteiro anda a 92% (`PACE`), sem mudar a janela do parry nem os avisos, que são em tempo real.
@@ -32,6 +34,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 
 ## Sons
 
+- Som novo sai sempre da biblioteca que o jogo já usa: os arquivos de `src/sfx` ou os packs CC0 listados em `src/sfx/CREDITOS.md`, montados por `tools/sfx.py`. Nunca criar som por conta própria. Variar volume e velocidade de um som existente pode.
 - Vozes dos inimigos: curtas e baixas, só um detalhe. Nada longo, alto ou estourando.
 - Depois de uma ligação o iPhone pode deixar o canal de áudio mudo para sempre: o primeiro toque abre um canal novo (`Sound.wake`), em vez de religar o antigo.
 - O pinguim não faz nenhum som que pareça de bicho ou de gente. Só gravações CC0 do OpenGameArt, com crédito em `src/sfx/CREDITOS.md`; nunca inventar sons sintetizados.
