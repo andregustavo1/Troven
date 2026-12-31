@@ -13,6 +13,10 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - O jogo completo de antes, com chefes, cajados, clone, cenários e as regras dele neste arquivo, está no commit `301684a`.
   Não trazer nada de volta sem pedido; quando houver, buscar lá em vez de refazer.
 
+## Pendente
+
+- Rever o parry: com os movimentos novos, quase não é mais usado. O usuário pediu para ser lembrado disso; tirar daqui quando for resolvido.
+
 ## Git: sempre direto na `main`
 
 - Todo commit é feito e enviado **direto na `main`, sem exceção**. Não crie outras
@@ -48,6 +52,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - O pulo é um só, sempre na mesma altura (44), sem impulso para os lados e sem altura pelo tempo do botão; velocidade se conquista no deslize, no bote (abaixado, segurar e soltar para um lado) e na queda. Abaixar e deslizar continuam como estavam.
 - O bote precisa dar mais dano que o deslize, por ser mais rápido, sem ir mais longe.
 - Todo pulo dá o mortal, sempre para a frente, parado ou correndo; não há cambalhota para trás. O bote não gira.
+- Ele acompanha com os olhos e a cabeça o que importa em volta: projéteis, o golpe do inimigo, a lança caída (`src/gaze.ts`). É só desenho. Projétil ou inimigo novo precisa entrar em `sights`, em `src/main.ts`. Os olhos ficam sempre inteiros e em pé, brancos e sem pupila.
 - Todo corpo tem massa (`Mass` em `src/player.ts`; o pinguim é 1): inimigo novo também precisa ter a sua, para poder ser empurrado.
 - Valem para ele as regras da empunhadura, da área que leva golpe, da lança apoiada e das animações, abaixo.
 - O pinguim de antes continua no jogo para comparar, com `?pinguim` no endereço.

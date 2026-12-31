@@ -1,3 +1,4 @@
+import { Gaze, type Sight } from './gaze';
 import type { Act, Carry, Held, Plot, Point } from './penguin';
 import { TUNING, airTime, type Player, type PlayerEvent } from './player';
 
@@ -78,8 +79,9 @@ export class Slug {
   private feet: [Foot, Foot] = [{ x: -3, y: 0, at: 0, from: 0, swing: 1 }, { x: 3, y: 0, at: 0, from: 0, swing: 1 }];
   private hand = node(6, -8);
   private last: { x: number; y: number; vx: number; vy: number } | null = null;
-  /** Para onde olha, de -1 a 1: o rosto desliza pela cabeça ao se virar. */
-  private look = 1;
+  /** O que há em volta para ele olhar, dado pelo jogo a cada passo. */
+  sights: readonly Sight[] = [];
+  private gaze = new Gaze();
   private tilt = 0;
   /** Tronco que achata no pouso e estica no salto. */
   private squash = 0;
@@ -139,10 +141,20 @@ export class Slug {
     if (moving) this.stride += (Math.abs(player.vx) * dt) / 9;
     this.squashSpeed += (-this.squash * 380 - this.squashSpeed * 20) * dt;
     this.squash = clamp(this.squash + this.squashSpeed * dt, -0.32, 0.25);
-    this.look = lerp(this.look, player.facing, ease(16, dt));
+    const { act } = this;
+    this.gaze.update(dt, {
+      head: this.world(player, this.head),
+      facing: player.facing,
+      calm: this.still > 0.6,
+      busy: !player.grounded || player.sliding || Math.abs(player.vx) > TUNING.runSpeed * 0.35,
+      aim: act?.kind === 'stab' || act?.kind === 'aim' ? act.angle : null,
+      blind: !!this.flip || player.stun > 0 || player.dead,
+    }, this.sights);
     const pitch = player.sliding || player.ducking || player.dead ? 0 : clamp(player.vy / 700, -0.3, 0.35) * player.facing;
     this.tilt = lerp(this.tilt, pitch, ease(12, dt));
     if (this.time > this.blinkAt + 0.12) this.blinkAt = this.time + 1.5 + Math.random() * 3;
+    // Quem vira o olhar de uma vez costuma piscar no caminho.
+    if (this.gaze.shifted && this.time < this.blinkAt && Math.random() < 0.6) this.blinkAt = this.time;
 
     const pose = this.pose(player);
     this.pull(this.hip, pose.hip, SOFT.hip, jolt, dt, player);
@@ -164,7 +176,7 @@ export class Slug {
   private settle(player: Player) {
     this.flip = null;
     this.thrown.left = this.squash = this.squashSpeed = this.tilt = this.still = 0;
-    this.look = player.facing;
+    this.gaze.settle(player.facing);
     const pose = this.pose(player);
     Object.assign(this.hip, node(pose.hip.x, pose.hip.y));
     Object.assign(this.chest, node(pose.chest.x, pose.chest.y));
@@ -322,6 +334,11 @@ export class Slug {
       if (player.grounded && !player.ducking) feet = [at(-3 - wide * 0.6, 0), at(3 + wide, 0)];
     }
     const flat = (p: Point) => at(p.x * f, p.y);
+    // A cabeça vai um pouco para onde ele olha: estica para cima, abaixa para baixo.
+    if (!player.dead) {
+      const { turn, nod } = this.gaze;
+      head = at(head.x + (turn * f - 1) * 1.3 + Math.abs(nod) * turn * f, head.y + nod * (nod > 0 ? 3.2 : 1.6));
+    }
     return { hip: flat(hip), chest: flat(chest), head: flat(head), tail: tail.map(flat), feet: [flat(feet[0]), flat(feet[1])] };
   }
 
@@ -508,23 +525,29 @@ export class Slug {
     blob(put, head, head, SIZE.head, SIZE.head, COLORS.body);
 
     this.drawScarf(put, player, chest, head, local);
-    this.drawFace(put, head, spin + this.tilt, player);
+    this.drawFace(put, head, spin, player);
     if (held && !held.behind) held.draw();
     this.drawArm(put, chest, held, spin);
   }
 
-  private drawFace(put: Plot, head: Point, angle: number, player: Player) {
-    const { look } = this;
-    const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-    const spot = (u: number, v: number) => at(Math.floor(head.x + u * cos - v * sin), Math.floor(head.y + u * sin + v * cos));
+  private drawFace(put: Plot, head: Point, spin: number, player: Player) {
+    const { turn: look, eyes } = this.gaze;
+    const bow = this.tilt + this.gaze.nod * look;
+    const spot = (u: number, v: number, angle = spin + bow) => {
+      const p = turned(at(u, v), angle);
+      return at(Math.floor(head.x + p.x), Math.floor(head.y + p.y));
+    };
     const shut = player.dead || this.time > this.blinkAt;
     for (const side of [-1.7, 1.7]) {
-      const eye = spot(look * 1.7 + side * (1 - Math.abs(look) * 0.05), -0.4);
+      const across = clamp(look * 1.7 + side * (1 - Math.abs(look) * 0.05) + eyes.x, -3.3, 3.3);
+      // Os olhos se inclinam menos que o bico e ficam sempre em pé, para não se quebrarem na grade de pixels.
+      const level = -0.4 + eyes.y * 0.9 + (look * 1.7 + eyes.x) * bow;
+      const eye = spot(across, level, spin);
       if (shut) {
         put(eye.x, eye.y, COLORS.arm);
         continue;
       }
-      const up = spot(look * 1.7 + side * (1 - Math.abs(look) * 0.05), -1.4);
+      const up = spot(across, level - 1, spin);
       put(eye.x, eye.y, COLORS.eye);
       put(up.x, up.y, COLORS.eye);
     }

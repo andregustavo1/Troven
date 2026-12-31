@@ -1,4 +1,5 @@
 import { COMBAT, Combat, handOf, type CombatEvent } from './combat';
+import type { Sight } from './gaze';
 import { weightOf } from './damage';
 import { Dust, SNOW, grit } from './dust';
 import { drawHud } from './hud';
@@ -176,6 +177,17 @@ function stepSnowman() {
   if (hit) onHit();
 }
 
+/** O que o pinguim pode acompanhar com o olhar; projétil ou inimigo novo entra aqui. */
+function sights(): Sight[] {
+  const { state, x, y } = combat.spear;
+  const list: Sight[] = [
+    // De pé, o boneco de neve; erguendo o galho, o galho; desmanchado, o monte de neve.
+    snowman.alive ? { what: 'snowman', x: snowman.x, y: snowman.attacking ? -30 : -19, pull: snowman.attacking ? 5 : 2 } : { what: 'snow', x: snowman.x, y: -3, pull: 1 },
+  ];
+  if (state !== 'held') list.push({ what: 'spear', x, y, pull: state === 'flying' ? 9 : state === 'falling' ? 6 : 2.2 });
+  return list;
+}
+
 /** Som, pose e lança acompanham o que o pinguim faz. */
 function updatePenguin() {
   if (combat.aiming && !stopAim) stopAim = sfx('aim', player.x, { rate: 1.4 });
@@ -188,6 +200,7 @@ function updatePenguin() {
     // No perfeito o corpo entra no contragolpe; no bloqueio, recua com a pancada.
     : combat.guarding ? { kind: !combat.recovering ? 'guard' : combat.defense === 'perfect' ? 'counter' : 'block', angle: ahead, power: 1 }
     : null;
+  if (penguin instanceof Slug) penguin.sights = sights();
   penguin.update(STEP, player);
   // O deslize levanta poeira para trás.
   if (player.sliding && Math.random() < 0.3) dust.burst(player.x - player.facing * 6, 1, 70, -player.facing);

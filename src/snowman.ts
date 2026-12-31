@@ -111,6 +111,11 @@ export class Snowman implements Mass, Foe {
     return { ...this.box, y1: HEAD_Y };
   }
 
+  /** Erguendo o galho ou batendo. */
+  get attacking() {
+    return this.alive && this.stun <= 0 && (this.state === 'warn' || this.state === 'swing');
+  }
+
   get motion() {
     return this.vx + this.gait;
   }
