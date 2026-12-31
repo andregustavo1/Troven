@@ -57,7 +57,7 @@ Adicionar à Tela de Início.
 - `src/snowman.ts`: o boneco de neve, regras e desenho; ajustes em `SNOWMAN`
 - `src/pace.ts`: o ritmo do jogo (92% do tempo real) e o aviso do golpe inimigo
 - `src/slug.ts`: o slugpenguin, o protagonista: corpo mole de duas bolas, rabo em corrente e pés que pisam, tudo só desenho
-- `src/gaze.ts`: para onde o slugpenguin olha: escolhe o que chama mais a atenção, os olhos vão primeiro e a cabeça segue; a lista do que ele vê é `sights`, em `src/main.ts`
+- `src/gaze.ts`: para onde o slugpenguin olha: escolhe o que chama mais a atenção, num círculo em volta dele, e descansa depois de um tempo; os olhos vão primeiro e a cabeça segue; a lista do que ele vê é `sights`, em `src/main.ts`
 - `src/penguin.ts`: o pinguim de antes, para comparar: abre com `?pinguim` no fim do endereço
 - `src/spear.ts`: desenho da lança
 - `src/layer.ts`: rotação do sprite em pixel art, usada nos mortais

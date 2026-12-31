@@ -49,9 +49,9 @@ describe('olhar', () => {
   it('não fica indeciso entre duas coisas parecidas, e mirando olha para onde aponta', () => {
     const g = new Gaze(() => 0.5);
     const twin = { ...foe, what: 'outro', x: 40 };
-    watch(g, 1, [foe]);
+    watch(g, 0.5, [foe]);
     let shifts = 0;
-    for (let i = 0; i < 600; i++) {
+    for (let i = 0; i < 90; i++) {
       g.update(DT, me, [{ ...foe, pull: 2 + Math.sin(i / 9) * 0.2 }, twin]);
       if (g.shifted) shifts++;
     }
@@ -59,6 +59,30 @@ describe('olhar', () => {
     watch(g, 0.6, [foe], { aim: -2.4 });
     expect(g.turn).toBeLessThan(-0.95);
     expect(g.nod).toBeLessThan(-0.3);
+  });
+
+  it('só repara no que está perto, num círculo em volta dele', () => {
+    const turned = (x: number, pull: number) => {
+      const g = new Gaze(() => 0.5);
+      watch(g, 0.6, [{ what: 'algo', x: me.head.x - x, y: -20, pull }]);
+      return g.turn < 0;
+    };
+    expect([turned(60, 2), turned(130, 2), turned(130, 9), turned(200, 9)]).toEqual([true, false, true, false]);
+  });
+
+  it('cansa de olhar para a mesma coisa e descansa olhando para a frente; o perigo o acorda', () => {
+    const behind = { ...foe, x: 50 };
+    const g = new Gaze();
+    let looking = 0;
+    for (let i = 0; i < 7200; i++) {
+      g.update(DT, me, [behind]);
+      if (g.turn < 0) looking++;
+    }
+    expect(looking / 7200).toBeGreaterThan(0.1);
+    expect(looking / 7200).toBeLessThan(0.45);
+    while (g.turn < 0.99) g.update(DT, me, [behind]);
+    watch(g, 0.4, [{ ...behind, pull: 5 }]);
+    expect(g.turn).toBeLessThan(0);
   });
 
   it('quieto, dá uma olhada em volta de vez em quando e volta; com perigo, não', () => {
@@ -71,8 +95,8 @@ describe('olhar', () => {
       }
       return away / 3600;
     };
-    expect(wander(2)).toBeGreaterThan(0.05);
-    expect(wander(2)).toBeLessThan(0.45);
+    expect(wander(2)).toBeGreaterThan(0.01);
+    expect(wander(2)).toBeLessThan(0.25);
     expect(wander(5)).toBe(0);
   });
 });

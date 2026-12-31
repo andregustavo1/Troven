@@ -14,6 +14,11 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 /** Distância em que o interesse cai pela metade. */
 const FAR = 260;
+/** Só repara no que está neste círculo em volta dele, em pixels; no que é urgente, um pouco mais longe. */
+const CIRCLE = { near: 95, urgent: 150 };
+/** Segundos que uma coisa sem urgência prende o olhar, e de descanso depois, olhando para a frente: mínimo e sorteio. */
+const INTEREST = { min: 1, extra: 1.2 };
+const REST = { min: 3, extra: 3.5 };
 /** Quanto o alvo atual vale a mais: sem isto, ele ficaria indeciso entre dois parecidos. */
 const LOYAL = 1.35;
 /** Rapidez dos olhos e da cabeça, e quanto a cabeça se inclina no máximo, em radianos. */
@@ -50,7 +55,10 @@ export class Gaze {
   private side: 1 | -1 = 1;
   private pitch = 0;
   /** Distração: tempo até a próxima, quanto resta desta e para onde. */
-  private idle = 2;
+  private idle = 4;
+  /** Quanto ainda aguenta olhar para algo sem urgência, e quanto falta do descanso. */
+  private interest = INTEREST.min;
+  private rest = 0;
   private glance = { left: 0, side: 1 as 1 | -1, pitch: 0 };
 
   constructor(private random: () => number = Math.random) {}
@@ -89,8 +97,12 @@ export class Gaze {
 
     let best: Sight | null = null;
     let most = 0;
+    this.rest = Math.max(0, this.rest - dt);
     for (const s of sights) {
       const far = Math.hypot(s.x - me.head.x, s.y - me.head.y);
+      const alarm = s.pull >= URGENT;
+      // Na beira do círculo, o que ele já olha não fica entrando e saindo.
+      if (far > (alarm ? CIRCLE.urgent : CIRCLE.near) * (s.what === this.focus ? 1.15 : 1) || (!alarm && this.rest > 0)) continue;
       const worth = (s.pull / (1 + far / FAR)) * (s.what === this.focus ? LOYAL : 1);
       if (worth > most) [best, most] = [s, worth];
     }
@@ -105,12 +117,20 @@ export class Gaze {
     } else this.next = this.focus;
     const seen = sights.find((s) => s.what === this.focus) ?? null;
     const urgent = !!best && best.pull >= URGENT;
+    if (urgent) this.interest = INTEREST.min;
+    else if (seen && this.rest <= 0) {
+      this.interest -= dt;
+      if (this.interest <= 0) {
+        this.rest = REST.min + this.random() * REST.extra;
+        this.interest = INTEREST.min + this.random() * INTEREST.extra;
+      }
+    }
 
     // Quieto, de vez em quando ele dá uma olhada em volta.
     this.glance.left = me.calm && !urgent ? Math.max(0, this.glance.left - dt) : 0;
-    this.idle = me.calm && !urgent ? this.idle - dt : 1 + this.random() * 1.5;
+    this.idle = me.calm && !urgent ? this.idle - dt : 3 + this.random() * 2;
     if (this.idle <= 0) {
-      this.idle = 2.2 + this.random() * 3;
+      this.idle = 5 + this.random() * 5;
       this.glance = {
         left: 0.45 + this.random() * 0.6,
         side: this.random() < 0.35 ? (-this.side as 1 | -1) : this.side,
