@@ -53,7 +53,6 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 
 ## Para o usuário decidir
 - [ ] O jeito e a velocidade do sem-rosto curvado, antes de levar aos outros gigantes.
-- [ ] Onde se acorda depois de morrer **sem ter dormido em nenhum abrigo**. Com abrigo, é nele (4.2). Sem, continua no território de pinguins conhecido mais perto: escolha nossa, que ele não confirmou.
 - [ ] As 17 lanças com a ponta mais fina e o cabo mais comprido. Gostou do desenho, mas não confirmou o tamanho.
 - [ ] O ritmo das lanças mais pesadas: passaram de um segundo entre golpes. Ficaram lentas demais?
 - [ ] As sugestões marcadas como **Nosso** nas atualizações acima.
@@ -185,20 +184,24 @@ Tudo sai de uma vez, na mesma versão.
 - O jogador pode **deitar e dormir como os outros**. Num **abrigo**, dorme para passar a noite, e é ali que ele **renasce** dali em diante.
 - Enquanto dorme, **o tempo passa num timelapse bem rápido**.
 - **Nada impede uma criatura de vir e atacar durante o sono.** Ele acorda, e o timelapse para.
+- **Basta tocar no botão de deitar** para marcar o renascer: não precisa pegar no sono nem esperar.
+- **De dia também se deita, só para marcar o renascer:** o timelapse é só à noite.
+- **Quem nunca marcou abrigo** renasce no território em que começou o jogo.
+- Amigos não avisam do perigo: não precisa.
 
 **Nosso**
 - *Por que aqui:* anda junto com o karma. Cada morte custa caro, e escolher onde renascer vira parte da exploração.
-- **Onde:** deitar, em qualquer chão firme, pelo mesmo gesto de sempre; passar o tempo e marcar o renascer, só em abrigo. Abrigo é o que o mundo já tem de coberto e protegido, reconhecido pelo lugar, sem placa nem ícone de longe.
-- **Marcar:** vale assim que ele pega no sono, e só o último abrigo conta. Um sinal discreto no lugar mostra que é o dele. Sem abrigo marcado, acorda como hoje, no território de pinguins conhecido mais perto.
+- **Onde:** o botão de deitar aparece quando ele está num abrigo, no lugar do botão de ação. Abrigo é o que o mundo já tem de coberto e protegido, reconhecido pelo lugar, sem placa nem ícone de longe.
+- **Marcar:** só o último abrigo conta. Um sinal discreto no lugar mostra que é o dele.
 - **O timelapse é o mundo de verdade andando depressa,** e não um corte: céu, luz e clima correm, e os bichos da sala passam, dormem e caçam diante dele. O resto do mundo anda junto, com as mesmas regras.
-- **Acorda sozinho** quando amanhece, e de dia dorme só um pouco. Também acorda quando quiser, com um toque.
+- **Acorda sozinho** quando amanhece, ou quando quiser, com um toque. De dia, fica deitado em tempo normal até se levantar.
 - **Acorda assustado** com golpe, barulho forte ou alguém chegando perto demais. Quem se aproxima com cuidado pode não acordá-lo a tempo. O tempo volta ao normal antes do primeiro golpe ou junto com ele, nunca depois: ninguém morre dentro do timelapse sem poder reagir.
 - **Dormir gasta fome** e cura devagar, como em todos. De barriga vazia, nada sara. Acorda com fome, e com muita fome mal dorme.
-- **Os outros o leem dormindo** como leem qualquer um: presa fácil para o caçador, e os amigos podem dormir por perto ou avisar do perigo. Abrigo cheira a quem mora nele: pode já ter dono, e o dono pode voltar.
+- **Os outros o leem dormindo** como leem qualquer um: presa fácil para o caçador. Abrigo cheira a quem mora nele: pode já ter dono, e o dono pode voltar.
 - **O que fica com ele:** dormir não guarda itens. Ao morrer, eles continuam ficando no lugar da morte, e o karma cai igual.
 - Se o abrigo marcado estiver ocupado por algo perigoso na hora de renascer, ele acorda na saída segura mais próxima.
 - **Cuidado com o desempenho:** o timelapse pede muitas contas por segundo no iPhone. Se pesar, ele fica um pouco menos rápido, e não corta o que os bichos fazem.
-- Testes: dormir e acordar de manhã, renascer no abrigo, ser atacado dormindo e poder reagir, mundo igual ao de quem ficou acordado, fome no fim, fechar o app no meio do sono.
+- Testes: marcar com um toque, de dia e de noite; de dia o tempo não corre; dormir e acordar de manhã; renascer no abrigo e, sem abrigo, no território inicial; ser atacado dormindo e poder reagir, mundo igual ao de quem ficou acordado, fome no fim, fechar o app no meio do sono.
 
 ## Menos aglomeração, mais fome e mais caça
 
