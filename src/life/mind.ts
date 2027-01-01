@@ -7,6 +7,7 @@ import { STILL, type Act } from './acts';
 import { bondOf, ebb, feel, fullLife, massOf, regard, whim } from './being';
 import { ripe } from './brood';
 import { omen, pelting, stirs, strain } from './climate';
+import { alert, nocturnal, prowl } from './clock';
 import { GRIP } from './grip';
 import { caloriesOf, craves, fed, full, grazes, hunts, lack, reserveOf } from './hunger';
 import type { Haunt, Life, Scene, Self, Thing } from './life';
@@ -322,7 +323,7 @@ export class Mind extends Leisure {
     const loose = range === 'roamer' || range === 'hunter' || range === 'omen' ? !being.sated : false;
     if (now > this.felt) { this.felt = now + 0.8 + this.random() * 0.6; this.chill = scene.harsh(me); }
     const bad = min(1, abs(this.chill) * 1.6);
-    const awake = (this.awake = being.sated && now > this.startled ? 0.04 : now < this.startled ? 1 : clamp((range === 'omen' ? 0.6 : 0) + (s.awake[sky.phase] ?? 0.5) * (0.75 + whim(being, 1, now, 0.02) * 0.5) + stirs(being, sky) - bad * 0.2 + drive * 0.3 - (left > 0.93 ? 0.16 : 0) - (hunts(being) > 0.5 && !ripe(being) ? clamp((left - 0.5) / 0.4) * 0.34 : 0)));
+    const awake = (this.awake = being.sated && now > this.startled ? 0.04 : now < this.startled ? 1 : clamp((range === 'omen' ? 0.6 : 0) + alert(being, sky.phase, whim(being, 1, now, 0.02)) + stirs(being, sky) - bad * 0.2 + drive * 0.3 - (left > 0.93 ? 0.16 : 0) - (hunts(being) > 0.5 && !ripe(being) ? clamp((left - 0.5) / 0.4) * 0.34 : 0)));
     this.homing(scene, awake);
     // Ferido de morte, poupa o que resta: passeia e caça menos, e para num canto enquanto ninguém o ameaça.
     const dying = ebb(being);
@@ -471,7 +472,7 @@ export class Mind extends Leisure {
       if (t.prey > 0.05 && now > this.restUntil && (s.attacks.length || has(being.kind, 'spear')) && drive + drawn > 0.12) {
         food = max(food, t.prey);
         const mood = 0.6 + whim(being, badge.kind.length * 7 + 5, now, 0.03) * 0.7;
-        const want = t.prey * (1 + taste(being, badge.kind)) * (1 + t.called * 0.5) * (0.03 + drive * 0.95 + drawn * 0.7) * (0.5 + temper.fierce * 0.5) * (0.3 + awake * 0.7) * energy * mood * smooth(0.3 + max(0, t.bulk / massOf(being) - 1) * 0.09, 0.6 + max(0, t.bulk / massOf(being) - 1) * 0.07, t.odds) * max(0, 1 - max(0, t.like) * 1.7) * (1 - t.bored) * near * max(0, 1 - worn * 1.5);
+        const want = t.prey * (1 + taste(being, badge.kind)) * (1 + t.called * 0.5) * (0.03 + drive * 0.95 + drawn * 0.7) * (0.5 + temper.fierce * 0.5) * (0.3 + awake * 0.7) * prowl(being, sky, drive) * energy * mood * smooth(0.3 + max(0, t.bulk / massOf(being) - 1) * 0.09, 0.6 + max(0, t.bulk / massOf(being) - 1) * 0.07, t.odds) * max(0, 1 - max(0, t.like) * 1.7) * (1 - t.bored) * near * max(0, 1 - worn * 1.5);
         const unseen = !watched && !(o.facing * (me.x - o.x) > 0 && t.gap < 90) && t.gap > 30;
         // Acabou de ver que este está mal: larga a presa boa pela mais fácil.
         const easier = t.noted && now - t.noted < 3 && intent.who !== t ? 1 + drawn : 1;
@@ -732,7 +733,7 @@ export class Mind extends Leisure {
             if (intent.act === 'shelter') return (this.refuge === 'high' ? (scene.line < 0 ? -q.y : min(140, scene.line - q.y)) * 1.6 : scene.roofed(q.x, q.y) === (this.refuge === 'roof') ? 200 : 0) - (q.wet ? 80 : 0) - d * 0.5;
             if (intent.act === 'ambush') return dark * 60 - abs(d - 90) * 0.4 + (q.kind === 'roof' && s.legs.walls ? 50 : 0) + (q.kind === 'floor' ? 16 : 0) + this.baited(scene, q) * 60;
             // Cada um passeia por onde gosta: na luz ou no escuro, no alto, na água, perto de casa.
-            let good = min(d, 60 + temper.curious * 260) * 0.35 + ((s.awake.night ?? 0.5) > 0.7 ? dark : 1 - dark) * 24;
+            let good = min(d, 60 + temper.curious * 260) * 0.35 + (nocturnal(being.kind) ? dark : 1 - dark) * 24;
             if (q.kind === 'high') good += temper.curious * 24;
             if (q.kind === 'lamp') good += (s.diet.light ?? 0) * 70;
             if (q.kind === 'edge' || q.kind === 'water') good += s.rain * 26;

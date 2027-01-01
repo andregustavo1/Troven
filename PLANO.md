@@ -367,3 +367,10 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 - *Decisões nossas:* só com a barriga cheia, sem medo e sem viagem marcada. Curiosidade vale para qualquer desconhecido, não só o jogador. A mania começa por acaso,
   firma-se de tanto repetir, some se for esquecida e fica guardada com o mundo. Banho é na água, na chuva ou na poeira.
 - Coçar e se alisar agora têm pose no corpo; antes a pose existia e ninguém a desenhava.
+
+### Hora de cada um, e golpe para baixo (do usuário; feito)
+- Criaturas que dormem de dia, que descansam à noite, que preferem caçar de dia, e híbridas. A maioria é híbrida; algumas são da noite e outras do dia.
+- *Entendimento nosso:* híbrida é a que vive nas duas horas, aos cochilos.
+- *Decisões nossas:* quais são de cada grupo; cada híbrido nasce pendendo para o dia ou para a noite; fome de verdade passa por cima da hora; quem é do dia enxerga mal no escuro.
+- De pé no chão, o direcional para baixo bate para baixo (**decidido**; antes o golpe virava para a frente, só no jogador). *Nosso:* reto para baixo sai em diagonal, para alcançar quem está à frente,
+  e a ponta finca no chão. A lança dos outros pinguins fere pelo comprimento todo, como a do jogador: antes, só a ponta.

@@ -1,6 +1,7 @@
 import { CLIMES, type Sky } from '../world/sky';
 import type { RegionKey } from '../world/atlas';
 import type { Being } from './being';
+import { nocturnal } from './clock';
 import { SPECIES, has, type Kind } from './species';
 
 /**
@@ -41,7 +42,7 @@ export function stirs({ kind }: Being, sky: Sky): number {
   const wet = sky.weather === 'rain' || sky.weather === 'storm' ? sky.force : 0;
   let k = wet * (s.rain - 0.4) * 0.5;
   if (sky.weather === 'fog' && (has(kind, 'still') || has(kind, 'camo') || has(kind, 'lure'))) k += sky.force * 0.25;
-  if ((s.awake.night ?? 0.5) > 0.6 && sky.phase === 'night') k += (sky.moon - 0.4) * 0.2;
+  if (nocturnal(kind) && sky.phase === 'night') k += (sky.moon - 0.4) * 0.2;
   if (has(kind, 'wind') && abs(sky.wind) > 0.4) k += 0.15;
   if (sky.summer < -0.5 && (s.made === 'bug' || s.made === 'plant')) k += (sky.summer + 0.5) * 0.7;
   return k;

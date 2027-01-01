@@ -1,3 +1,4 @@
+import { owl } from './clock';
 import { chance } from '../world/random';
 import { bondOf, claimOf, feel, fullLife, looks, massOf, might, preyFor, regard } from './being';
 import { ripe } from './brood';
@@ -122,7 +123,7 @@ export class Senses {
     const { me, s } = this;
     const { being } = me;
     const rain = scene.sky.weather === 'rain' || scene.sky.weather === 'storm' || scene.sky.weather === 'blizzard' ? scene.sky.force : 0;
-    const owl = max(s.awake.night ?? 0.5, has(being.kind, 'lamp') ? 0.7 : 0);
+    const night = max(owl(being.kind), has(being.kind, 'lamp') ? 0.7 : 0);
     // Neblina, nevasca e areia encurtam a vista; embaixo de um teto, não chegam.
     const haze = scene.roofed(me.x, me.y) ? 1 : 1 - murk(scene.sky);
     const nose = hunts(being) > 0.2;
@@ -138,7 +139,7 @@ export class Senses {
       t.here = scene.time;
       // O olho se acostuma: meia-luz, como a do amanhecer, já basta para ver quase tudo.
       const lit = max(1 - (1 - min(1, scene.light(o.x, o.y))) ** 1.6, o.glow);
-      const eyes = s.sight * haze * (0.28 + 0.72 * max(lit, owl * 0.8)) * (asleep ? 0.1 : 1) * (me.facing * dx > -8 ? 1 : 0.42);
+      const eyes = s.sight * haze * (0.28 + 0.72 * max(lit, night * 0.8)) * (asleep ? 0.1 : 1) * (me.facing * dx > -8 ? 1 : 0.42);
       let gain = 0;
       let view = 0;
       if (d < eyes && scene.clear(me.x, me.y, o.x, o.y)) {

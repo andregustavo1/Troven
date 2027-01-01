@@ -114,7 +114,7 @@ describe('ataque', () => {
     expect(down.types()).toContain('hit');
   });
 
-  it('o espeto encaixa em 16 direções; no chão, para baixo vira para a frente', () => {
+  it('o espeto encaixa em 16 direções; no chão, para baixo vai até a diagonal', () => {
     const deg = (x: number, y: number, grounded: boolean) =>
       Math.round((stabDirection({ ...none, aimX: x, aimY: y }, 1, grounded) * 180) / Math.PI);
     expect(deg(1, -0.8, true)).toBe(-45);
@@ -123,11 +123,14 @@ describe('ataque', () => {
     expect(deg(0.4, -1, true)).toBe(-67);
     expect(deg(-1, -0.4, true)).toBe(-157);
     expect(deg(1, 0.4, false)).toBe(23);
-    expect(deg(1, 0.4, true)).toBe(0);
+    expect(deg(1, 0.4, true)).toBe(23);
+    expect(deg(-1, 0.4, true)).toBe(158);
+    expect(deg(0.4, 1, true)).toBe(36);
+    expect(deg(-0.1, 1, true)).toBe(36);
     const all = Array.from({ length: 360 }, (_, i) => deg(Math.cos((i * Math.PI) / 180), Math.sin((i * Math.PI) / 180), false));
     expect(new Set(all.map((d) => (d + 360) % 360)).size).toBe(16);
     expect(deg(0.1, 1, false)).toBe(90);
-    expect(deg(0.1, 1, true)).toBe(0);
+    expect(deg(0.1, 1, true)).toBe(36);
     expect(deg(0, 0, true)).toBe(0);
   });
 });

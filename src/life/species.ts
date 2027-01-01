@@ -1,6 +1,5 @@
 import type { Legs } from '../nav';
 import type { RegionKey } from '../world/atlas';
-import type { Phase } from '../world/sky';
 import { coloring, type Coat } from './coats';
 import { Drake } from './drake';
 import { DRAKES, type DrakeKey } from './drakes';
@@ -78,6 +77,9 @@ export interface Brood {
 
 export interface Temper { brave: number; fierce: number; curious: number; tolerant: number; loyal: number; greedy: number }
 
+/** Do dia, da noite, do amanhecer e do entardecer, ou de qualquer hora. */
+export type Hours = 'any' | 'day' | 'night' | 'dusk';
+
 export interface Species {
   rig(coat: number, seed: number, build?: Build): Rig;
   coats: number;
@@ -99,8 +101,8 @@ export interface Species {
   shell: number;
   made: Food;
   group: readonly [number, number];
-  /** Quanto se mexe em cada parte do dia. */
-  awake: Partial<Record<Phase, number>>;
+  /** A que horas vive; `any` é o híbrido, de dia e de noite (`clock.ts`). */
+  hours: Hours;
   temper: Temper;
   /** Até onde enxerga e ouve, em pixels. */
   sight: number;
@@ -156,15 +158,11 @@ const wing = legs(20, 80, 2, 0, { fly: true, drop: 2000 });
 const fin = legs(0, 0, 2, 0, { swim: 'only' });
 const frog = legs(38, 120, 2, 0, { swim: 'dive' });
 
-const ALL = { dawn: 0.8, day: 1, dusk: 0.8, night: 0.45 };
-const DAY = { dawn: 0.7, day: 1, dusk: 0.6, night: 0.1 };
-const NIGHT = { dawn: 0.4, day: 0.12, dusk: 0.8, night: 1 };
-const DUSK = { dawn: 1, day: 0.4, dusk: 1, night: 0.6 };
 /** Bravura, ferocidade, curiosidade, tolerância, lealdade e ganância. */
 const mood = (brave: number, fierce: number, curious: number, tolerant: number, loyal: number, greedy = 0.3): Temper => ({ brave, fierce, curious, tolerant, loyal, greedy });
 
 interface Life extends Partial<Omit<Species, 'rig' | 'coats' | 'tone' | 'voice' | 'brood'>> { brood?: Partial<Brood> | null; mass: number; life: number; walk: number; run: number; legs: Legs; temper: Temper; voice?: readonly [string, number, number?] | null }
-const DEFAULTS = { size: [0.86, 1.18], rest: 'ground', diet: { meat: 1 }, made: 'meat', group: [1, 1], awake: ALL, sight: 230, ears: 150, gifts: [], attacks: [], likes: {}, tame: 0.2, homes: {}, rain: 0, shell: 0, gives: [], half: 8, tall: 14 } as const;
+const DEFAULTS = { size: [0.86, 1.18], rest: 'ground', diet: { meat: 1 }, made: 'meat', group: [1, 1], hours: 'any', sight: 230, ears: 150, gifts: [], attacks: [], likes: {}, tame: 0.2, homes: {}, rain: 0, shell: 0, gives: [], half: 8, tall: 14 } as const;
 /** O que é grande demora a nascer e a crescer, e tem um de cada vez; o miúdo tem muitos, e logo. */
 const thrifty = (d: Species['diet']) => (Math.max(d.meat ?? 0, d.fish ?? 0) < 0.7 ? 1 : !d.fruit && !d.plant ? 0.4 : 0.75);
 const breeds = ({ mass, legs: l, rest = 'ground', diet = {} }: Life): Brood => ({
@@ -233,25 +231,25 @@ const BODIES: Record<BodyKey, Species> = {
     mass: 3, life: 24, walk: 26, run: 104, legs: { ...frog, jump: 22, leap: 90 }, temper: mood(0.6, 0.6, 0.2, 0.3, 0.3, 0.6), diet: { meat: 1, fish: 0.9 }, gifts: ['camo', 'gills'], rain: 0.8,
     attacks: [leap(5, 80), bite(5.5), tail(3)], homes: { swamp: 3, coast: 1 }, voice: ['growl', 0.8], gives: ['osso', 'chifre'], half: 12, tall: 15 }),
   cego: drake('cego', {
-    mass: 2, life: 18, walk: 32, run: 128, legs: climber, temper: mood(0.65, 0.7, 0.3, 0.3, 0.3), gifts: ['blind'], sight: 26, ears: 330,
+    hours: 'night', mass: 2, life: 18, walk: 32, run: 128, legs: climber, temper: mood(0.65, 0.7, 0.3, 0.3, 0.3), gifts: ['blind'], sight: 26, ears: 330,
     attacks: [bite(4.6), leap(4.2)], homes: { crystal: 2, bones: 1 }, voice: ['click', 0.8], gives: ['osso'], half: 11, tall: 16 }),
   radio: drake('radio', {
     mass: 1.7, life: 15, walk: 44, run: 146, legs: middle, temper: mood(0.55, 0.65, 0.45, 0.35, 0.9), group: [3, 4], gifts: ['caller'], likes: { furia: -0.8 },
     attacks: [bite(4), leap(3.8)], homes: { ruins: 1, valley: 1 }, voice: ['click', 1.2], gives: ['ferro'], half: 10, tall: 17 }),
   furia: drake('furia', {
-    mass: 3.4, life: 40, walk: 48, run: 188, legs: { ...middle, jump: 56, leap: 190, tall: 3 }, temper: mood(0.95, 0.95, 0.4, 0.08, 0.2, 0.7), size: [1, 1.25], sight: 320,
+    hours: 'day', mass: 3.4, life: 40, walk: 48, run: 188, legs: { ...middle, jump: 56, leap: 190, tall: 3 }, temper: mood(0.95, 0.95, 0.4, 0.08, 0.2, 0.7), size: [1, 1.25], sight: 320,
     attacks: [bite(7), leap(6, 130), tail(4)], homes: { valley: 1, ruins: 1 }, tame: 0.05, voice: ['roar', 1], gives: ['chifre', 'pyro'], half: 13, tall: 22 }),
   pulso: drake('pulso', {
     mass: 2.2, life: 18, walk: 34, run: 118, legs: { ...middle, jump: 70, leap: 230 }, temper: mood(0.6, 0.55, 0.65, 0.4, 0.4), gifts: ['jet'], tame: 0.4,
     attacks: [leap(4.6, 150, { dash: 280 }), bite(4)], homes: { volcano: 2, valley: 1 }, voice: ['puff', 1], gives: ['pyro'], half: 11, tall: 17 }),
   camaleao: drake('camaleao', {
-    brood: { rest: 0.45, clutch: [2, 3] }, mass: 1.8, life: 14, walk: 24, run: 92, legs: climber, temper: mood(0.35, 0.5, 0.4, 0.45, 0.2), diet: { meat: 0.8, bug: 1, fruit: 0.8 }, gifts: ['camo'],
+    brood: { rest: 0.45, clutch: [2, 3] }, hours: 'day', mass: 1.8, life: 14, walk: 24, run: 92, legs: climber, temper: mood(0.35, 0.5, 0.4, 0.45, 0.2), diet: { meat: 0.8, bug: 1, fruit: 0.8 }, gifts: ['camo'],
     attacks: [spit('gum', 1.6, 130, { near: 20, push: -230 }), bite(4)], homes: { forest: 3, swamp: 3 }, voice: ['chirp', 0.6], gives: ['bambu'], half: 10, tall: 16 }),
   sombra: drake('sombra', {
-    mass: 1.6, life: 15, walk: 40, run: 150, legs: climber, temper: mood(0.5, 0.75, 0.5, 0.2, 0.2), awake: NIGHT, gifts: ['blink', 'camo'], sight: 280,
+    mass: 1.6, life: 15, walk: 40, run: 150, legs: climber, temper: mood(0.5, 0.75, 0.5, 0.2, 0.2), hours: 'night', gifts: ['blink', 'camo'], sight: 280,
     attacks: [bite(5), claw(3.6)], homes: { ruins: 1, bones: 1, crystal: 1 }, tame: 0.1, voice: ['hiss', 0.9], gives: ['obsidiana'], half: 10, tall: 16 }),
   areia: drake('areia', {
-    shell: 0.6, mass: 2.2, life: 18, walk: 30, run: 126, legs: middle, temper: mood(0.55, 0.65, 0.3, 0.3, 0.3), gifts: ['burrow'], ears: 260,
+    shell: 0.6, hours: 'night', mass: 2.2, life: 18, walk: 30, run: 126, legs: middle, temper: mood(0.55, 0.65, 0.3, 0.3, 0.3), gifts: ['burrow'], ears: 260,
     attacks: [leap(5, 70), bite(4.6)], homes: { crater: 2, ruins: 1 }, voice: ['hiss', 0.8], gives: ['pedra'], half: 11, tall: 15 }),
   mandibula: drake('mandibula', {
     mass: 4, life: 32, walk: 26, run: 90, legs: { ...large, tall: 3 }, temper: mood(0.75, 0.6, 0.15, 0.3, 0.2, 0.9), diet: { meat: 1, ore: 0.1 }, size: [0.95, 1.25],
@@ -266,20 +264,20 @@ const BODIES: Record<BodyKey, Species> = {
     brood: { rest: 0.36, clutch: [3, 5], grow: 0.7 }, mass: 0.5, life: 5, walk: 44, run: 142, legs: small, temper: mood(0.35, 0.55, 0.8, 0.4, 0.85, 0.8), diet: { meat: 0.8, bug: 0.8, plant: 0.4, fish: 0.6, fruit: 0.7 }, gifts: ['dodge'], group: [4, 6], size: [0.8, 1.1], tame: 0.6,
     attacks: [bite(1.5), leap(1.8, 60)], homes: { coast: 1, volcano: 1, bones: 1 }, voice: ['chirp', 1.3], gives: ['osso'], half: 6, tall: 11 }),
   jardim: drake('jardim', {
-    mass: 9, life: 64, walk: 16, run: 56, legs: { ...giant, tall: 5 }, temper: mood(0.7, 0.12, 0.2, 0.9, 0.7), diet: { plant: 1, fruit: 0.8 }, gifts: ['garden'], size: [1.1, 1.4], tame: 0.75,
+    hours: 'day', mass: 9, life: 64, walk: 16, run: 56, legs: { ...giant, tall: 5 }, temper: mood(0.7, 0.12, 0.2, 0.9, 0.7), diet: { plant: 1, fruit: 0.8 }, gifts: ['garden'], size: [1.1, 1.4], tame: 0.75,
     attacks: [stomp(6), tail(5)], homes: { forest: 1, swamp: 1 }, likes: { libelula: 0.7 }, voice: ['low', 1], gives: ['madeira'], half: 20, tall: 30 }),
   // Dragões de ar.
   gelo: drake('gelo', {
     mass: 1.5, life: 13, walk: 36, run: 150, legs: { ...wing, vines: false }, rest: 'ground', temper: mood(0.5, 0.55, 0.45, 0.35, 0.4), diet: { meat: 1, fish: 0.7 }, gifts: ['camo'],
     attacks: [dive(4), bite(3.6), spit('frost', 1.6)], homes: { valley: 2, peaks: 1, coast: 1 }, likes: { magma: -0.6 }, voice: ['hiss', 1.1], gives: ['gelo'], half: 9, tall: 15 }),
   varal: drake('varal', {
-    mass: 1.2, life: 10, walk: 26, run: 172, legs: wing, rest: 'fly', temper: mood(0.4, 0.45, 0.6, 0.45, 0.8), diet: { fish: 1, meat: 0.6, bug: 0.7 }, group: [1, 2], awake: DAY, sight: 340, tame: 0.45,
+    mass: 1.2, life: 10, walk: 26, run: 172, legs: wing, rest: 'fly', temper: mood(0.4, 0.45, 0.6, 0.45, 0.8), diet: { fish: 1, meat: 0.6, bug: 0.7 }, group: [1, 2], hours: 'day', sight: 340, tame: 0.45,
     attacks: [dive(3.6), bite(2.6)], homes: { coast: 1, peaks: 1, valley: 1 }, voice: ['shriek', 1], gives: ['madeira', 'espinha'], half: 8, tall: 14 }),
   libelula: drake('libelula', {
-    brood: { rest: 1.5, clutch: [1, 3] }, mass: 0.35, life: 3, walk: 30, run: 190, legs: wing, rest: 'fly', temper: mood(0.35, 0.25, 0.75, 0.7, 0.8), diet: { bug: 1, plant: 0.5, fruit: 0.8 }, made: 'bug', group: [4, 6], awake: DAY, size: [0.75, 1.05], tame: 0.6,
+    brood: { rest: 1.5, clutch: [1, 3] }, mass: 0.35, life: 3, walk: 30, run: 190, legs: wing, rest: 'fly', temper: mood(0.35, 0.25, 0.75, 0.7, 0.8), diet: { bug: 1, plant: 0.5, fruit: 0.8 }, made: 'bug', group: [4, 6], hours: 'day', size: [0.75, 1.05], tame: 0.6,
     attacks: [bite(1)], homes: { forest: 2, swamp: 1 }, likes: { jardim: 0.8, estirao: 0.8 }, voice: ['buzz', 1], half: 6, tall: 8 }),
   navalha: drake('navalha', {
-    mass: 1.6, life: 14, walk: 30, run: 200, legs: wing, rest: 'fly', temper: mood(0.8, 0.88, 0.35, 0.12, 0.3), sight: 340, tame: 0.05,
+    hours: 'day', mass: 1.6, life: 14, walk: 30, run: 200, legs: wing, rest: 'fly', temper: mood(0.8, 0.88, 0.35, 0.12, 0.3), sight: 340, tame: 0.05,
     attacks: [dive(5, 320, 200), claw(3.6)], homes: { peaks: 2, volcano: 1 }, voice: ['shriek', 0.8], gives: ['ferro'], half: 9, tall: 14 }),
   pipa: drake('pipa', {
     mass: 0.9, life: 8, walk: 24, run: 140, legs: wing, rest: 'fly', temper: mood(0.4, 0.45, 0.7, 0.45, 0.4), gifts: ['wind'], diet: { meat: 0.8, bug: 0.8 },
@@ -288,7 +286,7 @@ const BODIES: Record<BodyKey, Species> = {
     mass: 3.8, life: 36, walk: 26, run: 178, legs: { ...wing, tall: 3, wide: 1 }, rest: 'fly', temper: mood(0.85, 0.7, 0.3, 0.3, 0.3), size: [1, 1.25], rain: 1, sight: 380, gifts: ['mount'],
     attacks: [dive(6.5), spit('bolt', 4, 220, { dash: 380 }), bite(5)], homes: { peaks: 1, ruins: 1 }, voice: ['roar', 1.1], gives: ['meteorito'], half: 13, tall: 20 }),
   mariposa: drake('mariposa', {
-    brood: { rest: 1.6, clutch: [1, 2] }, mass: 1, life: 9, walk: 22, run: 118, legs: wing, rest: 'fly', temper: mood(0.25, 0.1, 0.8, 0.8, 0.7), diet: { light: 1, plant: 0.6, fruit: 1 }, made: 'bug', awake: NIGHT, tame: 0.85,
+    brood: { rest: 1.6, clutch: [1, 2] }, mass: 1, life: 9, walk: 22, run: 118, legs: wing, rest: 'fly', temper: mood(0.25, 0.1, 0.8, 0.8, 0.7), diet: { light: 1, plant: 0.6, fruit: 1 }, made: 'bug', hours: 'night', tame: 0.85,
     attacks: [spit('dust', 0.8, 60, { near: 0, dash: 90 })], homes: { forest: 1, swamp: 1, crystal: 1 }, likes: { lume: 0.7 }, voice: ['purr', 1.2], half: 9, tall: 14 }),
   // Dragões de água.
   salamandra: drake('salamandra', {
@@ -298,10 +296,10 @@ const BODIES: Record<BodyKey, Species> = {
     mass: 1.4, life: 11, walk: 34, run: 162, legs: fin, rest: 'swim', temper: mood(0.2, 0.1, 0.5, 0.6, 0.85), diet: { plant: 1, bug: 0.4, fruit: 0.9 }, made: 'fish', group: [2, 3], tame: 0.6,
     attacks: [tail(1.6, 24, { in: WET })], homes: { reef: 2 }, voice: null, gives: ['espinha'], half: 9, tall: 10 }),
   abissal: drake('abissal', {
-    mass: 2.6, life: 22, walk: 18, run: 124, legs: fin, rest: 'swim', temper: mood(0.65, 0.7, 0.15, 0.2, 0.1, 0.7), diet: { fish: 1, meat: 1 }, gifts: ['lure'], awake: NIGHT,
+    mass: 2.6, life: 22, walk: 18, run: 124, legs: fin, rest: 'swim', temper: mood(0.65, 0.7, 0.15, 0.2, 0.1, 0.7), diet: { fish: 1, meat: 1 }, gifts: ['lure'], hours: 'night',
     attacks: [bite(6, 12, { in: WET, dash: 190, r: 6 })], homes: { reef: 1, crystal: 1 }, tame: 0.05, voice: null, gives: ['espinha'], half: 11, tall: 14 }),
   coralino: drake('coralino', {
-    mass: 5, life: 42, walk: 14, run: 74, legs: { ...fin, tall: 3 }, rest: 'swim', temper: mood(0.65, 0.25, 0.15, 0.6, 0.4), diet: { plant: 1, ore: 0.4, fruit: 0.5 }, gifts: ['still'], size: [1, 1.3], tame: 0.4,
+    hours: 'day', mass: 5, life: 42, walk: 14, run: 74, legs: { ...fin, tall: 3 }, rest: 'swim', temper: mood(0.65, 0.25, 0.15, 0.6, 0.4), diet: { plant: 1, ore: 0.4, fruit: 0.5 }, gifts: ['still'], size: [1, 1.3], tame: 0.4,
     attacks: [bite(5, 12, { in: WET }), butt(4, 14, { in: WET })], homes: { reef: 2 }, voice: null, gives: ['coral'], half: 14, tall: 18 }),
   martelo: drake('martelo', {
     brood: { rest: 0.5, clutch: [1, 3] }, mass: 3, life: 27, walk: 34, run: 168, legs: { ...fin, tall: 3 }, rest: 'swim', temper: mood(0.8, 0.8, 0.3, 0.12, 0.3), diet: { fish: 1, meat: 1 }, tame: 0.08,
@@ -312,13 +310,13 @@ const BODIES: Record<BodyKey, Species> = {
 
   // Os de corpo redondo.
   lume: pod('lume', {
-    brood: { rest: 1.7, clutch: [2, 3] }, mass: 0.4, life: 3, walk: 26, run: 104, legs: small, temper: mood(0.1, 0.05, 0.6, 0.8, 0.9), diet: { plant: 1, fruit: 0.9 }, made: 'bug', group: [3, 5], gifts: ['lamp'], awake: DUSK, size: [0.8, 1.15], tame: 0.95,
+    brood: { rest: 1.7, clutch: [2, 3] }, mass: 0.4, life: 3, walk: 26, run: 104, legs: small, temper: mood(0.1, 0.05, 0.6, 0.8, 0.9), diet: { plant: 1, fruit: 0.9 }, made: 'bug', group: [3, 5], gifts: ['lamp'], hours: 'dusk', size: [0.8, 1.15], tame: 0.95,
     homes: { coast: 1, village: 1, forest: 1, swamp: 1, crystal: 1, temple: 1 }, voice: ['bell', 1.2], half: 5, tall: 15 }),
   bule: pod('bule', {
     brood: { rest: 0.5, clutch: [2, 4] }, mass: 0.8, life: 6, walk: 24, run: 88, legs: { ...small, swim: 'dive' }, temper: mood(0.4, 0.2, 0.85, 0.7, 0.7), diet: { plant: 1, bug: 0.5, fruit: 0.9 }, group: [2, 3], gifts: ['gills'], rain: 1, tame: 0.8,
     attacks: [spit('water', 0.6, 120, { near: 0, push: 230 })], homes: { swamp: 2, coast: 1 }, likes: { magma: -0.5 }, voice: ['puff', 1.4], gives: ['concha'], half: 9, tall: 16 }),
   corneta: pod('corneta', {
-    mass: 0.6, life: 5, walk: 28, run: 112, legs: small, temper: mood(0.2, 0.15, 0.6, 0.6, 0.9), diet: { plant: 1, bug: 0.4, fruit: 1 }, group: [2, 4], gifts: ['caller', 'gossip'], tame: 0.7,
+    hours: 'day', mass: 0.6, life: 5, walk: 28, run: 112, legs: small, temper: mood(0.2, 0.15, 0.6, 0.6, 0.9), diet: { plant: 1, bug: 0.4, fruit: 1 }, group: [2, 4], gifts: ['caller', 'gossip'], tame: 0.7,
     attacks: [spit('ring', 0.5, 90, { near: 0, push: 280, dash: 150 })], homes: { valley: 2, forest: 2, coast: 1 }, voice: ['horn', 1], half: 6, tall: 17 }),
   fole: pod('fole', {
     brood: { rest: 0.55, clutch: [2, 4] }, mass: 0.9, life: 7, walk: 20, run: 76, legs: small, temper: mood(0.3, 0.15, 0.6, 0.75, 0.6), diet: { plant: 1, bug: 0.6, fruit: 0.9 }, group: [2, 3], gifts: ['float'], tame: 0.7,
@@ -327,7 +325,7 @@ const BODIES: Record<BodyKey, Species> = {
     brood: { rest: 0.45, clutch: [3, 5] }, mass: 0.45, life: 4, walk: 30, run: 116, legs: small, temper: mood(0.3, 0.4, 0.7, 0.5, 1), diet: { bug: 1, plant: 0.6, meat: 0.3, fruit: 0.7 }, group: [4, 6], gifts: ['link'], tame: 0.6,
     attacks: [bite(1.2), leap(1.6, 60)], homes: { coast: 1, village: 1, crystal: 1, forest: 1 }, voice: ['chirp', 1.5], half: 6, tall: 10 }),
   cilio: pod('cilio', {
-    brood: { rest: 1.8, clutch: [1, 2] }, mass: 0.35, life: 3, walk: 24, run: 128, legs: wing, rest: 'fly', temper: mood(0.25, 0.15, 1, 0.6, 0.4), diet: { light: 1, bug: 0.6, fruit: 0.5 }, made: 'bug', group: [1, 2], awake: NIGHT, gifts: ['gossip'], sight: 360, tame: 0.6,
+    brood: { rest: 1.8, clutch: [1, 2] }, mass: 0.35, life: 3, walk: 24, run: 128, legs: wing, rest: 'fly', temper: mood(0.25, 0.15, 1, 0.6, 0.4), diet: { light: 1, bug: 0.6, fruit: 0.5 }, made: 'bug', group: [1, 2], hours: 'night', gifts: ['gossip'], sight: 360, tame: 0.6,
     attacks: [butt(0.8)], homes: { forest: 1, ruins: 1, bones: 1 }, voice: ['bell', 0.8], half: 6, tall: 12 }),
 
   // Pernas compridas.
@@ -338,7 +336,7 @@ const BODIES: Record<BodyKey, Species> = {
     mass: 2, life: 16, walk: 28, run: 96, legs: { ...middle, tall: 4 }, temper: mood(0.45, 0.35, 0.55, 0.55, 0.6), diet: { plant: 1, meat: 0.35, fruit: 0.7 }, group: [1, 2], tame: 0.5,
     attacks: [spit('water', 1.4, 130, { push: 200 }), stomp(2.6, 14, { r: 14 })], homes: { forest: 1, swamp: 1 }, voice: ['bubble', 0.8], half: 9, tall: 34 }),
   tripe: odd((c) => new Wheel(c), [coat('#2a1420', '#ff7a4a', '#a0fff0', '#5a2a6a', '#ffd06a'), coat('#14202e', '#6ac8ff', '#ffe08a', '#6a2a2a', '#ff9a7a'), coat('#241e10', '#e0c84a', '#ffb0ff', '#2a4a3a', '#8affb0')], {
-    mass: 1.8, life: 14, walk: 40, run: 160, legs: middle, temper: mood(0.65, 0.6, 0.55, 0.35, 0.7), group: [1, 2], tame: 0.35,
+    hours: 'night', mass: 1.8, life: 14, walk: 40, run: 160, legs: middle, temper: mood(0.65, 0.6, 0.55, 0.35, 0.7), group: [1, 2], tame: 0.35,
     attacks: [charge(4, 260), claw(3)], homes: { crater: 2, valley: 1 }, voice: ['click', 1], gives: ['meteorito'], half: 12, tall: 26 }),
   guardachuva: odd((c) => new Parasol(c), [coat('#3a0e2a', '#ff4a7a', '#fff0a0', '#3a3a5a', '#d0d8ff'), coat('#0e2a3a', '#4ad8ff', '#fff0f0', '#4a3a2a', '#e8d0a0'), coat('#2a2a0e', '#f0d84a', '#c0f0ff', '#3a2a4a', '#d0a0ff')], {
     mass: 0.6, life: 5, walk: 26, run: 98, legs: { ...wing }, rest: 'wall', temper: mood(0.25, 0.15, 0.5, 0.75, 0.5), diet: { bug: 1, plant: 0.6, fruit: 0.9 }, group: [1, 3], gifts: ['hang', 'umbrella'], rain: 0.5, tame: 0.6,
@@ -346,7 +344,7 @@ const BODIES: Record<BodyKey, Species> = {
 
   // Formas que não existem.
   empilhado: odd((c) => new Cairn(c), [coat('#2a4a6a', '#7affe0', '#0a2030', '#4a4a5a', '#b8c8d0'), coat('#6a2a1a', '#ffb06a', '#301008', '#4a3a38', '#c8a898'), coat('#3a2a6a', '#c89aff', '#180a30', '#3a3a4a', '#a0a0c0')], {
-    brood: { way: 'bud', clutch: [1, 1], rest: 5 }, shell: 0.7, mass: 3.6, life: 26, walk: 20, run: 72, legs: { ...middle, jump: 24, tall: 3 }, temper: mood(0.7, 0.3, 0.2, 0.6, 0.5), diet: { ore: 1 }, made: 'ore', gifts: ['still'], tame: 0.45, awake: DUSK,
+    brood: { way: 'bud', clutch: [1, 1], rest: 5 }, shell: 0.7, mass: 3.6, life: 26, walk: 20, run: 72, legs: { ...middle, jump: 24, tall: 3 }, temper: mood(0.7, 0.3, 0.2, 0.6, 0.5), diet: { ore: 1 }, made: 'ore', gifts: ['still'], tame: 0.45, hours: 'dusk',
     attacks: [spit('stone', 3.4, 190, { dash: 230 }), slam(4.6)], homes: { valley: 1, bones: 1, ruins: 1, coast: 1 }, voice: ['stone', 0.9], gives: ['pedra'], half: 10, tall: 26 }),
   arco: odd((c) => new Coil(c), [coat('#1e1440', '#5ac8ff', '#ffee6a', '#7a1e5a', '#ff8ad0'), coat('#0e2a1e', '#6aff9a', '#ffd0ff', '#5a3a0e', '#ffc85a'), coat('#3a1420', '#ff7a6a', '#a0ffff', '#2a2a6a', '#8aa0ff')], {
     brood: { rest: 0.6 }, mass: 1.2, life: 10, walk: 34, run: 120, legs: { ...middle, jump: 60, leap: 160 }, temper: mood(0.45, 0.25, 0.95, 0.65, 0.6), diet: { plant: 0.8, bug: 0.8, light: 0.4, fruit: 1 }, tame: 0.75,
@@ -355,7 +353,7 @@ const BODIES: Record<BodyKey, Species> = {
     shell: 0.65, mass: 0.9, life: 9, walk: 22, run: 92, legs: small, temper: mood(0.25, 0.3, 0.5, 0.5, 0.3, 0.95), diet: { meat: 0.8, plant: 0.6, fish: 0.6, bug: 0.6, fruit: 0.7 }, gifts: ['still'], group: [1, 2], tame: 0.45,
     attacks: [snap(2.5)], homes: { ruins: 2, coast: 1, bones: 1, reef: 0 }, voice: ['click', 1.4], gives: ['concha', 'ferro'], half: 9, tall: 16 }),
   mao: odd((c) => new Hand(c), [coat('#1a2a3a', '#6ac0d8', '#ff6a3a', '#4a3a5a', '#f0d0ff'), coat('#3a1a24', '#f08aa0', '#6affb0', '#4a4a2a', '#fff0a0'), coat('#242014', '#c8b06a', '#ff5a8a', '#2a3a4a', '#a0e0ff')], {
-    brood: { rest: 0.45, clutch: [2, 4] }, mass: 0.7, life: 6, walk: 40, run: 158, legs: climber, temper: mood(0.3, 0.2, 0.85, 0.5, 0.2, 1), diet: { meat: 0.5, plant: 0.6, bug: 0.8, fruit: 1 }, gifts: ['thief', 'dodge'], tame: 0.4,
+    brood: { rest: 0.45, clutch: [2, 4] }, hours: 'night', mass: 0.7, life: 6, walk: 40, run: 158, legs: climber, temper: mood(0.3, 0.2, 0.85, 0.5, 0.2, 1), diet: { meat: 0.5, plant: 0.6, bug: 0.8, fruit: 1 }, gifts: ['thief', 'dodge'], tame: 0.4,
     attacks: [grab(1)], homes: { crystal: 3, ruins: 3, village: 3 }, likes: { capote: -0.3 }, voice: ['click', 1.6], gives: ['ouro', 'ferro'], half: 8, tall: 14 }),
   bocarra: odd((c) => new Maw(c), [coat('#3a1a14', '#e0603a', '#d8ff6a', '#8a2a7a', '#ffb0f0'), coat('#142a24', '#3ac0a0', '#ffe06a', '#8a4a1a', '#ffd090'), coat('#2a1a3a', '#a05ae0', '#a0ffd0', '#8a1a3a', '#ff9ab0')], {
     brood: { way: 'bud', clutch: [1, 1], rest: 4 }, mass: 6, life: 30, walk: 6, run: 14, legs: legs(0, 0, 2, 1), temper: mood(0.9, 0.6, 0.05, 0.2, 0.1, 0.9), diet: { meat: 1, bug: 0.6, fish: 0.6 }, gifts: ['rooted', 'lure', 'camo'], tame: 0.02, sight: 60, ears: 90,
@@ -378,7 +376,7 @@ const BODIES: Record<BodyKey, Species> = {
     shell: 0.6, mass: 1.4, life: 12, walk: 26, run: 132, legs: fin, rest: 'swim', temper: mood(0.5, 0.45, 0.6, 0.4, 0.5), diet: { fish: 0.8, ore: 0.4, plant: 0.4, fruit: 0.5 }, group: [1, 2], tame: 0.3,
     attacks: [charge(3, 240, 110, { in: WET })], homes: { reef: 1, crystal: 1 }, voice: null, gives: ['coral'], half: 11, tall: 22 }),
   colar: odd((c) => new Beads(c), [coat('#2a1a5a', '#8a7aff', '#ffffff', '#8a2a5a', '#ff9ac0'), coat('#0e3a3a', '#5af0e0', '#fff0ff', '#6a4a1a', '#ffd88a'), coat('#3a1a3a', '#f08aff', '#f0fff0', '#1a4a6a', '#8ad8ff')], {
-    mass: 1.6, life: 14, walk: 22, run: 108, legs: fin, rest: 'swim', temper: mood(0.25, 0.05, 0.7, 0.85, 0.6), diet: { plant: 1, bug: 0.8, light: 0.5, fruit: 0.8 }, made: 'fish', gifts: ['lamp'], awake: DUSK, tame: 0.6,
+    mass: 1.6, life: 14, walk: 22, run: 108, legs: fin, rest: 'swim', temper: mood(0.25, 0.05, 0.7, 0.85, 0.6), diet: { plant: 1, bug: 0.8, light: 0.5, fruit: 0.8 }, made: 'fish', gifts: ['lamp'], hours: 'dusk', tame: 0.6,
     attacks: [tail(1.4, 20, { in: WET })], homes: { reef: 1, crystal: 1 }, voice: null, gives: ['concha'], half: 9, tall: 9 }),
   cardume: odd((c) => new Shoal(c), [coat('#1a4a3a', '#a8e84a', '#ffffff', '#6a3a1a', '#ffb04a'), coat('#1a2a5a', '#6ac8ff', '#ffffff', '#5a1a4a', '#ff8ad0'), coat('#5a1a1a', '#ffb06a', '#ffffff', '#2a2a5a', '#a0a0ff')], {
     brood: { way: 'bud', clutch: [1, 1], rest: 2 }, mass: 0.8, life: 14, walk: 34, run: 176, legs: fin, rest: 'swim', temper: mood(0.1, 0.02, 0.4, 0.8, 1), diet: { plant: 1, bug: 1, fruit: 0.6 }, made: 'fish', tame: 0.4,
@@ -389,7 +387,7 @@ const BODIES: Record<BodyKey, Species> = {
 
   // Do céu e das trilhas.
   veu: odd((c) => new Veil(c), [coat('#1a2a6a', '#8af0ff', '#ffffff', '#6a2a8a', '#ffb0f0'), coat('#2a1a5a', '#c8a0ff', '#ffffff', '#1a5a6a', '#a0ffe8')], {
-    brood: { rest: 4, clutch: [1, 1] }, mass: 1.5, life: 22, walk: 14, run: 40, legs: { ...wing, tall: 6, wide: 1 }, rest: 'fly', temper: mood(0.8, 0, 0.5, 1, 0.5), diet: { light: 1 }, made: 'light', gifts: ['calm', 'lamp'], awake: { dawn: 0.5, day: 0.05, dusk: 0.6, night: 1 }, tame: 0.7,
+    brood: { rest: 4, clutch: [1, 1] }, mass: 1.5, life: 22, walk: 14, run: 40, legs: { ...wing, tall: 6, wide: 1 }, rest: 'fly', temper: mood(0.8, 0, 0.5, 1, 0.5), diet: { light: 1 }, made: 'light', gifts: ['calm', 'lamp'], hours: 'night', tame: 0.7,
     homes: { swamp: 1, coast: 1 }, voice: ['bell', 0.5], half: 14, tall: 60 }),
   capote: odd((c) => new Cloak(c), [coat('#1a1a24', '#8a7a6a', '#ffd84a', '#6a4a1e', '#e8c86a'), coat('#241a2a', '#a08ac0', '#6affd0', '#3a4a2a', '#b8d07a'), coat('#2a1a14', '#c08a6a', '#ff7a5a', '#5a2a2a', '#e08a5a')], {
     brood: { rest: 1, clutch: [2, 3] }, mass: 0.8, life: 7, walk: 34, run: 118, legs: { ...small, jump: 44, leap: 120, vines: true, tall: 3 }, temper: mood(0.55, 0.45, 0.7, 0.5, 0.95, 0.7), diet: { meat: 0.8, fish: 0.8, plant: 0.7, bug: 0.4, fruit: 0.8 }, group: [4, 6], gifts: ['spear', 'lamp', 'rider'], tame: 0.5,
@@ -412,7 +410,7 @@ const BODIES: Record<BodyKey, Species> = {
     mass: 12, life: 160, walk: 20, run: 70, legs: { ...climber, tall: 6, wide: 1 }, temper: mood(1, 0.5, 0.15, 0.55, 0.4), diet: { ore: 1 }, made: 'ore', gifts: ['quake'],
     attacks: [claw(7, 44, { r: 10 }), slam(7, 44, { r: 70 }), spit('bolt', 4, 240, { dash: 330 })], homes: { crater: 1 }, voice: ['stone', 0.45], gives: ['meteorito', 'ferro'], half: 16, tall: 66 }),
   caveira: dream('caveira', [coat('#1a2a2a', '#4affb0', '#4affb0', '#4a3a30', '#a89078'), coat('#2a1a2a', '#c86aff', '#d88aff', '#3a3a30', '#a0a078')], {
-    mass: 4, life: 118, walk: 32, run: 116, legs: { ...large, tall: 6, jump: 44, leap: 140 }, temper: mood(0.95, 0.65, 0.5, 0.35, 0.3), diet: { meat: 1 }, awake: NIGHT, gifts: ['lamp'],
+    mass: 4, life: 118, walk: 32, run: 116, legs: { ...large, tall: 6, jump: 44, leap: 140 }, temper: mood(0.95, 0.65, 0.5, 0.35, 0.3), diet: { meat: 1 }, hours: 'night', gifts: ['lamp'],
     attacks: [claw(5, 20), spit('flame', 3.6, 210, { count: 2 }), slam(5)], homes: { bones: 1 }, voice: ['wail', 0.55], gives: ['osso', 'chifre'], half: 10, tall: 68 }),
   semrosto: dream('semrosto', [coat('#5a1424', '#ffc84a', '#ff5a4a', '#22242e', '#7a8296'), coat('#14245a', '#e0e8ff', '#5aa0ff', '#2e2a22', '#968a7a')], {
     mass: 6, life: 136, walk: 34, run: 124, legs: { ...large, tall: 6, jump: 42, leap: 130 }, temper: mood(1, 0.6, 0.3, 0.45, 0.5), diet: { meat: 0.6, ore: 0.8 },
@@ -450,17 +448,17 @@ const BODIES: Record<BodyKey, Species> = {
 const FOLK: Record<OldKey, Species> = {
   penguin: being(() => { throw new Error('O corpo do pinguim é o Player.'); }, [['#c8c2d8', '#f4f0ff']], {
     mass: 1, life: 4, walk: 70, run: 112, legs: { jump: 43, leap: 104, vines: true, walls: false, swim: 'dive', fly: false, wide: 0, tall: 3, drop: 700 }, size: [0.9, 1.1],
-    temper: mood(0.5, 0.35, 0.7, 0.6, 0.75, 0.45), diet: { fish: 1, meat: 0.8, bug: 0.6, fruit: 0.85 }, gifts: ['spear', 'gossip', 'rider'], awake: DAY, sight: 300, tame: 0.7, group: [3, 9], half: 8, tall: 27, gives: [], voice: ['nutt', 1, 0.8], brood: { clutch: [2, 3], wait: 0.5, grow: 1.8, rest: 0.9 } }),
+    temper: mood(0.5, 0.35, 0.7, 0.6, 0.75, 0.45), diet: { fish: 1, meat: 0.8, bug: 0.6, fruit: 0.85 }, gifts: ['spear', 'gossip', 'rider'], hours: 'day', sight: 300, tame: 0.7, group: [3, 9], half: 8, tall: 27, gives: [], voice: ['nutt', 1, 0.8], brood: { clutch: [2, 3], wait: 0.5, grow: 1.8, rest: 0.9 } }),
   snowman: being(() => new SnowRig(), [['#8a9ab8', '#f4f8ff']], {
     brood: { way: 'bud', clutch: [1, 1], rest: 2.4 }, mass: 2.2, life: 20, walk: 34, run: 40, legs: legs(0, 0, 3, 0, { swim: 'no', drop: 60 }), size: [0.9, 1.15], temper: mood(1, 0.8, 0.2, 0.25, 0.4), diet: { plant: 0.6 }, made: 'ore', homes: { valley: 3 }, tame: 0.1, half: 7, tall: 24,
     attacks: [claw(4, 14)], voice: null, gives: ['madeira', 'gelo'] }),
   // A alcateia do vale: cerca, cansa e só então morde. Três pelagens, as dos lobos do jogo de antes.
   lobo: being((c, _, b) => new WolfRig(c, b), [['#17131f', '#ff4a50'], ['#363d49', '#2fd6a0'], ['#98a0c4', '#b45cff']], {
-    mass: 1.6, life: 10, walk: 38, run: 158, legs: middle, size: [0.9, 1.12], temper: mood(0.55, 0.55, 0.55, 0.45, 0.9, 0.5), diet: { meat: 1 }, awake: { dawn: 0.9, day: 0.35, dusk: 1, night: 0.95 }, group: [3, 5], sight: 290, ears: 260, gifts: ['caller'],
+    mass: 1.6, life: 10, walk: 38, run: 158, legs: middle, size: [0.9, 1.12], temper: mood(0.55, 0.55, 0.55, 0.45, 0.9, 0.5), diet: { meat: 1 }, hours: 'dusk', group: [3, 5], sight: 290, ears: 260, gifts: ['caller'],
     attacks: [bite(1.5, 12), leap(1.9, 96), claw(1.2, 14)], likes: { urso: -0.35, ursorei: -0.3, snowman: -0.1 }, tame: 0.3, homes: { valley: 1, peaks: 1 }, voice: ['wail', 1.3, 0.7], gives: ['osso'], half: 10, tall: 21 }),
   // Pesca na costa e nas águas do gelo, sozinho; em pé, mede mais do que parece.
   urso: being(() => new BearRig(false), [['#7f88ad', '#f3f4f8']], {
-    mass: 5.5, life: 34, walk: 26, run: 116, legs: { ...large, tall: 3 }, size: [0.9, 1.15], temper: mood(0.75, 0.45, 0.45, 0.45, 0.6, 0.6), diet: { fish: 1, meat: 0.85, fruit: 0.35 }, thrift: 0.55, awake: ALL, sight: 230, ears: 190, gifts: ['calm'],
+    mass: 5.5, life: 34, walk: 26, run: 116, legs: { ...large, tall: 3 }, size: [0.9, 1.15], temper: mood(0.75, 0.45, 0.45, 0.45, 0.6, 0.6), diet: { fish: 1, meat: 0.85, fruit: 0.35 }, thrift: 0.55, sight: 230, ears: 190, gifts: ['calm'],
     attacks: [claw(2.6, 18), charge(2.4, 190, 130), slam(2.6, 24, { r: 26 }), bite(2.2, 12)], likes: { lobo: -0.3, ursorei: 0.5 }, tame: 0.2, homes: { coast: 1, peaks: 1 }, voice: ['growl', 0.75, 0.8], gives: ['osso'], half: 12, tall: 38 }),
   // O rei dos ursos: dorme à beira do lago do vale e sai para caçar.
   ursorei: being(() => new BearRig(true), [['#7f88ad', '#58b8ff']], {
@@ -468,7 +466,7 @@ const FOLK: Record<OldKey, Species> = {
     attacks: [claw(6, 30, { r: 11 }), slam(6.5, 42, { r: 62 }), charge(6, 240, 180), bite(5, 20, { r: 8 })], likes: { urso: 0.5 }, tame: 0, homes: { valley: 1 }, voice: ['growl', 0.55, 1.1], gives: ['gelo', 'chifre'], half: 15, tall: 62 }),
   // A coruja anciã: dorme de dia no santuário dos picos e, de noite, desce sem ruído onde menos se espera.
   skraev: being(() => new SkraevRig(), [['#a9a8d6', '#45dfe0']], {
-    brood: null, mass: 4.5, life: 126, walk: 30, run: 168, legs: { ...wing, tall: 5, wide: 1 }, size: [1, 1], temper: mood(0.95, 0.55, 0.75, 0.35, 0.3, 0.4), diet: { meat: 1, light: 0.4 }, awake: NIGHT, sight: 440, ears: 380, gifts: ['blink', 'lamp', 'still'], rain: -0.3,
+    brood: null, mass: 4.5, life: 126, walk: 30, run: 168, legs: { ...wing, tall: 5, wide: 1 }, size: [1, 1], temper: mood(0.95, 0.55, 0.75, 0.35, 0.3, 0.4), diet: { meat: 1, light: 0.4 }, hours: 'night', sight: 440, ears: 380, gifts: ['blink', 'lamp', 'still'], rain: -0.3,
     attacks: [dive(6, 320, 230), claw(5.5, 30, { r: 11 }), spit('moon', 3.6, 230, { count: 2 })], tame: 0, homes: { peaks: 1 }, voice: ['shriek', 0.55, 0.8], gives: ['gelo', 'ametista'], half: 12, tall: 64 }),
 };
 

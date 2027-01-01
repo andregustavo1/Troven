@@ -18,6 +18,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Perto do jogador a vida é inteira (`Stage`); longe, simplificada (`Field`), com a mesma cabeça (`Mind`). Todo
   comportamento novo precisa funcionar nos dois.
 - O que os bichos fazem à toa está em `src/life/leisure.ts`: só com tempo de sobra, sem proveito nenhum. Fome, medo, filhote e amigo em apuros vêm sempre antes.
+- Cada espécie tem a sua hora (`hours`, em `src/life/species.ts`; regras em `src/life/clock.ts`): a maioria é híbrida, algumas são do dia ou da noite (decisão do usuário).
 - Nada é roteirizado, e ninguém renasce por ordem do sistema: a população só muda pelo que os bichos vivem.
 - Mudou `legs` de uma espécie ou o terreno: refazer `src/world/places.ts` com `LUGARES=1 npx vitest run tests/places.test.ts`.
 
@@ -48,6 +49,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - O jogo é para ser difícil e mecânico: não facilitar golpes, tempos ou recomeços por conta própria.
 - Todo parry é perfeito, e a janela é a animação inteira (0,35 s): lança girando, defende. Não existe bloqueio comum. O parry atordoa (0,5 s) e zera o ataque, sem tirar vida. Fora ele, só a tontura, de muitas pancadas na cabeça, interrompe um ataque.
 - O golpe acerta até o pixel em que a ponta da lança aparece, nem menos nem mais. Só isso: o trecho do espeto que machuca (até 0,13 s) e o arremesso, que acerta só com a ponta, ficam como estão. Mudou o tamanho da lança, conferir de novo.
+- De pé no chão, o direcional para baixo bate para baixo, em diagonal (decisão do usuário); `tests/low.test.ts` cobra isso do jogador e dos outros pinguins.
 - O dano da lança vem da velocidade do encontro, na direção do golpe e na hora do acerto, com ×1,5 no ponto fraco (`src/damage.ts`). "Ponto fraco", não "cabeça": na maioria é a cabeça, mas cada inimigo define o seu.
 - Na luta, o dano nunca aparece em números: só na pausa, no tranco, nas partículas e no som.
 - Ninguém tem barra de vida (decisão do usuário). Quem está morrendo se reconhece pelo corpo e pelo jeito de agir (`ebb`, em `src/life/being.ts`): curva-se,

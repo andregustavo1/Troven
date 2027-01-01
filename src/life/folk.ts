@@ -1,4 +1,4 @@
-import { tipOf } from '../combat';
+import { handOf, tipOf } from '../combat';
 import { damageOf } from '../damage';
 import { isFood, type Item } from '../items';
 import type { Screen } from '../screen';
@@ -171,6 +171,14 @@ export class Folk extends Actor {
     this.skin.slug.release(w.angle);
     spend(being, 'throw');
     stage.fx.sound('throw', rig.hand!.x, rig.hand!.y, 0.7);
+  }
+
+  /** A lança fere pelo comprimento todo, como a do jogador: quem está colado, ou é baixo, não escapa por dentro dela. */
+  protected edge(w: Swing) {
+    const tip = this.tip(w);
+    if (w.attack.kind !== 'spear' || !this.skin.tip()) return [tip];
+    const hand = handOf(this.skin.shadow);
+    return [1, 0.75, 0.5, 0.25].map((k) => ({ x: hand.x + (tip.x - hand.x) * k, y: hand.y + (tip.y - hand.y) * k }));
   }
 
   /** A ponta da lança, ou o bico de quem está sem ela. */

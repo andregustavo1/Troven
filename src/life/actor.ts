@@ -654,8 +654,7 @@ export class Actor implements Dweller {
     if (a.by === 'body') spots.push({ part: 'body', x0: this.x - this.half - r, x1: this.x + this.half + r, y0: this.y - this.tall / 2, y1: this.y + this.tall / 2 });
     else if (a.by === 'tail') for (const z of this.zones()) { if (z.part === 'tail') spots.push({ part: 'tail', x0: z.x0 - r, x1: z.x1 + r, y0: z.y0 - r, y1: z.y1 + r }); }
     else {
-      const t = this.tip(w);
-      spots.push({ part: 'head', x0: t.x - r, x1: t.x + r, y0: t.y - r, y1: t.y + r });
+      for (const t of this.edge(w)) spots.push({ part: 'head', x0: t.x - r, x1: t.x + r, y0: t.y - r, y1: t.y + r });
     }
     for (const l of stage.lives) {
       if (l === this || l.dead || w.done.has(l) || abs(l.x - this.x) > 220) continue;
@@ -670,6 +669,9 @@ export class Actor implements Dweller {
       if (!this.swing) return;
     }
   }
+
+  /** Por onde o golpe fere: da ponta para trás. */
+  protected edge(w: Swing): { x: number; y: number }[] { return [this.tip(w)]; }
 
   protected deal(w: Swing, l: Dweller, z: Zone) {
     const { attack: a } = w;

@@ -78,8 +78,14 @@ caminho para uns e barreira para outros: muita fuga se decide em quem cabe no bu
 
 ## 3. Dia, noite, estações e tempo
 
-**O dia** dura por volta de um quarto de hora. Cada espécie tem o seu horário: há as do dia, as da noite e as do amanhecer e do
-entardecer. Quem dorme de dia é outro bicho de madrugada.
+**O dia** dura por volta de um quarto de hora, e cada espécie tem a sua relação com ele:
+
+- **As de qualquer hora** são a maioria: vivem de dia e de noite e cochilam um pouco em cada. Mas cada indivíduo nasce pendendo para um lado.
+- **As do dia** caçam e passeiam com luz, dormem à noite e enxergam mal no escuro. Os slugpenguins são assim.
+- **As da noite** dormem de dia, num canto escuro, e saem quando o sol se põe.
+- **As do amanhecer e do entardecer** param nas horas de sol alto.
+
+Fome de verdade e susto passam por cima do horário: um faminto caça a qualquer hora.
 
 **O ano** tem 12 dias, em quatro estações:
 
@@ -345,7 +351,7 @@ descobriu e quantas matou, além de tempo, mortes, quem o matou, almas, amizades
 Dragão baixo e pesado, de pele rachada com fogo por baixo e fendas que soltam calor nas costas. Cospe brasa de longe e morde de perto. Não suporta água nem frio, e implica com quem vem deles.
 
 - **Porte e papel:** médio, caçador. Come carne, minério.
-- **Jeito:** corajoso. Vive sozinho; é mais de dia; anda, sobe paredes.
+- **Jeito:** corajoso. Vive sozinho; é de qualquer hora; anda, sobe paredes.
 - **Defende-se com:** mordida, brasa, rabada.
 - **Mora em:** vulcão.
 - **Deixa:** obsidiana, pyro ore.
@@ -355,7 +361,7 @@ Dragão baixo e pesado, de pele rachada com fogo por baixo e fendas que soltam c
 Dragão fino e comprido, de focinho em agulha e riscos acesos pelo corpo. O mais veloz do chão: investe em linha reta, desvia do que vem e some. Gosta de chuva.
 
 - **Porte e papel:** pequeno, caçador. Come carne.
-- **Jeito:** cauteloso. Vive sozinho; é mais de dia; anda.
+- **Jeito:** cauteloso. Vive sozinho; é de qualquer hora; anda.
 - **Defende-se com:** investida, mordida.
 - **Mora em:** cratera, cavernas de cristal, picos.
 - **Deixa:** ametista.
@@ -365,7 +371,7 @@ Dragão fino e comprido, de focinho em agulha e riscos acesos pelo corpo. O mais
 Dragão atarracado coberto de cristais, com uma clava no rabo. Come pedra. Fica parado até o confundirem com o cenário; incomodado, investe.
 
 - **Porte e papel:** grande, pacífico. Come minério, planta, fruta.
-- **Jeito:** corajoso. Vive só ou em dupla; é mais de dia; anda, mergulha.
+- **Jeito:** corajoso. Vive só ou em dupla; é de qualquer hora; anda, mergulha.
 - **Defende-se com:** investida, rabada, cabeçada.
 - **Mora em:** cavernas de cristal.
 - **Deixa:** ametista, pedra.
@@ -375,7 +381,7 @@ Dragão atarracado coberto de cristais, com uma clava no rabo. Come pedra. Fica 
 Dragão rasteiro com folhas nas costas, no pescoço e na ponta do rabo. Some no mato, sobe em paredes e cai em cima da presa num bote.
 
 - **Porte e papel:** pequeno, come de tudo. Come carne, inseto, peixe.
-- **Jeito:** cauteloso. Vive sozinho; é mais de dia; anda, sobe paredes.
+- **Jeito:** cauteloso. Vive sozinho; é de qualquer hora; anda, sobe paredes.
 - **Defende-se com:** bote, mordida.
 - **Mora em:** bosque, pântano.
 - **Deixa:** bambu, madeira.
@@ -385,7 +391,7 @@ Dragão rasteiro com folhas nas costas, no pescoço e na ponta do rabo. Some no 
 Dragão de boca longa de jacaré, com juncos nas costas. Espera na água rasa, só com os olhos de fora, e fecha a boca de uma vez.
 
 - **Porte e papel:** grande, caçador. Come carne, peixe.
-- **Jeito:** corajoso, desinteressado. Vive sozinho; é mais de dia; anda, mergulha.
+- **Jeito:** corajoso, desinteressado. Vive sozinho; é de qualquer hora; anda, mergulha.
 - **Defende-se com:** bote, mordida, rabada.
 - **Mora em:** pântano, costa.
 - **Deixa:** osso, chifre.
@@ -395,7 +401,7 @@ Dragão de boca longa de jacaré, com juncos nas costas. Espera na água rasa, s
 Dragão sem olhos, com bigodes compridos que tateiam o ar. Só ouve e fareja. Quem fica quieto pode passar na frente dele.
 
 - **Porte e papel:** médio, caçador. Come carne.
-- **Jeito:** corajoso, feroz. Vive sozinho; é mais de dia; anda, sobe paredes.
+- **Jeito:** corajoso, feroz. Vive sozinho; é da noite; anda, sobe paredes.
 - **Defende-se com:** mordida, bote.
 - **Mora em:** cavernas de cristal, cemitério dos gigantes.
 - **Deixa:** osso.
@@ -405,7 +411,7 @@ Dragão sem olhos, com bigodes compridos que tateiam o ar. Só ouve e fareja. Qu
 Dragão mediano com duas antenas longas. Caça em bando e combina tudo por chamados. Tem ódio da Fúria.
 
 - **Porte e papel:** médio, caçador. Come carne.
-- **Jeito:** cauteloso, leal aos seus. Vive em bando de 3 a 4; é mais de dia; anda.
+- **Jeito:** cauteloso, leal aos seus. Vive em bando de 3 a 4; é de qualquer hora; anda.
 - **Defende-se com:** mordida, bote.
 - **Mora em:** ruínas, vale.
 - **Deixa:** ferro.
@@ -415,7 +421,7 @@ Dragão mediano com duas antenas longas. Caça em bando e combina tudo por chama
 Dragão grande, escuro e vermelho, de juba e lâminas. Não tolera quase ninguém. Dos comuns, é dos piores de se encontrar.
 
 - **Porte e papel:** grande, caçador. Come carne.
-- **Jeito:** destemido, feroz, de pavio curto, só pensa em si, ganancioso. Vive sozinho; é mais de dia; anda.
+- **Jeito:** destemido, feroz, de pavio curto, só pensa em si, ganancioso. Vive sozinho; é do dia; anda.
 - **Defende-se com:** mordida, bote, rabada.
 - **Mora em:** vale, ruínas.
 - **Deixa:** chifre, pyro ore.
@@ -425,7 +431,7 @@ Dragão grande, escuro e vermelho, de juba e lâminas. Não tolera quase ningué
 Dragão esguio, com anéis de luz no corpo. Solta um jato e dá pulos enormes, para alcançar ou para fugir.
 
 - **Porte e papel:** médio, caçador. Come carne.
-- **Jeito:** corajoso. Vive sozinho; é mais de dia; anda.
+- **Jeito:** corajoso. Vive sozinho; é de qualquer hora; anda.
 - **Defende-se com:** bote, mordida.
 - **Mora em:** vulcão, vale.
 - **Deixa:** pyro ore.
@@ -435,7 +441,7 @@ Dragão esguio, com anéis de luz no corpo. Solta um jato e dá pulos enormes, p
 Dragão pálido, de gola e chifres enrolados. Muda com o fundo e pega de longe com a língua grudenta.
 
 - **Porte e papel:** médio, come de tudo. Come inseto, carne, fruta.
-- **Jeito:** cauteloso, só pensa em si. Vive sozinho; é mais de dia; anda, sobe paredes.
+- **Jeito:** cauteloso, só pensa em si. Vive sozinho; é do dia; anda, sobe paredes.
 - **Defende-se com:** língua grudenta, mordida.
 - **Mora em:** bosque, pântano.
 - **Deixa:** bambu.
@@ -455,7 +461,7 @@ Dragão pequeno e escuro, de orelhas altas e uma lanterna no rabo. Da noite. Pis
 Dragão achatado, de cabeça em pá e faixas cor de terra. Nada por dentro do chão e sobe debaixo de quem passa.
 
 - **Porte e papel:** médio, caçador. Come carne.
-- **Jeito:** cauteloso. Vive sozinho; é mais de dia; anda.
+- **Jeito:** cauteloso. Vive sozinho; é da noite; anda.
 - **Defende-se com:** bote, mordida.
 - **Mora em:** cratera, ruínas.
 - **Deixa:** pedra.
@@ -465,7 +471,7 @@ Dragão achatado, de cabeça em pá e faixas cor de terra. Nada por dentro do ch
 Dragão de boca enorme, com penas nas costas e leque no rabo. Lento e guloso. A mordida é o que importa.
 
 - **Porte e papel:** grande, caçador. Come carne, minério.
-- **Jeito:** corajoso, desinteressado, só pensa em si, ganancioso. Vive sozinho; é mais de dia; anda, mergulha.
+- **Jeito:** corajoso, desinteressado, só pensa em si, ganancioso. Vive sozinho; é de qualquer hora; anda, mergulha.
 - **Defende-se com:** mordida, cabeçada.
 - **Mora em:** cemitério dos gigantes, costa.
 - **Deixa:** osso.
@@ -475,7 +481,7 @@ Dragão de boca enorme, com penas nas costas e leque no rabo. Lento e guloso. A 
 Dragão alto e magro, de costelas à mostra e patas que terminam em lança. Espeta de longe, do alto das pernas finas.
 
 - **Porte e papel:** médio, caçador. Come carne.
-- **Jeito:** corajoso, feroz, de pavio curto. Vive sozinho; é mais de dia; anda, sobe paredes.
+- **Jeito:** corajoso, feroz, de pavio curto. Vive sozinho; é de qualquer hora; anda, sobe paredes.
 - **Defende-se com:** estocada, garras.
 - **Mora em:** picos, cemitério dos gigantes.
 - **Deixa:** osso.
@@ -485,7 +491,7 @@ Dragão alto e magro, de costelas à mostra e patas que terminam em lança. Espe
 Dragão grande, de pernas altas e dois chifres de ouro. Pasta em paz em dupla ou só. Quem o ameaça leva a investida.
 
 - **Porte e papel:** grande, pacífico. Come planta, fruta.
-- **Jeito:** corajoso, desinteressado. Vive só ou em dupla; é mais de dia; anda, mergulha.
+- **Jeito:** corajoso, desinteressado. Vive só ou em dupla; é de qualquer hora; anda, mergulha.
 - **Defende-se com:** investida, cabeçada.
 - **Mora em:** vale, picos.
 - **Deixa:** chifre.
@@ -495,7 +501,7 @@ Dragão grande, de pernas altas e dois chifres de ouro. Pasta em paz em dupla ou
 Dragõezinhos cabeçudos, de orelhas altas e rabo curto. Andam em turma, mexem em tudo e roubam restos. Um só foge; o bando encara.
 
 - **Porte e papel:** miúdo, come de tudo. Come carne, inseto, fruta, peixe, planta.
-- **Jeito:** cauteloso, curioso, leal aos seus, ganancioso. Vive em bando de 4 a 6; é mais de dia; anda.
+- **Jeito:** cauteloso, curioso, leal aos seus, ganancioso. Vive em bando de 4 a 6; é de qualquer hora; anda.
 - **Defende-se com:** mordida, bote.
 - **Mora em:** costa, vulcão, cemitério dos gigantes.
 - **Deixa:** osso.
@@ -505,7 +511,7 @@ Dragõezinhos cabeçudos, de orelhas altas e rabo curto. Andam em turma, mexem e
 O maior dos dragões mansos: seis patas e um jardim nas costas. Anda devagar e faz as plantas voltarem por onde passa. Só pisa em quem insiste.
 
 - **Porte e papel:** enorme, pacífico. Come planta, fruta.
-- **Jeito:** corajoso, sem maldade, desinteressado, tolerante. Vive sozinho; é mais de dia; anda, mergulha.
+- **Jeito:** corajoso, sem maldade, desinteressado, tolerante. Vive sozinho; é do dia; anda, mergulha.
 - **Defende-se com:** pisão, rabada.
 - **Mora em:** bosque, pântano.
 - **Deixa:** madeira.
@@ -517,7 +523,7 @@ O maior dos dragões mansos: seis patas e um jardim nas costas. Anda devagar e f
 Dragão branco, de asas e chifres de gelo. Some na neve, mergulha e sopra frio. Não se dá com o Magma.
 
 - **Porte e papel:** médio, caçador. Come carne, peixe.
-- **Jeito:** cauteloso. Vive sozinho; é mais de dia; anda e voa.
+- **Jeito:** cauteloso. Vive sozinho; é de qualquer hora; anda e voa.
 - **Defende-se com:** mergulho, mordida, sopro gelado.
 - **Mora em:** vale, picos, costa.
 - **Deixa:** cristal de gelo.
@@ -546,7 +552,7 @@ Dragãozinho de asas transparentes e antenas. Voa em turma em volta dos grandes 
 Dragão de bico e asas em lâmina. Solitário e agressivo: mergulha, corta e sobe.
 
 - **Porte e papel:** médio, caçador. Come carne.
-- **Jeito:** corajoso, feroz, de pavio curto. Vive sozinho; é mais de dia; vive voando.
+- **Jeito:** corajoso, feroz, de pavio curto. Vive sozinho; é do dia; vive voando.
 - **Defende-se com:** mergulho, garras.
 - **Mora em:** picos, vulcão.
 - **Deixa:** ferro.
@@ -556,7 +562,7 @@ Dragão de bico e asas em lâmina. Solitário e agressivo: mergulha, corta e sob
 Dragão leve, de asas em vela e um rabo enorme com gancho. Vive do vento. Ferroa de longe com o rabo.
 
 - **Porte e papel:** pequeno, come de tudo. Come carne, inseto.
-- **Jeito:** cauteloso, curioso. Vive sozinho; é mais de dia; vive voando.
+- **Jeito:** cauteloso, curioso. Vive sozinho; é de qualquer hora; vive voando.
 - **Defende-se com:** ferroada, mergulho.
 - **Mora em:** picos, costa.
 - **Deixa:** bambu.
@@ -566,7 +572,7 @@ Dragão leve, de asas em vela e um rabo enorme com gancho. Vive do vento. Ferroa
 Dragão azul-escuro de asas grandes, com galhada e riscos amarelos. Fica à vontade quando o tempo fecha. Mergulha e lança raios.
 
 - **Porte e papel:** grande, caçador. Come carne.
-- **Jeito:** destemido, feroz. Vive sozinho; é mais de dia; vive voando.
+- **Jeito:** destemido, feroz. Vive sozinho; é de qualquer hora; vive voando.
 - **Defende-se com:** mergulho, raio, mordida.
 - **Mora em:** picos, ruínas.
 - **Deixa:** meteorito.
@@ -587,7 +593,7 @@ Dragão claro, de asas em pétala e antenas. Da noite, atraída por luz. Assusta
 Dragão pequeno, de guelras abertas e rabo de remo. Curiosa, vive entre a água e a terra e adora chuva.
 
 - **Porte e papel:** médio, come de tudo. Come peixe, inseto, fruta, planta.
-- **Jeito:** cauteloso, curioso, tolerante, leal aos seus. Vive só ou em dupla; é mais de dia; anda, mergulha.
+- **Jeito:** cauteloso, curioso, tolerante, leal aos seus. Vive só ou em dupla; é de qualquer hora; anda, mergulha.
 - **Defende-se com:** mordida, rabada.
 - **Mora em:** pântano, costa, cavernas de cristal.
 
@@ -596,7 +602,7 @@ Dragão pequeno, de guelras abertas e rabo de remo. Curiosa, vive entre a água 
 Dragão-d’água comprido como uma fita, com faixas e chifres. Anda em grupo pelo recife, comendo planta. Foge de quase tudo.
 
 - **Porte e papel:** pequeno, pacífico. Come planta, fruta, inseto.
-- **Jeito:** medroso, sem maldade, leal aos seus. Vive em bando de 2 a 3; é mais de dia; só nada.
+- **Jeito:** medroso, sem maldade, leal aos seus. Vive em bando de 2 a 3; é de qualquer hora; só nada.
 - **Defende-se com:** rabada.
 - **Mora em:** recife.
 - **Deixa:** espinha de peixe.
@@ -616,7 +622,7 @@ Peixe-dragão de boca grande, com uma isca acesa na testa. Espera no escuro que 
 Dragão do fundo, com uma galhada de coral. Pasta no recife e parece parte dele.
 
 - **Porte e papel:** grande, pacífico. Come planta, fruta, minério.
-- **Jeito:** corajoso, desinteressado. Vive sozinho; é mais de dia; só nada.
+- **Jeito:** corajoso, desinteressado. Vive sozinho; é do dia; só nada.
 - **Defende-se com:** mordida, cabeçada.
 - **Mora em:** recife.
 - **Deixa:** coral.
@@ -626,7 +632,7 @@ Dragão do fundo, com uma galhada de coral. Pasta no recife e parece parte dele.
 Dragão-d’água de cabeça em martelo. Patrulha a água aberta e investe.
 
 - **Porte e papel:** grande, caçador. Come peixe, carne.
-- **Jeito:** corajoso, feroz, de pavio curto. Vive sozinho; é mais de dia; só nada.
+- **Jeito:** corajoso, feroz, de pavio curto. Vive sozinho; é de qualquer hora; só nada.
 - **Defende-se com:** investida, mordida.
 - **Mora em:** recife, costa.
 - **Deixa:** espinha de peixe, osso.
@@ -636,7 +642,7 @@ Dragão-d’água de cabeça em martelo. Patrulha a água aberta e investe.
 Dragões-d’água finos, de focinho comprido. Em cardume pequeno, atravessam tudo em disparada.
 
 - **Porte e papel:** miúdo, come de tudo. Come peixe, inseto, planta.
-- **Jeito:** medroso, leal aos seus. Vive em bando de 3 a 5; é mais de dia; só nada.
+- **Jeito:** medroso, leal aos seus. Vive em bando de 3 a 5; é de qualquer hora; só nada.
 - **Defende-se com:** investida.
 - **Mora em:** recife, costa, cavernas de cristal.
 - **Deixa:** espinha de peixe.
@@ -657,7 +663,7 @@ Bolinha de seis pernas com uma lanterna na ponta do pescoço. Não ataca ningué
 Corpo redondo com focinho de bico de bule. Curioso e meio tímido. Esguicha água em quem o aperta.
 
 - **Porte e papel:** pequeno, pacífico. Come planta, fruta, inseto.
-- **Jeito:** cauteloso, curioso, tolerante. Vive em bando de 2 a 3; é mais de dia; anda, mergulha.
+- **Jeito:** cauteloso, curioso, tolerante. Vive em bando de 2 a 3; é de qualquer hora; anda, mergulha.
 - **Defende-se com:** jato d’água.
 - **Mora em:** pântano, costa.
 - **Deixa:** concha.
@@ -667,7 +673,7 @@ Corpo redondo com focinho de bico de bule. Curioso e meio tímido. Esguicha águ
 Pequeno, de cabeça em corneta. A sentinela de todos: ao ver perigo, toca, e quem está em volta foge.
 
 - **Porte e papel:** miúdo, pacífico. Come planta, fruta, inseto.
-- **Jeito:** medroso, sem maldade, leal aos seus. Vive em bando de 2 a 4; é mais de dia; anda.
+- **Jeito:** medroso, sem maldade, leal aos seus. Vive em bando de 2 a 4; é do dia; anda.
 - **Defende-se com:** anel de força.
 - **Mora em:** vale, bosque, costa.
 
@@ -676,7 +682,7 @@ Pequeno, de cabeça em corneta. A sentinela de todos: ao ver perigo, toca, e que
 Corpo de sanfona, que enche e esvazia. Assustado, incha e flutua para longe.
 
 - **Porte e papel:** pequeno, pacífico. Come planta, fruta, inseto.
-- **Jeito:** medroso, sem maldade, tolerante. Vive em bando de 2 a 3; é mais de dia; anda.
+- **Jeito:** medroso, sem maldade, tolerante. Vive em bando de 2 a 3; é de qualquer hora; anda.
 - **Defende-se com:** cabeçada.
 - **Mora em:** pântano, vale.
 
@@ -685,7 +691,7 @@ Corpo de sanfona, que enche e esvazia. Assustado, incha e flutua para longe.
 Pequenos de corpo redondo que se prendem uns aos outros. Juntos viram uma corrente só, mais comprida e valente.
 
 - **Porte e papel:** miúdo, pacífico. Come inseto, fruta, planta, carne.
-- **Jeito:** medroso, curioso, leal aos seus. Vive em bando de 4 a 6; é mais de dia; anda.
+- **Jeito:** medroso, curioso, leal aos seus. Vive em bando de 4 a 6; é de qualquer hora; anda.
 - **Defende-se com:** mordida, bote.
 - **Mora em:** costa, vila, cavernas de cristal, bosque.
 
@@ -705,7 +711,7 @@ Um olho de cílios grandes, que voa. Da noite. Xereta, segue qualquer um e conta
 Pernas altíssimas e um corpo pendurado entre elas, com um jardim em cima. Anda por cima de tudo, sem pressa e sem raiva.
 
 - **Porte e papel:** enorme, pacífico. Come planta, fruta.
-- **Jeito:** cauteloso, sem maldade, tolerante. Vive só ou em dupla; é mais de dia; anda, mergulha.
+- **Jeito:** cauteloso, sem maldade, tolerante. Vive só ou em dupla; é de qualquer hora; anda, mergulha.
 - **Defende-se com:** pisão.
 - **Mora em:** vale, bosque, pântano.
 - **Deixa:** madeira.
@@ -715,7 +721,7 @@ Pernas altíssimas e um corpo pendurado entre elas, com um jardim em cima. Anda 
 Um saco baixo entre seis tubos altos de ponta azul. Respira, bebe e esguicha pelos tubos.
 
 - **Porte e papel:** médio, pacífico. Come planta, fruta, carne.
-- **Jeito:** cauteloso. Vive só ou em dupla; é mais de dia; anda.
+- **Jeito:** cauteloso. Vive só ou em dupla; é de qualquer hora; anda.
 - **Defende-se com:** jato d’água, pisão.
 - **Mora em:** bosque, pântano.
 
@@ -724,7 +730,7 @@ Um saco baixo entre seis tubos altos de ponta azul. Respira, bebe e esguicha pel
 Três pernas em roda em volta de um olho. Caça correndo de mão em mão, como uma roda.
 
 - **Porte e papel:** médio, caçador. Come carne.
-- **Jeito:** corajoso. Vive só ou em dupla; é mais de dia; anda.
+- **Jeito:** corajoso. Vive só ou em dupla; é da noite; anda.
 - **Defende-se com:** investida, garras.
 - **Mora em:** cratera, vale.
 - **Deixa:** meteorito.
@@ -734,7 +740,7 @@ Três pernas em roda em volta de um olho. Caça correndo de mão em mão, como u
 Pende fechado do teto e plana aberto. Anda pulando na bengala; na chuva, os miúdos se abrigam perto dele.
 
 - **Porte e papel:** miúdo, pacífico. Come inseto, fruta, planta.
-- **Jeito:** medroso, sem maldade, tolerante. Vive só ou em trio; é mais de dia; anda e voa.
+- **Jeito:** medroso, sem maldade, tolerante. Vive só ou em trio; é de qualquer hora; anda e voa.
 - **Defende-se com:** cabeçada.
 - **Mora em:** costa, picos, bosque.
 - **Deixa:** madeira.
@@ -756,7 +762,7 @@ Pedras soltas em volta de uma luz. Dorme como um marco de pedra. Acordado, rola 
 Uma mola com uma cabeça em cada ponta. Anda virando de ponta-cabeça, e as duas nem sempre concordam.
 
 - **Porte e papel:** pequeno, pacífico. Come fruta, planta, inseto, luz.
-- **Jeito:** cauteloso, curioso. Vive sozinho; é mais de dia; anda.
+- **Jeito:** cauteloso, curioso. Vive sozinho; é de qualquer hora; anda.
 - **Defende-se com:** mordida, bote.
 - **Mora em:** cavernas de cristal, cratera, bosque.
 
@@ -765,7 +771,7 @@ Uma mola com uma cabeça em cada ponta. Anda virando de ponta-cabeça, e as duas
 Corpo mole que veste o que achou. Assustado, fecha-se e vira um objeto qualquer.
 
 - **Porte e papel:** pequeno, come de tudo. Come carne, fruta, planta, peixe, inseto.
-- **Jeito:** medroso, ganancioso. Vive só ou em dupla; é mais de dia; anda.
+- **Jeito:** medroso, ganancioso. Vive só ou em dupla; é de qualquer hora; anda.
 - **Defende-se com:** bocada.
 - **Mora em:** ruínas, costa, cemitério dos gigantes, recife.
 - **Deixa:** concha, ferro.
@@ -775,7 +781,7 @@ Corpo mole que veste o que achou. Assustado, fecha-se e vira um objeto qualquer.
 Uma mão que anda nos dedos e espia pela palma. Ladra: pega o que brilha e corre. Os Capotes não a perdoam.
 
 - **Porte e papel:** pequeno, come de tudo. Come fruta, inseto, planta, carne.
-- **Jeito:** medroso, curioso, só pensa em si, ganancioso. Vive sozinho; é mais de dia; anda, sobe paredes.
+- **Jeito:** medroso, curioso, só pensa em si, ganancioso. Vive sozinho; é da noite; anda, sobe paredes.
 - **Defende-se com:** agarrão.
 - **Mora em:** cavernas de cristal, ruínas, vila.
 - **Deixa:** ouro, ferro.
@@ -785,7 +791,7 @@ Uma mão que anda nos dedos e espia pela palma. Ladra: pega o que brilha e corre
 Enterrada até os dentes, com uma isca bonita na ponta de um fio. Não sai do lugar. Espera que alguém vá pegar a isca.
 
 - **Porte e papel:** grande, come de tudo. Come carne, inseto, peixe.
-- **Jeito:** destemido, desinteressado, de pavio curto, só pensa em si, ganancioso. Vive sozinho; é mais de dia; não sai do lugar.
+- **Jeito:** destemido, desinteressado, de pavio curto, só pensa em si, ganancioso. Vive sozinho; é de qualquer hora; não sai do lugar.
 - **Defende-se com:** bocada.
 - **Mora em:** pântano, bosque, cratera.
 - **Deixa:** osso.
@@ -795,7 +801,7 @@ Enterrada até os dentes, com uma isca bonita na ponta de um fio. Não sai do lu
 Um olho num talo que sai das frestas. Olha tudo e avisa os outros. Não ataca.
 
 - **Porte e papel:** miúdo, pacífico. Come luz, inseto.
-- **Jeito:** medroso, sem maldade, curioso, tolerante. Vive sozinho; é mais de dia; não sai do lugar, sobe paredes.
+- **Jeito:** medroso, sem maldade, curioso, tolerante. Vive sozinho; é de qualquer hora; não sai do lugar, sobe paredes.
 - **Defende-se com:** nada; foge ou se fecha.
 - **Mora em:** cavernas de cristal, cemitério dos gigantes, ruínas, vale.
 
@@ -806,7 +812,7 @@ Um olho num talo que sai das frestas. Olha tudo e avisa os outros. Não ataca.
 Duas lâminas presas por um olho. Nada fechando-se de uma vez, e corta do mesmo jeito.
 
 - **Porte e papel:** médio, caçador. Come peixe, carne.
-- **Jeito:** corajoso, de pavio curto. Vive sozinho; é mais de dia; só nada.
+- **Jeito:** corajoso, de pavio curto. Vive sozinho; é de qualquer hora; só nada.
 - **Defende-se com:** bocada.
 - **Mora em:** recife, costa.
 - **Deixa:** ferro, concha.
@@ -816,7 +822,7 @@ Duas lâminas presas por um olho. Nada fechando-se de uma vez, e corta do mesmo 
 Duas páginas largas presas numa lombada, com uma escrita que acende. Grande e manso, abre e fecha para nadar.
 
 - **Porte e papel:** grande, pacífico. Come planta, inseto, fruta.
-- **Jeito:** cauteloso, sem maldade, tolerante. Vive sozinho; é mais de dia; só nada.
+- **Jeito:** cauteloso, sem maldade, tolerante. Vive sozinho; é de qualquer hora; só nada.
 - **Defende-se com:** nada; foge ou se fecha.
 - **Mora em:** recife.
 
@@ -825,7 +831,7 @@ Duas páginas largas presas numa lombada, com uma escrita que acende. Grande e m
 Uma lanterna viva que pende da superfície. Quase não se mexe; as correntes dela queimam quem encosta.
 
 - **Porte e papel:** pequeno, pacífico. Come inseto, planta, luz.
-- **Jeito:** cauteloso, sem maldade, desinteressado, tolerante, só pensa em si. Vive só ou em trio; é mais de dia; só nada.
+- **Jeito:** cauteloso, sem maldade, desinteressado, tolerante, só pensa em si. Vive só ou em trio; é de qualquer hora; só nada.
 - **Defende-se com:** ferroada.
 - **Mora em:** recife, costa, cavernas de cristal.
 - **Deixa:** concha.
@@ -835,7 +841,7 @@ Uma lanterna viva que pende da superfície. Quase não se mexe; as correntes del
 Uma engrenagem de barbatanas com o olho no eixo. Rola no fundo e na parede, e por cima de quem estiver na frente.
 
 - **Porte e papel:** pequeno, come de tudo. Come peixe, fruta, minério, planta.
-- **Jeito:** cauteloso. Vive só ou em dupla; é mais de dia; só nada.
+- **Jeito:** cauteloso. Vive só ou em dupla; é de qualquer hora; só nada.
 - **Defende-se com:** investida.
 - **Mora em:** recife, cavernas de cristal.
 - **Deixa:** coral.
@@ -855,7 +861,7 @@ Contas vivas num fio só, cada uma com o seu olho. Quem apanha solta uma conta.
 Folhas que nadam juntas. Perto do perigo, juntam-se e fingem ser um bicho só, grande.
 
 - **Porte e papel:** pequeno, pacífico. Come planta, inseto, fruta.
-- **Jeito:** medroso, sem maldade, tolerante, leal aos seus. Vive sozinho; é mais de dia; só nada.
+- **Jeito:** medroso, sem maldade, tolerante, leal aos seus. Vive sozinho; é de qualquer hora; só nada.
 - **Defende-se com:** nada; foge ou se fecha.
 - **Mora em:** recife, costa, cavernas de cristal, pântano.
 - **Deixa:** espinha de peixe.
@@ -865,7 +871,7 @@ Folhas que nadam juntas. Perto do perigo, juntam-se e fingem ser um bicho só, g
 Uma ilha que respira, com um pedaço de terra nas costas. A mais tranquila das águas; dá para subir nela sem perceber.
 
 - **Porte e papel:** enorme, pacífico. Come planta, fruta.
-- **Jeito:** corajoso, sem maldade, desinteressado, tolerante. Vive sozinho; é mais de dia; só nada.
+- **Jeito:** corajoso, sem maldade, desinteressado, tolerante. Vive sozinho; é de qualquer hora; só nada.
 - **Defende-se com:** cabeçada.
 - **Mora em:** recife, pântano.
 
@@ -885,7 +891,7 @@ Uma cortina de fios de luz que atravessa a noite. Perto dela, ninguém briga.
 Gente miúda de capa de palha e braços finos. Vive em bando, faz lança e acende lanterna. Lembra do que lhe fazem e cobra em grupo.
 
 - **Porte e papel:** pequeno, come de tudo. Come carne, peixe, fruta, planta, inseto.
-- **Jeito:** cauteloso, curioso, leal aos seus, ganancioso. Vive em bando de 4 a 6; é mais de dia; anda.
+- **Jeito:** cauteloso, curioso, leal aos seus, ganancioso. Vive em bando de 4 a 6; é de qualquer hora; anda.
 - **Defende-se com:** estocada, espinho.
 - **Mora em:** bosque, pântano.
 - **Deixa:** madeira, bambu.
@@ -907,7 +913,7 @@ O do jogo antigo, menor, em três pelagens: a negra com brasas, a cinza com más
 Branco, grande e sozinho; de pé é bem maior do que parece. Pesca na costa e nos picos gelados. Devagar anda em pé, com pressa corre de quatro.
 
 - **Porte e papel:** grande, caçador. Come peixe, carne, fruta.
-- **Jeito:** corajoso. Vive sozinho; é mais de dia; anda, mergulha.
+- **Jeito:** corajoso. Vive sozinho; é de qualquer hora; anda, mergulha.
 - **Defende-se com:** garras, investida, pancada no chão, mordida.
 - **Mora em:** costa, picos.
 - **Deixa:** osso.
@@ -917,7 +923,7 @@ Branco, grande e sozinho; de pé é bem maior do que parece. Pesca na costa e no
 Três bolas de neve, chapéu e galhos. Anda aos pulinhos e não gosta de visita. Nasce de um pedaço de outro.
 
 - **Porte e papel:** médio, pacífico. Come planta.
-- **Jeito:** destemido, feroz, desinteressado, de pavio curto. Vive sozinho; é mais de dia; anda.
+- **Jeito:** destemido, feroz, desinteressado, de pavio curto. Vive sozinho; é de qualquer hora; anda.
 - **Defende-se com:** garras.
 - **Mora em:** vale.
 - **Deixa:** madeira, cristal de gelo.
@@ -941,7 +947,7 @@ Só existe um de cada no mundo. Não nascem outros.
 Figura de sonho pálida, com coroa e tiras de coral que ondulam. Dona do recife. Lança luas de luz e bate com as duas mãos.
 
 - **Porte e papel:** grande, come de tudo. Come peixe, luz.
-- **Jeito:** destemido. Vive sozinho; é mais de dia; vive voando.
+- **Jeito:** destemido. Vive sozinho; é de qualquer hora; vive voando.
 - **Defende-se com:** garras, lua de luz, pancada no chão.
 - **Mora em:** recife.
 - **Deixa:** coral, concha.
@@ -951,7 +957,7 @@ Figura de sonho pálida, com coroa e tiras de coral que ondulam. Dona do recife.
 Figura alta, de cabeça em camadas e braços longos. Mora no fundo do pântano, agarra e solta um pó em volta.
 
 - **Porte e papel:** grande, come de tudo. Come carne, planta.
-- **Jeito:** destemido, ganancioso. Vive sozinho; é mais de dia; anda, mergulha.
+- **Jeito:** destemido, ganancioso. Vive sozinho; é de qualquer hora; anda, mergulha.
 - **Defende-se com:** agarrão, garras, pó.
 - **Mora em:** pântano.
 - **Deixa:** espinha de peixe, concha.
@@ -961,7 +967,7 @@ Figura alta, de cabeça em camadas e braços longos. Mora no fundo do pântano, 
 Guerreiro de armadura e manto, sem rosto. Guarda as ruínas da guerra. Golpes longos e investida.
 
 - **Porte e papel:** grande, come de tudo. Come minério, carne.
-- **Jeito:** destemido. Vive sozinho; é mais de dia; anda, mergulha.
+- **Jeito:** destemido. Vive sozinho; é de qualquer hora; anda, mergulha.
 - **Defende-se com:** garras, investida, pancada no chão.
 - **Mora em:** ruínas.
 - **Deixa:** ouro, ferro.
@@ -971,7 +977,7 @@ Guerreiro de armadura e manto, sem rosto. Guarda as ruínas da guerra. Golpes lo
 Figura alta de cabeça em espiral. Muda de lugar num piscar e empurra com anéis de força.
 
 - **Porte e papel:** grande, pacífico. Come luz, carne.
-- **Jeito:** destemido, curioso. Vive sozinho; é mais de dia; vive voando.
+- **Jeito:** destemido, curioso. Vive sozinho; é de qualquer hora; vive voando.
 - **Defende-se com:** agarrão, garras, anel de força.
 - **Mora em:** picos.
 - **Deixa:** cristal de gelo, diamante.
@@ -993,7 +999,7 @@ Crânio aceso sobre um corpo de ossos e trapos. Sai à noite no cemitério dos g
 Corpo enorme de planta e madeira, com brotos que acendem. Fica tão parado que parece parte do bosque. As plantas crescem perto dele.
 
 - **Porte e papel:** enorme, come de tudo. Come carne, planta.
-- **Jeito:** destemido. Vive sozinho; é mais de dia; anda, sobe paredes, mergulha.
+- **Jeito:** destemido. Vive sozinho; é de qualquer hora; anda, sobe paredes, mergulha.
 - **Defende-se com:** garras, pancada no chão, semente.
 - **Mora em:** bosque.
 - **Deixa:** bambu, madeira.
@@ -1003,7 +1009,7 @@ Corpo enorme de planta e madeira, com brotos que acendem. Fica tão parado que p
 Curvado sob um fardo de cristais maior que ele. O fardo o protege. Cada pancada faz o chão tremer.
 
 - **Porte e papel:** enorme, come de tudo. Come minério, carne.
-- **Jeito:** destemido. Vive sozinho; é mais de dia; anda, sobe paredes.
+- **Jeito:** destemido. Vive sozinho; é de qualquer hora; anda, sobe paredes.
 - **Defende-se com:** pancada no chão, garras, espinho.
 - **Mora em:** cavernas de cristal.
 - **Deixa:** diamante, ametista.
@@ -1013,7 +1019,7 @@ Curvado sob um fardo de cristais maior que ele. O fardo o protege. Cada pancada 
 O mais pesado da cratera: blocos escuros com luz nas juntas. Lento, come pedra e estremece a sala ao bater.
 
 - **Porte e papel:** enorme, pacífico. Come minério.
-- **Jeito:** destemido, desinteressado. Vive sozinho; é mais de dia; anda, sobe paredes.
+- **Jeito:** destemido, desinteressado. Vive sozinho; é de qualquer hora; anda, sobe paredes.
 - **Defende-se com:** garras, pancada no chão, raio.
 - **Mora em:** cratera.
 - **Deixa:** meteorito, ferro.
@@ -1023,7 +1029,7 @@ O mais pesado da cratera: blocos escuros com luz nas juntas. Lento, come pedra e
 Ave de fogo, a do jogo antigo num corpo novo. Voa do vulcão para caçar. Detesta chuva. Deixa a pena acesa.
 
 - **Porte e papel:** grande, come de tudo. Come carne, minério.
-- **Jeito:** destemido. Vive sozinho; é mais de dia; vive voando.
+- **Jeito:** destemido. Vive sozinho; é de qualquer hora; vive voando.
 - **Defende-se com:** mergulho, chama, garras.
 - **Mora em:** vulcão.
 - **Deixa:** pena de fênix.
@@ -1033,7 +1039,7 @@ Ave de fogo, a do jogo antigo num corpo novo. Voa do vulcão para caçar. Detest
 O urso polar do jogo antigo, no tamanho dele: cristais de gelo nas costas e uma cicatriz no olho. Dorme à beira do lago do vale e sai para caçar. Os outros ursos baixam a cabeça para ele. Muito ferido, as garras pegam fogo azul.
 
 - **Porte e papel:** enorme, caçador. Come carne, peixe.
-- **Jeito:** destemido. Vive sozinho; é mais de dia; anda.
+- **Jeito:** destemido. Vive sozinho; é de qualquer hora; anda.
 - **Defende-se com:** garras, pancada no chão, investida, mordida.
 - **Mora em:** vale.
 - **Deixa:** cristal de gelo, chifre.
@@ -1055,7 +1061,7 @@ A coruja anciã do jogo antigo: branca, com um astro roxo entre os chifres e um 
 Preto, pescoço em S com placas vermelhas, chifres brancos para trás, olho vermelho e asas rasgadas. Não tem casa: ronda o mapa inteiro. Todo dragão se curva a ele.
 
 - **Porte e papel:** enorme, caçador. Come carne, peixe.
-- **Jeito:** destemido, feroz, de pavio curto, só pensa em si, ganancioso. Vive sozinho; é mais de dia; anda e voa.
+- **Jeito:** destemido, feroz, de pavio curto, só pensa em si, ganancioso. Vive sozinho; é de qualquer hora; anda e voa.
 - **Defende-se com:** mordida, bote, rabada, chama.
 - **Deixa:** chifre, pyro ore.
 
@@ -1066,7 +1072,7 @@ Preto, pescoço em S com placas vermelhas, chifres brancos para trás, olho verm
 A maior serpente do mar. Vem com as grandes cheias. Engole o que alcança.
 
 - **Porte e papel:** colossal, caçador. Come peixe, carne.
-- **Jeito:** destemido, feroz, de pavio curto, só pensa em si, ganancioso. Vive sozinho; é mais de dia; só nada.
+- **Jeito:** destemido, feroz, de pavio curto, só pensa em si, ganancioso. Vive sozinho; é de qualquer hora; só nada.
 - **Defende-se com:** mordida.
 - **Deixa:** espinha de peixe, osso.
 
@@ -1075,7 +1081,7 @@ A maior serpente do mar. Vem com as grandes cheias. Engole o que alcança.
 Serpente de pedra, sem olhos. Os tremores o acordam. Anda por dentro da terra e ouve passos.
 
 - **Porte e papel:** colossal, come de tudo. Come carne, minério.
-- **Jeito:** destemido, feroz, desinteressado, de pavio curto, só pensa em si, ganancioso. Vive sozinho; é mais de dia; anda, sobe paredes, mergulha.
+- **Jeito:** destemido, feroz, desinteressado, de pavio curto, só pensa em si, ganancioso. Vive sozinho; é de qualquer hora; anda, sobe paredes, mergulha.
 - **Defende-se com:** mordida, bote.
 - **Deixa:** pedra, diamante.
 
@@ -1084,7 +1090,7 @@ Serpente de pedra, sem olhos. Os tremores o acordam. Anda por dentro da terra e 
 O maior dos que andam: três pernas, corpo de pedra viva e um farol. Aparece na neblina fechada e nas tempestades fortes. O farol procura; quem ele acha, é pisado.
 
 - **Porte e papel:** colossal, come de tudo. Come carne, luz.
-- **Jeito:** destemido, feroz, de pavio curto, só pensa em si. Vive sozinho; é mais de dia; anda, sobe paredes.
+- **Jeito:** destemido, feroz, de pavio curto, só pensa em si. Vive sozinho; é de qualquer hora; anda, sobe paredes.
 - **Defende-se com:** pisão.
 - **Deixa:** ferro, ouro.
 
@@ -1093,7 +1099,7 @@ O maior dos que andam: três pernas, corpo de pedra viva e um farol. Aparece na 
 Um disco negro com uma coroa que gira. Vem quando o sol some, e leva o dia embora por onde passa.
 
 - **Porte e papel:** colossal, come de tudo. Come carne, luz.
-- **Jeito:** destemido, feroz, de pavio curto, só pensa em si. Vive sozinho; é mais de dia; vive voando.
+- **Jeito:** destemido, feroz, de pavio curto, só pensa em si. Vive sozinho; é de qualquer hora; vive voando.
 - **Defende-se com:** agarrão.
 - **Deixa:** obsidiana, meteorito.
 
@@ -1102,7 +1108,7 @@ Um disco negro com uma coroa que gira. Vem quando o sol some, e leva o dia embor
 Um nó de tentáculos sem olho nenhum. Vem nas noites sem lua ou de tempo muito fechado, anda por qualquer superfície e só ouve.
 
 - **Porte e papel:** colossal, caçador. Come carne.
-- **Jeito:** destemido, feroz, de pavio curto, só pensa em si. Vive sozinho; é mais de dia; anda, sobe paredes.
+- **Jeito:** destemido, feroz, de pavio curto, só pensa em si. Vive sozinho; é de qualquer hora; anda, sobe paredes.
 - **Defende-se com:** agarrão.
 - **Deixa:** osso, diamante.
 

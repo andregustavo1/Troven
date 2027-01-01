@@ -10,6 +10,8 @@ export const COMBAT = {
   stabHitFrom: 0.03,
   stabHitTo: 0.13,
   stabReach: 15,
+  /** Quanto a ponta entra no chão num espeto para baixo. */
+  stabSink: 8,
   /** Intervalo mínimo entre o início de um espeto e o do próximo. */
   stabCooldown: 0.7,
   /** Segurar menos que `throwHold` é um toque; dali até `throwFull` a força sobe sem degraus. */
@@ -109,6 +111,8 @@ export class Combat {
   private hold = -1;
   private stabQueued = 0;
   private stabLanded = false;
+  /** Até onde este espeto avança antes de o chão o parar. */
+  private stabRoom = Infinity;
 
   /** Está com ele, na mão ou nas costas. */
   get owned() {
@@ -160,7 +164,7 @@ export class Combat {
   get stabReach() {
     const t = this.stabAge / COMBAT.stabTime;
     if (t >= 1) return 0;
-    return COMBAT.stabReach * (t < 0.3 ? t / 0.3 : 1 - ((t - 0.3) / 0.7) ** 2);
+    return Math.min(this.stabRoom, COMBAT.stabReach * (t < 0.3 ? t / 0.3 : 1 - ((t - 0.3) / 0.7) ** 2));
   }
 
   step(dt: number, input: CombatControls, player: Fighter, land: Land, targets: Box[]): CombatEvent[] {
@@ -220,6 +224,7 @@ export class Combat {
         this.stabAge = 0;
         this.stabLanded = false;
         this.stabAngle = stabDirection(this.pointed, player.facing, player.grounded);
+        this.stabRoom = player.grounded ? roomFor(player, this.stabAngle, land) : Infinity;
         if (Math.abs(Math.cos(this.stabAngle)) > 0.2) player.facing = Math.cos(this.stabAngle) > 0 ? 1 : -1;
         events.push({ type: 'stab' });
       }
@@ -304,6 +309,7 @@ export class Combat {
     this.hold = -1;
     this.stabAngle = angle;
     this.stabAge = 0;
+    this.stabRoom = Infinity;
     this.stabLanded = true;
   }
   /** Gira a lança para aparar; `hit` é já ter aparado. */
@@ -459,13 +465,25 @@ export function aimAngle(input: Aim, facing: number): number {
   return Math.atan2(input.aimY, input.aimX);
 }
 
-/** Direção do espeto, em 16 direções. No chão não há por que espetar para baixo: vai para a frente. */
+/** Direção do espeto, em 16 direções. De pé no chão, todo o lado de baixo vale, mas o mais íngreme é em diagonal: reto, só acertaria os próprios pés. */
 export function stabDirection(input: Aim, facing: number, grounded: boolean): number {
   const slice = Math.PI / 8;
   const snapped = Math.round(aimAngle(input, facing) / slice) * slice;
   if (!grounded || Math.sin(snapped) < 0.1) return snapped;
   const x = Math.cos(snapped);
-  return (Math.abs(x) > 0.1 ? x : facing) > 0 ? 0 : Math.PI;
+  const down = Math.min(Math.asin(Math.min(1, Math.sin(snapped))), Math.PI / 5);
+  return (Math.abs(x) > 0.1 ? x : facing) > 0 ? down : Math.PI - down;
+}
+
+/** Quanto a lança avança nesta direção até fincar no chão. */
+function roomFor(player: Fighter, angle: number, land: Land): number {
+  const [dx, dy] = [Math.cos(angle), Math.sin(angle)];
+  if (dy < 0.1) return Infinity;
+  const hand = handOf(player);
+  for (let d = 4; d < HALF + 4 + COMBAT.stabReach; d++) {
+    if (land.solid(hand.x + dx * d, hand.y + dy * d)) return Math.max(0, d + COMBAT.stabSink / dy - HALF - 4);
+  }
+  return Infinity;
 }
 
 /** Embalo do corpo na direção `angle`; para trás não conta. */
