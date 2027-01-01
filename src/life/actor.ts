@@ -1,3 +1,4 @@
+import { strideSpeed } from './acts';
 import { hypot } from '../fast';
 import { Spin } from './spin';
 import { pack } from '../paint/surface';
@@ -558,7 +559,7 @@ export class Actor implements Dweller {
     const carry = rider && this.mind.intent.act === 'carry';
     if (carry && rider.reins) { this.heed(rider.reins, dt); return; }
     const intent = carry && rider.mind ? rider.mind.intent : this.mind.intent;
-    let haste = intent.haste;
+    const haste = intent.haste;
     // Sem reserva, a corrida não rende: para de tempos em tempos, até fugindo.
     const dying = ebb(being);
     const weak = max(lack(being), dying * 0.85);
@@ -575,8 +576,10 @@ export class Actor implements Dweller {
     if (body.mode === 'ground' && s.rest === 'fly' && !lazy && !intent.to && s.legs.fly && this.trick < 0 && stage.random() < dt * 0.2) body.takeoff();
     // Sem para onde ir, vira-se para o que lhe interessa.
     if (!intent.to && intent.face && body.mode !== 'cling' && abs(intent.face.x - body.cx) > 6) body.facing = intent.face.x < body.cx ? -1 : 1;
-    if (intent.act === 'stalk') haste = min(haste, 0.3);
-    body.update(dt, haste, false);
+    body.update(dt, haste, false, strideSpeed(intent, body.walk, body.run));
+    if ((intent.act === 'back' || intent.act === 'bow') && intent.face && body.mode === 'ground') {
+      body.facing = intent.face.x < body.cx ? -1 : 1;
+    }
     const { exit } = intent;
     // Num túnel ninguém entra de passagem: primeiro insiste um pouco na boca.
     const at = !!exit?.to && this.near(exit);

@@ -4,7 +4,7 @@ import type { Pad } from './life/hero';
 export const STICK_RADIUS = 20;
 export const BUTTON_RADIUS = 15;
 /** Distância do centro, em pixels do jogo, a partir da qual o direcional vale. */
-const DEAD_ZONE = 4;
+const DEAD_ZONE = STICK_RADIUS * 0.1;
 
 export interface View {
   width: number;
@@ -206,11 +206,9 @@ export class Input {
 
 const isButton = (action: string): action is ButtonName => (BUTTONS as string[]).includes(action);
 
-/**
- * Tudo ou nada: parado perto do centro, velocidade total fora dele. Apontar para cima ou para
- * baixo (o setor de 45 graus) não anda, para dar para mirar sem sair do lugar.
- */
-export function stickAxis(dx: number, dy = 0): -1 | 0 | 1 {
-  if (Math.abs(dx) < DEAD_ZONE || Math.abs(dx) < Math.abs(dy) * Math.tan(Math.PI / 8)) return 0;
-  return dx > 0 ? 1 : -1;
+/** O raio dá o passo. Na diagonal, a borda ainda dá a corrida inteira. */
+export function stickAxis(dx: number, dy = 0): number {
+  const radius = Math.hypot(dx, dy);
+  if (radius <= DEAD_ZONE || Math.abs(dx) < Math.abs(dy) * Math.tan(Math.PI / 8)) return 0;
+  return Math.sign(dx) * Math.min(1, (radius - DEAD_ZONE) / (STICK_RADIUS - DEAD_ZONE));
 }

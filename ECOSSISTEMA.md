@@ -167,6 +167,8 @@ a morde, e duas que brilham no escuro.
 Com isso ela monta uma ideia do outro: o tamanho, se está armado, se vem na direção dela, se parece ferido, faminto, assustado ou bravo.
 A ideia pode estar velha ou errada.
 
+Ao investigar ou espreitar, encurta o passo perto do outro. Pode recuar de frente e acompanhar o ritmo de um amigo. Vale também para as salas distantes.
+
 **Ler o corpo do outro** muda decisões:
 
 - quem caça prefere quem sangra ou manca, e troca de presa no meio do caminho se vir uma assim;

@@ -15,7 +15,7 @@ Todos os números exatos estão em [tabelas/constantes.md](tabelas/constantes.md
 
 ## Andar
 
-Corre a 112,5 px/s, arranca forte (cerca de 0,2 s até o máximo) e, solto o direcional, escorrega uns 10 pixels.
+O raio do toque regula o passo e o nado livre. Saltos e braçadas conservam o impulso. Corre até 112,5 px/s, arranca forte (cerca de 0,2 s até o máximo) e, solto o direcional, escorrega uns 10 pixels.
 Mirando o arremesso, anda mais devagar.
 
 ## Pular

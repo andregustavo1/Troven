@@ -716,7 +716,7 @@ export class Player {
     if (!this.grounded) {
       // Encosta-se na parede em que bateu ou contra a qual faz força, e fica até se afastar.
       for (const s of [-1, 1] as const) {
-        if (!((blocked && side === s) || input.axis === s || was === s) || !land.wall(this.x, t.halfWidth, this.y, this.solid, s)) continue;
+        if (!((blocked && side === s) || Math.sign(input.axis) === s || was === s) || !land.wall(this.x, t.halfWidth, this.y, this.solid, s)) continue;
         this.wall = s;
         this.wallLeft = t.wallGrace;
         this.leap = null;
@@ -783,7 +783,7 @@ export class Player {
         this.let!.left = 1.2;
       } else {
         this.vy = -this.bound(t.climbJump * this.pace);
-        this.vx = input.axis * t.climbLeap * m;
+        this.vx = Math.sign(input.axis) * t.climbLeap * m;
         this.carrying = true;
         this.through = t.throughTime;
         events.push('jump');
@@ -817,10 +817,10 @@ export class Player {
     this.y = to;
     // Para o lado, sai andando, se houver chão na altura dos pés.
     if (input.axis && Math.abs(aimX) > Math.abs(aimY)) {
-      const floor = land.floor(this.x + input.axis * 9, 2, this.y - 8, this.y + 5);
+      const floor = land.floor(this.x + Math.sign(input.axis) * 9, 2, this.y - 8, this.y + 5);
       if (floor !== null && land.ceiling(this.x, 4, this.y - this.solid, floor - this.solid) === null) {
         this.stand(floor);
-        this.vx = input.axis * 40;
+        this.vx = Math.sign(input.axis) * 40;
       }
     }
   }
@@ -839,7 +839,7 @@ export class Player {
         // Salta para fora d'água.
         this.swimming = false;
         this.vy = -this.bound(SWIM.leap * this.pace);
-        if (input.axis) this.vx = input.axis * Math.max(Math.abs(this.vx), SWIM.leapSpeed * m);
+        if (input.axis) this.vx = Math.sign(input.axis) * Math.max(Math.abs(this.vx), SWIM.leapSpeed * m);
         this.carrying = true;
         this.y -= Math.max(0, depth - SWIM.deep + 1);
         events.push('jump', 'splash');
@@ -853,7 +853,7 @@ export class Player {
       events.push('stroke');
     }
     if (this.launch <= 0) {
-      const top = SWIM.speed * m * (input.slow ? 0.4 : 1);
+      const top = SWIM.speed * m * Math.min(1, size) * (input.slow ? 0.4 : 1);
       const push = size > 0.2 && !input.coast ? 1 : 0;
       const goalX = push ? (aimX / size) * top : 0;
       // Solto, ele boia: sobe devagar e fica na linha d'água.

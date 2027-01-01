@@ -60,7 +60,7 @@ Os princípios:
 Os botões e ícones são claros sobre fundo escuro e cinza-escuros sobre fundo claro (`src/contrast.ts`). A bolsa tem borda escura em qualquer fundo.
 Com o mapa aberto, só o botão de ação aparece, por cima dele, para fechá-lo.
 
-Direcional: a zona morta é de 4 pixels do jogo; dentro de 22,5° da vertical ele não anda, para mirar sem sair do lugar.
+Os 2 pixels centrais do direcional dão repouso. Daí até a borda, a velocidade cresce continuamente. Dentro de 22,5° da vertical ele mira sem andar. O teclado mantém a velocidade máxima.
 Cada toque na metade direita vale para o botão mais próximo. Uma ligação ou troca de app zera todos os toques.
 
 #### Botão de ação
@@ -127,7 +127,7 @@ Todos os números exatos estão em tabelas/constantes.md (distâncias em pixels,
 
 ### Andar
 
-Corre a 112,5 px/s, arranca forte (cerca de 0,2 s até o máximo) e, solto o direcional, escorrega uns 10 pixels.
+O raio do toque regula o passo e o nado livre. Saltos e braçadas conservam o impulso. Corre até 112,5 px/s, arranca forte (cerca de 0,2 s até o máximo) e, solto o direcional, escorrega uns 10 pixels.
 Mirando o arremesso, anda mais devagar.
 
 ### Pular
@@ -2394,6 +2394,8 @@ a morde, e duas que brilham no escuro.
 
 Com isso ela monta uma ideia do outro: o tamanho, se está armado, se vem na direção dela, se parece ferido, faminto, assustado ou bravo.
 A ideia pode estar velha ou errada.
+
+Ao investigar ou espreitar, encurta o passo perto do outro. Pode recuar de frente e acompanhar o ritmo de um amigo. Vale também para as salas distantes.
 
 **Ler o corpo do outro** muda decisões:
 

@@ -1,3 +1,4 @@
+import { strideSpeed } from '../life/acts';
 import { hypot } from '../fast';
 import { isFood, type Item } from '../items';
 import { BROKEN } from '../living';
@@ -311,7 +312,7 @@ export class Ghost implements Peer {
       const [walk, run] = [s.walk * being.swift * (0.7 + 0.3 * being.size), s.run * being.swift];
       // O caminho de verdade dá voltas, e quem está fraco para no meio.
       const load = loadOf(this.grip, this.captor);
-      const speed = (walk + (run - walk) * intent.haste) * pace(being) * gait(being) * burden(this.mass, load);
+      const speed = strideSpeed(intent, walk, run) * pace(being) * gait(being) * burden(this.mass, load);
       const [dx, dy] = [to.x - this.x, to.y - this.foot];
       const d = hypot(dx, dy);
       const go = min(d, speed * 0.72 * dt);
@@ -319,7 +320,8 @@ export class Ghost implements Peer {
         this.x += (dx / d) * go;
         this.y += (dy / d) * go;
         [this.vx, this.vy] = [(dx / d) * speed * min(1, go / (speed * 0.72 * dt)), (dy / d) * speed * 0.4 * min(1, go / (speed * 0.72 * dt))];
-        if (abs(dx) > 4) this.facing = dx < 0 ? -1 : 1;
+        if ((intent.act === 'back' || intent.act === 'bow') && intent.face) this.facing = intent.face.x < this.x ? -1 : 1;
+        else if (abs(dx) > 4) this.facing = dx < 0 ? -1 : 1;
         this.mode = this.modeAt(to);
         const effort = EFFORT[this.mode];
         const hard = clamp(speed / max(30, run), 0, 1.4);

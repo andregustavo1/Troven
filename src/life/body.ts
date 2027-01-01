@@ -211,7 +211,7 @@ export class Body {
   }
 
   /** `haste` vai de 0 (passeando) a 1 (correndo por tudo); `still` segura o corpo no lugar, no meio de um golpe. */
-  update(dt: number, haste: number, still = false) {
+  update(dt: number, haste: number, still = false, speed = lerp(this.walk, this.run, haste)) {
     this.landed = this.splashed = 0;
     this.bumped = false;
     this.hole = -1;
@@ -220,7 +220,7 @@ export class Body {
     this.roam += dt;
     if (!still) this.plan();
     const want = still ? 0 : 1;
-    const pace = lerp(this.walk, this.run, haste) * this.limp * want;
+    const pace = speed * this.limp * want;
     if (this.tunnel) this.dig(dt, pace);
     else if (this.mode === 'ground') this.ground(dt, pace);
     else if (this.mode === 'air') this.air(dt);

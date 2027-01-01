@@ -6,6 +6,7 @@ O que está decidido. O primeiro piloto já está no jogo; o que ficou para depo
 ## Decidido
 
 ### Jogo
+- **4.0 (decidido)** O joystick volta a regular a velocidade. Todos os animais variam o passo, e a rapidez da aproximação muda o sentido dela.
 - Exploração, lutas difíceis e criação de lanças, as três ligadas.
 - **Nada é roteirizado.** O jogo não depende de eventos prontos: as situações interessantes nascem da mistura de
   comportamento, necessidades e relações entre os bichos.
