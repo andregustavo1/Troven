@@ -1,4 +1,4 @@
-import { coldForge, revive, type ForgeState } from '../items';
+import { LAMP_KEYS, LAMPS, coldForge, revive, type ForgeState } from '../items';
 import { mishap } from '../mishap';
 import { Actor } from '../life/actor';
 import { Folk } from '../life/folk';
@@ -94,9 +94,21 @@ export class World implements Realm {
 
   /** As lanternas do mundo: as que os exploradores levam na bolsa e as esquecidas em três cantos. Só há estas. */
   private lamps() {
-    const lit = (fuel: number): Item => ({ type: 'lantern', fuel, color: 0xff6ac8ff });
+    const lit = (fuel: number): Item => ({ type: 'lantern', fuel, color: LAMPS.ferro });
     for (const b of this.beings.values()) if (b.role === 'explorer' && b.died === null && b.id !== this.hero) { const at = b.bag.indexOf(null); if (at >= 0) b.bag[at] = lit(0.5 + this.random() * 0.5); }
     for (const room of ['vi2', 'co5', 'te1']) { const t = sprung(room, this.field(room).things, this.random, lit(0.8)); if (t) this.field(room).things.push(t); }
+    this.lampLooks();
+  }
+  /** Dá um modelo às que ainda não têm, um de cada em roda, para haver de todos. A que o jogador já levava continua como era. */
+  private lampLooks() {
+    let n = this.seed;
+    const dress = (i: Item | null, mine = false) => {
+      if (i?.type !== 'lantern' || i.look) return;
+      i.look = mine ? 'ferro' : LAMP_KEYS[n++ % LAMP_KEYS.length]!;
+      i.color = LAMPS[i.look];
+    };
+    for (const f of this.fields.values()) for (const t of f.things) dress(t.item);
+    for (const b of this.beings.values()) for (const i of [b.carry, ...b.bag]) dress(i, b.id === this.hero);
   }
   /** Os mapas do mundo: poucos, na bolsa de quem anda longe e num canto de quem andou antes. */
   private maps() {
@@ -439,6 +451,7 @@ export class World implements Realm {
     }
     // Um mundo guardado antes de haver lanternas ganha as dele.
     if (!text.includes('"lantern"')) w.lamps();
+    w.lampLooks();
     if (!text.includes('{"type":"map"}')) w.maps();
     if (!data.relics) w.relics();
     w.welcome(data.kinds);

@@ -1,4 +1,4 @@
-import { material, staleness, type Item, type Trinket } from './items';
+import { material, staleness, type Item, type LampKey, type Trinket } from './items';
 import { drawFruit } from './paint/fruit';
 import { drawMeat } from './paint/meat';
 import { RAWS, type Art } from './paint/raw';
@@ -23,6 +23,15 @@ const TRINKETS: Record<Trinket, Art> = {
 const MAP: Art = { rows: ['.ooooooo.', 'owwaawwao', 'owkawwkao', 'owwkakwao', 'orrrrrrro', 'owwkawwao', 'owwwkkxao', 'oaaaaaabo', '.ooooooo.'], colors: { o: '#4a2f22', w: '#f2e2bb', a: '#d9bd8a', b: '#b18d60', k: '#7a5238', r: '#c8343c', x: '#c8343c' } };
 /** A lanterna: um vidro numa armação, com o fogo da cor do que a alimenta. */
 const LANTERN: Art = { rows: ['..ooo..', '.o...o.', '.ooooo.', 'obbbbbo', 'og...go', 'og...go', 'og...go', 'obbbbbo', '.ooooo.'], colors: { o: '#2a1e1a', b: '#a8804a', g: '#e8f4ff' } };
+
+/** As outras: `f` é fogo, que oscila, e `w` o miolo dele; `g` é a cor dos dois apagados. */
+const LANTERNS: Record<Exclude<LampKey, 'ferro'>, Art> = {
+  papel: { rows: ['...o...', '..bbb..', '.orrro.', 'orpfpro', 'orfwfro', 'orpfpro', '.orrro.', '..bbb..', '...t...'], colors: { o: '#4a1220', b: '#8a5a2a', r: '#c8323c', p: '#f0705a', t: '#ffc85a', g: '#e08a78' } },
+  gelo: { rows: ['..ooo..', '.o...o.', '.sssss.', 'osssaso', 'oaafaao', 'oafwfbo', 'oabwfbo', 'oabbbbo', '.ooooo.'], colors: { o: '#2a4a78', s: '#ffffff', a: '#b8e4f8', b: '#7ab4e0', g: '#4a88c8' } },
+  caveira: { rows: ['...c...', '...c...', '.ooooo.', 'oaaaaao', 'offaffo', 'owfafwo', 'oaaoaao', '.oaoao.', '..o.o..'], colors: { o: '#3a2a2a', c: '#8a8094', a: '#e8dcc0', g: '#5a4a48' } },
+  concha: { rows: ['..ooo..', '.o...o.', '.oaoao.', 'oabcbao', 'oabcbao', 'oaffcao', 'obfwfbo', '.obfbo.', '..ooo..'], colors: { o: '#5a3058', a: '#f8d8d8', b: '#e8a0b4', c: '#b86a8a', g: '#c890a8' } },
+  cristal: { rows: ['...o...', '..obo..', '.ob.bo.', '.oafao.', 'oaffcao', 'oafwfco', 'oaffcco', '.bafcb.', '..bbb..'], colors: { o: '#2a1a4a', b: '#7a8094', a: '#d8b0ff', c: '#7a4ac8', g: '#6a3ab0' } },
+};
 
 const hex = (n: number) => `#${((n & 255) << 16 | (n & 0xff00) | ((n >> 16) & 255)).toString(16).padStart(6, '0')}`;
 
@@ -61,7 +70,16 @@ export function drawItem(plot: Plot, item: Item, x: number, y: number, angle: nu
   else if (item.type === 'soul') drawSoul(plot, item.of, x, y - 6, time, 0.8);
   else if (item.type === 'map') art(plot, MAP, x, y, edge);
   else if (item.type === 'trinket') art(plot, TRINKETS[item.what], x, y, edge);
-  else {
+  else if (item.look && item.look !== 'ferro') {
+    const base = LANTERNS[item.look];
+    const lit = item.fuel > 0;
+    const flick = Math.floor(time * 9) % 3;
+    const [fire, off] = [hex(item.color), base.colors.g!];
+    art(plot, { rows: base.rows, colors: { ...base.colors, f: lit ? fire : off, w: lit ? '#ffffff' : off } }, x, y, edge);
+    if (!lit) return;
+    const [ox, oy] = [Math.round(x - 3.5), Math.round(y - 4.5)];
+    base.rows.forEach((row, j) => [...row].forEach((c, i) => { if (c === 'f' && (Math.abs(i - 3) * 2 + j + flick) % 3 === 0) plot(ox + i, oy + j, off); }));
+  } else {
     art(plot, LANTERN, x, y, edge);
     if (item.fuel <= 0) return;
     // O fogo dentro do vidro, vivo.

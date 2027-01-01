@@ -368,6 +368,10 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
   firma-se de tanto repetir, some se for esquecida e fica guardada com o mundo. Banho é na água, na chuva ou na poeira.
 - Coçar e se alisar agora têm pose no corpo; antes a pose existia e ninguém a desenhava.
 
+### Modelos de lanterna (do usuário; feito)
+- Mais cinco aparências de lanterna de mão, além da de ferro (**decidido**; dispensou aprovar o desenho).
+- *Decisões nossas:* papel, gelo, caveira, concha e cristal, cada uma com a cor do seu fogo. É só aparência: todas iluminam, gastam e valem igual. Não há lanternas a mais no mundo; as que havia ganharam um modelo.
+
 ### Hora de cada um, e golpe para baixo (do usuário; feito)
 - Criaturas que dormem de dia, que descansam à noite, que preferem caçar de dia, e híbridas. A maioria é híbrida; algumas são da noite e outras do dia.
 - *Entendimento nosso:* híbrida é a que vive nas duas horas, aos cochilos.

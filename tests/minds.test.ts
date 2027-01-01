@@ -131,6 +131,16 @@ describe('lanternas', () => {
     for (let i = 0; i < 60; i++) if (tend(l, 0.1, 0, 0, [{ x: 20, y: 0 }])) full++;
     expect([l.fuel, full]).toEqual([1, 1]);
   });
+  it('há de todos os modelos, e as de um mundo antigo ganham o seu uma vez só', () => {
+    const looks = (w: World) => [...[...w.fields.values()].flatMap((f) => f.things.map((t) => t.item)), ...[...w.beings.values()].flatMap((b) => [b.carry, ...b.bag])].flatMap((i) => (i?.type === 'lantern' ? [i.look] : []));
+    for (const seed of [11, 12, 13]) {
+      const w = new World(seed);
+      expect(new Set(looks(w)).size).toBe(6);
+      const old = World.load(w.save().replace(/,"look":"\w+"/g, ''))!;
+      expect(new Set(looks(old)).size).toBe(6);
+      expect(looks(World.load(old.save())!)).toEqual(looks(old));
+    }
+  });
   it('existem no mundo, e um mundo guardado antes delas as ganha uma vez só', () => {
     const count = (w: World) => JSON.stringify([...w.beings.values()].map((b) => [b.bag, b.carry])).split('"lantern"').length + [...w.fields.values()].flatMap((f) => f.things).filter((t) => t.item.type === 'lantern').length - 1;
     const w = new World(11);

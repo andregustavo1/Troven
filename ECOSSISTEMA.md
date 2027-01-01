@@ -1156,7 +1156,7 @@ do castelo. Só abre na mão e só mostra por onde você passou.
 | Entrada do templo | pedra e ouro |
 | Fundo do pântano | madeira e espinha de peixe |
 
-**Lanternas:** exploradores levam uma. Há outras na gruta da vila, no acampamento da costa e na entrada do templo.
+**Lanternas:** há seis modelos, que só mudam na aparência e na cor da luz. Exploradores levam uma. Há outras na gruta da vila, no acampamento da costa e na entrada do templo.
 
 **O que acorda os maiores**
 

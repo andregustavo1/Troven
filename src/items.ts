@@ -6,6 +6,10 @@ import type { Kind } from './life/species';
 /** O que se carrega: coisas para fazer lança, iluminar, comer, trocar e agradar. */
 export type MaterialKey = string;
 export type Trinket = 'shell' | 'feather' | 'flower' | 'pearl' | 'coin' | 'bell';
+/** Os modelos de lanterna e a cor do fogo de cada um (0xAABBGGRR). É só aparência: todas iluminam e gastam igual. */
+export const LAMPS = { ferro: 0xff6ac8ff, papel: 0xff5096ff, gelo: 0xffffe8c0, caveira: 0xff8cf07a, concha: 0xffc69cff, cristal: 0xffffa0d8 } as const;
+export type LampKey = keyof typeof LAMPS;
+export const LAMP_KEYS = Object.keys(LAMPS) as LampKey[];
 export type Item =
   /** Material bruto: vira cabo ou ponta conforme o pedestal da forja em que for posto. */
   | { type: 'raw'; of: MaterialKey }
@@ -15,7 +19,7 @@ export type Item =
   | { type: 'amber' }
   /** A alma de um predador apex: só há uma de cada. */
   | { type: 'soul'; of: Kind }
-  | { type: 'lantern'; fuel: number; color: number }
+  | { type: 'lantern'; fuel: number; color: number; look?: LampKey }
   /** O mapa de pano: aberto na mão, mostra por onde já se passou. */
   | { type: 'map' }
   | { type: 'trinket'; what: Trinket }
