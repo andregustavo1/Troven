@@ -153,7 +153,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Sem parallax.
 - Nem todo cenário vai ser de neve: o que sai do chão e das paredes é poeira da cor do cenário; neve, só do que é feito de neve.
 - Interface discreta, pensada para toque e para a área segura do iPhone.
-- Ícones claros no escuro e cinza-escuros no claro (decisão do usuário; `src/contrast.ts`). Com o mapa aberto, o botão de ação fica por cima dele.
+- Ícones claros no escuro e cinza-escuros no claro (decisão do usuário; `src/contrast.ts`); a bolsa tem borda escura sempre. Com o mapa aberto, o botão de ação fica por cima dele.
 - No mapa, o jogador é só uns pontinhos, e cada sala é uma miniatura com a cara da sua região (decisão do usuário; `src/chart.ts`). Sala ou marco novo precisa do seu desenho.
 - A lança na mão dos outros pinguins não tem contorno, como a do jogador (decisão do usuário; `bare`, em `src/life/ink.ts`).
 - O mapa é só um item: na mão, pelo botão de ação, e só com os lugares já visitados. Como achá-lo é segredo: nunca contar.

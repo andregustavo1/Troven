@@ -492,3 +492,6 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 
 ### Versão 3.19: ouvir as lutas (do usuário)
 - **Som de pancada toda vez que alguém toma dano**, mais baixo quanto mais longe. *Nosso:* ouve-se em toda a sala, não nas vizinhas; bicho grande soa mais grave.
+
+### Versão 3.20 (do usuário)
+- **A bolsa tem borda escura independente do fundo.**

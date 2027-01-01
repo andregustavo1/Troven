@@ -1,4 +1,3 @@
-import { DEEP, type Contrast } from './contrast';
 import { drawItem } from './goods';
 import type { View } from './input';
 import type { Item } from './items';
@@ -32,14 +31,13 @@ export function tapBag(view: View, hero: Hero, x: number, y: number): boolean {
   return true;
 }
 
-export function drawBag(ctx: CanvasRenderingContext2D, view: View, hero: Hero, time: number, contrast: Contrast) {
+export function drawBag(ctx: CanvasRenderingContext2D, view: View, hero: Hero, time: number) {
   const { button, slots, hand, belt } = layout(view);
   const { being, combat, bagged } = hero;
   const box = (x: number, y: number, w: number, h: number, color: string, alpha = 1) => { ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
-  // No claro, o couro escurece, com uma beira em volta.
-  const shade = contrast.dark('bag', button.x, button.y, 5);
-  if (shade && !bagged) ICON.forEach((row, j) => [...row].forEach((c, i) => { if (c !== '.') box(button.x - 5 + i, button.y - 4 + j, 3, 3, DEEP, 1); }));
-  ICON.forEach((row, j) => [...row].forEach((c, i) => { if (c !== '.') box(button.x - 4 + i, button.y - 3 + j, 1, 1, LEATHER[c]!, bagged || shade ? 1 : 0.62); }));
+  // A beira escura está sempre lá, em qualquer fundo.
+  ICON.forEach((row, j) => [...row].forEach((c, i) => { if (c !== '.') box(button.x - 5 + i, button.y - 4 + j, 3, 3, '#120e17', 1); }));
+  ICON.forEach((row, j) => [...row].forEach((c, i) => { if (c !== '.') box(button.x - 4 + i, button.y - 3 + j, 1, 1, LEATHER[c]!, 1); }));
   if (!bagged) { ctx.globalAlpha = 1; return; }
   // Só o que cabe no espaço aparece: a peça atravessa o quadro na diagonal.
   const within = (cx: number, cy: number, r: number, round: boolean): Plot => (x, y, color, alpha = 1) => {
