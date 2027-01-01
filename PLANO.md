@@ -336,7 +336,7 @@ o número delas; deixar espaço em branco; qualidade antes de quantidade.**
 
 ## Planos futuros
 
-- Trocas com os pinguins (**decidido**: esquecer por enquanto).
+- Trocas com os pinguins: tinham ficado de lado; **agora entram** na 4.4 (decidido).
 
 Decisões nossas, contadas a ele, que ele pode mudar: ao morrer, acorda no território de pinguins conhecido mais perto; golpe de bicho
 pequeno fere em vez de derrubar; uma espécie pode sumir para sempre.
