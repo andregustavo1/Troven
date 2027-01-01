@@ -241,6 +241,7 @@ export class Beads extends Flesh {
   private trail = new Trail();
   private beads: { x: number; y: number }[] = [];
   private out: { x: number; y: number; nx: number; ny: number }[] = [];
+  winds() { return true; }
   settle(p: Puppet) {
     this.trail.reset(Array.from({ length: 12 }, (_, i) => ({ x: p.x - p.facing * i * 6 * p.size, y: p.y, nx: 0, ny: -1 })));
     this.ready = true;
@@ -292,6 +293,7 @@ export class Beads extends Flesh {
 /** Cardume: folhas que nadam juntas e viram uma forma só quando alguém chega perto. */
 export class Shoal extends Flesh {
   private fish: { x: number; y: number; vx: number; vy: number; k: number }[] = [];
+  winds() { return true; }
   settle(p: Puppet) {
     this.fish = Array.from({ length: 14 }, (_, i) => ({ x: p.x + (chance(i, 1, p.seed) - 0.5) * 26, y: p.y + (chance(i, 2, p.seed) - 0.5) * 18, vx: p.facing * 10, vy: 0, k: chance(i, 3, p.seed) }));
     this.ready = true;

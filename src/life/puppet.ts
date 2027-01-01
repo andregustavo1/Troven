@@ -88,6 +88,8 @@ export interface Rig {
   readonly stepped: boolean;
   draw(ink: Ink, p: Puppet): void;
   zones(p: Puppet): Zone[];
+  /** Este corpo já dá a volta sozinho, seguindo o próprio rastro? */
+  winds?(p: Puppet): boolean;
   /** Tudo parado no lugar, sem embalo. */
   settle(p: Puppet): void;
   /** Levou um golpe ali: o corpo lasca. */

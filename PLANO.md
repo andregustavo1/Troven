@@ -446,3 +446,9 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 - **Recomeço geral do mundo**, uma vez só, a pedido dele (`ERA`, em `src/saved.ts`).
 - **No diário, o raro em amarelo** (do usuário; patch 86): morte de apex ou de rei, espécie extinta ou de volta, alma, terremoto e eclipse (`rare`, em `chronicle.ts`).
 - **Todo texto do jogo em inglês** (do usuário; patch 87). *Interpretação nossa:* vale para o que se lê no jogo; documentos e conversa seguem em português.
+
+### Giro do corpo e passagem entre salas (do usuário; feito, patch 88)
+- **Virar de lado é um giro**, não um espelho: o corpo passa de frente para quem olha, e quanto maior, mais devagar (`src/life/spin.ts`).
+- **Passar de sala como em Rain World:** quem sai some aos poucos pela porta, pelo buraco ou pela toca, e quem chega entra do mesmo jeito.
+- *Nosso:* vale para todas as criaturas, não só as grandes; os pinguins têm o seu próprio desenho e só ganharam a passagem. Quem ataca termina a volta
+  antes, e o aviso do golpe não muda. Quem está saindo já não leva nem dá golpe; quem está chegando só golpeia depois de inteiro. A troca de sala do jogador continua como era.

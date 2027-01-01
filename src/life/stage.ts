@@ -30,6 +30,12 @@ export const MUTE: Fx = { sound: () => {}, shake: () => {}, pause: () => {} };
 
 /** Alguém com corpo de verdade, na sala em que o jogador está. */
 export interface Dweller extends Peer, Omit<Tied, 'mode' | 'vx' | 'vy'> {
+  /** Saiu da sala: diz se ainda há corpo para ver passar. */
+  depart?(out: Outward, behind?: Dweller): boolean;
+  /** Mais um passo de quem está saindo; falso quando já passou inteiro. */
+  pass?(dt: number): boolean;
+  /** Acabou de chegar por uma passagem: o corpo entra aos poucos. */
+  emerge?(out: Outward): void;
   step(dt: number): void;
   draw(screen: Screen, ink: Ink): void;
   /** A arma dele, para quem está na frente: `id` muda a cada arremesso. */
@@ -48,6 +54,9 @@ export interface Threat { state: 'held' | 'aiming' | 'stabbing' | 'flying' | 'aw
 export interface Lit { open: Float32Array; lamps: readonly Lamp[] }
 
 const { abs, floor, max, min } = Math;
+
+/** O lado de fora de uma passagem: a direção, a linha em que a sala acaba e a própria passagem. */
+export interface Outward { x: number; y: number; edge: number; at: { x: number; y: number } }
 
 export class Stage extends Ground<Dweller> {
   readonly land: Terrain;
@@ -76,6 +85,20 @@ export class Stage extends Ground<Dweller> {
   }
 
   get id() { return this.site.plan.id; }
+  /** Quem já saiu da sala, mas cujo corpo ainda está passando: só se vê. */
+  leaving: Dweller[] = [];
+  protected fade(who: Dweller, by: Haunt, behind?: Dweller) { if (who.depart?.(this.outward(by), behind)) this.leaving.push(who); }
+  /** Para que lado fica o lado de fora de uma passagem. */
+  outward(by: Haunt): Outward {
+    const { width, height } = this.land;
+    if (by.kind === 'burrow') {
+      const hole = this.site.burrows.find((b) => b.to === by.to && abs(b.x - by.x) < 20);
+      return { x: hole?.side ?? 0, y: 0, edge: by.x + (hole?.side ?? 0) * 10, at: by };
+    }
+    if (by.x < 10) return { x: -1, y: 0, edge: 0, at: by };
+    if (by.x > width - 10) return { x: 1, y: 0, edge: width, at: by };
+    return by.y < height / 2 ? { x: 0, y: -1, edge: 0, at: by } : { x: 0, y: 1, edge: height, at: by };
+  }
   /** Raios e pedras que se soltam. */
   readonly elements = new Elements();
 
@@ -169,6 +192,7 @@ export class Stage extends Ground<Dweller> {
     for (const l of [...this.lives]) {
       try { l.step(dt); } catch (error) { mishap(error); }
     }
+    if (this.leaving.length) this.leaving = this.leaving.filter((l) => l.pass!(dt));
     if (this.ties.length) { this.wrestle(dt); this.haul(); }
     this.astride();
     if (this.shots.list.length) this.shots.step(dt, this.land, this.dust, (s) => this.struck(s), (name, x, y, volume) => this.fx.sound(name, x, y, volume));
@@ -235,7 +259,7 @@ export class Stage extends Ground<Dweller> {
 
   /** Tudo o que os vivos levam aceso. */
   lights(add: (x: number, y: number, r: number, power: number, color: readonly [number, number, number]) => void) {
-    for (const l of this.lives) for (const g of l.lightsOn) add(g.x, g.y, g.r, g.power, [(g.color & 255) / 210, ((g.color >> 8) & 255) / 210, ((g.color >> 16) & 255) / 210]);
+    for (const list of [this.lives, this.leaving]) for (const l of list) for (const g of l.lightsOn) add(g.x, g.y, g.r, g.power, [(g.color & 255) / 210, ((g.color >> 8) & 255) / 210, ((g.color >> 16) & 255) / 210]);
     this.shots.lights((x, y, r, c) => add(x, y, r, 0.7, c));
   }
 }

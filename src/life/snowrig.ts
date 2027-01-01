@@ -54,6 +54,7 @@ export class SnowRig implements Rig, SnowShape {
   get broken() { return +(this.harm.head === BROKEN) + +(this.harm.arm === BROKEN) + +(this.harm.guard === BROKEN) + +(this.harm.leg === BROKEN); }
   get drop() { return this.harm.leg === BROKEN ? DROP : 0; }
 
+  winds() { return true; }
   settle(p: Puppet) {
     this.facing = p.facing;
     this.gaze.turn = p.facing;

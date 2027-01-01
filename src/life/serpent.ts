@@ -49,6 +49,7 @@ export class Serpent implements Rig {
     this.gap = shape.long / this.count;
   }
 
+  winds() { return true; }
   settle(p: Puppet) {
     this.trail = [];
     this.nodes.length = 0;

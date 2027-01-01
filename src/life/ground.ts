@@ -230,12 +230,16 @@ export abstract class Ground<P extends Peer = Peer> implements Scene {
     const along = ride ? ((rider ?? steed) as P) : tie && (tie.by === who ? tie.who : tie.by);
     this.remove(who);
     who.close();
+    this.fade(who, by);
     for (const l of this.lives) l.lost(who, by);
     this.realm?.left(who, by, this, ride ?? tow);
     if (!along || !this.remove(along)) return;
     along.close();
+    this.fade(along, by, who);
     this.realm?.left(along, by, this, ride ?? tow);
   }
+  /** Já saiu, para as regras; onde há corpos de verdade, ainda se vê o resto dele passar. `behind`: vai preso a este. */
+  protected fade(_who: P, _by: Haunt, _behind?: P) {}
   /** O cadáver acabou: comido ou desfeito. */
   vanish(who: P) {
     if (!this.remove(who)) return;
