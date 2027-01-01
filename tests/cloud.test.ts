@@ -19,11 +19,11 @@ describe('qual mundo segue', () => {
     expect(decide(note({ base: 5 }), { seed: 1, time: 9 }, head())).toBe('push');
     expect(decide(note({ base: 5, dirty: false }), { seed: 1, time: 9 }, head())).toBe('same');
   });
-  it('separados, vale o que andou mais; de mundos diferentes, o guardado por último', () => {
+  it('separados, vale o que andou mais; recomeçado em outro aparelho, vale o recomeço', () => {
     expect(decide(note(), { seed: 1, time: 60 }, head())).toBe('push');
     expect(decide(note(), { seed: 1, time: 40 }, head())).toBe('pull');
-    expect(decide(note(), { seed: 2, time: 1 }, head())).toBe('push');
-    expect(decide(note({ saved: 80 }), { seed: 2, time: 999 }, head())).toBe('pull');
+    expect(decide(note({ saved: 999 }), { seed: 2, time: 999 }, head())).toBe('pull');
+    expect(decide(note({ base: 5 }), { seed: 2, time: 999 }, head())).toBe('pull');
   });
   it('mundo novo pedido de propósito nunca volta ao antigo', () => {
     expect(decide(note({ anew: true }), null, head())).toBe('same');
@@ -101,6 +101,41 @@ describe('de um aparelho para o outro', () => {
     a.play(world(2, 1));
     await a.cloud.sync();
     expect([it2.s.row!.seed, it2.s.spares[0]!.seed]).toEqual([2, 1]);
+  });
+  it('o outro aparelho, aberto no mundo antigo, recebe o recomeço e não o desfaz', async () => {
+    const a = await phone(it2.net, world(1, 10));
+    await a.cloud.sync();
+    const b = await phone(it2.net, null);
+    await b.cloud.sync();
+    a.cloud.anew();
+    a.text = world(2, 1);
+    a.cloud.touch();
+    await a.cloud.sync();
+    b.play(world(1, 500));
+    await b.cloud.sync();
+    expect([b.text, it2.s.row!.seed, it2.s.spares.at(-1)!.time]).toEqual([world(2, 1), 2, 500]);
+  });
+  it('pedir outro mundo com um acerto a caminho não traz o antigo de volta', async () => {
+    const a = await phone(it2.net, world(1, 10));
+    const going = a.cloud.sync();
+    await Promise.resolve();
+    a.cloud.anew();
+    a.text = null;
+    await going;
+    expect(a.cloud.note.anew).toBe(true);
+    await a.cloud.sync();
+    expect(a.text).toBe(null);
+    a.play(world(2, 1));
+    await a.cloud.sync();
+    expect(it2.s.row!.seed).toBe(2);
+    // Trazendo de outro aparelho, a mesma coisa.
+    const b = await phone(it2.net, world(3, 1));
+    const coming = b.cloud.sync();
+    await new Promise((r) => setTimeout(r));
+    b.cloud.anew();
+    b.text = null;
+    await coming;
+    expect([b.text, b.cloud.note.anew]).toEqual([null, true]);
   });
   it('sem rede nada se perde, e o envio fica para depois', async () => {
     const a = await phone(it2.net, world(1, 10));

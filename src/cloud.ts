@@ -24,20 +24,20 @@ export interface Note {
 export interface Head { rev: number; seed: number; time: number; saved: number; device: string }
 export interface Here { seed: number; time: number }
 export type State = 'out' | 'idle' | 'busy' | 'fail';
-export type Entry = 'ok' | 'wrong' | 'mail' | 'net';
+export type Entry = 'ok' | 'wrong' | 'net';
 
 /**
- * Qual mundo segue. `pull` traz o da nuvem; `push` manda o daqui. Do mesmo mundo, vale o que andou mais; de mundos
- * diferentes, o guardado por último. Aparelho que acabou de entrar na conta recebe o que já havia nela.
+ * Qual mundo segue. `pull` traz o da nuvem; `push` manda o daqui. Do mesmo mundo, vale o que andou mais. Se são
+ * mundos diferentes, alguém recomeçou de propósito em outro aparelho, e o recomeço vale: o antigo nunca volta sozinho.
+ * Aparelho que acabou de entrar na conta recebe o que já havia nela.
  */
 export function decide(note: Note, here: Here | null, head: Head | null): 'pull' | 'push' | 'same' {
   if (note.anew) return here ? 'push' : 'same';
   if (!head) return here ? 'push' : 'same';
-  if (!here) return 'pull';
+  if (!here || here.seed !== head.seed) return 'pull';
   if (note.base === head.rev || (note.base !== null && head.device === note.device)) return note.dirty ? 'push' : 'same';
   if (note.base === null || !note.dirty) return 'pull';
-  const mine = here.seed === head.seed ? here.time > head.time : note.saved > head.saved;
-  return mine ? 'push' : 'pull';
+  return here.time > head.time ? 'push' : 'pull';
 }
 
 export interface Shelf {
@@ -78,7 +78,11 @@ export class Cloud {
     this.jot();
   }
   /** O jogador trocou de mundo de propósito. */
-  anew() { if (this.pass) { this.note.anew = true; this.jot(); } }
+  anew() {
+    // Conta como mudança: um acerto que já estava a caminho não pode trazer o antigo de volta.
+    this.count++;
+    if (this.pass) { this.note.anew = true; this.jot(); }
+  }
 
   // ------------------------------------------------------------------ a conta
 
@@ -88,16 +92,15 @@ export class Cloud {
       const r = await this.door('token?grant_type=password', { email, password });
       if (r.ok) { this.admit(await r.json()); return 'ok'; }
       if (r.status >= 500 || r.status === 429) return 'net';
-      const why = ((await r.json().catch(() => ({}))) as { error_code?: string }).error_code;
-      if (why === 'email_not_confirmed') return 'mail';
       const owned = await this.net(`${HOME}/rest/v1/rpc/taken`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: '{}' });
       if (!owned.ok) return 'net';
       if (await owned.json()) return 'wrong';
-      const made = await this.door(`signup?redirect_to=${encodeURIComponent(location.origin)}`, { email, password });
+      // Conta nova nasce confirmada, sem e-mail nenhum: quem cria é a função `dono`, e só enquanto não há dono.
+      const made = await this.net(`${HOME}/functions/v1/dono`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
       if (!made.ok) return made.status >= 500 || made.status === 429 ? 'net' : 'wrong';
-      const fresh = (await made.json()) as Partial<Grant>;
-      if (!fresh.access_token) return 'mail';
-      this.admit(fresh as Grant);
+      const first = await this.door('token?grant_type=password', { email, password });
+      if (!first.ok) return 'net';
+      this.admit(await first.json());
       return 'ok';
     } catch { return 'net'; }
   }
@@ -150,6 +153,7 @@ export class Cloud {
   private async settle(signal: AbortSignal, early: boolean): Promise<boolean> {
     const [head = null] = (await (await this.ask('saves?select=rev,seed,time,saved,device', {}, signal)).json()) as Head[];
     const { note } = this;
+    const fresh = note.anew;
     const at = this.count;
     const text = this.shelf.read();
     const here = text ? glance(text) : null;
@@ -176,7 +180,7 @@ export class Cloud {
     const body = await pack(text!);
     const [answer] = (await (await this.ask('rpc/keep_world', { method: 'POST', body: JSON.stringify({ base: note.base ?? head?.rev ?? 0, ...here!, saved: note.saved, device: note.device, body, split: note.split }) }, signal)).json()) as { done: boolean; now_rev: number }[];
     if (!answer?.done) return false;
-    Object.assign(note, { base: answer.now_rev, dirty: at !== this.count, anew: false, split: false });
+    Object.assign(note, { base: answer.now_rev, dirty: at !== this.count, anew: note.anew && !fresh, split: false });
     this.jot();
     return true;
   }

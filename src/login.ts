@@ -34,8 +34,6 @@ export function openLogin(cloud: Cloud, entered: () => void) {
     busy = false;
     button.innerHTML = GO;
     if (got === 'ok') { close(); entered(); return; }
-    // Falta confirmar pelo e-mail: o envelope fica aceso até ele voltar e tocar de novo.
-    if (got === 'mail') { say.innerHTML = MAIL; say.setAttribute('aria-label', 'Confirme pelo e-mail e toque de novo'); return; }
     refuse();
     if (got === 'net') say.innerHTML = WAIT;
   });
