@@ -524,13 +524,13 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 
 ### Atualização da exploração, depois da das almas (em planejamento, nada feito)
 **Do usuário:**
-- **Karma, só do jogador:** 7 pontos. Cada morte tira 1, além dos itens, com uma animação do karma descendo, inspirada em Rain World. Morrer com o último é o fim: resta
-  recomeçar ou ver o mundo como espectador, só nas áreas já abertas. Matar predador dá 1; frágil por natureza, presa ou pacífico, nada; debilitado conta normal; apex enche tudo.
+- **Karma, só do jogador:** vai até 7 e **começa em 3**; enche-se matando. Cada morte tira 1, seja quem for que o matou, até uma presa, além dos itens, com uma animação do karma descendo, inspirada em Rain World. Morrer com o último é o fim: resta
+  recomeçar ou ver o mundo como espectador, só nas áreas já abertas. Matar predador dá 1; frágil por natureza, presa ou pacífico, nada; predador debilitado conta normal; apex enche tudo. É a única consequência nova da morte.
 - **Segredos, quebra-cabeças e portas** que se abrem com itens específicos. **Ruínas com vestígios** do que aconteceu. Mais detalhes de personalidade no mundo.
 - **Cenário que reage:** pegadas na neve, lama e areia; marcas de garra, lança, fogo e laser depois das lutas; plantas que se fecham quando alguém chega (já desenhadas);
   mato que balança; lugares que mudam com o clima e o tempo.
 - **Apex Gods, do bem (em cima) e do mal (o oni, embaixo):** cada um com região, salas e criaturas novas; mantêm o equilíbrio entre os dois lados, podem ser mortos e são um pouco
-  mais difíceis que os outros apex.
+  mais difíceis que os outros apex. São só esses dois. **O karma abre o caminho dos dois:** cheio, o do bem; baixo, o do oni.
 - **Lanternas vivas**, de 5 a 10 variações: seguem o dono, o reconhecem e ocupam o lugar da lanterna.
 - **Menos bichos amontoados**, com o mundo ainda vivo; referência: Rain World.
 - **Bonecos de neve e slugpenguins são melhores amigos;** o rei chega a defender os que estão em perigo.
@@ -540,8 +540,8 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 **Medido (três sementes, sem jogador):** o mundo começa com uns 365 bichos em 116 salas e chega a uns 475 em dois dias; salas com 8 ou mais passam de 3 para umas 17.
 
 **Sugestão nossa, à espera dele:**
-- O karma abre caminho: cheio, para o deus do bem; baixo, para o oni. Aparece só ao morrer, na pausa e nessas portas, com símbolo próprio.
+- O karma aparece só ao morrer, ao ganhar, na pausa e nas portas dos deuses, com símbolo próprio. Filhote e pinguim comum não dão karma.
 - Aglomeração: menos gente no começo e crescimento contido; só espécie de bando anda junta; mais salas vazias. Medir duas semanas, pelo risco de extinção.
-- Matar um dos deuses desequilibra o mundo para o lado do outro. Marcas somem com chuva, neve e tempo, e caçador segue pegada. Nada de sangue.
+- Matar um dos deuses desequilibra o mundo para o lado do outro. Marcas somem com chuva, neve e tempo. Nada de sangue. Caçador seguir pegada foi recusado.
 - Ao morrer, a lanterna viva espera junto do corpo.
-- Publicar em quatro partes: cenário e vida; karma; segredos, trocas e lanternas; os dois deuses.
+- Publicar em partes. **Do usuário:** karma e mundo mais vivo saem juntos, primeiro; depois segredos, trocas e lanternas, e os dois deuses.
