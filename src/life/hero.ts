@@ -13,7 +13,7 @@ import { SpearView } from '../spear';
 import { FRUITS, type Fruit } from '../world/fruits';
 import { badgeOf, feel, fullLife, lanceIn, massOf, type Badge, type Being, type Lance } from './being';
 import { felt, gait, jawOf, leftovers, stoopOf, suffer } from './blows';
-import { lanceHurt, lantern } from './folk';
+import { lanceHurt, lantern, tend } from './folk';
 import { GRIP, burden, hold, loadOf } from './grip';
 import { HUNGER, burn, carcass, eat, edible, fed, lack, mend, pace, reserveOf, rot, savor, spend } from './hunger';
 import { gapOf, type Blow, type Haunt, type Life, type Outcome, type Sign, type Thing, type Weapon } from './life';
@@ -267,6 +267,7 @@ export class Hero implements Dweller {
     const pads = this.wield(dt, this.pad);
     for (const event of player.step(dt, { ...pads, slow: pads.slow || combat.aiming }, stage.land)) this.onBody(event);
     this.toil(dt);
+    if (tend(being.carry, dt, player.x, player.y, stage.lit?.lamps ?? [])) { stage.fx.sound('bell', player.x, player.y, 0.5, 1.2); stage.dust.spark(player.x + player.facing * 8, player.y - 12, 5, 40, -PI / 2, 1.2); }
     if (player.dead) { this.die(null); return; }
     this.bumps();
     const { boxes, whose } = stage.targets(this);

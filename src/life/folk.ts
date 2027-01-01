@@ -7,7 +7,7 @@ import { Actor, type Swing } from './actor';
 import { pocket, type Being, type Lance } from './being';
 import { BEAK, HURL, SPEAR, parries } from './blows';
 import { hold } from './grip';
-import { spend, strength } from './hunger';
+import { lack, spend, strength } from './hunger';
 import type { Ink } from './ink';
 import type { Blow, Life, Outcome, Weapon } from './life';
 import { lookOf } from './look';
@@ -17,9 +17,22 @@ import { SlugRig, zonesOf } from './slugrig';
 import type { Attack } from './species';
 import type { Dweller, Stage, Threat } from './stage';
 
-const { cos, max, min } = Math;
+const { cos, hypot, max, min } = Math;
 /** Cor da luz de uma lanterna: a do fogo dentro dela. */
-export const lantern = (item: Item | null) => (item?.type === 'lantern' && item.fuel > 0 ? { r: 96, power: 0.95, color: item.color } : null);
+export const lantern = (item: Item | null) => {
+  if (item?.type !== 'lantern' || item.fuel <= 0) return null;
+  // No fim, a chama encolhe e vacila: é assim que se vê que está acabando.
+  const low = min(1, 0.45 + item.fuel * 2.2);
+  return { r: 104 * low, power: 0.95 * low, color: item.color };
+};
+/** Acesa, a lanterna se gasta; junto de um fogo ou de um lampião, enche de novo. Verdadeiro quando acabou de encher. */
+export function tend(item: Item | null, dt: number, x: number, y: number, lamps: readonly { x: number; y: number }[]): boolean {
+  if (item?.type !== 'lantern') return false;
+  const was = item.fuel;
+  const fed = lamps.some((l) => hypot(l.x - x, l.y - y) < 46);
+  item.fuel = fed ? min(1, was + dt * 0.5) : max(0, was - dt / 420);
+  return fed && was < 0.95 && item.fuel >= 0.95;
+}
 
 /** O que uma lança de verdade tira, pela velocidade do encontro: a mesma conta para quem joga e para os outros. */
 export function lanceHurt(b: Being, speed: number, target: Life, angle: number, weak: boolean, density: number): number {
@@ -92,8 +105,18 @@ export class Folk extends Actor {
     super.tick(dt);
     this.voiced = max(0, this.voiced - dt);
     this.fly(dt);
-    // De mãos livres e sem briga, o que leva na mão vai para a bolsa.
+    // De mãos livres e sem briga, o que leva na mão vai para a bolsa. A lanterna só sai dela no escuro, e com fome a mão é para comer.
     const { being } = this;
+    if (!this.dead) {
+      if (tend(being.carry, dt, this.x, this.y, this.stage.lit?.lamps ?? [])) this.say('happy');
+      if ((this.peer -= dt) < 0) {
+        this.peer = 2 + this.stage.random() * 2;
+        const held = being.carry?.type === 'lantern';
+        const dark = this.stage.ambient(this.x, this.y) < (held ? 0.42 : 0.26) && lack(being) < 0.5 && this.mind.intent.act !== 'sleep';
+        const at = held ? being.bag.indexOf(null) : being.bag.findIndex((i) => i?.type === 'lantern');
+        if (at >= 0 && held !== dark && (held || !being.carry)) [being.bag[at], being.carry] = [being.carry, being.bag[at]!];
+      }
+    }
     const { carry } = being;
     if (!this.dead && carry && carry.type !== 'fruit' && carry.type !== 'lantern' && (this.idle += dt) > 6) {
       this.idle = 0;
@@ -102,6 +125,7 @@ export class Folk extends Actor {
     } else if (!carry) this.idle = 0;
   }
   private idle = 0;
+  private peer = 0;
 
   /** A lança que ele atirou: voa, acerta quem estiver no caminho e fica onde cair, para quem a pegar primeiro. */
   private fly(dt: number) {

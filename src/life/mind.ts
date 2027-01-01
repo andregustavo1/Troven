@@ -168,8 +168,10 @@ export class Mind extends Society {
   /** Achou uma coisa de que gosta: vai guardar. */
   gained(now: number) {
     const { being } = this.me;
+    // Fruta é para comer, ou para levar a alguém: não prende ninguém num canto.
+    if (being.carry?.type === 'fruit') return;
     // Quem não é de juntar coisas só brinca com ela um pouco, e larga.
-    if (being.temper.greedy < 0.5 && !has(being.kind, 'thief') && being.kind !== 'penguin' && being.carry?.type !== 'fruit') this.toying = now + 5 + this.random() * 9;
+    if (being.temper.greedy < 0.5 && !has(being.kind, 'thief') && being.kind !== 'penguin') this.toying = now + 5 + this.random() * 9;
     else this.keep(this.me.x, this.me.foot, now, 40);
   }
   /** Tirou uma coisa de alguém: melhor não estar por perto quando ele perceber. */
@@ -218,7 +220,12 @@ export class Mind extends Society {
     const { temper } = being;
     // Quem o guia foi embora: vai atrás, a não ser que esteja muito entretido.
     if (who.badge.id === being.parent || (being.pack && who.badge.clan === being.pack && this.leader()?.life === who)) {
-      if (this.random() < 0.45 + temper.loyal * 0.55) { being.errand = { to: by.to, at: now }; being.aim = ''; this.led = true; }
+      if (this.random() < 0.45 + temper.loyal * 0.55) { being.errand = { to: by.to, at: now }; being.aim = ''; this.led = true; t.sure = min(t.sure, 0.25); }
+      return;
+    }
+    // Um amigo que ele escolheu seguir, de qualquer espécie: vai junto, se nada o prende aqui.
+    if (this.chosen(t) && !being.nest && !being.brood && (act === 'follow' || act === 'play' || act === 'idle' || act === 'roam' || act === 'watch' || act === 'groom' || this.random() < 0.3)) {
+      if (this.random() < 0.35 + temper.loyal * 0.6) { being.errand = { to: by.to, at: now }; being.aim = ''; this.led = true; t.sure = min(t.sure, 0.25); }
       return;
     }
     const follow = act === 'follow' || act === 'play' ? 1 : act === 'hunt' ? temper.fierce * 0.5 + this.drive * 0.4 + 0.1 : act === 'fight' ? temper.fierce * 0.4 + t.heat * 0.3 : act === 'stalk' ? temper.fierce * 0.3 + this.drive * 0.3 : 0;
@@ -400,11 +407,17 @@ export class Mind extends Society {
       const worn = 1 - being.life / fullLife(being);
       const beaten = worn > 0.3 && being.rank !== 'apex' && (watched || t.heat > 0.2) ? (worn - 0.2) * 2.5 * shy * (1.25 - t.odds * 0.7) : 0;
       // Na mão dele, não adianta correr.
-      if (o !== captor) put('flee', max(t.threat, min(1.3, beaten * near)) * shy * (this.cornered > 1 ? 0.35 : 1), t);
+      // Alguém de quem ele gosta está em apuros: quem é leal e tem coragem para isso entra na briga do outro, em vez de correr.
+      const stand = this.cause(t) * (1 - worn * 0.85);
+      if (stand > 0.05) {
+        if (o.striking || o.weapon === 'aimed' || o.grip || t.gap < 60) put('fight', stand, t);
+        else put('warn', stand * 0.75, t);
+      }
+      if (o !== captor) put('flee', max(t.threat * (1 - min(0.8, stand * 1.15)), min(1.3, beaten * near)) * shy * (this.cornered > 1 ? 0.35 : 1), t);
       const still = has(being.kind, 'still') || has(being.kind, 'camo');
       // O filhote em perigo vai na boca.
       if (o.young && !grip && worst > 0.25 && t.gap < 150 && o.captor === null && now > this.hauled && (badge.clan === being.pack || t.like > 0.6) && bondOf(being, badge.id).like > 0.4 && o.bulk < massOf(being) * 0.45) put('haul', (0.5 + temper.loyal * 0.8) * min(1.1, 0.35 + worst), t);
-      if (t.threat > 0.25 && !watched && t.gap > 44) put(still ? 'freeze' : 'hide', t.threat * shy * (still ? 1.2 : 0.95) * (being.rank === 'common' ? 1 : 0.5), t);
+      if (t.threat > 0.25 && !watched && t.gap > 44) put(still ? 'freeze' : 'hide', t.threat * (1 - min(0.8, stand * 1.15)) * shy * (still ? 1.2 : 0.95) * (being.rank === 'common' ? 1 : 0.5), t);
 
       // Brigar: por raiva, para se defender, por birra antiga, pela comida, porque o aviso não adiantou ou por não haver saída.
       const patience = 1 + temper.tolerant * 2.4;
@@ -463,21 +476,13 @@ export class Mind extends Society {
       if (being.carry && now > this.gave && t.like > 0.45 && !o.held && t.gap < 280 && this.gift(t)) put('give', 0.3 + t.like * 0.25 + (o.young ? 0.15 : 0), t);
       if (t.like > 0.25 && !o.striking) {
         if (t.known > 1 && news > 0.8 && t.gap < 130 && !kin) put('greet', 0.3 + t.like * 0.3, t);
-        put('play', (t.like * 0.24 + (1 - being.grown) * 0.4) * temper.curious * awake * energy * (1 - min(1, drive) * 0.8) * whim(being, 9, now, 0.09) * 1.6 * (t.gap < 160 ? 1 : 0.3), t);
+        put('play', (t.like * 0.5 + (1 - being.grown) * 0.4) * (0.3 + temper.curious * 0.9) * awake * energy * (1 - min(1, drive) * 0.8) * (1 - min(1, worst * 2)) * whim(being, 9, now, 0.09) ** 2 * 2.1 * (t.gap < 160 ? 1 : 0.3), t);
         if (kin) put('groom', t.like * 0.3 * whim(being, 11, now, 0.05) * (t.gap < 60 ? 1 : 0.5) * (1 - worst), t);
       }
       // Ir com o mais velho do bando, ou com quem ele escolheu seguir.
       const leads = kin && this.leader() === t;
-      const chosen = !kin && t.like > 0.6 && s.tame > 0.4 && (bondOf(being, badge.id).like > 0.45 || t.bulk > massOf(being));
-      if (leads || chosen || badge.id === being.parent) put('follow', temper.loyal * (0.12 + smooth(50, 210, t.gap) * 0.7) + (chosen ? 0.18 : 0), t);
-      // Quem ele gosta está em apuros: entra na briga do outro.
-      if (t.like > 0.35 && !o.stunned) for (const foe of this.tracks.values()) {
-        if (foe === t || foe.life.dead || foe.sure < 0.25 || foe.like > t.like - 0.2 || foe.after !== badge.id || foe.firm < 0.15) continue;
-        // Contra quem já bate, briga; contra quem só ameaça, ameaça de volta.
-        const back = temper.loyal * t.like * (0.5 + temper.brave * 0.7) * (0.3 + foe.odds * 1.1) * (1 - worn * 0.8);
-        if (foe.life.striking || foe.life.weapon === 'aimed') put('fight', back, foe);
-        else if (foe.life.tense > 0.4) put('warn', back * 0.7, foe);
-      }
+      const chosen = !kin && this.chosen(t);
+      if (leads || chosen || badge.id === being.parent) put('follow', temper.loyal * (0.12 + smooth(50, 210, t.gap) * 0.7) + (chosen ? 0.24 + t.like * 0.1 : 0), t);
     }
     if (being.errand && being.errand.at < now) put('travel', (being.sated || this.led ? 0.62 : 0.34 + awake * 0.2 + drive * 0.12) * (suitor > 0.12 ? 0.3 : 1));
     // Com fome, quem caça sai procurando; com a presa à vista, para de passear.
@@ -1122,15 +1127,38 @@ export class Mind extends Society {
     if (of) relish(this.me.being, of, 0.05);
   }
   /** O que leva serve de agrado para ele? Comida, a quem come disso; coisa bonita, a quem é da sua espécie. */
+  /**
+   * Quanto lhe importa o que `foe` está fazendo a alguém querido: pesa a afeição, a lealdade, a coragem e a conta das forças,
+   * que já inclui quem está do lado dele. Um da mesma espécie conta mais, mesmo sem ser amigo.
+   */
+  private cause(foe: Track): number {
+    const { being } = this.me;
+    const { temper } = being;
+    if (!foe.after || foe.after === being.id || foe.firm < 0.15 || being.grown < 0.7) return 0;
+    for (const t of this.tracks.values()) {
+      if (t.life.badge.id !== foe.after) continue;
+      const care = t.like + (t.life.badge.kind === being.kind && foe.life.badge.kind !== being.kind ? 0.25 : 0);
+      if (t === foe || t.life.dead || t.sure < 0.3 || care < 0.35 || foe.like > t.like - 0.2) return 0;
+      return 2 * temper.loyal * min(1, care) * (0.3 + temper.brave * 0.95) * (0.2 + foe.odds * 1.35);
+    }
+    return 0;
+  }
   private gift(t: Track): boolean {
     const { being } = this.me;
     const { carry } = being;
     const { badge, young, courting } = t.life;
-    if (!carry || badge.kind !== being.kind) return false;
+    if (!carry) return false;
+    // A um amigo de outra espécie, leva de vez em quando o que achou de bonito, ou uma fruta que lhe sobra.
+    if (badge.kind !== being.kind) return bondOf(being, badge.id).like > 0.5 && (carry.type === 'trinket' || (carry.type === 'fruit' && this.drive < 0.3)) && whim(being, 41, this.gave + badge.id, 1) > 0.3;
     const mine = young && bondOf(being, badge.id).like > 0.5;
     const pair = badge.id === being.mate || courting;
     if (carry.type === 'fruit') return (this.s.diet.fruit ?? 0) > 0 && (mine || pair || (this.drive < 0.3 && t.frail > 0.3));
     return pair && shiny(carry);
+  }
+  /** Alguém com quem ele quer andar, mesmo não sendo do bando. */
+  private chosen(t: Track): boolean {
+    const { being } = this.me;
+    return t.like > 0.6 && this.s.tame > 0.4 && (bondOf(being, t.life.badge.id).like > 0.45 || t.bulk > massOf(being));
   }
   /** O outro aceitou, ou não. */
   given(taken: boolean, now: number) {

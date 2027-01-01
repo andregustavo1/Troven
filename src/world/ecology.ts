@@ -13,6 +13,7 @@ import { MUTE, Stage, type Dweller, type Fx, type Lit } from '../life/stage';
 import { ROOMS, plan, type RegionKey } from './atlas';
 import type { Site } from './build';
 import { Field, Ghost } from './field';
+import type { Item } from '../items';
 import { halfOf, isPiece, plenty, sprung, treasures } from './lodes';
 import { dice, type Dice } from './random';
 import { most, settlers } from './settlers';
@@ -75,6 +76,7 @@ export class World implements Realm {
     if (empty) return;
     for (const b of settlers(this.random, () => this.next())) this.admit(b);
     for (const [room, item] of treasures()) { const t = sprung(room, this.field(room).things, this.random, item); if (t) this.field(room).things.push(t); }
+    this.lamps();
     this.sow(1);
     // Os passos das salas não caem todos juntos.
     let i = 0;
@@ -83,6 +85,12 @@ export class World implements Realm {
 
   // ------------------------------------------------------------------ pôr no lugar
 
+  /** As lanternas do mundo: as que os exploradores levam na bolsa e as esquecidas em três cantos. Só há estas. */
+  private lamps() {
+    const lit = (fuel: number): Item => ({ type: 'lantern', fuel, color: 0xff6ac8ff });
+    for (const b of this.beings.values()) if (b.role === 'explorer' && b.died === null && b.id !== this.hero) { const at = b.bag.indexOf(null); if (at >= 0) b.bag[at] = lit(0.5 + this.random() * 0.5); }
+    for (const room of ['vi2', 'co5', 'te1']) { const t = sprung(room, this.field(room).things, this.random, lit(0.8)); if (t) this.field(room).things.push(t); }
+  }
   /** Entra no mundo por um lugar que lhe sirva. */
   admit(b: Being) {
     b.dawn ||= this.time - (b.grown + this.random() * 6) * DAY;
@@ -385,6 +393,8 @@ export class World implements Realm {
       if (p) w.passing.push({ ...p, who: b, mind: null });
       else if (b.id !== w.hero) w.put(b, b.room, b.x, b.y, null);
     }
+    // Um mundo guardado antes de haver lanternas ganha as dele.
+    if (!text.includes('"lantern"')) w.lamps();
     return w;
   }
 }

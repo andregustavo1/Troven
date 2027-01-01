@@ -369,7 +369,9 @@ export class Senses {
         const matters = o.weapon === 'aimed' || o.striking ? 1 : clamp(0.3 + t.bulk / mass, 0.3, 1);
         const pushy = matters * (0.16 + min(1, hypot(o.vx, o.vy) / 130) * 0.45 + clamp(t.coming / 120, 0, 0.35) + (o.weapon === 'aimed' ? 0.6 : o.weapon === 'held' ? 0.2 : 0) + max(t.eyes * 0.45, o.striking ? 0.25 : 0) + (busy ? 0.16 : 0) + (alone && badge.kind === being.kind && !o.young && !o.courting && badge.id !== being.mate ? 0.16 + (home ? 0.22 : 0) : 0)) - (o.low ? 0.42 : 0);
         // Cada um tem o seu limite, e a quem está por perto há tempo ele se acostuma.
-        const bear = 0.2 + temper.tolerant * 0.36 + max(0, t.like) * 0.6 + min(0.3, t.known * 0.008) - (home ? 0.08 : 0);
+        const bear = 0.2 + temper.tolerant * 0.36 + max(0, t.like) * 0.6 + min(0.3, t.known * 0.008) - (home ? 0.08 : 0)
+          // Na época do par, um da mesma espécie pode chegar bem perto, mais ainda se vem dançando.
+          + (badge.kind === being.kind && !o.young && !o.striking && ripe(being) ? (o.courting ? 0.7 : 0.35) : 0);
         t.unease = clamp(t.unease + (pushy > bear ? (pushy - bear) * (1 - t.gap / space) * 2.1 : -0.1) * dt, 0, 1.4);
         // Companhia tranquila, sem arma na mão, amansa quem é de se amansar.
         if (pushy < 0.24 && o.weapon !== 'held' && t.heat < 0.1 && t.like < 0.42 && t.known > 3) this.pleased(o, dt * 0.012 * (0.4 + temper.curious), scene.time);
@@ -377,13 +379,13 @@ export class Senses {
     }
   }
 
-  /** Alguém fez algo por ele: presente, ajuda, um tempo tranquilo por perto. */
+  /** Alguém fez algo por ele: presente, ajuda, um tempo tranquilo por perto. Quanto mais já gosta, mais custa gostar ainda mais. */
   pleased(by: Life, how: number, now: number) {
     const own = by.badge.kind === this.me.badge.kind ? 1 : this.s.tame;
     const t = this.know(by);
     t.heat = max(0, t.heat - how);
     t.unease = max(0, t.unease - how);
-    feel(this.me.being, by.badge.id, { like: how * own, fear: -how * 0.6 }, now);
+    feel(this.me.being, by.badge.id, { like: how * own * (1 - 0.65 * max(0, bondOf(this.me.being, by.badge.id).like)), fear: -how * 0.6 }, now);
     // O bem que um faz conta um pouco para toda a espécie dele.
     judge(this.me.being, by.badge.kind, how * 0.12 * own);
   }

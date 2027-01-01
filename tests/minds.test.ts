@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Actor } from '../src/life/actor';
 import { reserveOf } from '../src/life/hunger';
 import { SPECIES, type Kind } from '../src/life/species';
-import { Folk } from '../src/life/folk';
+import { Folk, tend } from '../src/life/folk';
 import { World } from '../src/world/ecology';
 import { arena, floorOf, hero, put, run, someone, still } from './arena';
 
@@ -84,5 +84,59 @@ describe('a morte do pinguim', () => {
     const h = hero(arena(), 200);
     expect(reserveOf(h.being)).toBeCloseTo(reserveOf(someone('penguin')), 0);
     expect(SPECIES[h.being.kind]).toBe(SPECIES.penguin);
+  });
+});
+
+describe('amigos', () => {
+  const fond = (like: number) => ({ like, fear: 0, warned: 0, seen: 0, over: 0 });
+
+  it('quem gosta de alguém o segue, e fruta ganha não o prende num canto', () => {
+    const stage = arena({ cols: 120 });
+    const h = hero(stage, 200);
+    const it1 = put(stage, someone('salamandra', { id: 901, seed: 777 }), 330);
+    it1.being.bonds.set(h.being.id, fond(0.9));
+    it1.being.carry = { type: 'fruit', of: 'gota' };
+    it1.mind.gained(stage.time);
+    let guarded = 0;
+    run(stage, 10, undefined, {}, () => { if (it1.mind.intent.act === 'guard') guarded++; });
+    expect(guarded).toBe(0);
+    expect(Math.abs(it1.x - h.x)).toBeLessThan(150);
+  });
+
+  it('pinguins leais e valentes entram na briga de um amigo atacado; sem ninguém atacado, não', () => {
+    const fights = (foe: boolean) => {
+      const stage = arena({ cols: 100 });
+      const h = hero(stage, 300);
+      const mates = [0, 1, 2, 3].map((i) => put(stage, someone('penguin', { id: 910 + i, seed: 50 + i, pack: 77, temper: { brave: 0.9, loyal: 0.95 } }), 340 + i * 24));
+      for (const m of mates) { m.being.spear = { shaft: 'espeto', tip: 'espeto' }; m.being.bonds.set(h.being.id, fond(0.6)); }
+      const beast = foe ? put(stage, someone('furia', { id: 930, seed: 777 }), 220) : null;
+      if (beast) beast.being.fuel = reserveOf(beast.being) * 0.2;
+      let n = 0;
+      run(stage, 12, undefined, {}, () => { h.being.life = 4; for (const m of mates) if (!m.dead && m.mind.intent.act === 'fight') n++; });
+      return n;
+    };
+    expect(fights(true)).toBeGreaterThan(60);
+    expect(fights(false)).toBe(0);
+  });
+});
+
+describe('lanternas', () => {
+  it('a acesa se gasta, apaga, e enche junto do fogo', () => {
+    const l = { type: 'lantern' as const, fuel: 0.01, color: 0xffffffff };
+    for (let i = 0; i < 600; i++) tend(l, 0.1, 0, 0, []);
+    expect(l.fuel).toBe(0);
+    let full = 0;
+    for (let i = 0; i < 60; i++) if (tend(l, 0.1, 0, 0, [{ x: 20, y: 0 }])) full++;
+    expect([l.fuel, full]).toEqual([1, 1]);
+  });
+  it('existem no mundo, e um mundo guardado antes delas as ganha uma vez só', () => {
+    const count = (w: World) => JSON.stringify([...w.beings.values()].map((b) => [b.bag, b.carry])).split('"lantern"').length + [...w.fields.values()].flatMap((f) => f.things).filter((t) => t.item.type === 'lantern').length - 1;
+    const w = new World(11);
+    const n = count(w);
+    expect(n).toBeGreaterThan(5);
+    expect(count(World.load(w.save())!)).toBe(n);
+    for (const b of w.beings.values()) b.bag = b.bag.map((i) => (i?.type === 'lantern' ? null : i));
+    for (const f of w.fields.values()) f.things = f.things.filter((t) => t.item.type !== 'lantern');
+    expect(count(World.load(w.save())!)).toBeGreaterThan(5);
   });
 });

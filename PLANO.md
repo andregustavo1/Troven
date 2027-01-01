@@ -298,10 +298,13 @@ Sai primeiro um piloto jogável, publicado; o resto entra depois, em atualizaç�
 ## Depois do piloto
 
 Ficou de fora, por decisão da ordem das entregas:
-- Tela de mapa, com ícones; trocas com os pinguins; lanternas para os lugares escuros.
-- Amizade a fundo e montarias (quais se deixam amansar é segredo: não contar ao usuário).
+- Tela de mapa, com ícones; trocas com os pinguins.
+- Montarias (quais se deixam amansar é segredo: não contar ao usuário).
 - Acabamento de cenários: quedas d'água, cores das estações, abrigos em algumas salas.
 - O que cada alma faz com a lança.
+
+Feito depois do piloto: amigos seguem de sala em sala, levam presentes e entram na briga um do outro (regra de todos, pinguins e
+bichos); lanternas (acesas só na mão, gastam-se e enchem junto do fogo; os exploradores têm a sua).
 
 Decisões nossas, contadas a ele, que ele pode mudar: ao morrer, acorda no território de pinguins conhecido mais perto; golpe de bicho
 pequeno fere em vez de derrubar; uma espécie pode sumir para sempre.
