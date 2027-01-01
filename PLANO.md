@@ -420,6 +420,11 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 - **Plantas:** a mesma nas duas salas; todas deixam subir desde o chão; pular já agarra, e de um cipó para outro gruda.
 - **Segundo pulo na parede:** vai para cima, e os outros pinguins e os bichos que pulam também fazem.
 
+### Cooperação na espécie (do usuário; feita)
+- **Ninguém come carne da própria espécie**, salvo os poucos canibais: para a maioria, cooperar é a melhor estratégia.
+- **O rei dos pinguins** não caça os seus, anda em bando e os guia; havendo briga entre eles, usa a força sem pensar.
+- *Nosso:* a regra da carne vale para o jogador. Um golpe solto de um igual é aviso, e só o segundo é briga. Iguais começam menos brigas entre si.
+
 ### Brigas com desfecho e o rei apex (do usuário; feita)
 - **Conflito:** um golpe certeiro fazia o atacante esfriar e largar a luta. Agora, trocados os golpes, é vida ou morte:
   a maioria das brigas acaba com um morto, e poucas de outro jeito, sem proporção fixa. Avisos e ameaças podem ou não virar briga (do usuário).

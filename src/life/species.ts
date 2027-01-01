@@ -38,7 +38,7 @@ export type ShotKind = 'ember' | 'bolt' | 'water' | 'stone' | 'spike' | 'gum' | 
 /** O que uma espécie sabe fazer além de andar e morder. */
 export type Gift =
   | 'blind' | 'camo' | 'still' | 'burrow' | 'blink' | 'dodge' | 'jet' | 'lamp' | 'thief' | 'spear' | 'caller' | 'calm' | 'garden' | 'lure'
-  | 'link' | 'hang' | 'rooted' | 'gossip' | 'umbrella' | 'mount' | 'rider' | 'wind' | 'float' | 'gills' | 'quake';
+  | 'link' | 'hang' | 'rooted' | 'gossip' | 'umbrella' | 'mount' | 'rider' | 'wind' | 'float' | 'gills' | 'quake' | 'cannibal';
 
 /** Um golpe: até onde alcança, o que tira e com que parte do corpo. Um pinguim tem 4 de vida. */
 export interface Attack {
@@ -237,7 +237,7 @@ const BODIES: Record<BodyKey, Species> = {
     mass: 1.7, life: 15, walk: 44, run: 146, legs: middle, temper: mood(0.55, 0.65, 0.45, 0.35, 0.9), group: [3, 4], gifts: ['caller'], likes: { furia: -0.8 },
     attacks: [bite(4), leap(3.8)], homes: { ruins: 1, plains: 1 }, voice: ['click', 1.2], gives: ['ferro'], half: 10, tall: 17 }),
   furia: drake('furia', {
-    hours: 'day', mass: 3.4, life: 40, walk: 48, run: 188, legs: { ...middle, jump: 56, leap: 190, tall: 3 }, temper: mood(0.95, 0.95, 0.4, 0.08, 0.2, 0.7), size: [1, 1.25], sight: 320,
+    hours: 'day', gifts: ['cannibal'], mass: 3.4, life: 40, walk: 48, run: 188, legs: { ...middle, jump: 56, leap: 190, tall: 3 }, temper: mood(0.95, 0.95, 0.4, 0.08, 0.2, 0.7), size: [1, 1.25], sight: 320,
     attacks: [bite(7), leap(6, 130), tail(4)], homes: { valley: 1, ashwood: 1 }, tame: 0.05, voice: ['roar', 1], gives: ['chifre', 'pyro'], half: 13, tall: 22 }),
   pulso: drake('pulso', {
     mass: 2.2, life: 18, walk: 34, run: 118, legs: { ...middle, jump: 70, leap: 230 }, temper: mood(0.6, 0.55, 0.65, 0.4, 0.4), gifts: ['jet'], tame: 0.4,
@@ -252,7 +252,7 @@ const BODIES: Record<BodyKey, Species> = {
     shell: 0.6, hours: 'night', mass: 2.2, life: 18, walk: 30, run: 126, legs: middle, temper: mood(0.55, 0.65, 0.3, 0.3, 0.3), gifts: ['burrow'], ears: 260,
     attacks: [leap(5, 70), bite(4.6)], homes: { crater: 1, dunes: 2 }, voice: ['hiss', 0.8], gives: ['pedra'], half: 11, tall: 15 }),
   mandibula: drake('mandibula', {
-    mass: 4, life: 32, walk: 26, run: 90, legs: { ...large, tall: 3 }, temper: mood(0.75, 0.6, 0.15, 0.3, 0.2, 0.9), diet: { meat: 1, ore: 0.1 }, size: [0.95, 1.25],
+    gifts: ['cannibal'], mass: 4, life: 32, walk: 26, run: 90, legs: { ...large, tall: 3 }, temper: mood(0.75, 0.6, 0.15, 0.3, 0.2, 0.9), diet: { meat: 1, ore: 0.1 }, size: [0.95, 1.25],
     attacks: [bite(8, 14, { r: 7, rest: 0.8 }), butt(4)], homes: { bones: 1, salt: 1 }, voice: ['roar', 0.8], gives: ['osso'], half: 13, tall: 18 }),
   costela: drake('costela', {
     mass: 2.4, life: 20, walk: 30, run: 112, legs: climber, temper: mood(0.6, 0.7, 0.3, 0.25, 0.3),
@@ -296,7 +296,7 @@ const BODIES: Record<BodyKey, Species> = {
     mass: 1.4, life: 11, walk: 34, run: 162, legs: fin, rest: 'swim', temper: mood(0.2, 0.1, 0.5, 0.6, 0.85), diet: { plant: 1, bug: 0.4, fruit: 0.9 }, made: 'fish', group: [2, 3], tame: 0.6,
     attacks: [tail(1.6, 24, { in: WET })], homes: { reef: 1, abyss: 1 }, voice: null, gives: ['espinha'], half: 9, tall: 10 }),
   abissal: drake('abissal', {
-    mass: 2.6, life: 22, walk: 18, run: 124, legs: fin, rest: 'swim', temper: mood(0.65, 0.7, 0.15, 0.2, 0.1, 0.7), diet: { fish: 1, meat: 1 }, gifts: ['lure'], hours: 'night',
+    mass: 2.6, life: 22, walk: 18, run: 124, legs: fin, rest: 'swim', temper: mood(0.65, 0.7, 0.15, 0.2, 0.1, 0.7), diet: { fish: 1, meat: 1 }, gifts: ['cannibal', 'lure'], hours: 'night',
     attacks: [bite(6, 12, { in: WET, dash: 190, r: 6 })], homes: { abyss: 2, crystal: 1 }, tame: 0.05, voice: null, gives: ['espinha'], half: 11, tall: 14 }),
   coralino: drake('coralino', {
     hours: 'day', mass: 5, life: 42, walk: 14, run: 74, legs: { ...fin, tall: 3 }, rest: 'swim', temper: mood(0.65, 0.25, 0.15, 0.6, 0.4), diet: { plant: 1, ore: 0.4, fruit: 0.5 }, gifts: ['still'], size: [1, 1.3], tame: 0.4,
@@ -356,7 +356,7 @@ const BODIES: Record<BodyKey, Species> = {
     brood: { rest: 0.45, clutch: [2, 4] }, hours: 'night', mass: 0.7, life: 6, walk: 40, run: 158, legs: climber, temper: mood(0.3, 0.2, 0.85, 0.5, 0.2, 1), diet: { meat: 0.5, plant: 0.6, bug: 0.8, fruit: 1 }, gifts: ['thief', 'dodge'], tame: 0.4,
     attacks: [grab(1)], homes: { village: 1, ruins: 1, crystal: 1, mine: 1 }, likes: { capote: -0.3 }, voice: ['click', 1.6], gives: ['ouro', 'ferro'], half: 8, tall: 14 }),
   bocarra: odd((c) => new Maw(c), [coat('#3a1a14', '#e0603a', '#d8ff6a', '#8a2a7a', '#ffb0f0'), coat('#142a24', '#3ac0a0', '#ffe06a', '#8a4a1a', '#ffd090'), coat('#2a1a3a', '#a05ae0', '#a0ffd0', '#8a1a3a', '#ff9ab0')], {
-    brood: { way: 'bud', clutch: [1, 1], rest: 4 }, mass: 6, life: 30, walk: 6, run: 14, legs: legs(0, 0, 2, 1), temper: mood(0.9, 0.6, 0.05, 0.2, 0.1, 0.9), diet: { meat: 1, bug: 0.6, fish: 0.6 }, gifts: ['rooted', 'lure', 'camo'], tame: 0.02, sight: 60, ears: 90,
+    brood: { way: 'bud', clutch: [1, 1], rest: 4 }, mass: 6, life: 30, walk: 6, run: 14, legs: legs(0, 0, 2, 1), temper: mood(0.9, 0.6, 0.05, 0.2, 0.1, 0.9), diet: { meat: 1, bug: 0.6, fish: 0.6 }, gifts: ['cannibal', 'rooted', 'lure', 'camo'], tame: 0.02, sight: 60, ears: 90,
     attacks: [snap(8, 6, { act: 0.24, rest: 1.4, r: 14, push: 30, dash: 0 })], homes: { swamp: 1, fungi: 1, crater: 1 }, voice: ['low', 0.8], gives: ['osso'], half: 14, tall: 9 }),
   espia: odd((c) => new Peeper(c), [coat('#14302a', '#5ae0a0', '#ff8a2a', '#4a2a5a', '#d08aff'), coat('#301420', '#ff6a8a', '#4affd0', '#2a3a5a', '#8ac0ff'), coat('#1a1a34', '#8a8aff', '#ffd84a', '#5a2a1a', '#ff9a6a')], {
     brood: { way: 'bud', clutch: [1, 2], rest: 0.34 }, mass: 0.5, life: 5, walk: 4, run: 10, legs: { ...climber }, rest: 'wall', temper: mood(0.15, 0.1, 1, 0.8, 0.4), diet: { bug: 0.8, light: 1 }, gifts: ['gossip', 'caller', 'rooted'], sight: 420, tame: 0.5,

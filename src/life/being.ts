@@ -239,7 +239,8 @@ export function looks(kind: Kind, bulk: number, armed: number, frail: number): n
 /** Quanto uma espécie, com este tamanho aparente, interessa como caça a outra; em bando (`band` acima de 1), dá para sonhar mais alto. */
 export function preyFor(hunter: Kind, weight: number, prey: Kind, bulk: number, band = 1): number {
   const want = SPECIES[hunter].diet[SPECIES[prey].made] ?? 0;
-  if (!want || hunter === prey) return 0;
+  // Quem é canibal só se atreve com um igual bem menor.
+  if (!want || (hunter === prey && (!has(hunter, 'cannibal') || bulk > weight * band * 0.8))) return 0;
   const ratio = bulk / (weight * band);
   // Pequeno demais não vale a corrida; grande demais, a briga.
   const fit = ratio < 0.08 ? ratio / 0.08 : ratio < 1.1 ? 1 : Math.max(0, 1 - (ratio - 1.1) / 1.6);

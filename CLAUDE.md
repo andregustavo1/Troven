@@ -42,6 +42,8 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
   Ninguém come de barriga cheia. Nada em que se sobe flutua: ou pende da rocha, ou é planta que nasce do chão (`Vine.root`).
   A planta que passa de uma sala para outra é a mesma nas duas (`Vine.kin`). No ar, o pinguim se agarra sozinho ao cipó por que passa, menos apontando para baixo (decisões do usuário).
 
+- Cada patch publicado ganha um número e uma linha em `PATCHES.md`, sem segredos.
+
 ## Git: sempre direto na `main`
 
 - Todo commit é feito e enviado **direto na `main`, sem exceção**. Não crie outras
@@ -78,6 +80,8 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Quebrar uma parte troca o perigo, não acaba com ele. O aviso do golpe não muda.
 - Não se diz mais "chefe": é **predador apex**. Só há um de cada no mundo, não renasce, e deixa a alma ao morrer. O mamute não volta.
   O **rei dos pinguins é um apex** (decisão do usuário), com alma própria (`SOULS.penguin`) e sem herdeiro; regra para apex usa `reigns`, não só `isApex`.
+- Ninguém come nem caça os da própria espécie, nem com fome, e isso vale para o jogador; as exceções são os poucos canibais (`cannibal`, em `species.ts`; quais, não contar).
+  Entre iguais, o primeiro golpe passa por engano: vira aviso. O rei guia o bando pela terra dos seus e aparta à força a briga deles (decisões do usuário).
 - Briga direta é vida ou morte na cabeça das criaturas (decisão do usuário): a maioria acaba em morte, poucas em fuga ou rendição, sem proporção fixa
   (`duel`, em `src/life/mind.ts`). Aviso e ameaça não são briga. Por isso ninguém começa uma à toa. Mexeu nisso, medir duas semanas de mundo: é fácil extinguir espécies.
 - Bichos comuns (sapo, caranguejo) foram recusados: as criaturas são inventadas, coloridas, cada uma com seu jeito. As exceções são do usuário e vêm do jogo antigo: lobos e

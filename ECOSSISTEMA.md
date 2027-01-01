@@ -289,6 +289,9 @@ se medem: corpo erguido, boca aberta, avanço curto. Só depois vem o golpe, e q
 **Briga é vida ou morte.** Aviso e ameaça podem dar em nada; trocados os golpes, quase sempre um dos dois morre. Poucos correm ou se rendem:
 os medrosos, os feridos, os que não têm como vencer. Como todos sabem disso, a maioria avisa, mede forças ou abre espaço antes de começar.
 
+**Entre iguais.** A maioria das espécies vive melhor cooperando: ninguém caça nem come os seus, nem com fome. Poucas são canibais. Um golpe solto
+de um igual é recebido com um aviso; insistir é que vira briga.
+
 **Predadores apex entre si.** Ao se esbarrarem, medem-se como os outros: uns se evitam, outros disputam. Dificilmente algum morre disso, mas pode.
 
 ## 11. Corpo, ferida e morte
@@ -332,7 +335,8 @@ Com o jogo fechado, o mundo para. Ele volta de onde estava.
 - O “nutt” chama atenção; segurando, com uma direção, vira gesto: ameaçar, pedir paz, apontar.
 - O botão secundário guarda a lança nas costas e a traz de volta; segurado, larga o que está na mão.
 
-**Na vila** há moradores, filhotes, guardas e o rei, um apex, que tem uma lança só dele e deixa uma alma. Exploradores andam pelo mundo e ajudam em luta. Exilados
+**Na vila** há moradores, filhotes, guardas e o rei, um apex, que tem uma lança só dele e deixa uma alma. Ele anda com o bando pela terra dos seus
+e aparta à força as brigas entre eles. Exploradores andam pelo mundo e ajudam em luta. Exilados
 moram nas ruínas e não gostam de ninguém de lá.
 
 **Pausa.** Para o jogo, tira o som e mostra as estatísticas: cada criatura com o seu rosto, apagado enquanto você não a viu, com quantas

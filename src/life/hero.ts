@@ -18,7 +18,7 @@ import { Pulse, signsOf, type Signs } from './signs';
 import { felt, gait, jawOf, leftovers, stoopOf, suffer } from './blows';
 import { lanceHurt, lantern, tend } from './folk';
 import { GRIP, HOLDING, burden, hold, loadOf } from './grip';
-import { HUNGER, burn, carcass, eat, eats, edible, full, lack, mend, pace, reserveOf, rot, savor, spend, tear } from './hunger';
+import { HUNGER, burn, carcass, eat, eats, edible, full, lack, mend, pace, palatable, reserveOf, rot, savor, spend, tear } from './hunger';
 import { gapOf, type Blow, type Haunt, type Life, type Outcome, type Sign, type Thing, type Weapon } from './life';
 import type { Peer } from './ground';
 import type { Mode } from './puppet';
@@ -588,7 +588,7 @@ export class Hero implements Dweller {
       if (d < GRASP.fruit && d < near) [best, near] = [{ verb: 'take', fruit: f }, d];
     }
     if (best) return best;
-    for (const l of stage.lives) if (l !== this && l.dead && l.being.flesh > 0 && edible(l.being) && gapOf(this, l) < GRASP.corpse) return { verb: 'take', who: l };
+    for (const l of stage.lives) if (l !== this && l.dead && l.being.flesh > 0 && edible(l.being) && palatable(this.being.kind, l.being.kind) && gapOf(this, l) < GRASP.corpse) return { verb: 'take', who: l };
     // Junto de quem confia nele a ponto de o levar.
     if (this.steed) return { verb: 'ride' };
     const friend = this.ahead(10);

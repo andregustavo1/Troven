@@ -1,7 +1,7 @@
 import { isFood, staleness, type Food, type Item } from '../items';
 import { FRUITS } from '../world/fruits';
 import { fullLife, massOf, type Being } from './being';
-import { SPECIES, type Kind } from './species';
+import { SPECIES, has, type Kind } from './species';
 import { fatten } from './variety';
 
 /**
@@ -92,11 +92,14 @@ export const hunts = (b: Being) => { const { diet } = SPECIES[b.kind]; return ma
 /** Pasta planta, pedra ou luz? */
 export const grazes = (b: Being) => { const { diet } = SPECIES[b.kind]; return max(diet.plant ?? 0, diet.ore ?? 0, diet.light ?? 0); };
 
+/** Ninguém come carne dos seus, nem morrendo de fome; só os poucos canibais. Vale também para quem joga. */
+export const palatable = (eater: Kind, meat: Kind) => eater !== meat || has(eater, 'cannibal');
+
 /** Come do cadáver por `dt` segundos; devolve quanto tirou dele. Vários podem comer do mesmo, e quem quiser larga pela metade. */
 export function eat(b: Being, from: Being, dt: number): number {
   const whole = reserveOf(b);
   // De barriga cheia, para: o resto fica para os outros.
-  const got = full(b) ? 0 : min(from.flesh, whole * HUNGER.bite * dt, whole - b.fuel);
+  const got = full(b) || !palatable(b.kind, from.kind) ? 0 : min(from.flesh, whole * HUNGER.bite * dt, whole - b.fuel);
   if (got <= 0) return 0;
   from.flesh -= got;
   b.fuel += got;
@@ -112,10 +115,11 @@ export function graze(b: Being, dt: number, plenty = 1) {
 /** Quanto o corpo desta espécie aproveita isto, de 0 a 1. */
 export function eats(kind: Kind, item: Item): number {
   const { diet } = SPECIES[kind];
+  if (item.type === 'meat' && !palatable(kind, item.from)) return 0;
   return item.type === 'fruit' ? diet.fruit ?? 0 : item.type === 'meat' ? diet[SPECIES[item.from].made] ?? 0 : 0;
 }
-/** Quanto lhe apetece: carne dos seus, nada. */
-export const craves = (kind: Kind, item: Item) => (item.type === 'meat' && item.from === kind ? 0 : eats(kind, item));
+/** Quanto lhe apetece. */
+export const craves = eats;
 export const caloriesOf = (item: Food) => (item.type === 'fruit' ? FRUITS[item.of].food * (item.left ?? 1) : item.food);
 /** Come o que tem na mão ou na boca, até encher; verdadeiro se acabou com ele. O que não coube continua lá. */
 export function savor(b: Being, item: Food): boolean {
@@ -137,7 +141,7 @@ function nurse(b: Being, got: number) {
 export const full = (b: Being) => fed(b) > 0.985;
 /** Arranca um pedaço do cadáver: o tamanho é o da mordida de quem tira, e os corpos grandes dão muitos. */
 export function tear(b: Being, from: Being): Food | null {
-  if (!edible(from) || from.flesh <= 0) return null;
+  if (!edible(from) || from.flesh <= 0 || !palatable(b.kind, from.kind)) return null;
   let food = min(from.flesh, max(HUNGER.cut, reserveOf(b) * 0.25));
   // Uma lasca que sobraria vai junto.
   if (from.flesh - food < food * 0.3) food = from.flesh;

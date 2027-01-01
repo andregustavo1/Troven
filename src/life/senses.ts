@@ -61,6 +61,8 @@ export interface Track {
   face: number;
   /** Medo que lhe passaram dele, e de que espécie veio o aviso: só o tempo diz se era verdade. */
   rumor: number;
+  /** Hora do último golpe de um igual que passou por engano. */
+  amiss: number;
   rung: Kind | null;
   /** Hora em que ele pediu paz, e em que o ameaçou de longe; zero é nunca. */
   vow: number;
@@ -110,7 +112,7 @@ export class Senses {
       const { x, y, bulk } = life;
       this.tracks.set(id, (t = {
         life, sure: 0, x, y, known: 0, here: 0, gap: 999, coming: 0, bulk, frail: 0, sore: 0, lean: 0, noted: 0, eyes: 0, yields: false, after: 0, firm: 0, halts: 0, moving: false, heat: 0, unease: 0, bored: 0, warned: 0, threat: 0, odds: 0.5, like: 0, prey: 0,
-        face: 0, rumor: 0, rung: null, vow: 0, dared: -99, called: 0, beckon: 0, dozing: 0, settled: 0,
+        face: 0, rumor: 0, amiss: -99, rung: null, vow: 0, dared: -99, called: 0, beckon: 0, dozing: 0, settled: 0,
       }));
     }
     // Quem saiu e voltou é outro corpo com o mesmo dono.

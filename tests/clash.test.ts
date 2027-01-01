@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { fullLife, KING } from '../src/life/being';
+import { fullLife, KING, preyFor } from '../src/life/being';
+import { eat, eats, hunts, tear } from '../src/life/hunger';
 import { ripen } from '../src/life/brood';
 import { leftovers } from '../src/life/blows';
-import type { Kind } from '../src/life/species';
+import { has, KINDS, type Kind } from '../src/life/species';
 import { SOULS } from '../src/souls';
 import { World } from '../src/world/ecology';
 import { dice } from '../src/world/random';
-import { arena, corners, put, run, someone } from './arena';
+import { arena, corners, hero, put, run, someone } from './arena';
 
 describe('toda briga tem desfecho', () => {
   const calm = new Set(['roam', 'comfort', 'idle', 'graze', 'travel', 'watch', 'sleep', 'preen', 'inspect', 'play', 'eat']);
@@ -19,7 +20,8 @@ describe('toda briga tem desfecho', () => {
       corners(st);
       const two = [put(st, someone(a, { seed: 50 + n * 13 }), 600), put(st, someone(b, { seed: 70 + n * 17 }), 640)] as const;
       for (const o of two) if (o.being.kind === 'penguin') o.being.spear = { shaft: 'espeto', tip: 'espeto' };
-      two[1].take({ from: two[0], hurt: fullLife(two[1].being) * 0.08, x: two[1].x, y: two[1].y - 8, angle: 0, push: 40, how: 'bite', kind: 'bite' } as never);
+      // Entre iguais, o primeiro golpe passa por engano.
+      for (let k = 0; k < (a === b ? 2 : 1); k++) two[1].take({ from: two[0], hurt: fullLife(two[1].being) * 0.08, x: two[1].x, y: two[1].y - 8, angle: 0, push: 40, how: 'bite', kind: 'bite' } as never);
       fights++;
       // Largados um ao lado do outro, como se nada tivesse havido, antes de qualquer desfecho.
       let idle = 0;
@@ -79,4 +81,64 @@ describe('quem quase não vê os seus se reproduz mais depressa', () => {
     expect(urge(0.5)).toBeGreaterThan(0);
     expect(urge(0)).toBeGreaterThan(urge(0.5) * 2);
   });
+});
+
+describe('a espécie coopera', () => {
+  const meat = (from: Kind) => ({ type: 'meat', from, food: 30 }) as const;
+  it('ninguém come carne dos seus, nem com fome, a não ser os canibais', () => {
+    for (const kind of KINDS) expect(eats(kind, meat(kind)) > 0).toBe(has(kind, 'cannibal') && hunts(someone(kind)) > 0);
+    expect(KINDS.filter((k) => has(k, 'cannibal')).length).toBeLessThan(8);
+    for (const kind of ['penguin', 'lobo', 'urso'] as Kind[]) {
+      const [b, dead] = [someone(kind), someone(kind, { seed: 9 })];
+      b.fuel = 1;
+      dead.flesh = 50;
+      expect(eat(b, dead, 1)).toBe(0);
+      expect(tear(b, dead)).toBeNull();
+      expect(preyFor(kind, 2, kind, 0.5)).toBe(0);
+    }
+  });
+  it('um esbarrão de lança entre pinguins é aviso; insistir vira briga', () => {
+    let [first, second] = [0, 0];
+    for (let n = 0; n < 6; n++) {
+      const st = arena({ cols: 120 });
+      st.time = 400;
+      corners(st);
+      const h = hero(st, 430);
+      const v = put(st, someone('penguin', { seed: 30 + n, role: 'villager' }), 460);
+      v.being.spear = { shaft: 'espeto', tip: 'espeto' };
+      run(st, 1, h);
+      const hit = () => v.take({ from: h, hurt: 0.8, x: v.x, y: v.y - 8, angle: 0, push: 30, how: 'throw', kind: 'spear' } as never);
+      hit();
+      run(st, 2.5, h);
+      if (v.mind.intent.act === 'fight') first++;
+      hit();
+      let fought = false;
+      run(st, 2, h, {}, () => { if (['fight', 'flee', 'bow'].includes(v.mind.intent.act)) fought = true; });
+      if (fought) second++;
+    }
+    expect(first).toBeLessThanOrEqual(1);
+    expect(second).toBeGreaterThanOrEqual(5);
+  }, 30000);
+  it('o rei aparta a briga dos seus, e o bando anda atrás dele', () => {
+    const BOLD = { brave: 1, fierce: 0.8, curious: 0.5, tolerant: 0.2, loyal: 0.5, greedy: 0.3 };
+    let [parted, led] = [0, 0];
+    for (let n = 0; n < 4; n++) {
+      const st = arena({ cols: 160 });
+      st.random = dice(n + 1);
+      st.time = 400;
+      corners(st);
+      const mk = (seed: number, x: number, more = {}) => { const a = put(st, someone('penguin', { seed, role: 'villager', pack: 77, ...more }), x); a.being.spear = { shaft: 'espeto', tip: 'espeto' }; return a; };
+      const k = mk(21, 500, { rank: 'king', role: 'king', size: undefined, plain: false });
+      const [a, b] = [mk(50 + n, 560, { pack: 5, temper: BOLD }), mk(70 + n, 600, { pack: 6, temper: BOLD })];
+      const c = mk(90 + n, 470);
+      run(st, 1.5);
+      for (const [x, y] of [[a, b], [b, a], [a, b], [b, a]] as const) y.take({ from: x, hurt: 0.3, x: y.x, y: y.y - 8, angle: 0, push: 20, how: 'throw', kind: 'spear' } as never);
+      let step = false;
+      run(st, 12, undefined, {}, () => { const i = k.mind.intent; if (i.act === 'fight' || [a, b].some((p) => p.mind.intent.act === 'bow')) step = true; });
+      if (step) parted++;
+      if ((c.mind as unknown as { leader(): { life: unknown } | null }).leader()?.life === k) led++;
+    }
+    expect(parted).toBeGreaterThanOrEqual(3);
+    expect(led).toBeGreaterThanOrEqual(3);
+  }, 30000);
 });

@@ -278,11 +278,14 @@ export abstract class Society extends Senses {
   protected leader(): Track | null {
     const { me } = this;
     const { being } = me;
+    if (me.crowned) return null;
     let top: Track | null = null;
     let [best, id] = [me.bulk * (1 - me.stoop * 0.6), me.badge.id];
     for (const t of this.tracks.values()) {
       const { badge } = t.life;
       if (t.life.dead || t.life.young || badge.clan !== being.pack) continue;
+      // Quem tem a coroa guia, e ninguém discute.
+      if (t.life.crowned) return t;
       const k = t.bulk * (1 - t.frail * 0.6) * (1 - bondOf(being, badge.id).over * 0.9);
       if (k > best + 0.02 || (abs(k - best) <= 0.02 && badge.id < id)) [top, best, id] = [t, k, badge.id];
     }
@@ -374,13 +377,15 @@ export abstract class Society extends Senses {
     const { being } = this.me;
     this.led = being.errand !== null && this.led;
     if (being.home === being.room || being.errand || being.brood || being.nest || scene.time < this.checked) return;
+    // Junto do rei, a casa espera.
+    if (awake > 0.3 && this.drive < 0.6 && this.leader()?.life.crowned) return;
     if (awake > 0.4 && !being.sated && !(bound(being) && this.drive < 0.6)) return;
     this.checked = scene.time + 6 + this.random() * 8;
     const to = being.grown < 0.8 ? null : this.wayTo(scene, being.home);
     if (to && (bound(being) || this.random() < 0.8)) { being.errand = { to, at: scene.time }; being.aim = being.home; }
     else if (!to || this.random() < 0.2) this.settleHere();
   }
-  private checked = 0;
+  protected checked = 0;
   /** Vai atrás de quem o guia. */
   protected led = false;
   protected settleHere() {

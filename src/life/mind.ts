@@ -9,7 +9,7 @@ import { ripe } from './brood';
 import { omen, pelting, stirs, strain } from './climate';
 import { alert, nocturnal, prowl } from './clock';
 import { GRIP, HOLDING } from './grip';
-import { caloriesOf, craves, fed, full, grazes, hunts, lack, reserveOf } from './hunger';
+import { caloriesOf, craves, fed, full, grazes, hunts, lack, palatable, reserveOf } from './hunger';
 import type { Haunt, Life, Scene, Self, Thing } from './life';
 import { heed, judge, learn, note, recall, relish, skill, taste, turfOf, type Tactic } from './memory';
 import { clamp, smooth, type Track } from './senses';
@@ -127,14 +127,21 @@ export class Mind extends Leisure {
     if (lied) { heed(being, kind, -0.55); t.vow = 0; } else if (now - t.dared < 5) heed(being, kind, 0.16);
     if (t.rung) { heed(being, t.rung, 0.2); t.rung = null; }
     note(being, being.room, now, { bad: share * 0.7 + 0.05 });
-    // Um golpe perdido, no meio da briga dos outros, às vezes se releva.
-    if (!slip || this.random() > temper.tolerant) this.clash(t, -(0.05 + share * 1.5) * (1.25 - temper.brave * 0.6), now);
+    // De um igual com quem não tinha rixa, o primeiro golpe passa por engano: encara e avisa. Se vier outro, é briga.
+    if (this.peers(from) && !lied && share < 0.5 && being.life > fullLife(being) * 0.3 && this.duel?.id !== from.badge.id && t.like > -0.35 && now - t.amiss > 25) {
+      t.amiss = now;
+      t.heat = min(t.heat, 0.3);
+      this.wary = { id: from.badge.id, since: now, until: now + 5 + this.random() * 4 };
+    } else if (!slip || this.random() > temper.tolerant) this.clash(t, -(0.05 + share * 1.5) * (1.25 - temper.brave * 0.6), now);
     const { act, who } = this.intent;
     if (who?.life === from && (act === 'hunt' || act === 'fight')) {
       learn(being, this.tactic.kind, -0.04 - share * 0.4);
       if (act === 'hunt') relish(being, kind, -share * 0.7);
     }
   }
+
+  /** Da mesma espécie, e das que vivem melhor ajudando-se do que se devorando. */
+  private peers(o: Life) { return o.badge.kind === this.me.being.kind && !has(o.badge.kind, 'cannibal'); }
 
   /** Pegou a presa: leva para o canto dele, se for perto, e fica de guarda. */
   won(x: number, y: number, now: number) {
@@ -320,6 +327,14 @@ export class Mind extends Leisure {
   /** O que a briga pede dele agora. */
   private settleDuel(t: Track, now: number, dt: number, put: (act: Act, score: number, who: Track) => void) {
     const d = this.duel!;
+    // O rei chegou para apartar: a maioria baixa a cabeça antes de apanhar dele.
+    if (!d.lost && this.peers(t.life)) for (const k of this.tracks.values()) {
+      if (!k.life.crowned || k.life.dead || k.life.badge.kind !== this.me.being.kind || k.sure < 0.5 || k.gap > 130 || k.like < -0.4 || this.random() > dt * 0.9) continue;
+      this.duel = null;
+      t.heat = 0;
+      this.cowed = { id: k.life.badge.id, until: now + 4 + this.random() * 4 };
+      return;
+    }
     if (d.lost) {
       // Foge até estar longe, e não até a raiva do outro passar.
       if (now > d.lost && (t.gap > 190 || t.sure < 0.25 || now > d.lost + 14)) { this.duel = null; t.heat *= 0.2; return; }
@@ -481,7 +496,7 @@ export class Mind extends Leisure {
       const near = clamp(1.15 - t.gap / 320, 0.1, 1);
       const kin = being.pack !== 0 && being.pack === badge.clan && t.face > 0.35;
       if (o.dead) {
-        const eats = badge.kind === being.kind ? (drive > 1.2 && !kin ? 0.4 : 0) : (s.diet[SPECIES[badge.kind].made] ?? 0) * (1 + taste(being, badge.kind) * 0.5);
+        const eats = !palatable(being.kind, badge.kind) || (badge.kind === being.kind && (kin || t.like > 0.2)) ? 0 : (s.diet[SPECIES[badge.kind].made] ?? 0) * (1 + taste(being, badge.kind) * 0.5);
         // Um cadáver é comida para quem come aquilo, e luto para quem gostava dele.
         if (eats > 0 && o.remains > 0.02 && !this.stuffed) {
           const worthwhile = min(1, 0.35 + (o.remains / massOf(being)) * 2.4);
@@ -516,7 +531,7 @@ export class Mind extends Leisure {
       const stand = this.cause(t) * (1 - worn * 0.85);
       if (stand > 0.05) {
         // Entrar na briga do outro é arriscar a vida por ele: só por quem vale isso, e só com ela acontecendo.
-        if ((o.striking || o.grip) && stand * (0.35 + temper.brave * 0.5) * (0.5 + t.odds) > 0.62) put('fight', stand, t);
+        if (being.rank === 'king' || (o.striking || o.grip) && stand * (0.35 + temper.brave * 0.5) * (0.5 + t.odds) > 0.62) put('fight', stand, t);
         else put('warn', stand * 0.75, t);
       }
       if (o !== captor) put('flee', max(t.threat * (1 - min(0.8, stand * 1.15)), min(1.3, beaten * near)) * shy * (this.cornered > 1 ? 0.35 : 1) * (this.duel && !this.duel.lost ? (this.duel.id === badge.id ? 0.25 : 0.6) : 1), t);
@@ -542,7 +557,7 @@ export class Mind extends Leisure {
       // Sem jeito de sair e com um estranho em cima: avisa, ou abre espaço, em vez de já morder.
       if (!pressed && t.gap < 44 && t.like < 0.25 && !kin && (t.threat > 0.2 || t.unease > 0.15)) put(t.odds * (0.5 + temper.brave * 0.8) > 0.45 ? 'warn' : 'back', 0.62, t);
       // Briga é vida ou morte, e todos sabem: antes de começar uma, a maioria avisa, mede forças ou vai embora.
-      const grave = pressed ? 1 : 0.2 + temper.fierce * 0.4;
+      const grave = (pressed ? 1 : 0.2 + temper.fierce * 0.4) * (this.peers(o) ? 0.5 : 1);
       if (s.attacks.length || has(being.kind, 'spear')) put('fight', reason * won * grave * (0.35 + t.odds * 1.15) * (0.55 + near * 0.45) * (pressed ? 1 : (1 - worn * 0.85) * (1 - max(0, -over) * 0.45)) * truce, t);
 
       if (this.duel?.id === badge.id) this.settleDuel(t, now, dt, put);
@@ -639,6 +654,13 @@ export class Mind extends Leisure {
     // De barriga cheia e curioso, vai conhecer o que nunca viu.
     if (!being.role && !being.errand && !being.brood && !being.nest && worst < 0.2 && drive < 0.35 && awake > 0.5 && !being.parent && this.random() < (dt / 520) * temper.curious ** 2 * 2) this.depart(scene);
     // Quem é de andar pelo mundo não para muito tempo no mesmo lugar.
+    // O rei anda pela terra dos seus, e chama o bando para ir junto.
+    if (being.rank === 'king' && !being.errand && !being.nest && !being.brood && awake > 0.5 && worst < 0.2 && drive < 0.6 && this.friends() > 0 && this.random() < dt / 110 && this.depart(scene)) {
+      being.errand!.at = now + 2.5;
+      this.checked = now + 90 + this.random() * 120;
+      scene.call({ from: me, kind: 'here', about: null, x: me.x, y: me.y, far: 420 });
+      this.says = 'call';
+    }
     if (being.role === 'explorer' && !being.errand && awake > 0.5 && worst < 0.3 && this.random() < dt / 120) this.depart(scene);
     // E o apex que está solto vai de sala em sala, atrás de quem comer.
     if (loose && !being.errand && awake > 0.3 && food < 0.15 && this.random() < dt / (range === 'roamer' ? 100 : 55)) this.depart(scene);
@@ -1362,7 +1384,7 @@ export class Mind extends Leisure {
     for (const q of this.tracks.values()) {
       const o = q.life;
       // Junto do corpo, o outro come sozinho.
-      if (!o.dead || q.sure < 0.12 || o.remains < 0.04 || o.badge.kind === being.kind || hypot(q.x - t.x, q.y - t.y) < 80 || !craves(kind, { type: 'meat', from: o.badge.kind, food: 1 })) continue;
+      if (!o.dead || q.sure < 0.12 || o.remains < 0.04 || !palatable(kind, o.badge.kind) || hypot(q.x - t.x, q.y - t.y) < 80 || !craves(kind, { type: 'meat', from: o.badge.kind, food: 1 })) continue;
       rate(will * near(q.x, q.y), () => put('tear', top, q));
     }
     for (const q of scene.things) if (isFood(q.item) && q.still && !q.kept && q !== this.vain && craves(kind, q.item) && hypot(q.x - t.x, q.y - t.y) > 60 && this.reachable(scene, q)) rate(will * near(q.x, q.y), () => put('pick', top, null, q));
@@ -1383,6 +1405,8 @@ export class Mind extends Leisure {
     if (!foe.after || foe.after === being.id || foe.firm < 0.15 || being.grown < 0.7) return 0;
     for (const t of this.tracks.values()) {
       if (t.life.badge.id !== foe.after) continue;
+      // O rei não deixa os seus se matarem: entra no meio, sem pensar, contra quem ele menos estima.
+      if (being.rank === 'king' && t !== foe && !t.life.dead && foe.life.badge.kind === being.kind && t.life.badge.kind === being.kind && foe.life.tense > 0.3) return foe.like > t.like + 0.1 ? 0 : 2.2;
       const care = t.like + (t.life.badge.kind === being.kind && foe.life.badge.kind !== being.kind ? 0.25 : 0);
       if (t === foe || t.life.dead || t.sure < 0.3 || care < 0.35 || foe.like > t.like - 0.2) return 0;
       return 2 * temper.loyal * min(1, care) * (0.3 + temper.brave * 0.95) * (0.2 + foe.odds * 1.35);
