@@ -502,6 +502,8 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
   ele é só mais um animal. O motivo: os apex são fortes, e o pinguim, fraco; habilidade roubada e fora da caixa entra. Cada uma depende do seu apex.
   - **Spear Master** (*nosso:* o Spearkin, `zagaia`): lança infinita. Arremessa a que segura sem ficar sem ela; não duplica: as que caem ou acertam se desintegram depois de um tempo.
   - **Skraev:** o tempo passa mais devagar quando o jogador acerta o alvo.
+  - **Reis declarados** (o dos pinguins e o Urso Rei): os da mesma espécie veem o jogador como o novo rei. Veneram, cumprimentam e nunca mais o atacam, nem atacados;
+    se percebem a intenção de matar, fogem. Não vale para apex sem reino, como o Alpha Dragon: os dragões são várias espécies.
   - As outras ficam em aberto, à espera das ideias dele.
 - **Quadrado ao lado da bolsa**, depois da primeira alma consumida: aberto, mostra as que se tem, cada uma com uma descrição bem breve, que dá só o clima e não
   entrega o que ela faz. Exceção, a pedido, à regra de ícones em vez de palavras; em inglês, como todo texto do jogo.
@@ -510,12 +512,11 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 - **As habilidades das almas se somam sem limite:** é assim que o jogador sai de presa para o topo da cadeia alimentar.
 - **Peça lendária só se une a peça lendária**, de qualquer apex, e a lança se desmonta com a **resina especial**. Todo apex tem o seu cabo e a sua ponta.
 - Tudo sai de uma vez, na mesma atualização.
-- **Em aberto:** o que uma arma lendária faz.
+- **Arma lendária dá o dobro de dano, e só isso.** A proposta de um poder em cada peça foi recusada.
 
 **Sugestão nossa, à espera dele:**
 - Mesmo dano nas três pontas, e os outros pinguins de lança também têm o efeito. Material comum continua sem queimar nem congelar.
 - No chão, brilho dourado que sobe devagar. O círculo do item na mão muda de cor, para o dourado significar só lendário.
 - Só "mundo novo" apaga as habilidades.
-- Lendária: o cabo muda o que a lança faz na mão e no voo, e a ponta, o que acontece com quem ela acerta; cada apex dá um poder a cada peça, sempre ativo, sem
-  botão. A ponta também tem uma das três utilidades. Peça lendária nunca se destrói, porque só existe uma.
+- O dobro é sobre uma lança comum do mesmo peso, e a ponta lendária também corta, esmaga ou fisga. Peça lendária nunca se destrói, porque só existe uma.
 - O rei passa a deixar as duas peças no lugar da lança pronta que deixa hoje.
