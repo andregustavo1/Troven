@@ -21,7 +21,8 @@ import { SPECIES } from './species';
 
 /** O que se ouve, se sente e se vê de um acontecimento. Nos testes, nada disso existe. */
 export interface Fx {
-  sound(name: string, x: number, y: number, volume?: number, rate?: number): void;
+  /** `carries`: ouve-se da sala inteira, cada vez mais baixo com a distância. */
+  sound(name: string, x: number, y: number, volume?: number, rate?: number, carries?: boolean): void;
   shake(amount: number, x: number, y: number): void;
   /** A pausa curta do golpe certeiro; `by` é quem bateu e quem levou. */
   pause(seconds: number, a: Life | null, b: Life | null): void;

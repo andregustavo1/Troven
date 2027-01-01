@@ -118,6 +118,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 ## Sons
 
 - Som novo sai sempre da biblioteca que o jogo já usa: os arquivos de `src/sfx` ou os packs CC0 listados em `src/sfx/CREDITOS.md`, montados por `tools/sfx.py`. Nunca criar som por conta própria. Variar volume e velocidade de um som existente pode.
+- Todo dano toca o som de pancada (`hit`), que se ouve da sala inteira e enfraquece com a distância (decisão do usuário).
 - Vozes dos inimigos: curtas e baixas, só um detalhe. Nada longo, alto ou estourando.
 - Depois de uma ligação o iPhone pode deixar o canal de áudio mudo para sempre: o primeiro toque abre um canal novo (`Sound.wake`), em vez de religar o antigo.
 - O iPhone só libera o som num toque de um dedo só, de até 0,75 s e quase parado: soltar o direcional não conta. O canal só é trocado num toque desses (`navigator.userActivation`).

@@ -175,7 +175,7 @@ export class Folk extends Actor {
     const { stage, being } = this;
     const did = o.take({ from: this, hurt: lanceHurt(being, e.speed, o, e.angle, weak, this.skin.combat.density), x: e.x, y: e.y, angle: e.angle, push: 95, how: 'throw', part: weak ? 'head' : undefined, kind: 'spear' });
     if (did !== 'hit') return;
-    stage.fx.sound(weak ? 'critical' : 'hit', e.x, e.y, 0.6);
+    stage.fx.sound(weak ? 'critical' : 'hit', e.x, e.y, 0.75, 1, true);
     stage.dust.spark(e.x, e.y, 9, 100, e.angle + Math.PI, 1);
     stage.fought(this, o);
     if (o.dead) this.mind.won(this.x, this.y, stage.time);

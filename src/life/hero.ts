@@ -954,7 +954,7 @@ export class Hero implements Dweller {
     dust.spark(x, y, 7 + weight * 22, 85 + weight * 110, angle + PI, 1);
     fx.pause(0.06 + weight * 0.12, this, o);
     if (weight > 0.2) fx.shake(0.8 + weight * 1.8, x, y);
-    fx.sound(weak ? 'critical' : 'hit', x, y, 0.65 + weight * 0.5, 1.1 - weight * 0.3);
+    fx.sound(weak ? 'critical' : 'hit', x, y, 0.65 + weight * 0.5, 1.1 - weight * 0.3, true);
     if (weight > 0.4) fx.sound('landHard', x, y, 0.6 + weight * 0.6, 0.8);
     if (weak) {
       dust.ring(x, y);
@@ -999,6 +999,7 @@ export class Hero implements Dweller {
     if (!this.steed) player.knock(cos(b.angle) * push || -from * push, min(-60, sin(b.angle) * push * 0.6 - 70), being.life <= 0 ? 0 : 0.2 + weight * 0.25);
     this.combat.defenseAge = Infinity;
     fx.sound('hurt', player.x, player.y, 0.5 + weight * 0.5);
+    fx.sound('hit', b.x, b.y, 0.5 + weight * 0.4, 1, true);
     fx.pause(0.05 + weight * 0.09, this, b.from);
     fx.shake(0.8 + weight * 1.8, player.x, player.y);
     dust.spark(b.x, b.y, 8 + weight * 14, 90 + weight * 90, b.angle, 1);
