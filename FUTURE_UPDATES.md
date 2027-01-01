@@ -515,7 +515,7 @@ Tudo sai de uma vez, na mesma versão.
 - **Com o jogador, cada um na sua.** Não viram companheiros de missão, mas podem se seguir por amizade, como outras criaturas, com um **vínculo especial** por serem da mesma espécie.
 - **Evitam os filhos das trevas**, como evitam os apex.
 - **Quem morre não nasce de novo.**
-- **A morte de cada um vai para o diário marcada de amarelo**, como acontecimento importante.
+- **A morte de cada um vai para o diário marcada de amarelo**, que é a cor dos grandes eventos. O diário já faz isso com os de hoje (`rare`, em `src/world/chronicle.ts`): falta incluir os quatro.
 - Quem está com a **alma das trevas ativa** é julgado uma ameaça ao mundo, e eles atacam (vale a partir da 4.5). Com ela adormecida, não.
 
 **Nosso**
@@ -572,6 +572,7 @@ Tudo sai de uma vez, na mesma versão.
 - **Na região deles, os filhos atacam todo invasor, sem exceção**, seja o jogador ou qualquer criatura.
 - **Os conceitos dos dez servos são surpresa:** o agente inventa, e nada se conta ao usuário nem se escreve aqui.
 
+- **No diário, em amarelo**, como os outros grandes eventos: a morte de um deus e a abertura de cada porta.
 - **Depois dos dois deuses mortos, o mundo continua**, sem tela de fim, com um **sinal permanente** do que o jogador fez.
 - **A abertura das portas é épica:** os karmas entram na porta, um a um, o portão se abre numa grande animação, e a sala inteira se ativa.
 
