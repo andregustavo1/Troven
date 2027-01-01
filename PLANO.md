@@ -545,3 +545,6 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 - Matar um dos deuses desequilibra o mundo para o lado do outro. Marcas somem com chuva, neve e tempo. Nada de sangue. Caçador seguir pegada foi recusado.
 - Ao morrer, a lanterna viva espera junto do corpo.
 - Publicar em partes. **Do usuário:** karma e mundo mais vivo saem juntos, primeiro; depois segredos, trocas e lanternas, e os dois deuses.
+
+### Versão 4.1 (do usuário)
+- **A pose de descanso só entra vários segundos depois da luta**, nunca na espera entre espetos. *Nosso:* vale para todos os pinguins.

@@ -241,6 +241,7 @@ export class Folk extends Actor {
     if (being.spear !== this.worn && !this.flight) { this.worn = being.spear; skin.hold(being.spear); }
     const { act, to, pose } = mind.intent;
     skin.stowed = this.weapon === 'back' || this.grip !== null;
+    skin.slug.fighting = this.hot > 7.9 || this.swing !== null || bristles(mind.intent.act);
     skin.grasp = this.grip && hold(this.grip, skin.shoulder);
     skin.stoop = this.stoop;
     skin.ill(this.signs, this.pulse.ail);

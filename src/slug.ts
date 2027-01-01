@@ -56,6 +56,8 @@ const ARM = 13;
 const STEP = { reach: 10, time: 0.13, lift: 3.5 };
 /** Segundos parado até apoiar a lança no chão. */
 const REST = 0.3;
+/** E segundos desde a última vez em que houve luta: no meio dela, a espera entre golpes não é descanso. */
+const PEACE = 6;
 
 /** Mortais, sempre para a frente: voltas, quanto o corpo se encolhe e a altura do salto, que dá a duração. */
 const FLIPS = {
@@ -124,7 +126,10 @@ export class Slug {
   private time = 0;
   private stride = 0;
   private still = 0;
-  get restingWeapon() { return this.still > REST; }
+  /** Está em luta agora? Dito a cada passo por quem tem este corpo. */
+  fighting = false;
+  private peace = Infinity;
+  get restingWeapon() { return this.still > REST && this.peace > PEACE; }
   private blinkAt = 2;
   private flip: { move: (typeof FLIPS)[keyof typeof FLIPS]; time: number; long: number; side: 1 | -1 } | null = null;
   private thrown = { left: 0, angle: 0 };
@@ -191,6 +196,7 @@ export class Slug {
     this.thrown.left = Math.max(0, this.thrown.left - dt);
     const moving = player.grounded && Math.abs(player.vx) > TUNING.runSpeed * 0.05;
     this.still = player.grounded && !moving && !player.ducking && !this.act && player.stun <= 0 && !player.dead ? this.still + dt : 0;
+    this.peace = this.fighting || this.act ? 0 : this.peace + dt;
     if (moving) this.stride += (Math.abs(player.vx) * dt) / (9 * this.size);
     if (player.climbing) this.stride += (Math.abs(player.vy) * dt) / 7;
     if (player.swimming) this.swim(dt, player);
@@ -200,7 +206,7 @@ export class Slug {
     this.gaze.update(dt, {
       head: this.world(player, this.head),
       facing: player.facing,
-      calm: this.still > 0.6,
+      calm: this.still > 0.6 && this.peace > PEACE,
       busy: !player.grounded || player.sliding || Math.abs(player.vx) > TUNING.runSpeed * 0.35,
       aim: act?.kind === 'stab' || act?.kind === 'aim' ? act.angle : null,
       blind: !!this.flip || player.stun > 0 || player.dead,
@@ -666,7 +672,7 @@ export class Slug {
   place(player: Player, lx: number, ly: number): Point & { spin: number } {
     const spin = this.spin(player);
     // Apoiada no chão, a lança não balança com ele.
-    const loose = this.still > REST ? 0 : 0.7;
+    const loose = this.restingWeapon ? 0 : 0.7;
     const { x, y } = this.around(at(player.facing * lx * this.size + this.sway.x * loose, ly * this.size + this.sway.y * loose), spin);
     return { x, y, spin };
   }
