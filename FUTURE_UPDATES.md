@@ -290,7 +290,6 @@ Tudo sai de uma vez, na mesma versão.
 # 7 Caçadas, apex e gigantes
 
 - [ ] Luta lendária: o cérebro dos apex
-- [ ] A entrada do apex no primeiro encontro
 - [ ] Aura mais impactante
 - [ ] Virar o dono: herdar o terreno e os servos de um apex
 - [ ] Hostis que caçam até sem fome, apex e predadores
@@ -320,20 +319,6 @@ Tudo sai de uma vez, na mesma versão.
 - Os golpes, o dano e a vida não sobem por causa disso: o que fica mais difícil é a cabeça.
 - Funciona longe também, de forma simples: o apex esperto ganha mais brigas, escapa melhor e morre menos à toa. Medir o efeito no mundo.
 - Testes: repetir o mesmo golpe rende cada vez menos; variar volta a render; ele desvia de parte dos arremessos, nunca de todos; dois apex diferentes agem diferente na mesma situação.
-
-## A entrada do apex
-
-**Decidido**
-- No **primeiro encontro** com cada apex, uma entrada marcante, curta e **sem parar o jogo**: o som some, os bichos fogem, e ele aparece.
-
-**Nosso**
-- **Antes de vê-lo:** os sons da sala morrem aos poucos, os pequenos param e olham para o mesmo lado, e então fogem. Só depois ele entra na vista.
-- **Ao aparecer:** um tremor ou sopro conforme o corpo dele, a aura se acende devagar, e a câmera abre um pouco para caber o seu tamanho. Dura uns 3 segundos, com o controle na mão do jogador o tempo todo.
-- **Cada um entra do seu jeito:** um chega pesado, outro desce do alto, outro já estava ali e só então se mexe. O som vem da voz e dos passos dele, sempre da biblioteca do jogo.
-- **Nada é encenado:** o apex não para nem espera, e os bichos fogem porque o perceberam. Se ele vier caçando, já vem. Se estiver dormindo ou de costas, a entrada é a do silêncio e do tamanho dele.
-- Só uma vez por apex em cada mundo, guardada com ele. Nos encontros seguintes, resta só o silêncio.
-- Nunca encobre o aviso de um golpe: atacou, a entrada acaba na hora.
-- Os dois deuses têm a deles, maior, na própria sala (versão 9).
 
 ## Aura mais impactante
 
@@ -579,6 +564,7 @@ Tudo sai de uma vez, na mesma versão.
 - [ ] A barra escondida
 - [ ] As duas almas
 - [ ] A abertura das portas
+- [ ] A entrada dos dois deuses
 
 **Decidido**
 - **Dois Apex Gods:** o da luz, em cima, e o das trevas (o oni), embaixo. São só esses dois. Podem ser mortos e são um pouco mais difíceis que os outros apex.
@@ -601,6 +587,7 @@ Tudo sai de uma vez, na mesma versão.
 - **Na região deles, os filhos atacam todo invasor, sem exceção**, seja o jogador ou qualquer criatura.
 - **Os conceitos dos dez servos são surpresa:** o agente inventa, e nada se conta ao usuário nem se escreve aqui.
 
+- **Só os dois deuses têm uma entrada marcante**, no primeiro encontro. Os apex comuns, não: foi recusado.
 - **No diário, em amarelo**, como os outros grandes eventos: a morte de um deus e a abertura de cada porta.
 - **Depois dos dois deuses mortos, o mundo continua**, sem tela de fim, com um **sinal permanente** do que o jogador fez.
 - **A abertura das portas é épica:** os karmas entram na porta, um a um, o portão se abre numa grande animação, e a sala inteira se ativa.
@@ -618,6 +605,11 @@ Tudo sai de uma vez, na mesma versão.
 - **Durante a cena** o jogador não pode ser atacado: os bichos em volta param, se curvam ou fogem. Não se repete, então não há botão de pular.
 - O karma é gasto no toque, e a porta já conta como aberta: fechar o app no meio não perde nada. Ao voltar, ela está aberta.
 - Tudo em pixel art, na mesma grade, sem textos nem números, com sons só da biblioteca do jogo. Precisa correr liso no iPhone.
+- **A entrada do deus,** uns 5 segundos, sem parar o jogo nem tirar o controle do jogador:
+  - Ao entrar na sala dele, os sons morrem aos poucos, e os filhos em volta param e se curvam.
+  - A aura se acende antes do corpo e enche a sala. Só então ele se mostra inteiro, e a câmera se abre para caber o tamanho dele.
+  - O da luz desce do alto, devagar, e a sala clareia com ele. O oni se levanta do escuro: primeiro os olhos, depois o resto.
+  - Só na primeira vez em cada mundo. Nunca encobre o aviso de um golpe: atacado, ele responde, e a entrada acaba na hora.
 - **O sinal permanente:** no céu e no templo. Cada deus morto muda um pouco os dois para sempre: o da luz e o das trevas deixam marcas diferentes, e com os dois mortos elas se completam. Só o mundo novo apaga. É só para ver: não muda regra, luz de jogo nem bicho nenhum.
 - **A porta é um risco de propósito:** quem a atravessa fica com um ponto só de karma, e morrer assim é o fim. Ela fica aberta, então dá para sair, encher o karma e voltar, ou enchê-lo lá dentro, matando filhos, antes de encarar o deus.
 - Vencido o primeiro deus, o karma cheio já paga a segunda porta. Está certo assim.
