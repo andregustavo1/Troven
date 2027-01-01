@@ -13,13 +13,13 @@ O jogo está na **4.0.4**. Cada atualização grande é um número do meio (4.1,
 | **4.0.x** | [O que ficou para trás](#40x-o-que-ficou-para-trás) | defeitos, polimento e perguntas em aberto, entre uma versão e outra |
 | **4.1** | [Armas: pontas, almas e lendárias](#41-armas-pontas-almas-e-lendárias) | **pronta para fazer**, sai toda de uma vez |
 | **4.2** | [Exploração: karma e mundo mais vivo](#42-karma-e-mundo-mais-vivo) | planejada |
-| **4.3** | [Exploração: caçadas e gigantes](#43-caçadas-e-gigantes) | planejada |
+| **4.3** | [Exploração: caçadas, apex e gigantes](#43-caçadas-apex-e-gigantes) | planejada |
 | **4.4** | [Exploração: segredos, trocas e lanternas vivas](#44-segredos-trocas-e-lanternas-vivas) | ideias fechadas, falta detalhar |
-| **4.5** | [Exploração: os dois deuses](#45-os-dois-deuses) | ideias fechadas, falta detalhar |
+| **4.5** | [Luz e Trevas](#45-luz-e-trevas) | ideia nova, falta detalhar |
 | **4.6** | [Coisas que caem e rolam](#46-coisas-que-caem-e-rolam) | pedida, falta detalhar |
 | **4.7** | [Pente fino](#47-pente-fino) | pedida, só depois de todas as grandes |
 
-*Nosso:* a divisão em versões. A da exploração vai da 4.2 à 4.5; karma e mundo mais vivo saem juntos, primeiro (decisão do usuário).
+*Nosso:* a divisão em versões. A da exploração vai da 4.2 à 4.4, e a 4.5 é a Luz e Trevas; karma e mundo mais vivo saem juntos, primeiro (decisão do usuário).
 
 ---
 
@@ -52,7 +52,10 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - **Agarrar cadáver ou criatura.**
 
 ## Para o usuário decidir
-- [ ] O jeito e a velocidade do sem-rosto curvado, antes de levar aos outros gigantes.
+- [ ] O jeito e a velocidade do sem-rosto curvado, antes de levar aos outros gigantes. **Ele pediu para ser lembrado disto.**
+- [ ] Dá para marcar o renascer dentro de uma estrutura com dono?
+- [ ] O karma continua abrindo o caminho dos dois deuses, agora que existe a barra?
+- [ ] Os dez servos: ele quer aprovar os conceitos ou descobrir jogando?
 - [ ] As sugestões marcadas como **Nosso** nas atualizações acima.
 
 ---
@@ -78,15 +81,15 @@ Tudo sai de uma vez, na mesma versão.
 | **Fisgar** | crava no arremesso e atrasa o bicho |
 
 - Perfurar foi recusada.
-- **O peso é gosto do jogador, não vantagem:** leve e pesada dão o mesmo dano ao longo do tempo. Uma pequena diferença não tem problema.
+- **O peso é gosto do jogador:** leve e pesada dão quase o mesmo dano ao longo do tempo. As **pesadas ganham um pequeno bônus de dano**, porque nelas errar custa caro.
+- Os **outros pinguins** também têm os efeitos das pontas.
 - O ritmo das lanças pesadas está bom, e o tamanho das 17 lanças está aprovado: as peças lendárias seguem essa medida.
 
 **Nosso**
 - *Conferido no código:* o dano e a espera crescem na mesma proporção do peso, e a espera conta desde o começo do golpe. Batendo sem parar, dá no mesmo. A pesada perde um pouco por andar mais devagar, já que o dano vem também da velocidade.
-- O que muda é o jeito: a pesada bate forte e castiga quem erra; a leve acerta mais vezes e perdoa mais.
+- O bônus cresce aos poucos acima do peso comum e é pequeno até na mais pesada, uns 8% no máximo. As leves não perdem nada. Vale para todos os pinguins, e na balança da forja os três números continuam diferentes.
 - **O efeito da ponta acompanha o dano de cada golpe**, para essa igualdade não se perder: senão a lança leve, que acerta mais vezes, cortaria, tontearia e atrasaria mais que a pesada.
 - As três pontas dão o mesmo dano: muda só o efeito.
-- Os outros pinguins de lança têm os mesmos efeitos.
 - Material comum continua sem queimar nem congelar.
 
 ## Lança lendária
@@ -96,11 +99,11 @@ Tudo sai de uma vez, na mesma versão.
 - **Cada apex deixa dois materiais lendários:** um para o cabo e outro para a ponta da sua lança. O do rei dos pinguins faz a lança dele.
 - **Peça lendária só se une a peça lendária**, de qualquer apex.
 - A lança se desmonta com a **resina especial**, e as peças voltam.
+- **Peça lendária nunca se perde.** *Nosso:* se cair onde não se alcança, como na lava, volta para um lugar alcançável.
 - Materiais e armas lendários têm um efeito diferente no chão e **borda dourada na bolsa**.
 
 **Nosso**
 - No chão, um brilho dourado que sobe devagar. O círculo do item na mão muda de cor, para o dourado significar só lendário.
-- Peça lendária nunca se destrói, porque só existe uma de cada.
 - O rei passa a deixar as duas peças no lugar da lança pronta que deixa hoje.
 
 ## Almas
@@ -118,8 +121,7 @@ Tudo sai de uma vez, na mesma versão.
 
 - **Quadrado ao lado da bolsa**, que aparece depois da primeira alma consumida. Aberto, mostra as que se tem, cada uma com uma descrição bem breve, em inglês, que dá o clima e não entrega o que ela faz. É uma exceção, a pedido, à regra de ícones em vez de palavras.
 
-**Nosso**
-- Só "mundo novo" apaga as habilidades.
+- **Só o mundo novo apaga as habilidades**, e nele os apex voltam, já que apex não renasce.
 
 ## O novo rei
 
@@ -150,6 +152,7 @@ Tudo sai de uma vez, na mesma versão.
 
 - [ ] Karma
 - [ ] Dormir em abrigo
+- [ ] Estruturas com dono: caverna de gelo dos ursos e castelo do sem-rosto
 - [ ] Menos aglomeração, mais fome e mais caça
 - [ ] Menos carne em cada corpo
 - [ ] Mais bichos que comem fruta
@@ -169,15 +172,15 @@ Tudo sai de uma vez, na mesma versão.
 | Morrer, seja como for, até para uma presa | perde 1 |
 | Morrer com o último ponto | é o fim |
 
+- O karma é de **quem dá o golpe final**. Filhote e pinguim comum não dão nada.
 - No fim, resta **recomeçar** ou ver o mundo como **espectador**, só nas áreas já abertas.
 - Ao morrer, uma **animação do karma descendo**, inspirada em Rain World.
 - Os itens continuam ficando no lugar da morte. O karma é a única consequência nova.
 
 **Nosso**
-- O karma é de quem dá o golpe final. Filhote e pinguim comum não dão nada.
 - "Predador" é fixo por espécie (quem caça outros bichos para viver), definido num lugar só do código, depois de mudar as dietas.
 - Nenhuma cabeça lê o karma.
-- Aparece só ao ganhar, ao morrer, na pausa e, mais tarde, nas portas dos deuses. Sem número nem texto: um símbolo nosso, com estados fáceis de distinguir, sem copiar os de Rain World.
+- Aparece só ao ganhar, ao morrer, na pausa e, mais tarde, no caminho dos deuses. Sem número nem texto: um símbolo nosso, com estados fáceis de distinguir, sem copiar os de Rain World.
 - Ao ganhar, a mesma animação sobe, curta, sem parar a luta; a de um apex é especial.
 - Espectador não tem corpo, ninguém o percebe e ele não mexe em nada. O mundo continua andando. Pode recomeçar pela pausa, sempre com confirmação: o mundo nunca se apaga sozinho.
 - Karma e fim de jogo vão no mundo guardado e na nuvem. Mundo que já existe continua, com karma 3, sem aumentar `ERA`.
@@ -192,6 +195,7 @@ Tudo sai de uma vez, na mesma versão.
 - **De dia também se deita, só para marcar o renascer:** o timelapse é só à noite.
 - **Quem nunca marcou abrigo** renasce no território em que começou o jogo.
 - Amigos não avisam do perigo: não precisa.
+- **Abrigo comum não tem dono.** O que tem dono são as **estruturas**, grandes, em que os seus moradores dormem em qualquer ponto de uma área larga: uma **caverna de gelo** nova, onde os ursos dormem onde quiserem, e o **castelo do reizinho** (o sem-rosto).
 
 **Nosso**
 - *Por que aqui:* anda junto com o karma. Cada morte custa caro, e escolher onde renascer vira parte da exploração.
@@ -201,7 +205,8 @@ Tudo sai de uma vez, na mesma versão.
 - **Acorda sozinho** quando amanhece, ou quando quiser, com um toque. De dia, fica deitado em tempo normal até se levantar.
 - **Acorda assustado** com golpe, barulho forte ou alguém chegando perto demais. Quem se aproxima com cuidado pode não acordá-lo a tempo. O tempo volta ao normal antes do primeiro golpe ou junto com ele, nunca depois: ninguém morre dentro do timelapse sem poder reagir.
 - **Dormir gasta fome** e cura devagar, como em todos. De barriga vazia, nada sara. Acorda com fome, e com muita fome mal dorme.
-- **Os outros o leem dormindo** como leem qualquer um: presa fácil para o caçador. Abrigo cheira a quem mora nele: pode já ter dono, e o dono pode voltar.
+- **Os outros o leem dormindo** como leem qualquer um: presa fácil para o caçador.
+- **Estruturas com dono:** dar morada própria a mais algumas espécies, cada uma com a sua cara. O morador dorme espalhado por ela, e não sempre no mesmo ponto. Falta confirmar se o jogador também pode marcar o renascer dentro de uma; sugerimos que sim, por sua conta e risco.
 - **O que fica com ele:** dormir não guarda itens. Ao morrer, eles continuam ficando no lugar da morte, e o karma cai igual.
 - Se o abrigo marcado estiver ocupado por algo perigoso na hora de renascer, ele acorda na saída segura mais próxima.
 - **Cuidado com o desempenho:** o timelapse pede muitas contas por segundo no iPhone. Se pesar, ele fica um pouco menos rápido, e não corta o que os bichos fazem.
@@ -264,14 +269,36 @@ Tudo sai de uma vez, na mesma versão.
 
 ---
 
-# 4.3 Caçadas e gigantes
+# 4.3 Caçadas, apex e gigantes
 
+- [ ] Luta lendária: o cérebro dos apex
 - [ ] Hostis que caçam até sem fome, apex e predadores
 - [ ] Um pouco mais de fome para todos
-- [ ] Caçadas mais longas
+- [ ] Sistema de perseguição: caçadas e brigas que não acabam à toa
 - [ ] Todos os gigantes se curvam
 
 *Nosso:* vem logo depois da 4.2, porque a caçada longa precisa do mundo já com menos bichos e menos carne, e mexer em tudo de uma vez esconderia a causa de uma extinção.
+
+## Luta lendária: o cérebro dos apex
+
+**Decidido**
+- A luta com um apex deve ser **lendária**, e não só um inimigo com muito dano e muita vida.
+- O cérebro deles é **especial**. São inteligentes: **adaptam-se, desviam, calculam, têm estratégia e sabem o que está acontecendo.** Por isso são super predadores.
+
+**Nosso**
+- **Aprende durante a luta.** Nota o que o adversário repete (sempre pelo mesmo lado, sempre o arremesso, sempre o bote) e passa a responder a isso. Mudar de jeito volta a surpreendê-lo.
+- **Desvia de propósito:** lê a lança armada, sai da linha do arremesso, recua do alcance do espeto e entra quando o adversário acabou de errar. Não desvia de tudo: cansa, e quem finge ou muda o tempo o engana.
+- **Calcula:** mede distância, vida que mostra o outro, cansaço, chão e saídas. Escolhe o golpe pelo que pode render, e não por sorteio.
+- **Usa o lugar:** corta a fuga, empurra para água, beira ou canto, toma o alto, espera na boca do túnel, apaga a vantagem de quem se esconde.
+- **Tem plano e troca de plano.** Começa estudando, aperta quando vê abertura, recua para se recompor e volta. Ferido ou com uma parte quebrada, luta de outro jeito, e não só com mais raiva.
+- **Tenta enganar:** finge ir embora, ameaça e não golpeia, deixa um caminho aberto de propósito. O aviso do golpe de verdade continua valendo e nunca mente.
+- **Entende o que há em volta:** foge de ser cercado, separa o mais fraco do grupo, larga a luta se algo pior chega, aproveita a briga dos outros.
+- **Lembra.** Quem o enfrentou e escapou é reconhecido, e ele volta já sabendo o que aquele costuma fazer.
+- **Cada apex pensa do seu jeito:** um é paciente, outro é caçador de emboscada, outro joga com o terreno. Dois deles nunca podem parecer o mesmo.
+- **Limites, para ser justo:** só decide pelo que percebe, como todos; não lê botão nem o que o outro tem por dentro; reage com um atraso de bicho, não de máquina; e não sabe quem é o jogador. Luta assim contra qualquer um.
+- Os golpes, o dano e a vida não sobem por causa disso: o que fica mais difícil é a cabeça.
+- Funciona longe também, de forma simples: o apex esperto ganha mais brigas, escapa melhor e morre menos à toa. Medir o efeito no mundo.
+- Testes: repetir o mesmo golpe rende cada vez menos; variar volta a render; ele desvia de parte dos arremessos, nunca de todos; dois apex diferentes agem diferente na mesma situação.
 
 ## Hostis caçam até sem fome
 
@@ -298,10 +325,12 @@ Tudo sai de uma vez, na mesma versão.
 - **Risco alto de extinção:** matar sem comer tira presas do mundo e não alimenta ninguém. Medir duas semanas; se faltar presa, o hostil sem fome passa a expulsar mais e matar menos.
 - Testes: o hostil de barriga cheia procura e ataca; o pacífico não; ninguém ataca os seus; o mesmo perto e longe; e quem anda com cuidado consegue passar por um apex dormindo.
 
-## Caçadas mais longas
+## Sistema de perseguição
 
 **Decidido**
 - Hoje os predadores desistem muito rápido. Eles devem **caçar como em Rain World**, seguindo a presa de uma sala para outra.
+- Hoje **todo mundo desiste fácil, de caça e de briga**. Falta um sistema de perseguição, com **insistência**.
+- A presa pode **despistar**: sair da vista, subir, entrar em túnel, nadar, ficar quieta no escuro ou largar comida. Mas isso só atrasa o caçador, e não o faz esquecer na hora.
 
 **Por que desistem hoje**
 - O interesse (`bored`, em `src/life/mind.ts`) se gasta em poucos segundos de perseguição, e também a cada caminho que falha.
@@ -310,12 +339,13 @@ Tudo sai de uma vez, na mesma versão.
 
 **Nosso**
 - A caçada vira um **compromisso**: o caçador guarda quem persegue, onde o viu por último e para onde ele ia, e isso vale por várias salas, não só na primeira porta.
+- **Vale para briga também:** quem entrou numa luta de verdade vai atrás de quem foge, guarda a raiva e pode retomá-la quando o reencontrar. Hoje a luta acaba assim que um dos dois se afasta.
 - Perdeu de vista, **procura**: vai até o último lugar, fareja, olha em volta, escuta, confere esconderijos e saídas. Só depois de procurar é que larga.
 - Segue pelo que percebe: visão, barulho e cheiro. **Pegada não:** caçador seguir pegada foi recusado pelo usuário.
 - **Cada espécie caça do seu jeito:** quem corre cansa e volta a alcançar; quem espreita segue de longe e espera; bando cerca e corta o caminho; quem é preso ao seu território para na divisa.
 - O quanto insiste depende da fome, do temperamento, de quanto já feriu a presa e do que já gastou nela. Presa ferida vale mais insistência.
 - **Desistir continua existindo, com motivo que se vê:** cansaço, ferida, presa num lugar aonde não chega, rival mais forte, filhote em perigo ou comida mais fácil no caminho.
-- A presa precisa ter resposta: despistar quebrando a linha de visão, subir, entrar em túnel, nadar, ficar quieta no escuro, largar comida.
+- Cada jeito de despistar engana um sentido diferente, e o caçador usa os outros: túnel e altura param quem não passa, água corta o cheiro, escuro esconde de quem só vê. Um só raramente basta; dois ou três, sim.
 - Vale igual entre os bichos e contra o jogador: nenhuma cabeça sabe quem ele é. Ao entrar numa sala fugindo, o caçador chega alguns instantes depois, pela mesma porta, sem surgir de repente.
 - Funciona perto (`Stage`) e longe (`Field`), e uma caçada pode passar de um para o outro no meio.
 - **Cuidado, já testado:** fazer quem tem fome caçar muito mais extinguia várias espécies em poucos dias. A caçada deve ficar mais longa, e não só mais frequente.
@@ -353,7 +383,7 @@ Tudo sai de uma vez, na mesma versão.
 - **Segredos, quebra-cabeças e portas** que se abrem com itens específicos.
 - **Ruínas com vestígios** do que aconteceu.
 - **Criaturas curiosas** investigando o que foi abandonado (pedido na lista da 3.0).
-- **Trocas com algumas espécies**, sistema completo. Antes, as trocas com os pinguins tinham ficado de lado por enquanto: confirmar se eles entram.
+- **Trocas com algumas espécies**, sistema completo. **Os pinguins entram.**
 - **Lanternas vivas**, de 5 a 10 variações: seguem o dono, o reconhecem e ocupam o lugar da lanterna.
 
 **Nosso**
@@ -363,20 +393,34 @@ Tudo sai de uma vez, na mesma versão.
 
 ---
 
-# 4.5 Os dois deuses
+# 4.5 Luz e Trevas
 
-- [ ] O do bem e a sua região
+- [ ] Os servos da luz e os das trevas
+- [ ] O deus do bem e a sua região
 - [ ] O oni e a sua região
-- [ ] O caminho aberto pelo karma
+- [ ] A barra escondida
+- [ ] As duas almas
 
 **Decidido**
-- **Apex Gods, um do bem (em cima) e um do mal (o oni, embaixo).** São só esses dois.
-- Cada um com região, salas e criaturas novas. Mantêm o equilíbrio entre os dois lados.
-- Podem ser mortos e são um pouco mais difíceis que os outros apex.
-- **O karma abre o caminho:** cheio, o do bem; baixo, o do oni.
+- **Dois Apex Gods:** o da luz, em cima, e o das trevas (o oni), embaixo. São só esses dois. Podem ser mortos e são um pouco mais difíceis que os outros apex.
+- Cada lado com região, salas e **cinco servos de conceitos diferentes**, mais o apex.
+- **Uma barra entre a luz e as trevas**, só do jogador, que começa **meio a meio**.
+  - Só se mexe ao matar servos. A alma do servo entra sozinha no jogador e pesa na barra.
+  - **Matar um lado faz crescer o outro:** quem mata muitos servos das trevas fica com a metade da luz maior.
+- **Cada deus deixa uma alma com uma habilidade.** Ela só funciona com a barra pendendo para o seu elemento; senão, fica **adormecida**.
+- As duas habilidades precisam ser **muito fortes**, porque **só uma fica ativa por vez**.
+- **A barra não aparece na tela.** O jogador precisa prestar atenção no que está matando.
+- Matar um deus **não** desequilibra o mundo: foi recusado.
+- Decidido antes, e a confirmar com a ideia nova: o **karma** abre o caminho dos dois, cheio para o da luz, baixo para o do oni.
 
 **Nosso**
-- Matar um deles desequilibra o mundo para o lado do outro.
+- No meio a meio exato, nenhuma das duas funciona. Mudar de lado leva várias mortes, para a escolha ter peso, e os extremos têm limite, para sempre dar para voltar.
+- Conta o golpe final, como no karma. A barra não cai ao morrer, e volta ao meio só no mundo novo.
+- **Sinais sem barra:** a alma do servo entra com a cor do seu lado, e a habilidade dá um sinal curto no corpo ao acordar ou adormecer. Nada diz quanto falta.
+- Alma de servo não vai para o quadrado das almas nem ocupa a bolsa: só pesa na barra. As dos dois deuses vão, e lá se vê qual está adormecida.
+- Os servos são criaturas do mundo como as outras: têm cabeça, vida própria e inimizade com o outro lado, e os dois se caçam. Nenhum deles sabe da barra do jogador.
+- **Cuidado:** ninguém renasce por ordem do sistema. Se um lado inteiro for extinto, a barra não se mexe mais para o outro. Os servos precisam se reproduzir bem ou ter terras em que seja difícil acabar com todos.
+- As habilidades dos deuses são segredo: só nas páginas de segredos.
 
 ---
 
