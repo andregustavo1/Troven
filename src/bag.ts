@@ -43,7 +43,7 @@ export function drawBag(ctx: CanvasRenderingContext2D, view: View, hero: Hero, t
   };
   const show = (item: Item, x: number, y: number, r: number, round: boolean) => {
     if (item.type === 'soul') { drawSoul(within(x, y, r, round), item.of, x, y + 1, time, 0.55); return; }
-    const slim = item.type === 'spear' || item.type === 'shaft' || item.type === 'tip';
+    const slim = item.type === 'spear';
     const back = item.type === 'spear' ? 9 : 0;
     drawItem(within(x, y, r, round), item, x - back, y + back, slim ? -Math.PI / 4 : 0, time);
   };

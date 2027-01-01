@@ -6,7 +6,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 ## Fase atual: primeiro piloto do jogo novo
 
 - Aventura num mundo vivo, no espírito de Rain World: regiões ligadas para todos os lados, bichos com cabeça própria e um
-  mundo que anda sozinho e fica guardado no aparelho. O pinguim nasce sem lança, junta as peças e a faz na forja do templo.
+  mundo que anda sozinho e fica guardado no aparelho. O pinguim nasce sem lança, junta os materiais e a faz na forja do templo.
 - Como tudo funciona e quem é cada criatura: `ECOSSISTEMA.md` (os segredos ficam só na última parte). Mudou uma regra ou uma espécie, mudar lá também.
 - O que está decidido, e o que falta depois do piloto, está em `PLANO.md`: ler antes de falar do rumo do jogo, e anotar lá
   cada decisão nova, separando o que o usuário decidiu do que é só sugestão.
@@ -57,6 +57,10 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - O aviso de todo golpe inimigo é sorteado a cada vez, de 0,45 a 0,7 s reais (`src/pace.ts`), para não dar para decorar o ritmo. A pose aparece inteira logo no começo, e é o único aviso: sem brilho nem outro sinal da hora do golpe.
 - O jogo inteiro anda a 92% (`PACE`), sem mudar a janela do parry nem os avisos, que são em tempo real.
 - O golpe certeiro tem uma pausa curta, para dar peso.
+
+- A espera entre espetos é 0,7 s na densidade 1, proporcional nas outras (decisão do usuário; `COMBAT.stabCooldown`). Na balança da forja, peso, dano e espera nunca são o mesmo número.
+- No mundo só há materiais (`src/paint/raw.ts`), nunca cabo ou ponta soltos: cada um nasce no seu habitat ou cai de criatura, e o pedestal decide (esquerda, cabo; direita, ponta).
+  Lanças prontas são raríssimas e só em lugares determinados (`RELICS`, em `src/world/lodes.ts`): quais, é segredo, nunca contar.
 
 ## Inimigos vivos
 

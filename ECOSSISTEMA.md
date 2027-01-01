@@ -308,8 +308,28 @@ descobriu e quantas matou, além de tempo, mortes, quem o matou, almas, amizades
 
 - Lança é **cabo, ponta e alma**. São 17 materiais, cada um com desenho próprio, e dá para misturar. O cabo define o peso: leve é
   rápida, densa bate mais forte e demora mais.
-- Materiais vêm das criaturas e dos lugares.
-- Na forja do templo, cada peça é posta com a mão e bater termina a lança. Resina a desmonta; só a resina rara solta a alma.
+- No chão só há **material bruto**, cada um no seu lugar, e a terra repõe devagar:
+
+| Material | Onde nasce |
+|---|---|
+| Madeira | costa, vila, vale, bosque, pântano |
+| Concha, coral | concha na costa e no recife; coral só no recife |
+| Cristal de gelo | vale e picos |
+| Bambu, resina | bosque e pântano |
+| Pedra | vila, vale, picos, ruínas, cemitério, cavernas, cratera, templo |
+| Osso | cemitério dos gigantes, e muitas criaturas |
+| Ferro | ruínas e cratera |
+| Ametista | cavernas de cristal |
+| Obsidiana, pyro ore | vulcão |
+| Meteorito | cratera |
+| Ouro, diamante | raros: ouro no templo e nas ruínas, diamante nas cavernas de cristal |
+| Chifre, espinha de peixe | só de criaturas |
+| Pena de fênix | só da Fênix, e uma no ninho dela |
+
+- Quase toda criatura grande também deixa material ao morrer (veja em cada uma).
+- Na forja do templo, o material do pedestal da **esquerda vira o cabo**; o da **direita, a ponta**. Bater termina a lança.
+- A espera entre golpes acompanha o peso do cabo: 0,7 s no peso 1,0.
+- Bem raramente se acha uma lança já pronta, deixada por alguém. Resina a desmonta; só a resina rara solta a alma.
 - Cada apex deixa **uma alma**, única no mundo. Se ele morrer longe, ela fica lá, ou alguém a leva. Hoje a alma só
   muda o fogo da forja: ainda não dá poder.
 
@@ -1111,6 +1131,21 @@ Martelo, Sombra). Predador apex, quase impossível, e nenhum serve de montaria.
 
 **O mapa:** existem poucos. Dois exploradores levam um na bolsa, e há um perdido na gruta do acampamento, debaixo do bosque, e outro na torre
 do castelo. Só abre na mão e só mostra por onde você passou.
+
+**Lanças esquecidas:** um mundo começa com duas, sorteadas entre dez lugares, e muito de vez em quando surge outra num deles.
+
+| Lugar | Lança (cabo e ponta) |
+|---|---|
+| Ídolo do recife | coral e concha |
+| Gigante do cemitério | osso e chifre |
+| Arena das ruínas | ferro e obsidiana |
+| Santuário dos picos | gelo e ametista |
+| Gigante do bosque | bambu e chifre |
+| Centro da cratera | meteorito e pedra |
+| Caverna do vulcão | obsidiana e pyro ore |
+| Lago das cavernas de cristal | ametista e diamante |
+| Entrada do templo | pedra e ouro |
+| Fundo do pântano | madeira e espinha de peixe |
 
 **Lanternas:** exploradores levam uma. Há outras na gruta da vila, no acampamento da costa e na entrada do templo.
 

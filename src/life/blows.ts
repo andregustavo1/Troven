@@ -97,6 +97,6 @@ export function leftovers(b: Being, random: () => number): Item[] {
   // Um predador apex deixa a alma: só existe uma de cada.
   if (isApex(b.kind)) out.push({ type: 'soul', of: b.kind });
   const n = b.rank === 'apex' ? 3 : b.rank === 'elder' ? 2 : b.grown > 0.6 && random() < 0.75 ? 1 : 0;
-  for (let i = 0; i < n && gives.length; i++) out.push({ type: random() < 0.5 ? 'shaft' : 'tip', of: gives[i % gives.length]! });
+  for (let i = 0; i < n && gives.length; i++) out.push({ type: 'raw', of: gives[Math.floor(random() * gives.length)]! });
   return out;
 }

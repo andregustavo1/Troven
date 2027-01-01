@@ -1,13 +1,13 @@
 import { material, staleness, type Item, type Trinket } from './items';
 import { drawFruit } from './paint/fruit';
 import { drawMeat } from './paint/meat';
+import { RAWS, type Art } from './paint/raw';
 import type { Plot } from './penguin';
 import { drawSoul } from './souls';
 import { drawLance, lanceCells } from './spear';
 
 /** O desenho das coisas que se carregam: no chão, na mão, na boca de um bicho e nos espaços da bolsa. */
 
-interface Art { rows: readonly string[]; colors: Readonly<Record<string, string>> }
 const O = '#1b1420';
 const RESIN: Art = { rows: ['..ooo..', '.oaabo.', 'oabwabo', 'oabbbco', 'obbbcco', '.occco.', '..ooo..'], colors: { o: '#4a2410', a: '#ffd06a', b: '#f09a2a', c: '#b8601a', w: '#fff4c8' } };
 const AMBER: Art = { rows: ['...oo...', '..oawo..', '.oawabo.', 'oawabbco', 'oabbbcco', '.obbcco.', '..occo..', '...oo...'], colors: { o: '#1a2a4a', a: '#9af0ff', b: '#4ac0e8', c: '#2a7ab0', w: '#ffffff' } };
@@ -35,12 +35,12 @@ function art(plot: Plot, { rows, colors }: Art, x: number, y: number, edge: bool
   }));
 }
 
-/** Uma peça de lança solta: só o cabo ou só a ponta, em volta do próprio meio. */
-function piece(plot: Plot, item: { type: 'shaft' | 'tip'; of: string }, x: number, y: number, angle: number, time: number) {
-  const m = material(item.of);
+/** O que o material vira no pedestal: só o cabo ou só a ponta, em volta do próprio meio. */
+export function drawPiece(plot: Plot, part: 'shaft' | 'tip', of: string, x: number, y: number, angle: number, time: number) {
+  const m = material(of);
   const [dx, dy] = [Math.cos(angle), Math.sin(angle)];
   const cut = m.head.from - 17;
-  const tip = item.type === 'tip';
+  const tip = part === 'tip';
   // O meio da peça, contado do meio da lança inteira.
   const middle = tip ? (cut + 17) / 2 : (cut - 24) / 2;
   const [ox, oy] = [Math.round(x - dx * middle), Math.round(y - dy * middle)];
@@ -53,7 +53,7 @@ function piece(plot: Plot, item: { type: 'shaft' | 'tip'; of: string }, x: numbe
 /** (x, y) é o meio. `angle` só conta para o que tem ponta. */
 export function drawItem(plot: Plot, item: Item, x: number, y: number, angle: number, time: number, edge = false) {
   if (item.type === 'spear') drawLance(plot, x, y, angle, material(item.shaft), material(item.tip), time);
-  else if (item.type === 'shaft' || item.type === 'tip') piece(plot, item, x, y, angle, time);
+  else if (item.type === 'raw') art(plot, RAWS[item.of] ?? RAWS.madeira!, x, y, edge);
   else if (item.type === 'fruit') drawFruit(plot, item.of, x, y, 1, Math.max(0, staleness(item) - 0.35));
   else if (item.type === 'meat') drawMeat(plot, item.from, item.food, x, y, staleness(item));
   else if (item.type === 'resin') art(plot, RESIN, x, y, edge);
@@ -73,4 +73,4 @@ export function drawItem(plot: Plot, item: Item, x: number, y: number, angle: nu
 }
 
 /** Meia altura de cada coisa deitada no chão. */
-export const lift = (item: Item) => (item.type === 'lantern' || item.type === 'fruit' || item.type === 'meat' || item.type === 'map' ? 4 : item.type === 'spear' || item.type === 'shaft' || item.type === 'tip' ? 2 : 3);
+export const lift = (item: Item) => (item.type === 'lantern' || item.type === 'fruit' || item.type === 'meat' || item.type === 'map' ? 4 : item.type === 'spear' ? 2 : item.type === 'raw' ? (RAWS[item.of] ?? RAWS.madeira!).rows.length / 2 - 0.5 : 3);

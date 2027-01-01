@@ -74,11 +74,11 @@ describe('a morte do pinguim', () => {
     const h = hero(stage, 300, undefined, true);
     stage.enter(h);
     h.being.bag[0] = { type: 'resin' };
-    h.being.bag[3] = { type: 'tip', of: 'osso' };
+    h.being.bag[3] = { type: 'raw', of: 'osso' };
     for (let i = 0; i < 4; i++) h.take({ from: null, hurt: 9, x: h.x, y: h.y, angle: 0, push: 40, how: 'body' });
     run(stage, 2, h);
     expect(h.dead).toBe(true);
-    expect(stage.things.map((t) => t.item.type).sort()).toEqual(['resin', 'spear', 'tip']);
+    expect(stage.things.map((t) => t.item.type).sort()).toEqual(['raw', 'resin', 'spear']);
     for (const t of stage.things) expect(Math.abs(t.x - 300)).toBeLessThan(120);
     expect(h.being.bag.every((i) => !i) && !h.being.spear).toBe(true);
   });

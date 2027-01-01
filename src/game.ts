@@ -410,11 +410,11 @@ export class Game implements Fx {
     for (const t of stage.things) {
       // A alma se vê por cima de tudo, até do cadáver de quem a deixou.
       if (!sees(t.x, t.y) || t.item.type === 'soul') continue;
-      const y = t.angle && (t.item.type === 'spear' || t.item.type === 'shaft' || t.item.type === 'tip') ? t.y : t.y - lift(t.item);
+      const y = t.angle && t.item.type === 'spear' ? t.y : t.y - lift(t.item);
       drawItem(plot, t.item, t.x, y, t.angle, time, t === near);
       // O que serve para fazer lança pisca de vez em quando, para quem procura.
       const beat = (time * 0.42 + t.x * 0.37) % 1;
-      if (!isFood(t.item) && beat < 0.09) { const [gx, gy, r] = [t.x + ((t.x * 7) % 5) - 2, y - (t.root ? 7 : 2), beat < 0.03 || beat > 0.06 ? 1 : 2]; for (let k = -r; k <= r; k++) { plot(gx + k, gy, '#ffffff', 0.9); plot(gx, gy + k, '#ffffff', 0.9); } }
+      if (!isFood(t.item) && beat < 0.09) { const [gx, gy, r] = [t.x + ((t.x * 7) % 5) - 2, y - (t.root && t.item.type === 'spear' ? 7 : 2), beat < 0.03 || beat > 0.06 ? 1 : 2]; for (let k = -r; k <= r; k++) { plot(gx + k, gy, '#ffffff', 0.9); plot(gx, gy + k, '#ffffff', 0.9); } }
     }
     // Os maiores atrás, os caídos antes de todos.
     const order = [...stage.lives].filter((l) => l !== hero).sort((a, b) => +b.dead - +a.dead || b.bulk - a.bulk);

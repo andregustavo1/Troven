@@ -7,8 +7,8 @@ import type { Kind } from './life/species';
 export type MaterialKey = string;
 export type Trinket = 'shell' | 'feather' | 'flower' | 'pearl' | 'coin' | 'bell';
 export type Item =
-  | { type: 'shaft'; of: MaterialKey }
-  | { type: 'tip'; of: MaterialKey }
+  /** Material bruto: vira cabo ou ponta conforme o pedestal da forja em que for posto. */
+  | { type: 'raw'; of: MaterialKey }
   | { type: 'spear'; shaft: MaterialKey; tip: MaterialKey; soul?: Kind }
   | { type: 'resin' }
   /** A resina rara, que solta a alma presa numa lança. */
@@ -56,3 +56,13 @@ export const same = (a: Item, b: Item) => JSON.stringify(a) === JSON.stringify(b
 /** O que está na forja agora. Vai guardado com o mundo. */
 export interface ForgeState { shaft: string | null; tip: string | null; soul: Kind | null; /** As duas peças já são uma lança. */ done: boolean; blows: number }
 export const coldForge = (): ForgeState => ({ shaft: null, tip: null, soul: null, done: false, blows: 0 });
+
+/** O que foi guardado quando as peças já vinham prontas, em cabo ou ponta: cada uma volta a ser o material de que era feita. */
+export function revive(_: string, v: unknown): unknown {
+  const o = v as { type?: string; item?: Item; root?: boolean; angle?: number } | null;
+  if (o && typeof o === 'object') {
+    if (o.type === 'shaft' || o.type === 'tip') o.type = 'raw';
+    if (o.item?.type === 'raw') o.angle = 0;
+  }
+  return v;
+}

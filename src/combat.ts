@@ -11,7 +11,7 @@ export const COMBAT = {
   stabHitTo: 0.13,
   stabReach: 15,
   /** Intervalo mínimo entre o início de um espeto e o do próximo. */
-  stabCooldown: 0.5,
+  stabCooldown: 0.7,
   /** Segurar menos que `throwHold` é um toque; dali até `throwFull` a força sobe sem degraus. */
   throwHold: 0.15,
   throwFull: 0.5,

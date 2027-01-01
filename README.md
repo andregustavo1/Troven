@@ -57,6 +57,7 @@ O que cada criatura é e como o mundo funciona está em `ECOSSISTEMA.md`, com av
 - Todo pulo dá o mortal para a frente, também na parede e saindo do deslize; o bote não. O pulo comum atravessa o corpo do inimigo; o bote e o salto do deslize esbarram. Por cima, o pinguim escorrega.
 - Na parede, o pinguim se agarra e desce devagar.
 - Escorado na parede no ar, o botão de pulo dá um segundo pulo, para longe dela, uma vez até voltar ao chão.
+- Lança: dois materiais na forja do templo; o da esquerda vira cabo e o da direita, ponta; três batidas a terminam. Entre um espeto e outro, 0,7 s × a densidade do cabo.
 
 ## Estrutura
 
@@ -72,8 +73,8 @@ O que cada criatura é e como o mundo funciona está em `ECOSSISTEMA.md`, com av
   - `beasts.ts`, `wolf-art.ts`, `bear-art.ts`, `skraev-art.ts`: lobos, ursos e Skraev, com os desenhos do jogo antigo (`src/paint/cells.ts`)
   - `variety.ts` (o que é só de cada indivíduo), `hunger.ts`, `grip.ts`, `blows.ts`, `climate.ts`, `elements.ts`: fome, segurar, golpes, clima, raios e pedras
 - `src/chart.ts`: o mapa de pano, aberto na tela; `src/paint/season.ts`: as cores de cada época do ano.
-- `src/world/`: o mapa (`atlas.ts`), as salas (`build.ts`), quem mora onde (`settlers.ts`), o mundo longe do jogador (`ecology.ts`, `field.ts`), céu e estações (`sky.ts`), frutas, peças e lugares
-- `src/items.ts`, `src/materials.ts`, `src/forge.ts`, `src/bag.ts`, `src/souls.ts`: peças, lanças, forja, bolsa e almas
+- `src/world/`: o mapa (`atlas.ts`), as salas (`build.ts`), quem mora onde (`settlers.ts`), o mundo longe do jogador (`ecology.ts`, `field.ts`), céu e estações (`sky.ts`), frutas, materiais e lugares
+- `src/items.ts`, `src/materials.ts`, `src/forge.ts`, `src/bag.ts`, `src/souls.ts`: peças, lanças, forja, bolsa e almas; `src/paint/raw.ts`: o desenho dos materiais
 - `src/input.ts`, `src/hud.ts`, `src/turn.ts`: toque, teclado, botões e a tela do celular em pé
 - `src/sound.ts`, `src/ambience.ts`, `src/sfx/`: efeitos e som de fundo (CC0; fontes em `src/sfx/CREDITOS.md`), montados por `tools/sfx.py`
 - `src/pause.ts`, `src/stats.ts`, `src/faces.ts`: a pausa, as contas do jogador e o rosto de cada criatura

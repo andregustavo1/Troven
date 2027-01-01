@@ -1,4 +1,4 @@
-import { coldForge, type ForgeState } from '../items';
+import { coldForge, revive, type ForgeState } from '../items';
 import { mishap } from '../mishap';
 import { Actor } from '../life/actor';
 import { Folk } from '../life/folk';
@@ -15,7 +15,7 @@ import { ROOMS, plan, type RegionKey } from './atlas';
 import type { Site } from './build';
 import { Field, Ghost } from './field';
 import type { Item } from '../items';
-import { halfOf, isPiece, plenty, sprung, treasures } from './lodes';
+import { halfOf, isPiece, plenty, relic, relicRooms, RELICS_AT_FIRST, sprung, treasures } from './lodes';
 import { dice, type Dice } from './random';
 import { most, settlers } from './settlers';
 import { exitsOf, hop, roomFor } from './spots';
@@ -83,6 +83,7 @@ export class World implements Realm {
     for (const [room, item] of treasures()) { const t = sprung(room, this.field(room).things, this.random, item); if (t) this.field(room).things.push(t); }
     this.lamps();
     this.maps();
+    this.relics();
     this.sow(1);
     // Os passos das salas não caem todos juntos.
     let i = 0;
@@ -102,6 +103,11 @@ export class World implements Realm {
     const walkers = [...this.beings.values()].filter((b) => b.role === 'explorer' && b.died === null && b.id !== this.hero && b.bag.includes(null));
     for (const b of walkers.slice(0, 2)) b.bag[b.bag.indexOf(null)] = { type: 'map' };
     for (const room of ['bo4', 'ca3']) { const t = sprung(room, this.field(room).things, this.random, { type: 'map' }); if (t) this.field(room).things.push(t); }
+  }
+  /** Umas poucas lanças que outros deixaram para trás, cada uma no seu lugar. */
+  private relics() {
+    const rooms = relicRooms().filter((id) => id !== this.beings.get(this.hero)?.room);
+    for (let n = 0; n < RELICS_AT_FIRST && rooms.length; ) { const id = rooms.splice(Math.floor(this.random() * rooms.length), 1)[0]!; const t = relic(id, this.field(id).things, this.random, 1); if (t) { this.field(id).things.push(t); n++; } }
   }
   /** Entra no mundo por um lugar que lhe sirva. */
   admit(b: Being) {
@@ -241,10 +247,11 @@ export class World implements Realm {
     while (this.time < end) this.step(Math.min(end, this.time + tick), 99);
   }
 
-  /** A terra repõe devagar o que dela levaram: peças para lança, cada uma no seu lugar. Nunca à vista de quem joga. */
+  /** A terra repõe devagar o que dela levaram: materiais para lança, cada um no seu lugar. Nunca à vista de quem joga. */
   private sow(chance: number) {
     for (const f of this.fields.values()) {
       if (f === this.live) continue;
+      if (chance < 1) { const t = relic(f.id, f.things, this.random); if (t) f.things.push(t); }
       const want = plenty(f.id);
       for (let i = f.things.filter((t) => isPiece(t) && !t.by).length; i < want; i++) if (this.random() < chance) { const t = sprung(f.id, f.things, this.random); if (t) f.things.push(t); }
     }
@@ -392,13 +399,13 @@ export class World implements Realm {
       const flying = g.lives.flatMap((l): Thing[] => { const a = l.astray; return a ? [{ ...a, vx: 0, vy: 0, angle: 0, still: true, by: l.being.id, age: 0, kept: l.dead }] : []; });
       rooms[f.id] = { marks: g.marks, owner: g.owner, rival: g.rival, strife: g.strife, vacant: g.vacant, things: flying.length ? [...g.things, ...flying] : g.things, clutches: g.clutches, fruits: g.fruits.map((q) => Math.round(q.ripe * 100)), bones: this.bones.get(f.id) ?? [], lush: g.haunts.slice(0, f.haunts.length).map((h) => Math.round(h.lush * 9)).join('') };
     }
-    const data: Saved = { version: VERSION, seed: this.seed, time: this.time, last: this.last, sown: this.sown, forge: this.forge, hero: this.hero, kinds: KINDS, known: [...this.known], stats: packed(this.stats, this.beings), beings: [...this.beings.values()].map((b) => ({ ...b, bonds: [...b.bonds] })), rooms, passing: this.passing.map(({ who, from, to, at }) => ({ who: who.id, from, to, at })) };
+    const data: Saved = { version: VERSION, seed: this.seed, time: this.time, last: this.last, sown: this.sown, forge: this.forge, hero: this.hero, kinds: KINDS, relics: true, known: [...this.known], stats: packed(this.stats, this.beings), beings: [...this.beings.values()].map((b) => ({ ...b, bonds: [...b.bonds] })), rooms, passing: this.passing.map(({ who, from, to, at }) => ({ who: who.id, from, to, at })) };
     return JSON.stringify(data, (_, v) => (typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1000) / 1000 : v));
   }
   /** Volta de onde parou; nulo se o que foi guardado não serve mais. */
   static load(text: string, embody?: Embody): World | null {
     let data: Saved;
-    try { data = JSON.parse(text) as Saved; } catch { return null; }
+    try { data = JSON.parse(text, revive) as Saved; } catch { return null; }
     if (data?.version !== VERSION || !Array.isArray(data.beings)) return null;
     const w = new World(data.seed, embody, true);
     w.time = data.time;
@@ -433,6 +440,7 @@ export class World implements Realm {
     // Um mundo guardado antes de haver lanternas ganha as dele.
     if (!text.includes('"lantern"')) w.lamps();
     if (!text.includes('{"type":"map"}')) w.maps();
+    if (!data.relics) w.relics();
     w.welcome(data.kinds);
     return w;
   }
@@ -444,4 +452,4 @@ export class World implements Realm {
   }
 }
 interface SavedRoom { marks: Mark[]; owner: number; rival: number; strife: number; vacant: number; things: Thing[]; clutches: Clutch[]; fruits: number[]; bones: Bones[]; lush: string }
-interface Saved { version: number; seed: number; time: number; last: number; sown: number; forge: ForgeState; hero: number; kinds?: readonly Kind[]; known?: string[]; stats?: Packed; beings: (Omit<Being, 'bonds'> & { bonds: [number, Being['bonds'] extends Map<number, infer V> ? V : never][] })[]; rooms: Record<string, SavedRoom>; passing: { who: number; from: string; to: string; at: number }[] }
+interface Saved { version: number; seed: number; time: number; last: number; sown: number; forge: ForgeState; hero: number; kinds?: readonly Kind[]; relics?: boolean; known?: string[]; stats?: Packed; beings: (Omit<Being, 'bonds'> & { bonds: [number, Being['bonds'] extends Map<number, infer V> ? V : never][] })[]; rooms: Record<string, SavedRoom>; passing: { who: number; from: string; to: string; at: number }[] }

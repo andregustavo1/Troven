@@ -1,4 +1,6 @@
-import { drawItem } from './goods';
+import { drawPiece } from './goods';
+import { COMBAT } from './combat';
+import { damageOf } from './damage';
 import type { Lance } from './life/being';
 import type { Bench, Hero } from './life/hero';
 import type { Kind } from './life/species';
@@ -8,6 +10,7 @@ import { BURN, flame, motes, type Ramp } from './paint/flame';
 import { FORGE, MARKS, pins } from './paint/forge';
 import { GLOW, as, pack } from './paint/surface';
 import type { Plot } from './penguin';
+import { TUNING } from './player';
 import type { Screen } from './screen';
 import { SOULS, drawSoul } from './souls';
 import { drawLance } from './spear';
@@ -21,16 +24,16 @@ export const DIG: Record<string, string[]> = {
   6: ['.##.', '#...', '#...', '###.', '#..#', '#..#', '.##.'], 7: ['####', '...#', '..#.', '..#.', '.#..', '.#..', '.#..'], 8: ['.##.', '#..#', '#..#', '.##.', '#..#', '#..#', '.##.'],
   9: ['.##.', '#..#', '#..#', '.###', '...#', '...#', '.##.'], ',': ['..', '..', '..', '..', '..', '.#', '#.'],
 };
-/** Peso, dano e a espera entre espetos. */
+/** Peso, dano e a espera entre espetos: uma balança, um golpe e um relógio. */
 const SIGNS = [
   ['..###..', '..#.#..', '.#####.', '.#####.', '#######', '#######', '#######'],
   ['#..#..#', '.#.#.#.', '..###..', '###.###', '..###..', '.#.#.#.', '#..#..#'],
-  ['#######', '.#####.', '..###..', '...#...', '..#.#..', '.#.#.#.', '#######'],
+  ['..###..', '.#...#.', '#..#..#', '#..##.#', '#.....#', '.#...#.', '..###..'],
 ];
 
 /**
- * A forja do templo: um pedestal para o cabo, outro para a ponta, e o fogo do meio, que é das almas. Nada de menu: cada
- * peça é posta com a mão no seu lugar, o fogo responde a ela, e são as batidas na bigorna que fazem a lança. Pronta, ela
+ * A forja do templo: o material posto no pedestal da esquerda vira o cabo, e no da direita, a ponta; o fogo do meio é das
+ * almas. Nada de menu: cada um é posto com a mão no seu lugar, o fogo responde a ele, e são as batidas na bigorna que fazem a lança. Pronta, ela
  * espera no fogo; ali a resina a desfaz, e uma alma entra nela. Alma presa, só a resina rara solta.
  */
 export class Forge implements Bench {
@@ -57,8 +60,8 @@ export class Forge implements Bench {
     const { carry } = being;
     for (const part of ['shaft', 'tip'] as const) {
       if (abs(dx - (part === 'shaft' ? -FORGE.stand : FORGE.stand)) > 15 || state.done) continue;
-      if (carry?.type === part && !state[part]) return () => { state[part] = carry.of; state.blows = 0; being.carry = null; this.spark(part === 'shaft' ? -FORGE.stand : FORGE.stand, carry.of); };
-      if (!carry && state[part]) return () => { being.carry = { type: part, of: state[part]! }; if (combat.owned) combat.stowed = true; state[part] = null; state.blows = 0; this.sound('pickup'); };
+      if (carry?.type === 'raw' && !state[part]) return () => { state[part] = carry.of; state.blows = 0; being.carry = null; this.spark(part === 'shaft' ? -FORGE.stand : FORGE.stand, carry.of); };
+      if (!carry && state[part]) return () => { being.carry = { type: 'raw', of: state[part]! }; if (combat.owned) combat.stowed = true; state[part] = null; state.blows = 0; this.sound('pickup'); };
     }
     if (abs(dx) > 22) return null;
     if (state.done) {
@@ -130,7 +133,7 @@ export class Forge implements Bench {
     const { being } = hero;
     const at = abs(hero.x - (this.cx - FORGE.center + FORGE.scale)) < 24 && abs(hero.player.y - this.floor) < 24;
     // Só o cabo decide o peso; é ele que a balança lê.
-    this.examined = !at ? null : being.carry?.type === 'shaft' ? being.carry.of : being.spear?.shaft ?? null;
+    this.examined = !at ? null : being.carry?.type === 'raw' ? being.carry.of : being.spear?.shaft ?? null;
     this.tilt += ((this.examined ? 5 : -3) - this.tilt) * min(1, dt * 7);
   }
 
@@ -154,7 +157,7 @@ export class Forge implements Bench {
       if (done) continue;
       flame(hot, x, top - 1, 15, 4.6, time, fire.ramp, { seed: side, wild: 0.8 });
       const cut = material(key).head.from - 17;
-      drawItem(plot, { type: part, of: key }, x, top - 2 - (part === 'tip' ? (17 - cut) / 2 : (cut + 24) / 2) - sin(time * 2 + side) * 0.8, -PI / 2, time);
+      drawPiece(plot, part, key, x, top - 2 - (part === 'tip' ? (17 - cut) / 2 : (cut + 24) / 2) - sin(time * 2 + side) * 0.8, -PI / 2, time);
       motes(hot, x, top - 1, 24, 5, time, key, 4, side);
       screen.glows.push({ x, y: top - 10, r: 44, power: 0.5, color: tone(fire.ramp[1]) });
     }
@@ -208,7 +211,8 @@ export class Forge implements Bench {
     if (!examined) return;
     const d = material(examined).density;
     const top = G - FORGE.floor + 39;
-    for (const [i, v] of [d, d, d / 2].entries()) {
+    // O peso, a força de um espeto correndo e quanto se espera até o próximo.
+    for (const [i, v] of [d, damageOf(TUNING.runSpeed, false) * d, COMBAT.stabCooldown * d].entries()) {
       SIGNS[i]!.forEach((row, j) => [...row].forEach((c, k) => { if (c === '#') hot(ex - 15 + k, top + i * 11 + j, '#ff9a30'); }));
       let x = ex - 4;
       for (const ch of v.toFixed(2).replace('.', ',')) { DIG[ch]!.forEach((row, j) => [...row].forEach((c, k) => { if (c === '#') hot(x + k, top + i * 11 + j, '#fff0a8'); })); x += DIG[ch]![0]!.length + 1; }

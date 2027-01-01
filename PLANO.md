@@ -36,11 +36,16 @@ O que está decidido. O primeiro piloto já está no jogo; o que ficou para depo
 
 ### Forja
 - Fica no centro da sala de um templo, e é onde se cria tudo.
-- Sem menu: cada peça é posta com a mão, e bater na forja termina a lança.
+- Sem menu: cada material é posto com a mão, e bater na forja termina a lança.
+- **Não se acham mais cabos e pontas, só materiais** (do usuário): cada um nasce no seu habitat ou cai de uma criatura. Posto no pedestal da esquerda
+  vira o cabo; no da direita, a ponta. *Nosso:* chifre e espinha só vêm de criatura; a pena de fênix, dela e do ninho.
+- **Lanças já prontas, bem raras, em lugares determinados** (do usuário). *Quais lugares e quais lanças, escolha nossa; não contar.*
 - **Dividida em duas** (do usuário): os pedestais, para o material do cabo e o da ponta; e a parte central, a chama, que acende
   conforme a alma posta nela. **A ordem é: lança completa e, depois, a alma.**
 - **As especificações da lança (dano, densidade) só aparecem dentro do templo**, num lugar próprio para examinar a arma.
   No resto do jogo não aparece número nenhum.
+- A espera entre espetos é **0,7 s na densidade 1,0**, na proporção da densidade nas outras (do usuário). Na forja os três números são diferentes: peso,
+  dano (*nosso:* o de um espeto correndo) e a espera, com um relógio.
 - Templo escolhido: **o último fogo** (`plano/templo-1.png`, feito por `plano/templo.py`): a bacia dentro de um sol de
   pedra, a bigorna na frente e, ao lado, a balança e a laje que examinam a lança. Os outros dois conceitos ficaram de fora.
 - **O fogo começa apagado** e só acende quando se põe algo nele. Reage ao material e, principalmente, à alma.
@@ -235,7 +240,7 @@ O que está decidido. O primeiro piloto já está no jogo; o que ficou para depo
 - [ ] Confirmar as 17 lanças com a ponta mais fina e o cabo mais comprido, como o usuário pediu (enviadas). O desenho em si,
       ele achou incrível.
 - [ ] O que a pedra mostra. Nos conceitos, por sugestão: densidade, dano e espera entre espetos, com ícone e número. Hoje
-      dano e densidade seriam sempre o mesmo número; só ficam diferentes quando a ponta tiver o multiplicador dela.
+      dano e densidade seriam sempre o mesmo número. Resolvido: mostra o dano de um espeto correndo.
 - [ ] O que cada alma faz e como se enche: fica para depois deste patch. O usuário não gostou de só o parry encher.
       Sugestão: cada alma se enche de um jeito (parry perfeito, velocidade, ponto fraco, tempo no ar).
 - [ ] O parry, pouco usado: já virou sempre perfeito, na animação inteira (0,35 s); ver se bastou. Desviar rende 0,7 s
@@ -277,23 +282,23 @@ O que está decidido. O primeiro piloto já está no jogo; o que ficou para depo
 
 | Densidade | Material | Dano | Entre espetos | Carga cheia | Armar o bote | Movimento |
 |---|---|---|---|---|---|---|
-| 0,70 | Bambu | ×0,70 | 0,35 s | 0,35 s | 0,25 s | ×1,05 |
-| 0,75 | Pena de fênix | ×0,75 | 0,38 s | 0,38 s | 0,26 s | ×1,04 |
-| 0,80 | Espinha de peixe | ×0,80 | 0,40 s | 0,40 s | 0,28 s | ×1,03 |
-| 0,85 | Cristal de gelo | ×0,85 | 0,43 s | 0,43 s | 0,30 s | ×1,02 |
-| 0,90 | Osso | ×0,90 | 0,45 s | 0,45 s | 0,32 s | ×1,02 |
-| 0,95 | Chifre | ×0,95 | 0,48 s | 0,48 s | 0,33 s | ×1,01 |
-| 1,00 | Madeira | ×1,00 | 0,50 s | 0,50 s | 0,35 s | ×1,00 |
-| 1,05 | Ametista | ×1,05 | 0,53 s | 0,53 s | 0,37 s | ×0,99 |
-| 1,10 | Coral | ×1,10 | 0,55 s | 0,55 s | 0,39 s | ×0,98 |
-| 1,15 | Concha | ×1,15 | 0,58 s | 0,58 s | 0,40 s | ×0,98 |
-| 1,20 | Pedra | ×1,20 | 0,60 s | 0,60 s | 0,42 s | ×0,97 |
-| 1,25 | Pyro ore | ×1,25 | 0,63 s | 0,63 s | 0,44 s | ×0,96 |
-| 1,30 | Obsidiana | ×1,30 | 0,65 s | 0,65 s | 0,46 s | ×0,95 |
-| 1,35 | Diamante | ×1,35 | 0,68 s | 0,68 s | 0,47 s | ×0,94 |
-| 1,40 | Ferro | ×1,40 | 0,70 s | 0,70 s | 0,49 s | ×0,94 |
-| 1,45 | Ouro | ×1,45 | 0,73 s | 0,73 s | 0,51 s | ×0,93 |
-| 1,50 | Meteorito | ×1,50 | 0,75 s | 0,75 s | 0,53 s | ×0,92 |
+| 0,70 | Bambu | ×0,70 | 0,49 s | 0,35 s | 0,25 s | ×1,05 |
+| 0,75 | Pena de fênix | ×0,75 | 0,53 s | 0,38 s | 0,26 s | ×1,04 |
+| 0,80 | Espinha de peixe | ×0,80 | 0,56 s | 0,40 s | 0,28 s | ×1,03 |
+| 0,85 | Cristal de gelo | ×0,85 | 0,60 s | 0,43 s | 0,30 s | ×1,02 |
+| 0,90 | Osso | ×0,90 | 0,63 s | 0,45 s | 0,32 s | ×1,02 |
+| 0,95 | Chifre | ×0,95 | 0,67 s | 0,48 s | 0,33 s | ×1,01 |
+| 1,00 | Madeira | ×1,00 | 0,70 s | 0,50 s | 0,35 s | ×1,00 |
+| 1,05 | Ametista | ×1,05 | 0,74 s | 0,53 s | 0,37 s | ×0,99 |
+| 1,10 | Coral | ×1,10 | 0,77 s | 0,55 s | 0,39 s | ×0,98 |
+| 1,15 | Concha | ×1,15 | 0,81 s | 0,58 s | 0,40 s | ×0,98 |
+| 1,20 | Pedra | ×1,20 | 0,84 s | 0,60 s | 0,42 s | ×0,97 |
+| 1,25 | Pyro ore | ×1,25 | 0,88 s | 0,63 s | 0,44 s | ×0,96 |
+| 1,30 | Obsidiana | ×1,30 | 0,91 s | 0,65 s | 0,46 s | ×0,95 |
+| 1,35 | Diamante | ×1,35 | 0,95 s | 0,68 s | 0,47 s | ×0,94 |
+| 1,40 | Ferro | ×1,40 | 0,98 s | 0,70 s | 0,49 s | ×0,94 |
+| 1,45 | Ouro | ×1,45 | 1,02 s | 0,73 s | 0,51 s | ×0,93 |
+| 1,50 | Meteorito | ×1,50 | 1,05 s | 0,75 s | 0,53 s | ×0,92 |
 
 Movimento: 1 − (densidade − 1) × 0,16, sobre a velocidade de correr, a altura do pulo, o deslize e o bote.
 
