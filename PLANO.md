@@ -460,3 +460,9 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 ### Túneis mais práticos (do usuário; feito, patch 89)
 - **Entrar num túnel é ir contra ele**, correndo, pulando ou deslizando. *Nosso:* para cima e para baixo continuam valendo, com mais folga.
 - **No diário, espécie extinta aparece pelo nome** (do usuário), em amarelo, mesmo nunca vista. *Nosso:* só conta como extinta sem nem um ovo no mundo; se voltar, a linha também traz o nome.
+
+### Mundo menos cheio (do usuário; feito, patch 90)
+- **Menos animais no mundo**, e encontro com vários perigosos juntos como exceção, à maneira de Rain World.
+- **Do cipó se entra no túnel** ao lado, apontando para ele. **Planta que começava em cima de outra** virou uma só, a que vem de baixo.
+- *Nosso:* os caçadores caem mais do que as presas, para os apex não passarem fome e brigarem; eles evitam salas que já cheiram a outro caçador; o mundo
+  guardado de antes perde o excesso uma vez só, sem mexer em apex, pinguins, amigos nem em quem está perto do jogador.

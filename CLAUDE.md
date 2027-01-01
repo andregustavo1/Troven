@@ -20,7 +20,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - O que os bichos fazem à toa está em `src/life/leisure.ts`: só com tempo de sobra, sem proveito nenhum. Fome, medo, filhote e amigo em apuros vêm sempre antes.
 - Cada espécie tem a sua hora (`hours`, em `src/life/species.ts`; regras em `src/life/clock.ts`): a maioria é híbrida, algumas são do dia ou da noite (decisão do usuário).
 - Nada é roteirizado, e ninguém renasce por ordem do sistema: a população só muda pelo que os bichos vivem.
-- O mundo tem mais terra do que bicho, com espaço em branco (decisão do usuário): região nova espalha quem já existe, sem aumentar a população. Há um limite
+- O mundo tem mais terra do que bicho, com espaço em branco (decisão do usuário): região nova espalha quem já existe, sem aumentar a população, e caçador evita sala que já cheira a outro (`musk`). Há um limite
   por espécie na região (`most`) e no mundo inteiro (`whole`, em `src/world/settlers.ts`).
 - Mudou `legs` de uma espécie ou o terreno: refazer `src/world/places.ts` com `LUGARES=1 npm test -- places`.
 

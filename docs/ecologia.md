@@ -30,6 +30,11 @@ outros se dividem. O filhote nasce com metade do tamanho e só cresce comendo.
 ## Tetos
 
 Nenhum é conhecido pelos bichos: além do teto da região e do mundo inteiro por espécie, os ninhos não vingam. Apex nunca nascem.
+O mundo começa com uns três quartos do que aguenta, e os caçadores são os mais raros: há terra em branco de propósito.
+
+Ninguém se amontoa: quem escolhe para onde ir evita a passagem de onde vem cheiro de caçador de fora do bando, e o caçador
+que divide o lugar com outros acaba saindo (o dono do lugar custa mais a sair; apex não cedem). Um mundo guardado de antes
+do patch 90 perde o excesso uma vez só, ao abrir; ficam os apex, os pinguins, os amigos do jogador e quem está perto dele.
 
 ## Morte
 

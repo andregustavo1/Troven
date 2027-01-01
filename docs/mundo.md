@@ -50,7 +50,7 @@ propósito: o mundo tem mais terra do que bicho.
 
 ## Terreno
 
-Rocha, plataformas finas (atravessáveis por baixo), água, lava, cipós e cordas. Cada sala é gerada de forma determinada pelo
+Rocha, plataformas finas (atravessáveis por baixo), água, lava, cipós e cordas. Na beira de uma saída de baixo, a planta que sobe da outra sala segue inteira até o alto, numa só. Cada sala é gerada de forma determinada pelo
 seu plano (`build.ts`) e pintada com o tema da região (`paint/themes.ts`); as cores mudam com a estação (`paint/season.ts`).
 Plantas, panos e algas balançam quando alguém passa. Cada sala tem **lugares** (chão, alto, oco, porta, toca, água, fundo,
 teto, lampião, beira) que os bichos usam para andar, dormir e se esconder; longe do jogador, só esses (`places.ts`,

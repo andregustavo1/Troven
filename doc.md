@@ -156,7 +156,8 @@ Mirando o arremesso, anda mais devagar.
 
 - Pulando perto de um cipó ou corda ele se agarra sozinho (menos apontando para baixo); de um para outro, gruda.
   Sobe a 92 e desce a 112. A planta que passa de uma sala a outra é a mesma nas duas.
-- Tocas: basta correr, pular ou deslizar contra a boca; para cima ou para baixo na entrada também vale. Ao sair de uma, só se volta
+- Tocas: basta correr, pular ou deslizar contra a boca; para cima ou para baixo na entrada também vale. Agarrado
+  num cipó ao lado da boca, é só apontar para ela. Ao sair de uma, só se volta
   soltando o direcional ou se afastando. Cortam caminho por dentro da terra. Grandes não cabem.
 - **Nadar:** fôlego de 17 s; debaixo d'água o direcional manda em todas as direções, com braçadas; acabado o ar, afoga.
   A uva-d'água devolve o fôlego.
@@ -495,6 +496,11 @@ outros se dividem. O filhote nasce com metade do tamanho e só cresce comendo.
 ### Tetos
 
 Nenhum é conhecido pelos bichos: além do teto da região e do mundo inteiro por espécie, os ninhos não vingam. Apex nunca nascem.
+O mundo começa com uns três quartos do que aguenta, e os caçadores são os mais raros: há terra em branco de propósito.
+
+Ninguém se amontoa: quem escolhe para onde ir evita a passagem de onde vem cheiro de caçador de fora do bando, e o caçador
+que divide o lugar com outros acaba saindo (o dono do lugar custa mais a sair; apex não cedem). Um mundo guardado de antes
+do patch 90 perde o excesso uma vez só, ao abrir; ficam os apex, os pinguins, os amigos do jogador e quem está perto dele.
 
 ### Morte
 
@@ -565,7 +571,7 @@ propósito: o mundo tem mais terra do que bicho.
 
 ### Terreno
 
-Rocha, plataformas finas (atravessáveis por baixo), água, lava, cipós e cordas. Cada sala é gerada de forma determinada pelo
+Rocha, plataformas finas (atravessáveis por baixo), água, lava, cipós e cordas. Na beira de uma saída de baixo, a planta que sobe da outra sala segue inteira até o alto, numa só. Cada sala é gerada de forma determinada pelo
 seu plano (`build.ts`) e pintada com o tema da região (`paint/themes.ts`); as cores mudam com a estação (`paint/season.ts`).
 Plantas, panos e algas balançam quando alguém passa. Cada sala tem **lugares** (chão, alto, oco, porta, toca, água, fundo,
 teto, lampião, beira) que os bichos usam para andar, dormir e se esconder; longe do jogador, só esses (`places.ts`,
@@ -1525,69 +1531,69 @@ Quantos há no começo de um mundo (sorteado entre o mínimo e o máximo), até 
 
 | Espécie | Limite no mundo |
 |---|---|
-| **Abyssal** `abissal` | 8 |
-| **Arch** `arco` | 11 |
-| **Bellows** `fole` | 11 |
-| **Blind** `cego` | 8 |
-| **Bolt** `raio` | 11 |
-| **Book** `livro` | 8 |
-| **Bugle** `corneta` | 19 |
-| **Buoy** `boia` | 11 |
-| **Cairn** `empilhado` | 14 |
-| **Chameleon** `camaleao` | 11 |
-| **Cloak** `capote` | 14 |
-| **Clothesline** `varal` | 11 |
+| **Abyssal** `abissal` | 4 |
+| **Arch** `arco` | 7 |
+| **Bellows** `fole` | 7 |
+| **Blind** `cego` | 4 |
+| **Bolt** `raio` | 6 |
+| **Book** `livro` | 5 |
+| **Bugle** `corneta` | 12 |
+| **Buoy** `boia` | 7 |
+| **Cairn** `empilhado` | 9 |
+| **Chameleon** `camaleao` | 6 |
+| **Cloak** `capote` | 9 |
+| **Clothesline** `varal` | 7 |
 | **Coralline** `coralino` | 4 |
-| **Dragonfly** `libelula` | 21 |
-| **Egg** `ovo` | 21 |
-| **Frost** `gelo` | 11 |
-| **Fury** `furia` | 8 |
-| **Garden** `jardim` | 8 |
-| **Geode** `geodo` | 9 |
-| **Gill** `guelra` | 18 |
-| **Glimmer** `lume` | 34 |
-| **Hamlet** `casario` | 14 |
-| **Hammer** `martelo` | 8 |
-| **Hand** `mao` | 14 |
-| **Horn** `chifre` | 8 |
+| **Dragonfly** `libelula` | 14 |
+| **Egg** `ovo` | 14 |
+| **Frost** `gelo` | 6 |
+| **Fury** `furia` | 4 |
+| **Garden** `jardim` | 5 |
+| **Geode** `geodo` | 6 |
+| **Gill** `guelra` | 12 |
+| **Glimmer** `lume` | 22 |
+| **Hamlet** `casario` | 9 |
+| **Hammer** `martelo` | 4 |
+| **Hand** `mao` | 9 |
+| **Horn** `chifre` | 5 |
 | **Islet** `ilhota` | 4 |
-| **Jawbone** `mandibula` | 8 |
-| **Kite** `pipa` | 11 |
-| **Lanternkeeper** `candeeiro` | 8 |
-| **Lash** `cilio` | 11 |
-| **Leaf** `folha` | 8 |
-| **Link** `elo` | 27 |
-| **Magma** `magma` | 8 |
-| **Maw** `bocarra` | 11 |
-| **Mire** `brejo` | 8 |
-| **Moth** `mariposa` | 11 |
-| **Necklace** `colar` | 8 |
-| **Needle** `agulha` | 23 |
-| **Peeper** `espia` | 14 |
-| **Polar bear** `urso` | 8 |
-| **Pulse** `pulso` | 8 |
-| **Radio** `radio` | 10 |
-| **Razor** `navalha` | 8 |
-| **Ribbon** `fita` | 8 |
-| **Ribs** `costela` | 8 |
-| **Sailback** `veleiro` | 14 |
-| **Salamander** `salamandra` | 11 |
-| **Sand** `areia` | 8 |
-| **Scissors** `tesoura` | 11 |
-| **Shadow** `sombra` | 11 |
-| **Shoal** `cardume` | 14 |
-| **Siphon** `sifao` | 11 |
-| **Skipper** `saltim` | 10 |
+| **Jawbone** `mandibula` | 4 |
+| **Kite** `pipa` | 7 |
+| **Lanternkeeper** `candeeiro` | 5 |
+| **Lash** `cilio` | 7 |
+| **Leaf** `folha` | 4 |
+| **Link** `elo` | 18 |
+| **Magma** `magma` | 4 |
+| **Maw** `bocarra` | 6 |
+| **Mire** `brejo` | 4 |
+| **Moth** `mariposa` | 7 |
+| **Necklace** `colar` | 5 |
+| **Needle** `agulha` | 15 |
+| **Peeper** `espia` | 9 |
+| **Polar bear** `urso` | 4 |
+| **Pulse** `pulso` | 4 |
+| **Radio** `radio` | 5 |
+| **Razor** `navalha` | 4 |
+| **Ribbon** `fita` | 5 |
+| **Ribs** `costela` | 4 |
+| **Sailback** `veleiro` | 9 |
+| **Salamander** `salamandra` | 7 |
+| **Sand** `areia` | 4 |
+| **Scissors** `tesoura` | 6 |
+| **Shadow** `sombra` | 6 |
+| **Shoal** `cardume` | 9 |
+| **Siphon** `sifao` | 7 |
+| **Skipper** `saltim` | 7 |
 | **Slugpenguin** `penguin` | 31 |
-| **Snowman** `snowman` | 5 |
-| **Strider** `estirao` | 8 |
-| **Teapot** `bule` | 14 |
-| **Tempest** `tempestade` | 8 |
-| **Tripod** `tripe` | 8 |
-| **Umbrella** `guardachuva` | 11 |
-| **Veil** `veu` | 8 |
-| **Wheel** `roda` | 8 |
-| **Wolf** `lobo` | 12 |
+| **Snowman** `snowman` | 4 |
+| **Strider** `estirao` | 5 |
+| **Teapot** `bule` | 9 |
+| **Tempest** `tempestade` | 4 |
+| **Tripod** `tripe` | 4 |
+| **Umbrella** `guardachuva` | 7 |
+| **Veil** `veu` | 5 |
+| **Wheel** `roda` | 5 |
+| **Wolf** `lobo` | 6 |
 
 ### Apex
 
@@ -2252,6 +2258,7 @@ Como o mundo funciona e quem vive nele: 81 criaturas, 63 comuns e 18 predadores 
 - **Você é só mais um animal.** Fome, dano, peso, frio e regras são os mesmos para todos, e nenhuma criatura sabe qual delas é a sua.
 - **Ninguém lê o que o outro tem por dentro.** Cada criatura decide só com o que vê, ouve e fareja, e pode se enganar.
 - Ninguém renasce por ordem do jogo. A população só muda pelo que as criaturas vivem, e uma espécie pode sumir para sempre.
+- Há mais terra do que bicho. Encontrar vários perigosos juntos acontece, mas é exceção: caçador evita lugar que já cheira a outro.
 
 ### 2. O mundo
 

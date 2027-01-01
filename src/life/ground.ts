@@ -39,6 +39,8 @@ export interface Realm {
   way(who: Being, from: string, to: string): string | null;
   /** O cheiro de um par, trazido de longe pelo ar: em que sala está quem o solta. */
   scent(who: Being, from: string): string | null;
+  /** O cheiro que os caçadores de fora do bando deixam numa sala. */
+  musk(who: Being, room: string): number;
   /** Um chamado forte, que passa das paredes. */
   echo(call: Call, from: Ground): void;
 }
@@ -203,6 +205,9 @@ export abstract class Ground<P extends Peer = Peer> implements Scene {
   /** De onde vem o cheiro de um par; nulo se o ar não traz nenhum. */
   scent(who: Being) {
     return this.realm?.scent(who, this.id) ?? null;
+  }
+  musk(who: Being, room: string) {
+    return this.realm?.musk(who, room) ?? 0;
   }
 
   band() {

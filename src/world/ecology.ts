@@ -2,13 +2,13 @@ import { LAMP_KEYS, LAMPS, coldForge, revive, type ForgeState } from '../items';
 import { mishap } from '../mishap';
 import { Actor } from '../life/actor';
 import { Folk } from '../life/folk';
-import { feel, KING, type Being, type Bond, shapeOf, gird } from '../life/being';
+import { feel, KING, massOf, type Being, type Bond, shapeOf, gird } from '../life/being';
 import { adult, hatch, ripe, type Genes } from '../life/brood';
 import type { Ground, Peer, Realm, Tow } from '../life/ground';
 import type { Call, Clutch, Haunt, Life, Mark, Self, Thing } from '../life/life';
 import type { Mind } from '../life/mind';
 import { fade, type Place } from '../life/memory';
-import { KINDS, SPECIES, isApex, type Kind } from '../life/species';
+import { KINDS, SPECIES, hunts, isApex, type Kind } from '../life/species';
 import { blank, buried, packed, unpacked, type Packed, type Stats } from '../stats';
 import { MUTE, Stage, type Dweller, type Fx, type Lit } from '../life/stage';
 import { ROOMS, plan, type RegionKey } from './atlas';
@@ -18,7 +18,7 @@ import { Field, Ghost } from './field';
 import type { Item } from '../items';
 import { halfOf, isPiece, plenty, relic, relicRooms, RELICS_AT_FIRST, sprung, treasures } from './lodes';
 import { dice, type Dice } from './random';
-import { most, settlers, spread, whole } from './settlers';
+import { most, settlers, spread, thin, whole } from './settlers';
 import { exitsOf, hop, roomFor } from './spots';
 import { DAY } from './sky';
 
@@ -386,6 +386,12 @@ export class World implements Realm {
     return hop(SPECIES[who.kind].legs, from, to);
   }
 
+  musk(who: Being, room: string): number {
+    let sum = 0;
+    for (const { dead, being: b } of this.ground(room).lives) if (!dead && b !== who && hunts(b.kind) && !(who.pack && b.pack === who.pack) && b.parent !== who.id && who.parent !== b.id && b.id !== who.mate) sum += b.grown * Math.min(2, (massOf(b) / 2) ** 0.4);
+    return sum;
+  }
+
   /** Quem está pronto para ter filhotes solta um cheiro que o ar leva longe, sala a sala: só os da mesma espécie o sentem. */
   scent(who: Being, from: string): string | null {
     const { legs } = SPECIES[who.kind];
@@ -437,7 +443,7 @@ export class World implements Realm {
       const flying = g.lives.flatMap((l): Thing[] => { const a = l.astray; return a ? [{ ...a, vx: 0, vy: 0, angle: 0, still: true, by: l.being.id, age: 0, kept: l.dead }] : []; });
       rooms[f.id] = { marks: g.marks, owner: g.owner, rival: g.rival, strife: g.strife, vacant: g.vacant, things: flying.length ? [...g.things, ...flying] : g.things, clutches: g.clutches, fruits: g.fruits.map((q) => Math.round(q.ripe * 100)), bones: this.bones.get(f.id) ?? [], lush: g.haunts.slice(0, f.haunts.length).map((h) => Math.round(h.lush * 9)).join('') };
     }
-    const data: Saved = { version: VERSION, seed: this.seed, time: this.time, last: this.last, sown: this.sown, forge: this.forge, hero: this.hero, kinds: KINDS, relics: true, known: [...this.known], stats: packed(this.stats, this.beings), log: this.log.pack(), beings: [...this.beings.values()].map((b) => ({ ...b, bonds: [...b.bonds].flatMap(([id, bond]) => [id, ...flat(bond, BOND)]), places: Object.fromEntries(Object.entries(b.places).map(([id, place]) => [id, flat(place, PLACE)])) })), rooms, passing: this.passing.map(({ who, from, to, at }) => ({ who: who.id, from, to, at })) };
+    const data: Saved = { version: VERSION, seed: this.seed, time: this.time, last: this.last, sown: this.sown, forge: this.forge, hero: this.hero, kinds: KINDS, relics: true, sparse: true, known: [...this.known], stats: packed(this.stats, this.beings), log: this.log.pack(), beings: [...this.beings.values()].map((b) => ({ ...b, bonds: [...b.bonds].flatMap(([id, bond]) => [id, ...flat(bond, BOND)]), places: Object.fromEntries(Object.entries(b.places).map(([id, place]) => [id, flat(place, PLACE)])) })), rooms, passing: this.passing.map(({ who, from, to, at }) => ({ who: who.id, from, to, at })) };
     return JSON.stringify(data, (_, v) => (typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1000) / 1000 : v));
   }
   /** Volta de onde parou; nulo se o que foi guardado não serve mais. */
@@ -484,6 +490,7 @@ export class World implements Realm {
       w.beings.set(b.id, b);
     }
     w.widen(new Set(ROOMS.filter((r) => !data.rooms[r.id]).map((r) => r.id)), crossing);
+    if (!data.sparse) w.part(crossing);
     for (const b of w.beings.values()) {
       const p = crossing.get(b.id);
       if (p) w.passing.push({ ...p, who: b, mind: null });
@@ -497,6 +504,20 @@ export class World implements Realm {
     w.welcome(data.kinds);
     return w;
   }
+  /** O mundo ficou com menos bicho: o excesso de um mundo de antes vai embora, menos quem o jogador conhece, tem por perto ou leva junto. */
+  private part(crossing: ReadonlyMap<number, unknown>) {
+    const hero = this.beings.get(this.hero);
+    const near = new Set([hero?.room, ...crossing.keys()]);
+    const stay = (b: Being) => near.has(b.room) || near.has(b.id) || !!b.nest || !!b.brood || b.rank !== 'common' || this.dear(b);
+    for (const b of thin([...this.beings.values()], stay)) this.beings.delete(b.id);
+    // Ninguém se acabou: o diário recomeça a conta de quem vive onde.
+    this.log.recount();
+  }
+  /** Ele e o do jogador se querem bem? */
+  private dear(b: Being) {
+    const hero = this.beings.get(this.hero);
+    return Math.max(hero?.bonds.get(b.id)?.like ?? 0, hero ? b.bonds.get(hero.id)?.like ?? 0 : 0) > 0.3;
+  }
   /**
    * O mapa cresceu depois que este mundo foi guardado: a terra nova vem com o que é dela, e parte dos bichos parte para lá.
    * Não some ninguém de onde o jogador está, nem quem ele conhece de perto, nem quem guarda ovos.
@@ -505,8 +526,7 @@ export class World implements Realm {
     if (!rooms.size) return;
     const fresh = new Set([...rooms].map((id) => plan(id).region).filter((r) => ROOMS.every((q) => q.region !== r || rooms.has(q.id))));
     const hero = this.beings.get(this.hero);
-    const dear = (b: Being) => Math.max(hero?.bonds.get(b.id)?.like ?? 0, hero ? b.bonds.get(hero.id)?.like ?? 0 : 0) > 0.3;
-    const stay = (b: Being) => crossing.has(b.id) || b.room === hero?.room || !!b.nest || !!b.brood || dear(b) || (isApex(b.kind) && !!this.stats.seen[b.kind]);
+    const stay = (b: Being) => crossing.has(b.id) || b.room === hero?.room || !!b.nest || !!b.brood || this.dear(b) || (isApex(b.kind) && !!this.stats.seen[b.kind]);
     for (const [b, room] of spread(this.random, [...this.beings.values()], fresh, stay)) {
       b.room = b.home = room;
       b.x = b.y = NaN;
@@ -537,4 +557,4 @@ function bondsIn(list: readonly number[] | readonly [number, Bond][]): Map<numbe
   return all;
 }
 interface SavedRoom { marks: Mark[]; owner: number; rival: number; strife: number; vacant: number; things: Thing[]; clutches: Clutch[]; fruits: number[]; bones: Bones[]; lush: string }
-interface Saved { version: number; seed: number; time: number; last: number; sown: number; forge: ForgeState; hero: number; kinds?: readonly Kind[]; relics?: boolean; known?: string[]; stats?: Packed; log?: Log; beings: (Omit<Being, 'bonds' | 'places'> & { bonds: number[] | [number, Bond][]; places: Record<string, number[] | Place> })[]; rooms: Record<string, SavedRoom>; passing: { who: number; from: string; to: string; at: number }[] }
+interface Saved { version: number; seed: number; time: number; last: number; sown: number; forge: ForgeState; hero: number; kinds?: readonly Kind[]; relics?: boolean; /** Já tem a população de agora, menor. */ sparse?: boolean; known?: string[]; stats?: Packed; log?: Log; beings: (Omit<Being, 'bonds' | 'places'> & { bonds: number[] | [number, Bond][]; places: Record<string, number[] | Place> })[]; rooms: Record<string, SavedRoom>; passing: { who: number; from: string; to: string; at: number }[] }

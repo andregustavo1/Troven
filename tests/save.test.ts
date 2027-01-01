@@ -67,3 +67,25 @@ describe('um mundo de antes do mapa crescer', () => {
     expect(where(World.load(back.save())!)).toEqual(where(back));
   });
 });
+
+describe('um mundo de quando havia bicho demais', () => {
+  const w = new World(5);
+  const hero = alive(w).find((b) => b.kind === 'penguin' && b.role === 'villager')!;
+  w.hero = hero.id;
+  // Cada um vira três: o mundo de antes, cheio.
+  for (const b of alive(w)) if (!SPECIES[b.kind].brood || b.kind === 'penguin') continue; else for (let i = 0; i < 2; i++) { const id = w.next(); w.beings.set(id, { ...structuredClone(b), id, pack: 0, rank: 'common' }); }
+  const friend = alive(w).find((b) => b.kind === 'elo' && b.room !== hero.room)!;
+  hero.bonds.set(friend.id, { like: 0.8, fear: 0, warned: 0, seen: 0, over: 0 });
+  const old = JSON.parse(w.save());
+  delete old.sparse;
+  const back = World.load(JSON.stringify(old))!;
+  const count = (x: World, k: string) => alive(x).filter((b) => b.kind === k).length;
+  it('o excesso vai embora uma vez só, e nenhuma espécie se acaba por isso', () => {
+    expect(alive(back).length).toBeLessThan(alive(w).length * 0.6);
+    for (const k of new Set(alive(w).map((b) => b.kind))) expect(count(back, k), k).toBeGreaterThanOrEqual(Math.min(3, count(w, k)));
+    expect(alive(World.load(back.save())!).length).toBe(alive(back).length);
+  });
+  it('apex, pinguins, amigos e quem está na sala do jogador ficam', () => {
+    for (const b of alive(w)) if (b.kind === 'penguin' || !SPECIES[b.kind].brood || b.id === friend.id || b.room === hero.room) expect(back.beings.has(b.id), b.kind).toBe(true);
+  });
+});

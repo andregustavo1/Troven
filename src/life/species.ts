@@ -518,6 +518,8 @@ export const DAZZLE: Readonly<Partial<Record<Kind, 'shy' | 'still' | 'drawn'>>> 
 export const vassal = (kind: Kind, to: Kind) => (to === 'ursorei' && kind === 'urso') || (to === 'alfa' && kind !== 'alfa' && kind in DRAKES);
 // Perguntado milhares de vezes por segundo: um objeto simples responde bem mais depressa que um Set.
 const GIFTED = Object.fromEntries(KINDS.map((k) => [k, Object.fromEntries(SPECIES[k].gifts.map((g) => [g, true]))])) as unknown as Readonly<Record<Kind, Partial<Record<Gift, true>>>>;
+/** Vive de caçar bicho, e tem tamanho para ser perigo: são estes os que um lugar só aguenta em pouca conta. */
+export const hunts = (kind: Kind) => (SPECIES[kind].diet.meat ?? 0) >= 0.7 && SPECIES[kind].mass >= 1;
 export const has = (kind: Kind, gift: Gift) => GIFTED[kind][gift] === true;
 
 /** Não cabe num buraco dos pequenos. */

@@ -144,6 +144,9 @@ export class Chronicle {
     else { today.kinds = {}; today.regions = {}; }
   }
 
+  /** Esquece quem vivia onde: a próxima conta é a primeira. */
+  recount() { this.had.clear(); }
+
   pack(): Log { return { days: this.days, events: this.events, today: this.today, had: [...this.had] }; }
   unpack(log: Log | undefined) {
     if (!log) return;
