@@ -1,6 +1,6 @@
 # Plano do jogo novo
 
-O que está decidido. O primeiro piloto já está no jogo; o que ficou para depois está em "Depois do piloto", no fim.
+O que está decidido e já foi feito. O que vem pela frente, e o que ficou por resolver, está em [`FUTURE_UPDATES.md`](FUTURE_UPDATES.md).
 "Decidido" veio do usuário; "sugestão" ainda não foi aprovada; não tratar uma como a outra.
 
 ## Decidido
@@ -239,15 +239,7 @@ O que está decidido. O primeiro piloto já está no jogo; o que ficou para depo
 - *Nosso:* em `docs/`, com as tabelas de números geradas do código e conferidas pelos testes; o que é segredo fica em páginas à parte.
 
 ## Em aberto
-- [ ] Confirmar as 17 lanças com a ponta mais fina e o cabo mais comprido, como o usuário pediu (enviadas). O desenho em si,
-      ele achou incrível.
-- [ ] O que a pedra mostra. Nos conceitos, por sugestão: densidade, dano e espera entre espetos, com ícone e número. Hoje
-      dano e densidade seriam sempre o mesmo número. Resolvido: mostra o dano de um espeto correndo.
-- [ ] O que cada alma faz e como se enche: fica para depois deste patch. O usuário não gostou de só o parry encher.
-      Sugestão: cada alma se enche de um jeito (parry perfeito, velocidade, ponto fraco, tempo no ar).
-- [ ] O parry, pouco usado: já virou sempre perfeito, na animação inteira (0,35 s); ver se bastou. Desviar rende 0,7 s
-      livres, e ele, 0,5 s. Ideias: devolver a força do golpe no
-      próximo acerto; uma alma que se enche com ele.
+- O que falta resolver, lapidar ou decidir está em [`FUTURE_UPDATES.md`](FUTURE_UPDATES.md), junto com as próximas atualizações.
 
 ## Desenho das lanças (gostou; falta confirmar o tamanho)
 
@@ -312,9 +304,6 @@ Sai primeiro um piloto jogável, publicado; o resto entra depois, em atualizaç�
 
 ## Depois do piloto
 
-Ficou de fora, por decisão da ordem das entregas:
-- O que cada alma faz com a lança.
-
 Feito depois do piloto: amigos seguem de sala em sala, levam presentes e entram na briga um do outro (regra de todos, pinguins e
 bichos); lanternas (acesas só na mão, gastam-se e enchem junto do fogo; os exploradores têm a sua); quedas d'água; cores das estações;
 abrigos nas salas que não tinham (menos no recife, que é quase todo água); rabos, antenas e cipós que cedem ao encostar.
@@ -343,17 +332,7 @@ o número delas; deixar espaço em branco; qualidade antes de quantidade.**
 - *Nosso:* cada espécie tem agora um limite no mundo inteiro, além do de cada região, para a terra nova não se encher de filhotes.
 - *Nosso:* mundos já começados ganham as terras novas sem recomeçar: parte dos bichos se muda para elas, com a sua família.
 
-**B. Cenário que reage (a seguir).** **Pegadas na neve, na lama e na areia; marcas de garra, sangue, lança, fogo e laser nas paredes e no chão depois das
-lutas; plantas que se fecham quando alguém se aproxima; vegetação que balança quando alguém passa; áreas que mudam com o clima e a passagem do tempo.**
-
-**C. Exploração (a seguir).** **Um update na exploração; criaturas curiosas investigando estruturas abandonadas; ruínas que guardam vestígios de acontecimentos
-antigos; mais detalhes que dão personalidade ao mundo.**
-
-**D. Equilíbrio (a seguir).** **O ecossistema deve se autorregular; regiões que ficam um tempo sem recursos depois de grandes eventos; espécies invasoras que
-podem prejudicar as populações locais.**
-
-**Outro patch (decidido pelo usuário: há prioridades antes).** **Coisas que caem e rolam: árvores que caem, pedras que rolam, estruturas que desabam.**
-*Entendimento nosso, dito a ele:* vão junto os objetos de empurrar, derrubar ou usar de cobertura e a destruição do cenário em combate, por serem a mesma mecânica.
+**As partes B (cenário que reage), C (exploração) e D (equilíbrio), e as coisas que caem e rolam**, não saíram: estão em `FUTURE_UPDATES.md`.
 
 ## Planos futuros
 
@@ -434,7 +413,7 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
   quem apanha de alguém muito mais forte corre; iguais e apex entre si se rendem um pouco mais.
 - **Salas cheias e calmas:** parte era o mapa pequeno, e a expansão já espalhou os bichos; parte era esse erro. *Testado e deixado de fora:* fazer quem tem
   fome caçar muito mais extinguia várias espécies em poucos dias.
-- **Falta lapidar:** a população total se mantém, mas em duas semanas de mundo somem de 5 a 9 das 76 espécies (antes, 0 ou 1), quase todas de poucos indivíduos, e 2 ou 3 apex.
+- *Medido na época:* a população se mantinha, mas em duas semanas de mundo sumiam de 5 a 9 das 76 espécies. Melhorou depois; o que falta está em `FUTURE_UPDATES.md`.
 - *Nosso:* quem quase não vê os seus se reproduz mais depressa, para a espécie rara ter chance. Ninguém nasce por ordem do sistema.
 - **O rei dos pinguins é um apex:** forte como um, não recua por estar ferido, deixa a alma e mais materiais. Mundos já começados também o recebem assim.
 
