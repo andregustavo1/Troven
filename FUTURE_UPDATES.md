@@ -89,7 +89,8 @@ Sai em três partes. Karma e mundo mais vivo saem juntos, primeiro (decisão do 
 - [ ] Karma
 - [ ] Caçadas mais longas
 - [ ] Todos os gigantes se curvam
-- [ ] Menos aglomeração
+- [ ] Menos aglomeração, mais fome e mais caça
+- [ ] Menos carne em cada corpo
 - [ ] Mais bichos que comem fruta
 - [ ] Amizade entre bonecos de neve e slugpenguins
 - [ ] Cenário que reage
@@ -160,17 +161,23 @@ Sai em três partes. Karma e mundo mais vivo saem juntos, primeiro (decisão do 
 - Depois: refazer os lugares (`LUGARES=1 npm test -- places`), medir quantas viagens travam em cada espécie e conferir se todas ainda circulam pela sua região. Se alguma ficar presa em poucas salas, alargar passagens.
 - Falta a aprovação do usuário para o jeito e a velocidade do protótipo, antes de levar aos outros.
 
-### Menos aglomeração
+### Menos aglomeração, mais fome e mais caça
 
 **Decidido**
 - **Menos bichos amontoados**, com o mundo ainda vivo. Referência: Rain World, num mapa menor que o dele.
+- **A intenção de ter menos criaturas é ter mais caçadas** e menos criaturas de barriga cheia.
+- **Cada corpo deixa um pouco menos de carne**, para uma morte não alimentar tanta gente por tanto tempo.
 
 **Medido** (três sementes, sem jogador): o mundo começa com uns 365 bichos em 116 salas e chega a uns 475 em dois dias; salas com 8 ou mais passam de 3 para umas 17.
 
 **Nosso**
 - Muitas salas vazias ou com um ou dois bichos, e encontro como acontecimento. Sala cheia, só de espécie de bando ou por um motivo: água, comida, migração.
 - Atacar as duas causas: o crescimento e o ajuntamento. Ninguém some nem renasce por ordem do sistema, e mundo já começado se acomoda sozinho.
-- O risco é a extinção: medir duas semanas, com sementes em paralelo.
+- Menos carne vale para todo cadáver, também para o jogador que come dele. É um corte pequeno, ajustado pela medição, e não mexe nos materiais que a criatura deixa.
+- O caçador passa mais tempo com fome e procurando, e a caçada longa (acima) dá conta do resto. Quem está de barriga cheia continua sem caçar.
+- Medir, antes e depois: quanto tempo os caçadores passam de barriga cheia, quantas caçadas começam e terminam por dia, quantas mortes são de caça e quantas de fome.
+- O sinal de sucesso é mais caçada, e não só mais bicho morrendo de fome. Se a fome crescer sozinha, a carne volta um pouco.
+- O risco é a extinção, maior agora: menos bichos, menos carne e mais caça empurram para o mesmo lado. Ajustar um de cada vez e medir duas semanas, com sementes em paralelo.
 
 ### Comida
 
