@@ -491,6 +491,7 @@ Tudo sai de uma vez, na mesma versão.
 - **O golpe que derruba não é o mesmo que mata:** um golpe que acerta várias vezes, ou o veneno que continua, não pode matar antes de o derrubado ter uma chance.
 - **Apex no chão:** 60 s, como os grandes. Arrasta-se para o seu canto, ainda assusta e mantém a aura, mas não golpeia. Quem o serve pode vir em seu socorro. Alma, peças lendárias e karma só saem quando ele morre, e quem dá o golpe final fica com a morte.
 - Levantou, volta fraco e segue as regras de todos: derrubado de novo logo depois, morre direto.
+- **Ser derrubado não custa karma ao jogador** (decidido): só morrer de verdade.
 - **Karma e barra de luz e trevas:** conta quem mata, e não quem derruba. Derrubar e ir embora não dá nada.
 - **Filhotes e fracos** derrubados chamam os seus. Cada espécie ajuda do seu jeito, e algumas não ajudam ninguém.
 - Vê-se no corpo e no jeito de se arrastar, nunca confundido com cadáver, sono ou submissão. Sem barra nem relógio na tela.
@@ -501,7 +502,7 @@ Tudo sai de uma vez, na mesma versão.
 ## O esquadrão negro
 
 **Decidido**
-- **Quatro slugpenguins todos pretos**, um grupo especial, cada um com a sua **personalidade**.
+- **Quatro slugpenguins todos pretos**, um grupo especial, cada um com a sua **personalidade**. Chamam-se **Iso, Apollo, Ash e Octane**.
 - **Missão:** defender o mais fraco do mais forte e ajudar as criaturas mais necessitadas. São um **equilíbrio do ecossistema**: ferem predadores e impedem a morte das espécies mais fracas.
 - **Não entram em conflito com pinguins que caçam para sobreviver.**
 - Andam pelo mapa em bando e **morrem uns pelos outros**.
@@ -519,10 +520,10 @@ Tudo sai de uma vez, na mesma versão.
 **Nosso**
 - **Desenho:** o slugpenguin aprovado, sem redesenhar, com o corpo, as patas e o cachecol em tons de preto. Os olhos brancos continuam, e cada um se reconhece por um detalhe discreto e pela lança.
 - **Os quatro estilos:**
-  - um segura a frente, com lança pesada e paciência, e fica entre o predador e a vítima;
-  - um é o mais veloz, entra e sai com o bote e chama a atenção;
-  - um fica longe, arremessa e escolhe a hora;
-  - um cerca por trás, fecha a fuga e socorre quem caiu.
+  - **Apollo**, calmo e protetor, segura a frente, com lança pesada e paciência, e fica entre o predador e a vítima;
+  - **Octane**, inquieto e ousado, é o mais veloz, entra e sai com o bote e chama a atenção;
+  - **Iso**, calado e solitário, fica longe, arremessa e escolhe a hora;
+  - **Ash**, frio na luta e cuidadoso com os feridos, cerca por trás, fecha a fuga e socorre quem caiu.
 - **Trabalham juntos:** revezam o ataque, não entram na linha da lança do outro, cobrem quem recua e mudam o plano quando um está ferido. Com um a menos, lutam de outro jeito e guardam luto.
 - **Protegem sem exterminar:** ferem e espantam, e no máximo incapacitam. Só matam quem insiste depois de já ter sido derrubado, ou quem está com a alma das trevas ativa. Ninguém pode morrer de fome por causa deles: deixam em paz quem caça para comer uma espécie que tem de sobra, e entram quando a presa é de uma espécie rara por ali, um filhote ou alguém sem chance.
 - **Como sabem quem é mais fraco:** pelo que se vê e pelo que viram nas andanças, como todos. Não leem o total de bichos do mundo.
@@ -532,6 +533,7 @@ Tudo sai de uma vez, na mesma versão.
 - Derrubado por eles, o jogador não perde itens. O perigo é ficar no chão com outros bichos por perto.
 - O equipamento que trocam sai do que carregam e juntam pelo caminho: lanças, materiais difíceis e lanternas.
 - **A alma ativa se percebe por fora**, por um sinal no corpo que some quando ela adormece: eles reagem ao sinal, não ao jogador. Adormeceu, param de caçá-lo, mas ficam desconfiados por um tempo.
+- **Os nomes** aparecem no diário depois de descobertos, e a morte de cada um fica registrada lá.
 - Não têm filhotes nem herdeiros. Não contam como apex: não têm aura, alma nem reino.
 - Andam longe do jogador também, com a mesma cabeça. Encontrá-los é raro.
 - **Medir** o mundo por duas semanas com e sem eles: devem segurar as espécies fracas sem derrubar os caçadores.
