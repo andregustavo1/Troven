@@ -177,6 +177,7 @@ export class Slug {
       // Num pulinho, não dá tempo de girar.
       this.flip = player.aloft !== null && long < 0.4 ? null : { move, time: 0, long, side: player.facing };
     }
+    if (event === 'pounce') this.squashSpeed += 7;
     if (event === 'land') {
       this.flip = null;
       this.squashSpeed -= 2 + player.impact / 45;
@@ -195,8 +196,8 @@ export class Slug {
     if (this.flip) this.flip.time += dt;
     this.thrown.left = Math.max(0, this.thrown.left - dt);
     const moving = player.grounded && Math.abs(player.vx) > TUNING.runSpeed * 0.05;
-    this.still = player.grounded && !moving && !player.ducking && !this.act && player.stun <= 0 && !player.dead ? this.still + dt : 0;
-    this.peace = this.fighting || this.act ? 0 : this.peace + dt;
+    this.still = player.grounded && !moving && !player.ducking && !player.coiling && !this.act && player.stun <= 0 && !player.dead ? this.still + dt : 0;
+    this.peace = this.fighting || this.act || player.coiling || player.pouncing ? 0 : this.peace + dt;
     if (moving) this.stride += (Math.abs(player.vx) * dt) / (9 * this.size);
     if (player.climbing) this.stride += (Math.abs(player.vy) * dt) / 7;
     if (player.swimming) this.swim(dt, player);
@@ -419,6 +420,15 @@ export class Slug {
       tail = TAILS.air;
       // Subindo, as pernas ficam para trás; caindo, procuram o chão.
       feet = fall < 0.15 ? [at(-6.5, -1.5), at(-1.5, -2.5)] : [at(-4, 0), at(4.5, -0.5)];
+    } else if (player.coiling) {
+      // Armando o bote: o quadril afunda para trás, o peito se deita para a frente e a cabeça fica alta, mirando; o rabo se ergue. Pronto, treme.
+      const c = player.charge;
+      const shiver = c === 1 ? Math.sin(this.time * 55) * 0.5 : 0;
+      hip = at(lerp(-2.5, -6.5, c) + shiver, lerp(-6.8, -6, c));
+      chest = at(lerp(1, 0.5, c) + shiver, lerp(-13, -11.4, c));
+      head = at(lerp(4, 7.5, c) + shiver, lerp(-21, -17.4, c));
+      tail = [at(-0.9, -0.4), at(-0.75, -0.66), at(-0.5, -0.86), at(-0.3, -0.95)];
+      feet = [at(lerp(-4, -8, c), 0), at(lerp(3, 3.5, c), 0)];
     } else if (player.pushing) {
       // Fazendo força: o quadril fica para trás, e o tronco se deita contra o corpo da frente.
       const effort = Math.sin(this.stride * 2) * 0.5;
@@ -435,7 +445,7 @@ export class Slug {
       tail = TAILS.run;
     }
     const { gesture, stoop } = this;
-    const calm = player.grounded && !player.sliding && !player.dead && player.stun <= 0;
+    const calm = player.grounded && !player.sliding && !player.coiling && !player.dead && player.stun <= 0;
     if (calm && this.asleep) {
       // Deitado de barriga, enrolado no próprio rabo.
       hip = at(-4.5, -4.7);
@@ -658,6 +668,7 @@ export class Slug {
     if (player.sliding) return { x: 3, y: -9.5, angle: -0.04, ahead: -1, under: true };
     if (player.ducking) return { x: 2, y: -4.5, angle: -0.04, ahead: 1 };
     if (player.leaning) return player.leaning === player.facing ? { x: -6, y: -11, angle: -1.15, ahead: 1 } : { x: 5, y: -11, angle: -0.35, ahead: 1 };
+    if (player.coiling) return { x: 1, y: -9.5, angle: -0.06, ahead: 3 };
     if (player.leaping) return { x: 1, y: -7.5, angle: -0.05, ahead: 1 };
     if (!player.grounded) {
       const fall = clamp(player.vy / 220, -1, 1);

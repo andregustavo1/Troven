@@ -84,8 +84,8 @@ describe('pulo', () => {
     }
   });
 
-  it('sobe sempre o mesmo, com toque ou segurando, em qualquer direção', () => {
-    for (const c of [{}, { axis: 1, aimX: 1 }, { aimY: -1 }]) for (const held of [0.05, 1]) {
+  it('sobe sempre o mesmo, com toque ou segurando, em qualquer direção; parado, segurar mais arma o bote', () => {
+    for (const c of [{ axis: 0 }, { axis: 1, aimX: 1 }, { aimY: -1 }]) for (const held of [0.05, c.axis ? 1 : 0.4]) {
       expect(Math.abs(jump(new Player(), held, c).top - TUNING.jumpHeight)).toBeLessThan(0.6);
     }
   });

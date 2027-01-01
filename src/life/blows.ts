@@ -16,9 +16,11 @@ const GRAZE = 0.22;
 /** Com o que um pinguim bate: a lança dele, atirada ou não, ou o bico. */
 export const SPEAR: Attack = { kind: 'spear', near: 0, far: 26, hurt: 1.7, act: 0.2, rest: 0.4, dash: 60, by: 'hand', r: 3, push: 80, odds: 1 };
 export const HURL: Attack = { kind: 'spear', near: 52, far: 165, hurt: 2, act: 0.12, rest: 0.45, dash: 320, by: 'shot', r: 3, push: 95, odds: 0.5 };
+/** O bote, de lança à frente: o mesmo de quem joga, com o corpo encolhido por aviso. */
+export const POUNCE: Attack = { kind: 'leap', near: 46, far: 118, hurt: 1.9, act: 0.5, rest: 0.6, dash: 340, by: 'hand', r: 3, push: 110, odds: 0.5 };
 export const BEAK: Attack = { kind: 'bite', near: 0, far: 8, hurt: 0.5, act: 0.15, rest: 0.4, dash: 40, by: 'mouth', r: 4, push: 30, odds: 1 };
 /** Os golpes que alguém tem agora. */
-export const blowsOf = (b: Being): readonly Attack[] => (b.kind === 'penguin' ? [b.spear ? SPEAR : BEAK] : SPECIES[b.kind].attacks);
+export const blowsOf = (b: Being): readonly Attack[] => (b.kind === 'penguin' ? b.spear ? [SPEAR, POUNCE] : [BEAK] : SPECIES[b.kind].attacks);
 /** O parry está fora do jogo por enquanto, para todos os pinguins. */
 const PARRY: boolean = false;
 /** Chance de um pinguim atento, de lança na mão, girá-la a tempo de aparar um golpe. */

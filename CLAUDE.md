@@ -128,9 +128,10 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 
 - É o protagonista (`src/slug.ts`), com desenho aprovado: mancha preta com cauda curta que afina, como a do slugcat (no deslize, apontada de leve para cima), sem barriga branca, cachecol vermelho, patas laranja, nadadeira azul-escura. Não redesenhar sem pedido.
 - O corpo é mole e sem quadros prontos: duas bolas presas a uma distância fixa, puxadas por molas para a pose do momento; o rabo é firme na base e mole na ponta. É tudo desenho: quem manda no jogo é o `Player`.
-- O pulo é um só, sempre na mesma altura (44), sem impulso para os lados e sem altura pelo tempo do botão; velocidade se conquista no deslize e na queda. Encostado numa parede, no ar, um segundo pulo sobe rente a ela
+- O pulo é um só, sempre na mesma altura (44), sem impulso para os lados e sem altura pelo tempo do botão (parado, ele sai ao soltar, porque segurar é o bote); velocidade se conquista no deslize e na queda. Encostado numa parede, no ar, um segundo pulo sobe rente a ela
   (decisão do usuário; para longe, só apontando para o outro lado), e todo bicho que pula faz igual (`kicks`, em `src/nav.ts`). As passagens nunca dependem dele. Abaixar e deslizar continuam como estavam.
-- Não há mais bote (decisão do usuário): agachar é só submissão, paz e amizade. Não trazer de volta.
+- O bote voltou (decisão do usuário), para todos os slugpenguins: parado, **segurar o botão de pulo** arma, e soltar dispara. É ataque ou fuga, explícito no corpo e no que os bichos leem
+  (`poised`); nunca se confunde com agachar, que segue sendo só submissão, paz e amizade.
 - Todo pulo dá o mortal, sempre para a frente, parado ou correndo; não há cambalhota para trás.
 - Ele acompanha com os olhos e a cabeça o que importa em volta: projéteis, o golpe do inimigo, a lança caída (`src/gaze.ts`), só num círculo em volta dele, e descansa: na maior parte do tempo olha para a frente. É só desenho. Bichos, tiros e coisas do chão já entram sozinhos (`src/life/hero.ts`). Os olhos ficam sempre inteiros e em pé, brancos e sem pupila.
 - Todo corpo tem massa (`Mass` em `src/player.ts`; o pinguim é 1): inimigo novo também precisa ter a sua, para poder ser empurrado.

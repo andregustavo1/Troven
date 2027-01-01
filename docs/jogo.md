@@ -18,6 +18,7 @@ Os princípios:
 |---|---|---|
 | Andar e mirar | direcional fixo à esquerda | A D W S / setas |
 | Pular, abaixar, deslizar | botão da seta | espaço |
+| Bote | parado, segurar o botão da seta e soltar | segurar espaço |
 | Ação (o desenho diz o que fará) | botão do meio | J / F |
 | Secundário | botão da lança com a seta | K / G |
 | Bolsa | botão no alto | E abre, 1–7 trocam com a mão, Q devolve a lança à mão |

@@ -35,6 +35,8 @@ export interface Life {
   readonly facing: 1 | -1;
   readonly mode: Mode;
   readonly dead: boolean;
+  /** Armando um bote: corpo encolhido, pronto para se lançar para onde aponta. */
+  readonly poised?: boolean;
   readonly stunned: boolean;
   readonly weapon: Weapon;
   readonly restingWeapon?: boolean;

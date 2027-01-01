@@ -12,7 +12,7 @@ import type { Pulse, Signs } from './signs';
 import type { Puppet, Rig } from './puppet';
 import { ease, type Zone } from './rig';
 
-const { abs, cos, min, sin, PI } = Math;
+const { abs, cos, max, min, sin, PI } = Math;
 
 /** A lança do indivíduo, com o desenho dela e a densidade do cabo. */
 export function lanceOf(spear: Lance | null): { shaft: Material; tip: Material } | null {
@@ -50,6 +50,9 @@ export class SlugRig implements Rig {
   /** Levou a lança às costas? */
   stowed = false;
   stoop = 0;
+  /** Armando um bote para fugir, de 0 a 1, e no meio dele. */
+  coil = 0;
+  bolt = false;
   carrying = false;
   /** Onde a nadadeira pegou em quem ele segura. */
   grasp: Spot | null = null;
@@ -86,7 +89,8 @@ export class SlugRig implements Rig {
     const want = mode === 'ground' || mode === 'climb' ? 0 : mode === 'swim' ? (SWIM.float - 3) * p.size : tall / 2;
     // Entrando na água, o corpo se deita sem dar um salto.
     this.drop = mode === 'swim' && dt ? this.drop + (want - this.drop) * ease(10, dt) : want;
-    return { x: p.x, y: p.y + this.drop, vx: p.vx, vy: p.vy, facing: p.facing, mode, low: p.crouch > 0.7 && !p.strike && !this.gesture && !this.asleep && this.stoop < 0.3, stun: p.stun, dead: p.dead };
+    return { x: p.x, y: p.y + this.drop, vx: p.vx, vy: p.vy, facing: p.facing, mode, low: p.crouch > 0.7 && !p.strike && !this.gesture && !this.asleep && this.stoop < 0.3, coil: p.strike?.kind === 'leap' ? (p.strike.phase === 'warn' ? max(0.02, min(1, p.strike.t * 1.3)) : 0) : this.coil,
+      pounce: this.bolt || (p.strike?.kind === 'leap' && p.strike.phase === 'act'), stun: p.stun, dead: p.dead };
   }
 
   winds() { return true; }
@@ -106,13 +110,14 @@ export class SlugRig implements Rig {
     const spear = strike?.kind === 'spear' && armed;
     // O aviso é o braço que recua, com a lança apontada; o golpe é o mesmo espeto de quem joga.
     combat.mimic(dt, spear && strike.phase === 'warn' ? { angle: strike.angle, power: min(1, 0.25 + strike.t * 0.7) } : null);
-    if (spear && strike.phase === 'act' && !this.swung) combat.thrust(strike.angle);
+    const leap = strike?.kind === 'leap';
+    if ((spear || (leap && armed)) && strike.phase === 'act' && !this.swung) combat.thrust(strike.angle);
     this.swung = strike?.phase === 'act' ? 1 : 0;
     combat.stowed = combat.owned && this.stowed && !strike && !combat.guarding;
     slug.act = combat.stabbing ? { kind: 'stab', angle: combat.stabAngle, power: combat.stabReach / COMBAT.stabReach }
       : combat.aiming ? { kind: 'aim', angle: combat.aim, power: combat.power }
       : combat.guarding ? { kind: combat.recovering ? 'counter' : 'guard', angle: p.facing > 0 ? 0 : PI, power: 1 }
-      : strike ? strike.phase === 'warn' ? { kind: 'aim', angle: strike.angle, power: 0.3 + strike.t * 0.6 } : strike.phase === 'act' ? { kind: 'stab', angle: strike.angle, power: sin(strike.t * PI) } : null
+      : strike && !leap ? strike.phase === 'warn' ? { kind: 'aim', angle: strike.angle, power: 0.3 + strike.t * 0.6 } : strike.phase === 'act' ? { kind: 'stab', angle: strike.angle, power: sin(strike.t * PI) } : null
       : null;
     slug.gesture = strike ? null : this.gesture;
     slug.stoop = this.stoop;

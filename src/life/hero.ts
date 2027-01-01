@@ -236,8 +236,9 @@ export class Hero implements Dweller {
     if (this.dead) return null;
     return combat.stabbing ? combat.stabAngle : combat.aiming ? combat.aim : this.facing > 0 ? 0 : PI;
   }
-  get tense() { return this.dead ? 0 : this.combat.aiming || this.combat.stabbing ? 1 : this.says === 'threat' ? 0.8 : 0; }
-  get striking() { return this.dead ? null : this.combat.stabbing ? 'act' as const : this.combat.aiming ? 'warn' as const : null; }
+  get poised() { return !this.dead && this.player.coiling; }
+  get tense() { return this.dead ? 0 : this.combat.aiming || this.combat.stabbing || this.player.coiling || this.player.pouncing ? 1 : this.says === 'threat' ? 0.8 : 0; }
+  get striking() { return this.dead ? null : this.combat.stabbing ? 'act' as const : this.combat.aiming || this.player.coiling ? 'warn' as const : null; }
   get hidden() {
     if (this.absent) return 1;
     const { player } = this;
@@ -448,6 +449,7 @@ export class Hero implements Dweller {
   }
   sit(x: number, foot: number, { vx, vy }: Peer) {
     const { player, stage: { land } } = this;
+    player.uncoil();
     if (player.climbing) player.hoist();
     // Passou rente a uma pedra: ela o varre das costas do outro.
     this.swept = land.solid(x, foot - 13) && !land.solid(player.x, player.y - 13);
@@ -870,7 +872,7 @@ export class Hero implements Dweller {
     const { dust, fx } = stage;
     const { x, y } = player;
     slug.react(event, player);
-    if (event === 'jump' || event === 'wallJump' || event === 'slideJump') this.stats.jumps++;
+    if (event === 'jump' || event === 'wallJump' || event === 'slideJump' || event === 'pounce') this.stats.jumps++;
     if (event === 'jump') {
       dust.burst(x, y, 14, 95);
       fx.sound('flip', x, y);
@@ -892,9 +894,12 @@ export class Hero implements Dweller {
       fx.sound('turn', x, y);
       spend(being, 'dash');
       this.noise = max(this.noise, 0.5);
-    } else if (event === 'slideJump') {
+    } else if (event === 'coil') {
+      dust.burst(x, y, 3, 30);
+      fx.sound('turn', x, y, 0.45, 0.8);
+    } else if (event === 'pounce' || event === 'slideJump') {
       dust.burst(x, y, 12, 120, -player.facing);
-      fx.sound('flip', x, y);
+      fx.sound(event === 'pounce' ? 'dash' : 'flip', x, y);
       spend(being, 'dash');
       this.noise = max(this.noise, 0.5);
     } else if (event === 'land') {

@@ -52,6 +52,7 @@ Os princípios:
 |---|---|---|
 | Andar e mirar | direcional fixo à esquerda | A D W S / setas |
 | Pular, abaixar, deslizar | botão da seta | espaço |
+| Bote | parado, segurar o botão da seta e soltar | segurar espaço |
 | Ação (o desenho diz o que fará) | botão do meio | J / F |
 | Secundário | botão da lança com a seta | K / G |
 | Bolsa | botão no alto | E abre, 1–7 trocam com a mão, Q devolve a lança à mão |
@@ -141,9 +142,20 @@ Mirando o arremesso, anda mais devagar.
   lado, sai para longe. Nenhuma passagem do mapa depende dele. Todo bicho que pula faz igual.
 - Na parede ele se agarra e desce devagar.
 
+### Bote
+
+- **Parado no chão, segurar o botão de pulo** arma o bote, em 0,35 s depois do tempo de um toque (0,13 s); lança pesada demora mais. Soltar
+  dispara rasteiro para o lado apontado ou, sem apontar, para a frente. Serve para atacar, com a lança somando o embalo, ou para fugir. Esbarra nos corpos.
+- **Um toque continua sendo o pulo**, da mesma altura. Parado, ele sai ao soltar o botão; correndo, na hora, e aí não há bote. Soltar antes de armar também é
+  só o pulo. Com o direcional para baixo ao soltar, desiste; bem para cima, pula. Um golpe recebido desfaz.
+- **Não se parece com pedir paz:** o corpo se encolhe para trás, de cabeça alta, lança à frente e rabo erguido, e treme quando está pronto. Os bichos
+  leem o bote apontado para eles como ataque, e o de costas como fuga. Nunca como submissão (`poised`, em `src/life/life.ts`).
+- **Os outros pinguins fazem igual**, perto do jogador: de lança na mão para atacar (`POUNCE`, em `src/life/blows.ts`), e para escapar quando o perigo ainda está a
+  alguma distância (`BOLT`, em `src/life/folk.ts`). Longe, a simulação só conta o golpe e um pouco mais de chão na fuga.
+
 ### Abaixar, deslize e salto do deslize
 
-- **Abaixar:** direcional para baixo (segurar para continuar). Soltar só o levanta. Para os bichos, quem se abaixa pede paz; não há mais bote. Numa plataforma, segurar para baixo a atravessa.
+- **Abaixar:** direcional para baixo (segurar para continuar). Soltar só o levanta. Para os bichos, quem se abaixa pede paz; nada nisso arma golpe. Numa plataforma, segurar para baixo a atravessa.
 - **Deslize:** diagonal para baixo. Sai a 280, dura 0,38 s, esbarra nos corpos; só se repete depois de 0,95 s.
 - **Salto do deslize:** pular no meio dele (após 0,18 s). É o salto mais longo, mais baixo (32) e quase não freia no ar.
   Virar para trás corta o embalo e dá um pulo comum.
@@ -1990,6 +2002,12 @@ Os números que valem para todos, direto do código. O que cada um faz está nos
 | `maxFall` | 380 |
 | `jumpHeight` | 44 |
 | `duckTime` | 0,3 |
+| `pounceTap` | 0,13 |
+| `pounceCharge` | 0,35 |
+| `pounceSpeed` | 360 |
+| `pounceHeight` | 12 |
+| `pounceTime` | 0,16 |
+| `pounceBrake` | 2400 |
 | `launchTime` | 0,12 |
 | `overBrake` | 900 |
 | `slideSpeed` | 280 |
@@ -2414,7 +2432,7 @@ Com isso ela monta uma ideia do outro: o tamanho, se está armado, se vem na dir
 A ideia pode estar velha ou errada.
 Quem corre de passagem assusta menos que quem vem direto. Para ler uma arma ou um gesto o bicho precisa olhar.
 O alvo da mira ou da mordida no ar se sente mais ameaçado que uma testemunha. Um golpe para cima também intimida.
-Abaixar o corpo, guardar a arma ou recuar pode evitar a luta. Quem insiste em blefar vai perdendo o efeito naquele encontro.
+Pinguim encolhido para o bote não está pedindo paz: virado para alguém, vai atacar; de costas, vai fugir, e todos leem assim. Abaixar o corpo, guardar a arma ou recuar pode evitar a luta. Quem insiste em blefar vai perdendo o efeito naquele encontro.
 
 Ao investigar ou espreitar, encurta o passo perto do outro. Pode recuar de frente e acompanhar o ritmo de um amigo. Vale também para as salas distantes.
 

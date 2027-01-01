@@ -32,6 +32,12 @@ Os números que valem para todos, direto do código. O que cada um faz está nos
 | `maxFall` | 380 |
 | `jumpHeight` | 44 |
 | `duckTime` | 0,3 |
+| `pounceTap` | 0,13 |
+| `pounceCharge` | 0,35 |
+| `pounceSpeed` | 360 |
+| `pounceHeight` | 12 |
+| `pounceTime` | 0,16 |
+| `pounceBrake` | 2400 |
 | `launchTime` | 0,12 |
 | `overBrake` | 900 |
 | `slideSpeed` | 280 |
