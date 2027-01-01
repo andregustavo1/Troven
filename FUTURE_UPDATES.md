@@ -116,6 +116,16 @@ Tudo sai de uma vez, na mesma versão.
 | **Todas as outras, também as dos reis** | O agente que fizer a atualização inventa. O usuário só descobre jogando: **nunca contar a ele**, nem escrever aqui. |
 
 - **As habilidades que o agente inventar precisam ser fora da caixa e divertidas de jogar.** Nada genérico nem sem graça.
+- **Quadrado ao lado da bolsa**, que aparece depois da primeira alma consumida. Aberto, mostra as que se tem, cada uma com uma descrição bem breve, em inglês, que dá o clima e não entrega o que ela faz. É uma exceção, a pedido, à regra de ícones em vez de palavras.
+
+- **Só o mundo novo apaga as habilidades**, e nele os apex voltam, já que apex não renasce.
+- **Consumir a alma tem uma cena própria**, no espírito da abertura das portas dos deuses (4.5), mas menor.
+
+**Nosso**
+- **A cena,** uns 4 segundos: o jogador ergue a alma, e o som em volta abafa. A chama cresce, e o rosto do apex surge inteiro nela por um instante, com a sua voz. A alma se desfaz em fios de luz da sua cor, que entram no corpo; ele se curva com o peso, se levanta, e uma onda da mesma cor corre pelo chão. Os bichos em volta recuam ou se abaixam.
+- **Cada alma tem o seu detalhe:** a cor, a voz e um gesto do apex que a deixou. A habilidade não é explicada.
+- **O mundo não para, e ele fica exposto:** um golpe interrompe a cena, e a alma volta inteira para a mão. É preciso achar um lugar seguro. Só vale como consumida no fim.
+- As dos dois deuses usam a mesma cena, maior.
 
 **Nosso: como saber se uma habilidade serve**
 - **Muda o que o jogador faz, e não um número.** Ficam de fora: mais dano, mais vida, mais velocidade, menos fome, resistência a alguma coisa.
@@ -127,17 +137,6 @@ Tudo sai de uma vez, na mesma versão.
 - **Cabe nos botões de hoje:** nenhum botão novo na tela.
 - Inventar pelo menos três ideias por alma, ficar com a mais divertida e experimentá-la em jogo antes de seguir. Se parece de outro jogo qualquer, recomeçar.
 - O mesmo vale para as almas dos dois deuses (4.5) e dos apex das salas secretas (4.4).
-
-- **Quadrado ao lado da bolsa**, que aparece depois da primeira alma consumida. Aberto, mostra as que se tem, cada uma com uma descrição bem breve, em inglês, que dá o clima e não entrega o que ela faz. É uma exceção, a pedido, à regra de ícones em vez de palavras.
-
-- **Só o mundo novo apaga as habilidades**, e nele os apex voltam, já que apex não renasce.
-- **Consumir a alma tem uma cena própria**, no espírito da abertura das portas dos deuses (4.5), mas menor.
-
-**Nosso**
-- **A cena,** uns 4 segundos: o jogador ergue a alma, e o som em volta abafa. A chama cresce, e o rosto do apex surge inteiro nela por um instante, com a sua voz. A alma se desfaz em fios de luz da sua cor, que entram no corpo; ele se curva com o peso, se levanta, e uma onda da mesma cor corre pelo chão. Os bichos em volta recuam ou se abaixam.
-- **Cada alma tem o seu detalhe:** a cor, a voz e um gesto do apex que a deixou. A habilidade não é explicada.
-- **O mundo não para, e ele fica exposto:** um golpe interrompe a cena, e a alma volta inteira para a mão. É preciso achar um lugar seguro. Só vale como consumida no fim.
-- As dos dois deuses usam a mesma cena, maior.
 
 ## O novo rei
 
