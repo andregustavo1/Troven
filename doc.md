@@ -51,11 +51,14 @@ Os princípios:
 | | iPhone | Computador |
 |---|---|---|
 | Andar e mirar | direcional fixo à esquerda | A D W S / setas |
-| Pular, abaixar, deslizar, bote | botão da seta | espaço |
+| Pular, abaixar, deslizar | botão da seta | espaço |
 | Ação (o desenho diz o que fará) | botão do meio | J / F |
 | Secundário | botão da lança com a seta | K / G |
 | Bolsa | botão no alto | E abre, 1–7 trocam com a mão, Q devolve a lança à mão |
 | Pausa | botão no alto | P ou Esc (M tira o som) |
+
+Os botões e ícones são claros sobre fundo escuro e cinza-escuros sobre fundo claro (`src/contrast.ts`).
+Com o mapa aberto, só o botão de ação aparece, por cima dele, para fechá-lo.
 
 Direcional: a zona morta é de 4 pixels do jogo; dentro de 22,5° da vertical ele não anda, para mirar sem sair do lugar.
 Cada toque na metade direita vale para o botão mais próximo. Uma ligação ou troca de app zera todos os toques.
@@ -136,18 +139,16 @@ Mirando o arremesso, anda mais devagar.
   lado, sai para longe. Nenhuma passagem do mapa depende dele. Todo bicho que pula faz igual.
 - Na parede ele se agarra e desce devagar.
 
-### Deslize, bote e salto do deslize
+### Abaixar, deslize e salto do deslize
 
-- **Abaixar:** direcional para baixo (segurar para continuar). Numa plataforma, segurar para baixo a atravessa.
+- **Abaixar:** direcional para baixo (segurar para continuar). Soltar só o levanta. Para os bichos, quem se abaixa pede paz; não há mais bote. Numa plataforma, segurar para baixo a atravessa.
 - **Deslize:** diagonal para baixo. Sai a 280, dura 0,38 s, esbarra nos corpos; só se repete depois de 0,95 s.
 - **Salto do deslize:** pular no meio dele (após 0,18 s). É o salto mais longo, mais baixo (32) e quase não freia no ar.
   Virar para trás corta o embalo e dá um pulo comum.
-- **Bote:** abaixado, segurar pulo 0,35 s (as costas arqueiam, o botão enche) e soltar apontando para um lado. Sai a
-  360, rasteiro, e freia logo: é o mais rápido e dá mais dano que o deslize, sem ir mais longe.
 
 ### O que pesa no movimento
 
-- **A densidade da lança:** cada ponto acima de 1 tira 16% de corrida, altura do pulo, deslize e bote (abaixo, dá).
+- **A densidade da lança:** cada ponto acima de 1 tira 16% de corrida, altura do pulo e deslize (abaixo, dá).
   Arremessada, o peso sai até ele pegá-la de volta.
 - **Fome e ferida:** tiram velocidade e rapidez, nunca a altura do pulo (ver ecologia.md).
 - **Levar alguém ou algo pesado.**
@@ -156,7 +157,7 @@ Mirando o arremesso, anda mais devagar.
 
 - Pulando perto de um cipó ou corda ele se agarra sozinho (menos apontando para baixo); de um para outro, gruda.
   Sobe a 92 e desce a 112. A planta que passa de uma sala a outra é a mesma nas duas.
-- Tocas: basta correr, pular ou deslizar contra a boca; precisa estar encostado nela (8 pixels), com o direcional mais para o lado do que para cima. Parado bem na entrada, segurar para cima 0,25 s também vale; para baixo, não. Agarrado
+- Tocas: só de propósito. Encostado na boca (8 pixels), é preciso insistir contra ela por 0,45 s, ou bater nela, soltar e bater de novo em até 0,8 s; esbarrar de passagem não entra. Parado bem na entrada, segurar para cima 0,45 s também vale; para baixo, não. Agarrado
   num cipó ao lado da boca, é só apontar para ela. Ao sair de uma, só se volta
   soltando o direcional ou se afastando. Cortam caminho por dentro da terra. Grandes não cabem.
 - **Nadar:** fôlego de 17 s; debaixo d'água o direcional manda em todas as direções, com braçadas; acabado o ar, afoga.
@@ -194,7 +195,7 @@ Empunhada por uma nadadeira só, recuada. Mede 34 (7 a mais de cabo atrás, que 
 
 A velocidade de encontro soma o embalo de quem bate e de quem leva na direção do golpe, na hora do acerto; afastando-se
 vale só a base. O arremesso soma a força da carga. Força e fome de quem bate também entram. Referências com a lança de
-densidade 1: parado 1; correndo 1,5; deslizando até 2,1; no bote 2,6; arremesso no máximo 2,9; no ponto fraco, caindo
+densidade 1: parado 1; correndo 1,5; deslizando até 2,1; arremesso no máximo 2,9; no ponto fraco, caindo
 sobre a cabeça, 4,1 no espeto e 6,5 no arremesso. **Nenhum número aparece:** o peso se sente na pausa do golpe, no
 tranco, nas faíscas e no som.
 
@@ -555,7 +556,12 @@ pixels. Sala a sala: tabelas/salas.md.
 
 - **Portas** nas beiras, para os lados, para cima e para baixo. Lado sem passagem é paredão inteiro.
 - **Quedas d'água** ligam salas por onde se nada.
-- **Tocas** cortam caminho entre salas distantes; bichos grandes não cabem.
+- **Tocas** cortam caminho entre salas distantes; bichos grandes não cabem. A boca nunca fica no caminho de quem só atravessa a
+  sala: está num canto sem saída, num nicho da parede, num vão debaixo do chão ou num monte na ponta de um patamar. Os bichos também
+  insistem 0,45 s na boca antes de entrar, para não sumirem nela no meio de uma briga ou perseguição.
+- **O mapa de pano** mostra cada sala visitada em miniatura, com o relevo de verdade (`src/world/minis.ts`, feito junto com
+  `places.ts`), as cores e plantas da região e um desenho do que a marca. Com pouco conhecido, as salas aparecem maiores. O jogador é um
+  ponto vermelho de onde saem outros, clarinhos.
 - **Ninguém some na beira:** na sala do jogador, quem sai passa o corpo aos poucos pela porta, pelo buraco ou pela toca, e quem chega
   entra do mesmo jeito. Para as regras a saída é imediata: quem está saindo só se vê, já não leva nem dá golpe; quem está chegando só
   golpeia depois de inteiro. Não se vê entrar quem chega segurando ou carregando alguém, nem quem só cabe longe da passagem.
@@ -1967,15 +1973,11 @@ Os números que valem para todos, direto do código. O que cada um faz está nos
 | `maxFall` | 380 |
 | `jumpHeight` | 44 |
 | `duckTime` | 0,3 |
-| `pounceCharge` | 0,35 |
-| `pounceSpeed` | 360 |
-| `pounceHeight` | 12 |
-| `pounceTime` | 0,16 |
-| `pounceBrake` | 2400 |
 | `launchTime` | 0,12 |
 | `overBrake` | 900 |
 | `slideSpeed` | 280 |
 | `slideBrake` | 500 |
+| `slideMax` | 360 |
 | `slideTime` | 0,38 |
 | `slideCooldown` | 0,95 |
 | `slideJumpWait` | 0,18 |

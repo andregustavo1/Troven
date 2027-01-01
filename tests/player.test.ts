@@ -136,7 +136,7 @@ describe('pulo', () => {
     run(held, 0.6, { ...slide, jumpHeld: true });
     expect([held.sliding, held.ducking, held.vx]).toEqual([false, true, 0]);
     held.knock(50, -50, 0.2);
-    expect([held.ducking, held.charge]).toEqual([false, 0]);
+    expect(held.ducking).toBe(false);
   });
 
   it('para baixo abaixa enquanto segura, sem sair do chão nem andar', () => {
@@ -176,44 +176,14 @@ describe('pulo', () => {
     expect(jumps).toBeGreaterThan(4);
   });
 
-  describe('bote', () => {
-    /** Abaixa, segura e solta apontando. */
-    const pounce = (held: number, release: Partial<Controls>) => {
+  it('abaixar não arma nada: soltar o botão, para onde for, só o levanta', () => {
+    for (const held of [0.35, 0.6, 1.5]) for (const c of [{}, { axis: 1, aimX: 1 }, { axis: -1, aimX: -1 }, { aimY: 1 }]) {
       const p = new Player();
       run(p, held, { ...down, jumpHeld: true });
-      const { charge } = p;
-      const flight = jump2(p, release);
-      return { p, charge, ...flight };
-    };
-    const jump2 = (p: Player, c: Partial<Controls>) => {
       const seen: string[] = [];
-      const from = p.x;
-      for (let i = 0; i < 120 && !seen.includes('land'); i++) seen.push(...p.step(DT, { ...idle, ...c }, flat(-5000, 5000)));
-      return { seen, far: p.x - from };
-    };
-
-    it('armado, soltar para um lado dispara mais rápido que o deslize, sem ir mais longe que o salto dele', () => {
-      for (const dir of [1, -1]) {
-        const { charge, seen, far, p } = pounce(TUNING.pounceCharge + 0.05, { axis: dir, aimX: dir });
-        expect([charge, seen.includes('pounce'), p.facing]).toEqual([1, true, dir]);
-        expect(far * dir).toBeGreaterThan(80);
-        expect(far * dir).toBeLessThan(95);
-      }
-      const p = new Player();
-      run(p, 0.5, { ...down, jumpHeld: true });
-      p.step(DT, { ...idle, axis: 1, aimX: 1 }, flat(-5000, 5000));
-      let fast = 0;
-      for (; !p.grounded; p.step(DT, { ...idle, axis: 1, aimX: 1 }, flat(-5000, 5000))) if (p.vx > TUNING.slideSpeed) fast += DT;
-      expect(fast).toBeGreaterThan(0.18);
-    });
-
-    it('sem armar, ou sem apontar para um lado, só se levanta', () => {
-      expect(pounce(0.2, { axis: 1, aimX: 1 }).seen).not.toContain('pounce');
-      for (const c of [{}, { aimY: 1 }, { aimY: -1 }]) {
-        const { seen, p } = pounce(0.6, c);
-        expect([seen.length, p.ducking]).toEqual([0, false]);
-      }
-    });
+      for (let i = 0; i < 40; i++) { seen.push(...p.step(DT, { ...idle, ...c }, flat(-5000, 5000)).filter((e) => e !== 'turn')); expect(Math.abs(p.vx)).toBeLessThanOrEqual(TUNING.runSpeed); }
+      expect([seen, p.ducking, p.grounded]).toEqual([[], false, true]);
+    }
   });
 
   describe('no meio do deslize', () => {
@@ -433,18 +403,14 @@ describe('o pulo atravessa inimigos', () => {
     for (const { p, jolt } of [far, inside]) expect([jolt < 5, p.passing]).toEqual([true, false]);
   });
 
-  it('o bote e o salto do deslize esbarram', () => {
-    const pounce = new Player();
-    run(pounce, 0.5, { jumpPressed: true, jumpHeld: true, aimY: 1 });
-    const slide = new Player();
-    run(slide, 0.2, { jumpPressed: true, aimX: 1, aimY: 1 });
-    for (const [p, jumpPressed] of [[pounce, false], [slide, true]] as const) {
-      p.x = foe.x0 - 20;
-      for (let i = 0; i < 60; i++) {
-        p.step(DT, { axis: 1, aimX: 1, jumpPressed: jumpPressed && i === 0 }, flat(0, 363));
-        p.collide(foe);
-      }
-      expect(p.x).toBeLessThanOrEqual(foe.x0 - TUNING.halfWidth);
+  it('o salto do deslize esbarra', () => {
+    const p = new Player();
+    run(p, 0.2, { jumpPressed: true, aimX: 1, aimY: 1 });
+    p.x = foe.x0 - 20;
+    for (let i = 0; i < 60; i++) {
+      p.step(DT, { axis: 1, aimX: 1, jumpPressed: i === 0 }, flat(0, 363));
+      p.collide(foe);
     }
+    expect(p.x).toBeLessThanOrEqual(foe.x0 - TUNING.halfWidth);
   });
 });

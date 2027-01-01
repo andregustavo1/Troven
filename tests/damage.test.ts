@@ -34,8 +34,8 @@ describe('dano', () => {
 
   it('só conta o embalo na direção do golpe', () => {
     expect(strike(0, 0, 3).speed).toBe(0);
-    expect(strike(TUNING.pounceSpeed, 0, 3).speed).toBeCloseTo(TUNING.pounceSpeed);
-    expect(strike(-TUNING.pounceSpeed, 0, 3).speed).toBe(0);
+    expect(strike(TUNING.slideMax, 0, 3).speed).toBeCloseTo(TUNING.slideMax);
+    expect(strike(-TUNING.slideMax, 0, 3).speed).toBe(0);
     expect(strike(0, 200, 3).speed).toBeCloseTo(0);
   });
 

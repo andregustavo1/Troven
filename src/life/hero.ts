@@ -54,8 +54,11 @@ const GRASP = { thing: 19, fruit: 17, corpse: 9, give: 30 };
 const HOLD = 0.2;
 /** Uma mordida, em segundos. */
 const BITE = 0.36;
-/** Encostado na boca de uma toca (`near`), empurrar para dentro dela basta; parado bem nela (`at`), segurar para cima também vale. Tempos em segundos. */
-const ENTER = { push: 0.05, aim: 0.25, near: 8, at: 6 };
+/**
+ * Entrar numa toca é sempre de propósito: encostado na boca (`near`), insistir contra ela por `push`, ou bater nela, soltar e bater
+ * de novo em até `again`; parado bem nela (`at`), segurar para cima por `push` também vale. Tempos em segundos.
+ */
+const ENTER = { push: 0.45, near: 8, at: 6, tap: 0.05, again: 0.8 };
 /** Segundos parado até o corpo descansar. */
 const RESTS = 3;
 
@@ -99,6 +102,8 @@ export class Hero implements Dweller {
   private chew = 0;
   private stow = -1;
   private entering = 0;
+  /** Por quanto tempo ainda vale a batida de há pouco na boca da toca. */
+  private knocked = 0;
   /** Acabou de sair de uma toca: só entra de novo depois de soltar o direcional. */
   private fresh = false;
   /** Segundos deitado até se levantar. */
@@ -835,7 +840,7 @@ export class Hero implements Dweller {
     const { dust, fx } = stage;
     const { x, y } = player;
     slug.react(event, player);
-    if (event === 'jump' || event === 'wallJump' || event === 'pounce' || event === 'slideJump') this.stats.jumps++;
+    if (event === 'jump' || event === 'wallJump' || event === 'slideJump') this.stats.jumps++;
     if (event === 'jump') {
       dust.burst(x, y, 14, 95);
       fx.sound('flip', x, y);
@@ -857,9 +862,9 @@ export class Hero implements Dweller {
       fx.sound('turn', x, y);
       spend(being, 'dash');
       this.noise = max(this.noise, 0.5);
-    } else if (event === 'pounce' || event === 'slideJump') {
+    } else if (event === 'slideJump') {
       dust.burst(x, y, 12, 120, -player.facing);
-      fx.sound(event === 'pounce' ? 'dash' : 'flip', x, y);
+      fx.sound('flip', x, y);
       spend(being, 'dash');
       this.noise = max(this.noise, 0.5);
     } else if (event === 'land') {
@@ -1085,8 +1090,11 @@ export class Hero implements Dweller {
     const aim = !climbing && !!mouth && player.grounded && abs(mouth.x - x) < ENTER.at && pad.aimY < -0.7 && abs(pad.aimX) < 0.35 && abs(player.vx) < 20;
     if (!mouth || (!(pad.axis * side > 0.35) && (climbing || abs(pad.aimY) < 0.4))) this.fresh = false;
     const hole = (push || aim) && !this.fresh && player.stun <= 0 && !combatBusy(this.combat) ? mouth : null;
+    // Bateu e soltou: se bater de novo logo, é porque quer entrar.
+    if (!hole && this.entering >= ENTER.tap && mouth && side !== 0 && player.stun <= 0 && !combatBusy(this.combat)) this.knocked = ENTER.again;
+    else this.knocked = mouth && !this.fresh ? max(0, this.knocked - dt) : 0;
     this.entering = hole ? this.entering + dt : 0;
-    if (hole && this.entering > (push ? ENTER.push : ENTER.aim)) this.leave(hole);
+    if (hole && this.entering > (push && this.knocked > 0 ? ENTER.tap : ENTER.push)) this.leave(hole);
   }
   private leave(by: Haunt) {
     this.absent = true;

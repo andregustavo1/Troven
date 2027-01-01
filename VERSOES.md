@@ -5,6 +5,7 @@ na pausa, num canto (`src/version.ts`). Os textos e commits de antes falam em "p
 
 ## Versão 3
 
+- **3.18** · Os túneis saíram dos corredores: agora ficam em cantos e relevos, e só entra quem insiste na boca, jogador ou bicho. Mapa refeito, com cada sala em miniatura. Ícones escurecem em fundo claro. O bote saiu: agachar é só gesto de paz. Lanças dos outros pinguins sem contorno.
 - **3.17** · O rei dos pinguins não segue mais ninguém: ele vai na frente, chama e espera quem ficou para trás.
 - **3.16** · Entrar em túneis só encostado na boca, para não entrar sem querer.
 - **3.15** · As criaturas viram de lado sem parecer 3D, olhos e chapéus dos pinguins consertados, comida guardada na bolsa com um toque, morto na água boia, e o número da versão na pausa.

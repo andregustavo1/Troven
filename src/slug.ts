@@ -164,7 +164,6 @@ export class Slug {
   }
 
   react(event: PlayerEvent, player: Player) {
-    if (event === 'pounce') this.squashSpeed += 7;
     if (event === 'jump' || event === 'slideJump' || event === 'wallJump') {
       this.squashSpeed += 6;
       const move = FLIPS[event];
@@ -363,12 +362,9 @@ export class Slug {
       tail = TAILS.belly;
       feet = [at(-13, -2), at(-10, -0.5)];
     } else if (player.ducking) {
-      // Armando o bote, recua e arqueia as costas; pronto, treme de leve.
-      const c = player.charge;
-      const shiver = c === 1 ? Math.sin(this.time * 55) * 0.45 : 0;
-      hip = at(lerp(-2.5, -5, c) + shiver, lerp(-4.6, -6.2, c));
-      chest = at(lerp(3, 0, c) + shiver, lerp(-7.5, -9.6, c) - breath * 0.3);
-      head = at(lerp(8, 6, c) + shiver, lerp(-11.6, -9.6, c) - breath * 0.3);
+      hip = at(-2.5, -4.6);
+      chest = at(3, -7.5 - breath * 0.3);
+      head = at(8, -11.6 - breath * 0.3);
       feet = [at(-4, 0), at(4, 0)];
     } else if (player.swimming) {
       // Deitado na água, na direção em que vai; parado, boia quase em pé, só com a cabeça de fora.

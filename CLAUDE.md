@@ -22,7 +22,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Nada é roteirizado, e ninguém renasce por ordem do sistema: a população só muda pelo que os bichos vivem.
 - O mundo tem mais terra do que bicho, com espaço em branco (decisão do usuário): região nova espalha quem já existe, sem aumentar a população, e caçador evita sala que já cheira a outro (`musk`). Há um limite
   por espécie na região (`most`) e no mundo inteiro (`whole`, em `src/world/settlers.ts`).
-- Mudou `legs` de uma espécie ou o terreno: refazer `src/world/places.ts` com `LUGARES=1 npm test -- places`.
+- Mudou `legs` de uma espécie ou o terreno: refazer `src/world/places.ts` e `minis.ts` com `LUGARES=1 npm test -- places`.
 
 ## Documentação (regra do usuário)
 
@@ -49,6 +49,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
   conta confirmada guarda. As tabelas estão na migração `mundo_guardado`; a conta nasce sem confirmar e-mail (decisão do usuário), pela função `dono` de lá. Mudou `VERSION`: um jogo antigo não traz nem cobre mundo mais novo, e o novo precisa saber abrir o antigo, ou a nuvem para.
 - Lanterna (decisão do usuário): presa na coxa (`belt`), num lugar só dela ao lado da bolsa; apagada de dia, acende aos poucos no escuro (`Wick`, em `folk.ts`). Uns poucos bichos reagem à luz (`DAZZLE`).
 - Fome e ferida tiram agilidade de todos, em proporção (`pace`, em `src/life/hunger.ts`), e de barriga vazia nada sara (decisões do usuário). O pulo perde rapidez, nunca altura, ou as salas prendem quem está fraco.
+- Túnel (decisões do usuário): a boca nunca fica na passagem, só em canto ou relevo à parte (`tuck`, em `src/world/build.ts`; `tests/burrow-real.test.ts` cobra). Entrar é de propósito, para todos: insistir contra a boca, ou bater de novo.
 - Diário do mundo: `src/world/chronicle.ts` registra, `src/diary.ts` mostra, `names.ts` dá os nomes (espécie nova precisa do seu). Com conta, vai para a tabela `logs` do Troven: é por ela, ou pelo texto do botão Copiar (gzip em base64), que se
   sabe o que aconteceu no jogo real. Nenhuma cabeça o lê, e a página não revela o que não foi descoberto.
 - `ERA`, em `src/saved.ts`, recomeça o mundo de todos uma vez: só aumentar a pedido do usuário.
@@ -126,10 +127,10 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 
 - É o protagonista (`src/slug.ts`), com desenho aprovado: mancha preta com cauda curta que afina, como a do slugcat (no deslize, apontada de leve para cima), sem barriga branca, cachecol vermelho, patas laranja, nadadeira azul-escura. Não redesenhar sem pedido.
 - O corpo é mole e sem quadros prontos: duas bolas presas a uma distância fixa, puxadas por molas para a pose do momento; o rabo é firme na base e mole na ponta. É tudo desenho: quem manda no jogo é o `Player`.
-- O pulo é um só, sempre na mesma altura (44), sem impulso para os lados e sem altura pelo tempo do botão; velocidade se conquista no deslize, no bote (abaixado, segurar e soltar para um lado) e na queda. Encostado numa parede, no ar, um segundo pulo sobe rente a ela
+- O pulo é um só, sempre na mesma altura (44), sem impulso para os lados e sem altura pelo tempo do botão; velocidade se conquista no deslize e na queda. Encostado numa parede, no ar, um segundo pulo sobe rente a ela
   (decisão do usuário; para longe, só apontando para o outro lado), e todo bicho que pula faz igual (`kicks`, em `src/nav.ts`). As passagens nunca dependem dele. Abaixar e deslizar continuam como estavam.
-- O bote precisa dar mais dano que o deslize, por ser mais rápido, sem ir mais longe.
-- Todo pulo dá o mortal, sempre para a frente, parado ou correndo; não há cambalhota para trás. O bote não gira.
+- Não há mais bote (decisão do usuário): agachar é só submissão, paz e amizade. Não trazer de volta.
+- Todo pulo dá o mortal, sempre para a frente, parado ou correndo; não há cambalhota para trás.
 - Ele acompanha com os olhos e a cabeça o que importa em volta: projéteis, o golpe do inimigo, a lança caída (`src/gaze.ts`), só num círculo em volta dele, e descansa: na maior parte do tempo olha para a frente. É só desenho. Bichos, tiros e coisas do chão já entram sozinhos (`src/life/hero.ts`). Os olhos ficam sempre inteiros e em pé, brancos e sem pupila.
 - Todo corpo tem massa (`Mass` em `src/player.ts`; o pinguim é 1): inimigo novo também precisa ter a sua, para poder ser empurrado.
 - Valem para ele as regras da empunhadura, da área que leva golpe, da lança apoiada e das animações, abaixo.
@@ -151,6 +152,9 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Sem parallax.
 - Nem todo cenário vai ser de neve: o que sai do chão e das paredes é poeira da cor do cenário; neve, só do que é feito de neve.
 - Interface discreta, pensada para toque e para a área segura do iPhone.
+- Ícones claros no escuro e cinza-escuros no claro (decisão do usuário; `src/contrast.ts`). Com o mapa aberto, o botão de ação fica por cima dele.
+- No mapa, o jogador é só uns pontinhos, e cada sala é uma miniatura com a cara da sua região (decisão do usuário; `src/chart.ts`). Sala ou marco novo precisa do seu desenho.
+- A lança na mão dos outros pinguins não tem contorno, como a do jogador (decisão do usuário; `bare`, em `src/life/ink.ts`).
 - O mapa é só um item: na mão, pelo botão de ação, e só com os lugares já visitados. Como achá-lo é segredo: nunca contar.
 - Todo texto que aparece no jogo é em **inglês** (decisão do usuário): diário, nomes (`src/names.ts`), materiais, rótulos. A conversa e os documentos seguem em português.
 - Na tela, ícones em vez de palavras, e nenhum número. As exceções são o lugar de examinar a lança, dentro do templo, e as contas da pausa (`src/pause.ts`), sempre sem palavras nem nome de criatura. Os ícones

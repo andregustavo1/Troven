@@ -219,14 +219,14 @@ export class SpearView {
   }
 
   /** Fora da mão: no ar ou no chão. */
-  drawAway(plot: Plot, groundY: number, combat: Combat, fx = plot) {
+  drawAway(plot: Plot, groundY: number, combat: Combat, fx = plot, mine = true) {
     if (combat.owned || combat.spear.state === 'none') return;
     const { spear } = combat;
     // O que passa do chão some dentro dele: a ponta enterrada.
     const above = this.over(plot, groundY);
     if (spear.state === 'flying') this.drawStreak(this.over(fx, groundY), groundY, combat);
-    // O contorno só avisa que já dá para pegar.
-    this.body(above, spear.x, groundY + spear.y, spear.angle, combat.canPick ? 0.6 + Math.sin(this.time * 4) * 0.2 : 0);
+    // O contorno só avisa quem joga de que já dá para pegar a sua.
+    this.body(above, spear.x, groundY + spear.y, spear.angle, mine && combat.canPick ? 0.6 + Math.sin(this.time * 4) * 0.2 : 0);
   }
 
   /** `hand` é relativo ao ponto entre os pés, e o meio da lança fica `ahead` pixels adiante dela. */

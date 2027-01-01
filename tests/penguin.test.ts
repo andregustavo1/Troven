@@ -51,7 +51,6 @@ const SCENES: Record<string, (n: number) => Input> = {
   parry: (n) => ({ parryPressed: n === 10 }),
   'pulo cheio': (n) => ({ jumpPressed: n === 10, jumpHeld: n >= 10 }),
   'pulo curto correndo': (n) => ({ axis: 1, aimX: 1, jumpPressed: n === 20 }),
-  bote: (n) => (n < 60 ? { aimY: 1, jumpPressed: n === 10, jumpHeld: n >= 10 } : { axis: 1, aimX: 1 }),
   'salto do deslize': (n) => ({ aimX: 0.7, aimY: 0.7, jumpPressed: n === 10 || n === 40 }),
   deslize: (n) => ({ aimX: 0.7, aimY: 0.7, jumpPressed: n === 10 }),
   abaixado: (n) => ({ aimY: 1, jumpPressed: n === 10, jumpHeld: n >= 10 && n < 80 }),
@@ -193,23 +192,22 @@ describe('slugpenguin', () => {
     }
   }, 20_000);
 
-  it('todo pulo dá o mortal para a frente, parado ou correndo; o do deslize também, e o bote não', () => {
-    for (const side of [1, -1] as const) for (const kind of ['parado', 'correndo', 'deslize', 'bote']) {
+  it('todo pulo dá o mortal para a frente, parado ou correndo; o do deslize também', () => {
+    for (const side of [1, -1] as const) for (const kind of ['parado', 'correndo', 'deslize']) {
       const [player, slug] = [new Player(), new Slug()];
       player.x = 300;
       player.facing = side;
       const spins: number[] = [];
       for (let n = 0; n < 114; n++) {
-        const [slide, pounce] = [kind === 'deslize', kind === 'bote'];
-        const go = kind === 'correndo' || slide || (pounce && n >= 66) ? side : 0;
-        const aimY = (slide && n < 45) || (pounce && n < 66) ? 1 : 0;
-        const jumpPressed = n === 10 ? pounce : n === 40 ? slide : n === 66 && !pounce;
-        for (const e of player.step(DT, { axis: go, aimX: go, aimY, jumpPressed, jumpHeld: pounce && n < 66 }, flat(0, 600))) slug.react(e, player);
+        const slide = kind === 'deslize';
+        const go = kind === 'correndo' || slide ? side : 0;
+        const aimY = slide && n < 45 ? 1 : 0;
+        const jumpPressed = n === 40 ? slide : n === 66;
+        for (const e of player.step(DT, { axis: go, aimX: go, aimY, jumpPressed }, flat(0, 600))) slug.react(e, player);
         slug.update(DT, player);
         if (n > 72) spins.push(slug.place(player, 0, 0).spin * side);
       }
-      if (kind === 'bote') expect(spins.every((s) => s === 0)).toBe(true);
-      else spins.forEach((s, i) => expect(s, kind).toBeGreaterThan(i ? spins[i - 1]! : 0));
+      spins.forEach((s, i) => expect(s, kind).toBeGreaterThan(i ? spins[i - 1]! : 0));
     }
   });
 });

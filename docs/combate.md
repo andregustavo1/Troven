@@ -21,7 +21,7 @@ Empunhada por uma nadadeira só, recuada. Mede 34 (7 a mais de cabo atrás, que 
 
 A velocidade de encontro soma o embalo de quem bate e de quem leva na direção do golpe, na hora do acerto; afastando-se
 vale só a base. O arremesso soma a força da carga. Força e fome de quem bate também entram. Referências com a lança de
-densidade 1: parado 1; correndo 1,5; deslizando até 2,1; no bote 2,6; arremesso no máximo 2,9; no ponto fraco, caindo
+densidade 1: parado 1; correndo 1,5; deslizando até 2,1; arremesso no máximo 2,9; no ponto fraco, caindo
 sobre a cabeça, 4,1 no espeto e 6,5 no arremesso. **Nenhum número aparece:** o peso se sente na pausa do golpe, no
 tranco, nas faíscas e no som.
 

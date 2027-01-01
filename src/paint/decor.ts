@@ -606,7 +606,7 @@ export function decorate(p: Painter, own?: readonly Item[], light?: Draw) {
   // Onde já há alguma coisa.
   const used: { x0: number; x1: number; y: number }[] = [];
   for (const d of site.doors) if (d.side === 'up' || d.side === 'down') used.push({ x0: d.at * T - 26, x1: d.at * T + 34, y: -1 });
-  for (const b of site.burrows) used.push({ x0: b.x - 20, x1: b.x + 20, y: b.y });
+  for (const b of site.burrows) used.push({ x0: b.x - (b.side > 0 ? 72 : 20), x1: b.x + (b.side > 0 ? 20 : 72), y: b.y });
   for (const h of site.hollows) used.push({ x0: h.x - 46, x1: h.x + 46, y: h.y });
   for (const [, m] of site.marks) used.push({ x0: m.x - m.wide / 2 - 4, x1: m.x + m.wide / 2 + 4, y: m.y });
   for (const v of land.vines) used.push({ x0: v.x - 5, x1: v.x + 5, y: v.y1 });

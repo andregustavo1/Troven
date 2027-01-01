@@ -288,7 +288,7 @@ export class Folk extends Actor {
     super.draw(screen, ink);
     const { view, combat, marks } = this.skin;
     for (const [x, y, color, alpha] of marks) screen.plot(x, y, color, alpha);
-    if (this.flight) view.drawAway(screen.plot, 0, combat);
+    if (this.flight) view.drawAway(screen.plot, 0, combat, screen.plot, false);
   }
 
   /** O que tira da bolsa quando quer dar ou trocar. */

@@ -17,11 +17,14 @@ Os princípios:
 | | iPhone | Computador |
 |---|---|---|
 | Andar e mirar | direcional fixo à esquerda | A D W S / setas |
-| Pular, abaixar, deslizar, bote | botão da seta | espaço |
+| Pular, abaixar, deslizar | botão da seta | espaço |
 | Ação (o desenho diz o que fará) | botão do meio | J / F |
 | Secundário | botão da lança com a seta | K / G |
 | Bolsa | botão no alto | E abre, 1–7 trocam com a mão, Q devolve a lança à mão |
 | Pausa | botão no alto | P ou Esc (M tira o som) |
+
+Os botões e ícones são claros sobre fundo escuro e cinza-escuros sobre fundo claro (`src/contrast.ts`).
+Com o mapa aberto, só o botão de ação aparece, por cima dele, para fechá-lo.
 
 Direcional: a zona morta é de 4 pixels do jogo; dentro de 22,5° da vertical ele não anda, para mirar sem sair do lugar.
 Cada toque na metade direita vale para o botão mais próximo. Uma ligação ou troca de app zera todos os toques.
