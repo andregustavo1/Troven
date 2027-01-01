@@ -186,3 +186,46 @@ describe('o cheiro de um par', () => {
     expect(w.scent(me, me.room)).toBe(other.room);
   });
 });
+
+describe('quem está morrendo se vê pelo corpo', () => {
+  const sick = (kind: Kind, share: number) => { const b = someone(kind); b.life *= share; return b; };
+
+  it('quanto menos vida, mais curvado, e inteiro não mostra nada', () => {
+    const stage = arena();
+    const [whole, hurt, dying] = [1, 0.4, 0.12].map((share, i) => put(stage, sick('capote', share), 120 + i * 200));
+    for (const a of [whole!, hurt!, dying!]) still(a);
+    run(stage, 0.2);
+    expect(whole!.stoop).toBe(0);
+    expect(hurt!.stoop).toBeGreaterThan(0.2);
+    expect(dying!.stoop).toBeGreaterThan(hurt!.stoop + 0.2);
+  });
+
+  it('os outros percebem a fraqueza só de olhar, seja de bicho ou de quem joga', () => {
+    const seen = (who: 'bicho' | 'pinguim', share: number) => {
+      const stage = arena();
+      const eye = put(stage, someone('penguin'), 200);
+      const target = who === 'bicho' ? put(stage, sick('capote', share), 270) : hero(stage, 270);
+      if (who === 'pinguim') target.being.life *= share;
+      else still(target);
+      eye.body.facing = 1;
+      let most = 0;
+      run(stage, 3, undefined, {}, () => { most = Math.max(most, eye.mind.tracks.get(target.badge.id)?.frail ?? 0); });
+      return most;
+    };
+    for (const who of ['bicho', 'pinguim'] as const) expect(seen(who, 0.12)).toBeGreaterThan(seen(who, 1) + 0.15);
+  });
+
+  it('ferido de morte, anda menos no mesmo tempo', () => {
+    const far = (share: number) => {
+      const stage = arena();
+      const a = put(stage, sick('capote', share), 60);
+      const m = still(a);
+      m.intent.act = 'roam';
+      m.intent.to = { x: 660, y: floorOf(stage) };
+      m.intent.haste = 0.6;
+      run(stage, 5);
+      return a.x;
+    };
+    expect(far(0.12)).toBeLessThan(far(1) - 15);
+  });
+});

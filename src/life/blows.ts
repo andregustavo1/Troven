@@ -1,6 +1,6 @@
 import { BROKEN, HURT, type Harm } from '../living';
 import { material, type Item } from '../items';
-import { fullLife, harmOf, wound, type Being } from './being';
+import { ebb, fullLife, harmOf, wound, type Being } from './being';
 import { frailty, lack, strength } from './hunger';
 import type { Blow } from './life';
 import type { Part } from './rig';
@@ -74,7 +74,7 @@ export function gait(b: Being): number {
   return (leg === BROKEN ? 0.5 : leg === HURT ? 0.78 : 1) * (harmOf(b, 'shell') === BROKEN ? 1.35 : 1) * (SPECIES[b.kind].legs.fly && wing === HURT ? 0.8 : 1);
 }
 /** Quanto o corpo mostra fraqueza, de 0 a 1, venha ela de fome, de ferida ou de perna quebrada: de fora não dá para saber. */
-export const stoopOf = (b: Being) => Math.max(0, Math.min(1, lack(b) * 0.7 + (1 - Math.min(1, gait(b))) * 0.7 + Math.max(0, 0.55 - b.life / fullLife(b)) * 0.7));
+export const stoopOf = (b: Being) => Math.max(0, Math.min(1, lack(b) * 0.7 + (1 - Math.min(1, gait(b))) * 0.7 + ebb(b) * 0.78));
 
 /** O que cai de quem morre: o que levava, a lança e o que o corpo dele tem de bom. */
 export function leftovers(b: Being, random: () => number): Item[] {

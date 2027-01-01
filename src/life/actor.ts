@@ -1,12 +1,11 @@
 import { drawItem } from '../goods';
-import { STUN, Health } from '../health';
 import type { Item } from '../items';
 import type { Shape } from '../debris';
-import { BROKEN, Dizziness, HURT, Pain, type Harm } from '../living';
+import { BROKEN, Dizziness, HURT, Pain, STUN, type Harm } from '../living';
 import { warning } from '../pace';
 import type { Screen } from '../screen';
 import { chance } from '../world/random';
-import { badgeOf, feel, fullLife, harmOf, massOf, pocket, type Badge, type Being } from './being';
+import { badgeOf, ebb, feel, fullLife, harmOf, massOf, pocket, type Badge, type Being } from './being';
 import { bud, ripe, wed } from './brood';
 import { felt, gait, hurtOf, jawOf, lame, leftovers, slip, stoopOf, suffer } from './blows';
 import { Body } from './body';
@@ -27,8 +26,6 @@ export interface Swing { attack: Attack; phase: Strike['phase']; age: number; ti
 
 const { abs, cos, hypot, max, min, sign, sin, PI } = Math;
 const POSES: readonly (keyof Pose)[] = ['crouch', 'raise', 'fear', 'open', 'lie', 'rear', 'stretch', 'shake', 'scratch', 'beat'];
-/** Segundos em que a barra de vida aparece depois de um golpe. */
-const SHOWN = 3.2;
 /** O que se mexer custa, em cada jeito de andar; caindo, nada. */
 const EFFORT: Partial<Record<Mode, Effort>> = { ground: 'run', climb: 'climb', cling: 'crawl', swim: 'swim', fly: 'fly', burrow: 'dig' };
 /** As três estrelas de quem está tonto. */
@@ -65,8 +62,6 @@ export class Actor implements Dweller {
   protected air = 1;
   protected still = 0;
   protected talk = 1;
-  protected bar: Health;
-  protected shown = 0;
   protected hot = 0;
   protected burnt: { color: number; left: number } | null = null;
   protected readonly dizzy = new Dizziness();
@@ -93,8 +88,6 @@ export class Actor implements Dweller {
     this.body = new Body(stage, s.legs, s.half, s.tall);
     this.resize();
     this.mind = mind?.attach(this) ?? new Mind(this, stage.random);
-    this.bar = new Health(this.full);
-    this.bar.current = being.life;
     const land = stage.land;
     const wet = land.water(x, y) !== null;
     this.body.place(x, y, s.legs.swim === 'only' || (wet && s.legs.swim !== 'no') ? 'swim' : s.rest === 'fly' && land.floor(x, 4, y - 12, y + 40) === null ? 'fly' : 'ground');
@@ -253,8 +246,6 @@ export class Actor implements Dweller {
     const { body, p, being, stage, mind, pain, s } = this;
     p.time += dt;
     this.flash = max(0, this.flash - dt);
-    this.shown = max(0, this.shown - dt);
-    this.bar.update(dt);
     this.noise = max(0, this.noise - dt * 2.2);
     if (this.dead) { this.lieDead(dt); return; }
     this.stun = max(0, this.stun - dt);
@@ -298,8 +289,8 @@ export class Actor implements Dweller {
     if (body.tunnel && !stage.land.solid(body.x, body.y) && this.stun > 0) body.tunnel = false;
 
     this.toil(dt);
+    stage.drip(this, being, dt);
     if (!this.hot) mend(being, this.full, dt, mind.asleep ? 160 : 420);
-    if (being.kind === 'capote' && !this.hot) this.bar.current = max(this.bar.current, being.life);
 
     this.sync(dt);
     this.surround();
@@ -352,19 +343,33 @@ export class Actor implements Dweller {
     stage.dust.spark(clamp(rig.mouth.x, prey.x - prey.half, prey.x + prey.half), prey.y, 3, 46, -PI / 2, 1, '#a8323a');
   }
 
+  /** No fim das forças, o corpo falha sozinho: cambaleia no meio do passo, perde altura, geme baixo. */
+  private falter(dt: number, dying: number) {
+    const { body, stage } = this;
+    this.reel = max(0, this.reel - dt);
+    if (dying < 0.3 || this.reel > 0 || body.speed < 8 || stage.random() > dt * dying * 0.55) return;
+    this.reel = 0.2 + stage.random() * 0.35 * dying;
+    if (body.mode === 'fly') body.vy += 30 + dying * 50;
+    else if (body.mode === 'ground') body.vx *= 0.35;
+    if (stage.random() < 0.5) this.say('hurt');
+  }
+  private reel = 0;
+
   /** Leva o corpo aonde a cabeça quer. */
   protected obey(dt: number) {
     const { body, stage, s, being } = this;
     const { intent } = this.mind;
     let haste = intent.haste;
     // Sem reserva, a corrida não rende: para de tempos em tempos, até fugindo.
-    const weak = lack(being);
+    const dying = ebb(being);
+    const weak = max(lack(being), dying * 0.85);
     if (this.pant > 0) this.pant -= dt;
     else if (weak && intent.to && haste > 0.12 && (this.wind -= dt * (0.4 + haste)) <= 0) {
       this.pant = (0.4 + stage.random() * 0.9) * (0.5 + weak) * (intent.act === 'flee' ? 0.5 : 1);
       this.wind = 2.4 + stage.random() * 4 * (1.2 - weak);
     }
-    if (intent.to && this.pant <= 0) body.go(intent.to.x, intent.to.y);
+    this.falter(dt, dying);
+    if (intent.to && this.pant <= 0 && this.reel <= 0) body.go(intent.to.x, intent.to.y);
     else body.halt();
     const lazy = intent.pose.lie > 0.5 || intent.act === 'sleep' || (s.rest === 'ground' && !intent.to);
     if (body.mode === 'fly' && !intent.to && lazy && body.settle(dt)) { /* pousou */ }
@@ -618,10 +623,7 @@ export class Actor implements Dweller {
     const hurt = felt(being, b.hurt, b.how, part, dodged);
     const { share, weight, changed } = suffer(being, hurt, part, stage.random);
     this.flash = 0.08;
-    this.shown = SHOWN;
     this.hot = 8;
-    this.bar.current = being.life + hurt;
-    this.bar.damage(hurt);
     this.camo = 0;
     if (this.grip && weight > 0.12) stage.release(this);
     this.noise = max(this.noise, 0.6);
@@ -1066,6 +1068,7 @@ export class Actor implements Dweller {
     // Fraco, o corpo pende, afina e respira pesado: é o que os outros têm para adivinhar.
     const weak = lack(being);
     this.stoop = this.dead ? 0 : stoopOf(being);
+    if (this.reel > 0 && !swing) p.crouch = max(p.crouch, 0.85);
     if (this.stoop > 0.05 && !swing) p.crouch = max(p.crouch, this.stoop * (0.42 + sin(p.time * (this.pant > 0 ? 9 : 3.4)) * 0.12));
     p.heft = being.heft * (1 - weak * 0.2);
     if (pain.flinch > 0) p.fear = max(p.fear, 0.6);
@@ -1157,18 +1160,16 @@ export class Actor implements Dweller {
     const { p, rig, being } = this;
     const { x, y } = this;
     if (!screen.sees(x, y, 40 + this.tall + this.half * 3)) return;
+    // A cor se apaga com a vida, e pulsa com a respiração pesada.
+    const pale = this.dead ? 0 : ebb(being) * (0.44 + sin(p.time * 5) * 0.08);
     ink.begin(x, y);
     rig.draw(ink, p);
-    ink.stamp(screen.put, { flash: this.flash > 0, camo: this.camo, under: this.camo > 0.02 ? screen.under : undefined, hide: this.stage.land.inside, tint: this.burnt ? { color: this.burnt.color, amount: 0.5 } : undefined, gone: this.dead ? clamp((0.86 - being.flesh / max(1, being.whole)) / 0.86, 0, 1) : 0 });
+    ink.stamp(screen.put, { flash: this.flash > 0, camo: this.camo, under: this.camo > 0.02 ? screen.under : undefined, hide: this.stage.land.inside, tint: this.burnt ? { color: this.burnt.color, amount: 0.5 } : pale > 0.05 ? { color: 0xff5c5256, amount: pale } : undefined, gone: this.dead ? clamp((0.86 - being.flesh / max(1, being.whole)) / 0.86, 0, 1) : 0 });
     if (being.carry) {
       const at = rig.hand ?? rig.mouth;
       drawItem(screen.plot, being.carry, at.x, at.y + 2, body(p.facing), p.time);
     }
     if (this.stun > 0) stars(screen, rig.eye.x, rig.eye.y - 9 * being.size, p.time);
-    if (this.shown > 0 && !this.dead) {
-      const top = min(rig.eye.y - 16 * being.size, y - this.tall / 2 - 8);
-      this.bar.draw(screen.plot, x, Math.round(top));
-    }
   }
 }
 const body = (facing: number) => (facing > 0 ? -0.5 : PI + 0.5);

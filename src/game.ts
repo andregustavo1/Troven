@@ -39,7 +39,7 @@ const FALLEN = 1.7, CLOSE = 0.6, WAKE = 0.9;
 /** Quanto do que está embaixo da sala ainda se vê, para os botões não cobrirem os pés dele. */
 const BELOW = 26;
 /** Onde o do jogador começa. */
-export const START = 'co1';
+export const START = 'vi1';
 /** Salas em que os pinguins vivem ou acampam. */
 const havens = (id: string) => { const { region, has } = plan(id); return id === START || region === 'village' || has?.includes('camp') || false; };
 
@@ -110,16 +110,14 @@ export class Game implements Fx {
     world.hero = being.id;
     return being;
   }
-  /** Onde ele acorda pela primeira vez: junto do naufrágio. */
+  /** Onde ele acorda pela primeira vez: na vila, entre os seus, e fora do alcance de quem caça por ali. */
   private cradle(): { x: number; y: number } {
-    const mark = this.scene.site.marks.get('wreck');
-    if (!mark) return this.nook();
-    const { land } = this.stage;
-    for (const dx of [mark.wide / 2 + 14, -mark.wide / 2 - 14, 0]) {
-      const y = land.floor(mark.x + dx, 4, mark.y - 30, mark.y + 30);
-      if (y !== null && !land.water(mark.x + dx, y - 4)) return { x: mark.x + dx, y };
-    }
-    return { x: mark.x, y: mark.y };
+    const { stage } = this;
+    const kin = stage.lives.filter((l) => !l.dead && l !== this.hero && l.badge.kind === 'penguin');
+    const wild = stage.lives.filter((l) => !l.dead && l.badge.kind !== 'penguin' && SPECIES[l.badge.kind].attacks.length);
+    const score = (h: Haunt) => kin.reduce((s, l) => { const d = hypot(l.x - h.x, l.y - h.y); return s + (d < 26 ? -0.8 : max(0, 1 - d / 170)); }, 0) - wild.reduce((s, l) => s + max(0, 1.6 - hypot(l.x - h.x, l.y - h.y) / 150), 0) * 1.5;
+    const list = roomFor(SPECIES.penguin.legs, stage.id).filter((h) => !h.to && !h.wet && (h.kind === 'floor' || h.kind === 'lamp' || h.kind === 'hollow'));
+    return list.sort((a, b) => score(b) - score(a))[0] ?? this.nook();
   }
   /** Um canto bom para acordar: uma toca, se houver, longe de quem caça pinguim. */
   private nook(): { x: number; y: number } {
@@ -280,7 +278,7 @@ export class Game implements Fx {
     world.gate = null;
     hero.rise();
     this.open(this.haven(from));
-    this.lay(this.stage.id === START && !this.stage.haunts.some((h) => h.kind === 'hollow') ? this.cradle() : this.nook());
+    this.lay(this.nook());
     this.aim(true);
     this.prepare(hero);
     this.sound('revive', hero.x, hero.y);

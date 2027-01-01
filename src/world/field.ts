@@ -1,6 +1,6 @@
 import type { Item } from '../items';
 import { BROKEN } from '../living';
-import { badgeOf, feel, fullLife, harmOf, massOf, pocket, type Badge, type Being } from '../life/being';
+import { badgeOf, ebb, feel, fullLife, harmOf, massOf, pocket, type Badge, type Being } from '../life/being';
 import { blowsOf, felt, gait, hurtOf, jawOf, lame, leftovers, parries, slip, stoopOf, suffer } from '../life/blows';
 import { bud, ripe, wed } from '../life/brood';
 import { GRIP, burden, loadOf } from '../life/grip';
@@ -258,7 +258,7 @@ export class Ghost implements Peer {
       const [walk, run] = [s.walk * being.swift * (0.7 + 0.3 * being.size), s.run * being.swift];
       // O caminho de verdade dá voltas, e quem está fraco para no meio.
       const load = loadOf(this.grip, this.captor);
-      const speed = (walk + (run - walk) * intent.haste) * pace(being) * gait(being) * (1 - lack(being) * 0.15) * burden(this.mass, load);
+      const speed = (walk + (run - walk) * intent.haste) * pace(being) * gait(being) * (1 - Math.max(lack(being) * 0.15, ebb(being) * 0.25)) * burden(this.mass, load);
       const [dx, dy] = [to.x - this.x, to.y - this.foot];
       const d = hypot(dx, dy);
       const go = min(d, speed * 0.72 * dt);

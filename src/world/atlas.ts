@@ -34,7 +34,7 @@ export type Landmark =
 const room = (id: string, region: RegionKey, x: number, y: number, w: number, h: number, style: Style, more: Partial<RoomPlan> = {}): RoomPlan => ({ id, region, x, y, w, h, style, ...more });
 
 export const ROOMS: readonly RoomPlan[] = [
-  // Costa gelada: onde ele acorda.
+  // Costa gelada.
   room('co1', 'coast', 0, 8, 3, 1, 'open', { has: ['wreck'], rough: 0.3, water: 0.72 }),
   room('co2', 'coast', 3, 8, 3, 1, 'open', { has: ['lighthouse'], rough: 0.6 }),
   room('co3', 'coast', 3, 6, 2, 2, 'cliff', { has: ['bridge'], rough: 0.6 }),

@@ -4,7 +4,7 @@ import { chance } from '../world/random';
 import { DAY } from '../world/sky';
 import { stand } from '../world/spots';
 import { STILL, type Act } from './acts';
-import { bondOf, feel, fullLife, massOf, regard, whim } from './being';
+import { bondOf, ebb, feel, fullLife, massOf, regard, whim } from './being';
 import { ripe } from './brood';
 import { omen, pelting, stirs, strain } from './climate';
 import { GRIP } from './grip';
@@ -305,7 +305,9 @@ export class Mind extends Society {
     const bad = min(1, abs(this.chill) * 1.6);
     const awake = (this.awake = being.sated && now > this.startled ? 0.04 : now < this.startled ? 1 : clamp((range === 'omen' ? 0.6 : 0) + (s.awake[sky.phase] ?? 0.5) * (0.75 + whim(being, 1, now, 0.02) * 0.5) + stirs(being, sky) - bad * 0.2 + drive * 0.3 - (left > 0.93 ? 0.16 : 0) - (hunts(being) > 0.5 && !ripe(being) ? clamp((left - 0.5) / 0.4) * 0.34 : 0)));
     this.homing(scene, awake);
-    const energy = 1 - lack(being) * 0.4;
+    // Ferido de morte, poupa o que resta: passeia e caça menos, e para num canto enquanto ninguém o ameaça.
+    const dying = ebb(being);
+    const energy = (1 - lack(being) * 0.4) * (1 - dying * 0.6);
     this.kindred(scene, dt);
     const ready = ripe(being);
     const list: Option[] = [];
@@ -317,7 +319,7 @@ export class Mind extends Society {
     if (this.feud && now - this.feud.since > 30) this.feud = null;
 
     // Só de estar vivo: descansar, passear, olhar em volta.
-    put('idle', 0.2 + lack(being) * 0.12);
+    put('idle', 0.2 + lack(being) * 0.12 + dying * 0.3);
     put('sleep', (1 - awake) * 0.44);
     put('roam', (0.12 + 0.3 * whim(being, 2, now, 0.07)) * awake * energy);
     this.brave(scene, put, bad);
@@ -477,7 +479,9 @@ export class Mind extends Society {
       if (t.like > 0.25 && !o.striking) {
         if (t.known > 1 && news > 0.8 && t.gap < 130 && !kin) put('greet', 0.3 + t.like * 0.3, t);
         put('play', (t.like * 0.5 + (1 - being.grown) * 0.4) * (0.3 + temper.curious * 0.9) * awake * energy * (1 - min(1, drive) * 0.8) * (1 - min(1, worst * 2)) * whim(being, 9, now, 0.09) ** 2 * 2.1 * (t.gap < 160 ? 1 : 0.3), t);
-        if (kin) put('groom', t.like * 0.3 * whim(being, 11, now, 0.05) * (t.gap < 60 ? 1 : 0.5) * (1 - worst), t);
+        // Um dos seus está mal: fica junto dele, se ninguém os ameaça.
+        if (t.frail > 0.3 && t.like > 0.35 && t.gap < 260) put('groom', t.frail * (0.25 + temper.loyal * 0.6) * (1 - worst) * (1 - min(0.7, drive * 0.6)), t);
+        else if (kin) put('groom', t.like * 0.3 * whim(being, 11, now, 0.05) * (t.gap < 60 ? 1 : 0.5) * (1 - worst), t);
       }
       // Ir com o mais velho do bando, ou com quem ele escolheu seguir.
       const leads = kin && this.leader() === t;

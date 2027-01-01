@@ -212,7 +212,7 @@ export class Senses {
     const bias = (chance(id, o.badge.id, 11) - 0.5) * 0.36;
     const guess = clamp(o.stoop * 0.85 + slow * 0.3 + clamp(t.halts - 1.6) * 0.16 + bias * (1.1 - view) - 0.05);
     // Quem é desatento quase não repara.
-    const heed = (0.1 + temper.curious * 0.22 + temper.fierce * 0.26) * view;
+    const heed = (0.2 + temper.curious * 0.22 + temper.fierce * 0.26) * view;
     t.frail += (guess - t.frail) * min(1, heed * dt * 1.8);
     // De quem ele está atrás: a impressão muda devagar, então um golpe de passagem não apaga a briga que se viu antes.
     const who = scene.toward(o)?.badge.id ?? 0;

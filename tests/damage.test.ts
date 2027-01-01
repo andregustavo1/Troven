@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Combat, COMBAT, type CombatEvent } from '../src/combat';
 import { damageOf, weightOf } from '../src/damage';
-import { Health } from '../src/health';
 import { Player, TUNING } from '../src/player';
 import { flat } from '../src/terrain';
 
@@ -45,34 +44,5 @@ describe('dano', () => {
     expect(still).toBeGreaterThan(COMBAT.throwMaxSpeed - 5);
     expect(strike(110, 0, 90).speed).toBeCloseTo(still + 110, -1);
     expect(strike(-110, 0, 90).speed).toBeCloseTo(still, -1);
-  });
-});
-
-describe('barra de vida', () => {
-  const FULL = '#e8474a';
-  const count = (h: Health, color: string) => {
-    let n = 0;
-    h.draw((_x, y, c) => { if (y === 1 && c === color) n++; }, 100, 0);
-    return n;
-  };
-
-  it('desce de forma contínua, com o rastro do que saiu, e só esvazia no zero', () => {
-    const h = new Health(20);
-    const all = count(h, FULL);
-    h.damage(1.5);
-    expect(count(h, FULL)).toBeLessThan(all);
-    expect(count(h, '#ffffff')).toBeGreaterThan(0);
-    for (let i = 0; i < 200; i++) h.update(1 / 120);
-    expect(count(h, '#ffffff')).toBe(0);
-    h.damage(18.4);
-    expect(count(h, FULL)).toBeGreaterThan(0);
-    h.damage(0.1);
-    expect([h.current, count(h, FULL)]).toEqual([0, 0]);
-  });
-
-  it('muitos golpes quebrados somam certo', () => {
-    const h = new Health(2);
-    for (let i = 0; i < 20; i++) h.damage(0.1);
-    expect(h.current).toBe(0);
   });
 });

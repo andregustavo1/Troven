@@ -2,9 +2,8 @@ import { COMBAT, Combat, handOf, tipOf, type CombatControls, type CombatEvent } 
 import { weightOf } from '../damage';
 import { drawItem } from '../goods';
 import type { Sight } from '../gaze';
-import { STUN } from '../health';
 import { shiny, type Item } from '../items';
-import type { Harm } from '../living';
+import { STUN, type Harm } from '../living';
 import { juice } from '../paint/fruit';
 import { Player, SWIM, TUNING, type Controls, type PlayerEvent } from '../player';
 import type { Screen } from '../screen';
@@ -267,6 +266,7 @@ export class Hero implements Dweller {
     const pads = this.wield(dt, this.pad);
     for (const event of player.step(dt, { ...pads, slow: pads.slow || combat.aiming }, stage.land)) this.onBody(event);
     this.toil(dt);
+    stage.drip(this, being, dt);
     if (tend(being.carry, dt, player.x, player.y, stage.lit?.lamps ?? [])) { stage.fx.sound('bell', player.x, player.y, 0.5, 1.2); stage.dust.spark(player.x + player.facing * 8, player.y - 12, 5, 40, -PI / 2, 1.2); }
     if (player.dead) { this.die(null); return; }
     this.bumps();

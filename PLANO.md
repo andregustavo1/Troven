@@ -176,13 +176,18 @@ O que está decidido. O primeiro piloto já está no jogo; o que ficou para depo
 ### Spawn do jogador (versão 1.3, do usuário)
 - **Espécie:** o jogador é um Slugpenguin e segue as mesmas regras biológicas dos outros.
 - **População:** há outros Slugpenguins no mundo, incluindo o Rei Penguin.
-- **Localização inicial:** nasce num território habitado ou adequado à espécie.
+- **Localização inicial:** nasce num território habitado ou adequado à espécie: na vila, entre os outros (ele confirmou que é uma
+  área dos Slugpenguins; antes era o naufrágio da costa, vazio).
 - **Segurança:** o lugar oferece o mínimo para sobreviver, sem eliminar os perigos naturais.
 - **Naturalidade:** o nascimento do jogador não altera artificialmente a população nem o comportamento de quem está em volta.
 - **Independência:** os outros Slugpenguins têm rotina, necessidades, relações e decisões próprias.
 - **Morte:** ao morrer, perde tudo o que estiver carregando.
 - **Itens perdidos:** ficam todos no lugar da morte, para ele tentar recuperar.
 - *Decisão nossa, falta ele confirmar:* depois de morrer, volta no território de pinguins mais próximo que já conhece.
+
+### Sem barra de vida (do usuário)
+- Ninguém tem barra de vida, nem os predadores apex. Dá para saber que alguém está morrendo só pelo comportamento.
+- Vale entre todos: cada criatura lê a fraqueza das outras pelos mesmos sinais, e reage a ela.
 
 ### Comunicação (pedida pelo usuário: sinais, alertas, ameaças e comunicação entre indivíduos)
 - Todos usam a mesma linguagem, a do corpo e a do som: ameaça, alarme, pedido de ajuda, saudação, calma, luto. Quem percebe

@@ -103,3 +103,6 @@ export interface Menace {
   y: number;
   angle: number;
 }
+
+/** Segundos que o inimigo fica atordoado quando um parry devolve o golpe dele: não perde vida, mas perde o ataque. */
+export const STUN = 0.5;

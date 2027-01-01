@@ -152,6 +152,8 @@ export function harmOf(b: Being, part: Part): Harm {
   return worn >= 1 - 1e-6 ? BROKEN : worn >= 0.5 - 1e-6 ? HURT : WHOLE;
 }
 /** O corpo e, na mesma medida, a parte em que pegou. Devolve o estado novo da parte, só quando ele muda. */
+/** Quanto a vida já se esvai, de 0 a 1: nada até perder mais de um terço, tudo à beira da morte. */
+export const ebb = (b: Being): number => Math.max(0, Math.min(1, (0.64 - b.life / fullLife(b)) / 0.52));
 export function wound(b: Being, part: Part, damage: number): Harm | null {
   b.life = Math.max(0, b.life - damage);
   if (part === 'body') return null;
