@@ -16,8 +16,7 @@ O jogo está na **4.0.4**. Cada atualização grande é um número do meio (4.1,
 | **4.3** | [Exploração: caçadas, apex e gigantes](#43-caçadas-apex-e-gigantes) | planejada |
 | **4.4** | [Exploração: segredos, trocas, lanternas vivas e o esquadrão negro](#44-segredos-trocas-e-lanternas-vivas) | regras fechadas; lugares e soluções ficam por conta do agente |
 | **4.5** | [Luz e Trevas](#45-luz-e-trevas) | regras fechadas; criaturas e salas ficam por conta do agente |
-| **4.6** | [Coisas que caem e rolam](#46-coisas-que-caem-e-rolam) | pedida, falta detalhar |
-| **4.7** | [Pente fino](#47-pente-fino) | pedida, só depois de todas as grandes |
+| **4.6** | [Pente fino](#46-pente-fino) | pedida, só depois de todas as grandes |
 
 *Nosso:* a divisão em versões. A da exploração vai da 4.2 à 4.4, e a 4.5 é a Luz e Trevas; karma e mundo mais vivo saem juntos, primeiro (decisão do usuário).
 
@@ -525,6 +524,7 @@ Tudo sai de uma vez, na mesma versão.
 - [ ] O oni e a sua região
 - [ ] A barra escondida
 - [ ] As duas almas
+- [ ] A abertura das portas
 
 **Decidido**
 - **Dois Apex Gods:** o da luz, em cima, e o das trevas (o oni), embaixo. São só esses dois. Podem ser mortos e são um pouco mais difíceis que os outros apex.
@@ -547,9 +547,21 @@ Tudo sai de uma vez, na mesma versão.
 - **Na região deles, os filhos atacam todo invasor, sem exceção**, seja o jogador ou qualquer criatura.
 - **Os conceitos dos dez servos são surpresa:** o agente inventa, e nada se conta ao usuário nem se escreve aqui.
 
+- **A abertura das portas é épica:** os karmas entram na porta, um a um, o portão se abre numa grande animação, e a sala inteira se ativa.
+
 **Nosso**
 - No meio a meio exato, nenhuma das duas funciona. Mudar de lado leva várias mortes, para a escolha ter peso, e os extremos têm limite, para sempre dar para voltar.
 - A barra não cai ao morrer, e volta ao meio só no mundo novo.
+- **Como a porta se abre,** a cena mais grandiosa do jogo, uns 10 segundos:
+  1. *Antes:* portão enorme, adormecido, com sete encaixes apagados. Perto dele, com o karma cheio, os encaixes respondem de leve. Sem o karma cheio, nada acontece.
+  2. *A entrega:* o jogador toca no botão de ação. O mundo silencia, e seis luzes saem do corpo dele, uma a uma, cada vez mais rápidas, e se cravam nos encaixes, com um tranco e um som mais grave a cada uma. A sétima fica com ele: o último encaixe se acende só com o reflexo dela.
+  3. *O despertar:* os encaixes se ligam por veios de luz que correm pelo portão, pelo chão e pelas paredes, até a sala inteira acender. A poeira sobe, o chão treme, e a câmera se afasta para mostrar o tamanho do lugar.
+  4. *A abertura:* as travas giram e soltam uma por uma, uma pausa curta, e o portão se abre devagar e pesado, com a luz ou a escuridão do outro lado invadindo a sala.
+  5. *Depois:* a sala fica ativa para sempre, com os encaixes acesos. Quem volta já a encontra assim.
+- **As duas não são iguais:** a da luz sobe, clara e serena, com a luz descendo sobre o jogador. A das trevas desce, e a escuridão escorre para fora e apaga as luzes da sala, menos os encaixes e os olhos dele.
+- **Durante a cena** o jogador não pode ser atacado: os bichos em volta param, se curvam ou fogem. Não se repete, então não há botão de pular.
+- O karma é gasto no toque, e a porta já conta como aberta: fechar o app no meio não perde nada. Ao voltar, ela está aberta.
+- Tudo em pixel art, na mesma grade, sem textos nem números, com sons só da biblioteca do jogo. Precisa correr liso no iPhone.
 - **A porta é um risco de propósito:** quem a atravessa fica com um ponto só de karma, e morrer assim é o fim. Ela fica aberta, então dá para sair, encher o karma e voltar, ou enchê-lo lá dentro, matando filhos, antes de encarar o deus.
 - Vencido o primeiro deus, o karma cheio já paga a segunda porta. Está certo assim.
 - Fora da sua região, o filho só luta se for atacado, pelo jogador ou por um apex, ou se encontrar o outro lado. Aí vai com tudo.
@@ -565,20 +577,7 @@ Tudo sai de uma vez, na mesma versão.
 
 ---
 
-# 4.6 Coisas que caem e rolam
-
-- [ ] Árvores que caem, pedras que rolam, estruturas que desabam
-
-**Decidido**
-- Fica para uma atualização própria: há prioridades antes.
-
-**Nosso**
-- Vão junto os objetos de empurrar, derrubar ou usar de cobertura e o cenário que quebra em luta, por serem a mesma mecânica.
-- Gigante que quebra plataforma fina ou estalactite por onde não cabe, sugestão da conversa sobre o sem-rosto, caberia aqui. O usuário não a escolheu.
-
----
-
-# 4.7 Pente fino
+# 4.6 Pente fino
 
 **Decidido:** só começa **depois de todas as grandes atualizações**, com o mundo já completo.
 

@@ -332,7 +332,7 @@ o número delas; deixar espaço em branco; qualidade antes de quantidade.**
 - *Nosso:* cada espécie tem agora um limite no mundo inteiro, além do de cada região, para a terra nova não se encher de filhotes.
 - *Nosso:* mundos já começados ganham as terras novas sem recomeçar: parte dos bichos se muda para elas, com a sua família.
 
-**As partes B (cenário que reage), C (exploração) e D (equilíbrio), e as coisas que caem e rolam**, não saíram: estão em `FUTURE_UPDATES.md`.
+**As partes B (cenário que reage), C (exploração) e D (equilíbrio)** não saíram: estão em `FUTURE_UPDATES.md`. As coisas que caem e rolam também não, e depois foram recusadas.
 
 ## Planos futuros
 
@@ -498,9 +498,10 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 
 ### Números de versão (do usuário)
 - **As próximas atualizações são a 4.1, a 4.2, a 4.3 e assim por diante**, e a de agora é a 4.0.4, não a 4.4. *Nosso:* conserto e ajuste somam no último número; as quatro publicadas depois da 4.0 viraram 4.0.1 a 4.0.4.
-- **O pente fino vem por último** (área de acerto, combate, relações entre as criaturas e equilíbrio), só depois das grandes atualizações. *Nosso:* ficou como 4.7.
+- **O pente fino vem por último** (área de acerto, combate, relações entre as criaturas e equilíbrio), só depois das grandes atualizações. *Nosso:* ficou como 4.6.
 
 ### Limpeza da lista de pendências (do usuário)
 - Saíram, por estarem bons ou não valerem o esforço: os poucos travamentos que restam no sem-rosto e as salas que ele perdeu, a chegada de quem carrega alguém, o engasgo ao trocar de sala, a sala escura do pântano, o aviso de falha ao salvar (há a nuvem), "esqueci a senha" e recuperar mundo da reserva pelo jogo.
 - O diário na nuvem foi conferido com a conta de verdade: chega junto com o mundo.
 - **Por enquanto, só planejar:** o foco é nas próximas atualizações, sem código novo.
+- **Recusado:** coisas que caem e rolam (árvores, pedras, estruturas que desabam, objetos de empurrar e cenário que quebra). Era uma atualização própria e saiu do plano.
