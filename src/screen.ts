@@ -246,6 +246,7 @@ export class Screen {
   fluids(time: number, stir: (x: number) => number) {
     const { land, px, width, height, pic } = this;
     const w = pic.theme.water;
+    const { falls } = land;
     const [c0, c1] = [Math.max(0, Math.floor(this.x / T)), Math.min(land.cols - 1, Math.floor((this.x + width) / T))];
     const [r0, r1] = [Math.max(0, Math.floor(this.y / T)), Math.min(land.rows - 1, Math.floor((this.y + height) / T))];
     for (let c = c0; c <= c1; c++) for (let r = r0; r <= r1; r++) {
@@ -270,6 +271,19 @@ export class Screen {
           if (kind === LAVA) {
             const n = wave(x / 13 + Math.sin(y / 9 + time * 0.5) * 1.2 + time * 0.22, 9 + (y >> 3)) + wave(x / 5 - time * 0.4, 21 + (y >> 2)) * 0.3;
             px[i] = as(d < 1 ? w[4]! : d < 2 ? w[3]! : n > 0.82 - Math.min(0.2, 3 / (d + 4)) ? w[3]! : n > 0.55 ? w[2]! : d > 26 + n * 10 ? w[0]! : w[1]!, GLOW);
+            continue;
+          }
+          const fall = falls.length && falls.find((f) => x >= f.x0 && x < f.x1 && y < f.y1 + 5);
+          if (fall) {
+            // Queda d'água: fios que descem depressa, cada um no seu passo, beira rasgada e espuma onde bate.
+            const edge = Math.min(x - fall.x0, fall.x1 - 1 - x);
+            const lane = chance(x, 7, 61);
+            const run = y - time * (190 + lane * 90);
+            if (edge < 2 && wave(run / 9 + lane * 50, 5) < 0.45 - edge * 0.2) continue;
+            const near = fall.y1 - y;
+            if (near < 7 && wave(x / 3 + time * 9, 12 + (y & 3)) > near / 11) { px[i] = as(blend(old, WHITE, 0.82), LIT); continue; }
+            const n = wave(run / (11 + lane * 12), x & 31);
+            px[i] = as(blend(old, n > 0.74 ? WHITE : n > 0.4 ? w[4]! : w[3]!, n > 0.74 ? 0.78 : n > 0.4 ? 0.6 : 0.5), LIT);
             continue;
           }
           if (d < 1 && depth > 0) {
@@ -383,7 +397,7 @@ export class Screen {
     }
     for (const g of this.glows) add(g.x, g.y, g.r, g.power, g.color);
 
-    const far = sky.tint.map((v) => Math.round((v + sky.flash * 0.6) * 256)) as [number, number, number];
+    const [far0, far1, far2] = sky.tint.map((v) => Math.round((v + sky.flash * 0.6) * 256)) as [number, number, number];
     const low = [0, 0, 0];
     const high = [0, 0, 0];
     for (let j = 0; j < gh; j++) {
@@ -401,22 +415,39 @@ export class Screen {
           low[n] = (dark[n]! * (1 - p) + hue * p) * 256;
           high[n] = (dark[n]! * (1 - q) + hue * q) * 256;
         }
-        const [x0, x1] = [Math.max(0, i * CELL - ox), Math.min(width, (i + 1) * CELL - ox)];
-        for (let y = y0; y < y1; y++) for (let x = x0, a = y * width + x0; x < x1; x++, a++) {
-          const c = px[a]!;
-          const kind = c >>> 24;
-          if (kind === GLOW) {
-            px[a] = (c | 0xff000000) >>> 0;
-            continue;
+        const x0 = Math.max(0, i * CELL - ox);
+        const x1 = Math.min(width, (i + 1) * CELL - ox);
+        // Números soltos e inteiros: esta é a conta que mais se repete no jogo.
+        const l0 = low[0]! | 0, l1 = low[1]! | 0, l2 = low[2]! | 0;
+        const h0 = high[0]! | 0, h1 = high[1]! | 0, h2 = high[2]! | 0;
+        for (let y = y0; y < y1; y++) {
+          const by = ((y + oy) & 3) * 4;
+          for (let x = x0, a = y * width + x0; x < x1; x++, a++) {
+            const c = px[a]!;
+            const kind = c >>> 24;
+            if (kind === GLOW) {
+              px[a] = (c | 0xff000000) >>> 0;
+              continue;
+            }
+            let red, green, blue;
+            if (kind === SKY || kind === FAR) {
+              red = ((c & 255) * far0) >> 8;
+              green = (((c >> 8) & 255) * far1) >> 8;
+              blue = (((c >> 16) & 255) * far2) >> 8;
+            } else if (rest + BAYER[by + ((x + ox) & 3)]! >= 1) {
+              red = ((c & 255) * h0) >> 8;
+              green = (((c >> 8) & 255) * h1) >> 8;
+              blue = (((c >> 16) & 255) * h2) >> 8;
+            } else {
+              red = ((c & 255) * l0) >> 8;
+              green = (((c >> 8) & 255) * l1) >> 8;
+              blue = (((c >> 16) & 255) * l2) >> 8;
+            }
+            if (red > 255) red = 255;
+            if (green > 255) green = 255;
+            if (blue > 255) blue = 255;
+            px[a] = (0xff000000 | (blue << 16) | (green << 8) | red) >>> 0;
           }
-          const m = kind === SKY || kind === FAR ? far : rest + BAYER[((y + oy) & 3) * 4 + ((x + ox) & 3)]! >= 1 ? high : low;
-          let red = ((c & 255) * m[0]!) >> 8;
-          let green = (((c >> 8) & 255) * m[1]!) >> 8;
-          let blue = (((c >> 16) & 255) * m[2]!) >> 8;
-          if (red > 255) red = 255;
-          if (green > 255) green = 255;
-          if (blue > 255) blue = 255;
-          px[a] = (0xff000000 | (blue << 16) | (green << 8) | red) >>> 0;
         }
       }
     }

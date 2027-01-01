@@ -18,7 +18,7 @@ import type { Ink } from './ink';
 import { gapOf, type Blow, type Haunt, type Life, type Outcome, type Weapon } from './life';
 import { Mind, bristles, signOf, type Mood, type Pose } from './mind';
 import type { Mode, Puppet, Rig, Strike } from './puppet';
-import { clamp, ease, wrap, type Part, type Zone } from './rig';
+import { around, clamp, ease, wrap, type Part, type Zone } from './rig';
 import { SPECIES, has, type Attack, type Species } from './species';
 import type { Dweller, Stage, Threat } from './stage';
 
@@ -113,6 +113,7 @@ export class Actor implements Dweller {
     this.sync(1 / 60);
     this.rig.settle(this.p);
     // Quem já estava caído chega assentado; os outros, já com a boca e a mão no lugar.
+    this.surround();
     for (let k = this.dead ? 70 : 1; k > 0; k--) this.rig.update(1 / 60, this.p);
   }
 
@@ -301,6 +302,7 @@ export class Actor implements Dweller {
     if (being.kind === 'capote' && !this.hot) this.bar.current = max(this.bar.current, being.life);
 
     this.sync(dt);
+    this.surround();
     this.rig.update(dt, p);
     this.sounds();
   }
@@ -710,6 +712,7 @@ export class Actor implements Dweller {
       if (body.mode === 'swim') this.still += dt * 0.1;
     } else return;
     this.sync(dt);
+    this.surround();
     this.rig.update(dt, p);
   }
 
@@ -1026,6 +1029,17 @@ export class Actor implements Dweller {
 
   // ------------------------------------------------------------------ mostrar
 
+  /** O que o lugar faz com o que pende do corpo: paredes, vento e quem passa encostado. */
+  private surround() {
+    around.land = this.p.mode === 'burrow' ? null : this.stage.land;
+    around.wind = this.p.wind;
+    around.passers.length = 0;
+    for (const l of this.stage.lives) if (l !== this && !l.dead && abs(l.x - this.x) < l.half + this.half * 2.4 + 30 && abs(l.y - this.y) < l.tall + this.tall + 24) {
+      around.passers.push(l);
+      if (around.passers.length > 3) break;
+    }
+  }
+
   /** Passa para o desenho tudo o que o corpo e a cabeça decidiram, sem saltos. */
   protected sync(dt: number) {
     const { p, body, being, stage, mind, swing, pain } = this;
@@ -1062,12 +1076,26 @@ export class Actor implements Dweller {
     let roof = 99;
     for (let d = 0; d < 60; d += 4) if (land.solid(this.x, this.y - this.tall / 2 - d)) { roof = d; break; }
     p.roof = roof;
+    if (!this.dead && !swing && p.mode === 'ground') {
+      // Sob um teto baixo ele se encolhe antes de bater nele; de cara na parede, para e ergue a frente para olhar por cima.
+      const tight = clamp(1 - roof / (4 + this.tall * 0.28), 0, 1);
+      // Quem passa raspando por alguém abaixa um pouco do lado dele; quanto maior o outro, mais.
+      let brush = 0;
+      for (const l of stage.lives) if (l !== this && !l.dead && l.hidden < 0.6 && abs(l.x - this.x) < l.half + this.half && abs(l.y - this.y) < (l.tall + this.tall) / 2) brush = max(brush, clamp(l.bulk / (this.bulk + l.bulk), 0.15, 0.9));
+      this.squeeze += (max(tight * 0.75, brush * 0.45) - this.squeeze) * ease(7, dt);
+      this.peek += ((p.wall === p.facing && abs(body.vx) < 12 ? 0.45 : 0) - this.peek) * ease(5, dt);
+      p.crouch = max(p.crouch, this.squeeze);
+      p.raise = max(p.raise, this.peek);
+    }
     // Os olhos: em quem lhe interessa; na dor, na ferida; senão, no caminho.
     const face = this.grip && !swing ? this.grip : intent.face;
     if (this.grip) p.open = max(p.open, 0.3);
     p.look = this.dead || p.lie > 0.8 ? null : pain.tend > 0 && pain.wince <= 0 && !swing ? { x: this.x - body.facing * 4, y: this.y + this.tall * 0.3 } : face;
     p.strike = swing ? { kind: swing.attack.kind, phase: swing.phase, t: clamp(swing.age / swing.time, 0, 1), angle: swing.angle, age: swing.age } : null;
   }
+
+  private squeeze = 0;
+  private peek = 0;
 
   protected sounds() {
     const { rig, stage, body, being } = this;

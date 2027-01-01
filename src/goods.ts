@@ -18,6 +18,8 @@ const TRINKETS: Record<Trinket, Art> = {
   coin: { rows: ['.oooo.', 'oawabo', 'oaocbo', 'oaocbo', 'oabbbo', '.oooo.'], colors: { o: '#6e4312', a: '#ffe48a', b: '#dca32c', c: '#a8701c', w: '#ffffff' } },
   bell: { rows: ['...o...', '..oao..', '.oawbo.', '.oabbo.', 'oaabbco', 'ooooooo', '...y...'], colors: { o: '#5a3a12', a: '#ffe08a', b: '#e0a838', c: '#b07820', w: '#ffffff', y: '#8a5a1a' } },
 };
+/** O mapa dobrado: pano claro, um fio vermelho e um risco de caminho. */
+const MAP: Art = { rows: ['.ooooooo.', 'owwaawwao', 'owkawwkao', 'owwkakwao', 'orrrrrrro', 'owwkawwao', 'owwwkkxao', 'oaaaaaabo', '.ooooooo.'], colors: { o: '#4a2f22', w: '#f2e2bb', a: '#d9bd8a', b: '#b18d60', k: '#7a5238', r: '#c8343c', x: '#c8343c' } };
 /** A lanterna: um vidro numa armação, com o fogo da cor do que a alimenta. */
 const LANTERN: Art = { rows: ['..ooo..', '.o...o.', '.ooooo.', 'obbbbbo', 'og...go', 'og...go', 'og...go', 'obbbbbo', '.ooooo.'], colors: { o: '#2a1e1a', b: '#a8804a', g: '#e8f4ff' } };
 
@@ -55,6 +57,7 @@ export function drawItem(plot: Plot, item: Item, x: number, y: number, angle: nu
   else if (item.type === 'resin') art(plot, RESIN, x, y, edge);
   else if (item.type === 'amber') art(plot, AMBER, x, y, edge);
   else if (item.type === 'soul') drawSoul(plot, item.of, x, y - 6, time, 0.8);
+  else if (item.type === 'map') art(plot, MAP, x, y, edge);
   else if (item.type === 'trinket') art(plot, TRINKETS[item.what], x, y, edge);
   else {
     art(plot, LANTERN, x, y, edge);
@@ -68,4 +71,4 @@ export function drawItem(plot: Plot, item: Item, x: number, y: number, angle: nu
 }
 
 /** Meia altura de cada coisa deitada no chão. */
-export const lift = (item: Item) => (item.type === 'lantern' || item.type === 'fruit' ? 4 : item.type === 'spear' || item.type === 'shaft' || item.type === 'tip' ? 2 : 3);
+export const lift = (item: Item) => (item.type === 'lantern' || item.type === 'fruit' || item.type === 'map' ? 4 : item.type === 'spear' || item.type === 'shaft' || item.type === 'tip' ? 2 : 3);

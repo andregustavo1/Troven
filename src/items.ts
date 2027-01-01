@@ -15,6 +15,8 @@ export type Item =
   /** A alma de um predador apex: só há uma de cada. */
   | { type: 'soul'; of: Kind }
   | { type: 'lantern'; fuel: number; color: number }
+  /** O mapa de pano: aberto na mão, mostra por onde já se passou. */
+  | { type: 'map' }
   | { type: 'trinket'; what: Trinket }
   | { type: 'fruit'; of: FruitKey };
 
@@ -34,11 +36,12 @@ export function worth(item: Item): number {
   if (item.type === 'amber') return 5;
   if (item.type === 'resin') return 2;
   if (item.type === 'lantern') return 2.4;
+  if (item.type === 'map') return 2;
   if (item.type === 'fruit') return 0.4 + FRUITS[item.of].food / 60 + (FRUITS[item.of].glow ?? 0) * 0.8;
   return item.type === 'trinket' ? CHARM[item.what] : WORTH[item.of] ?? 1;
 }
 /** Brilha: chama a atenção de ladrões e de quem gosta de luz. */
-export const shiny = (item: Item) => item.type === 'lantern' || (item.type === 'fruit' ? (FRUITS[item.of].glow ?? 0) > 0.4 : item.type === 'trinket' ? item.what === 'pearl' || item.what === 'coin' || item.what === 'bell' : item.type !== 'resin' && worth(item) >= 2.2);
+export const shiny = (item: Item) => item.type === 'lantern' || (item.type === 'fruit' ? (FRUITS[item.of].glow ?? 0) > 0.4 : item.type === 'trinket' ? item.what === 'pearl' || item.what === 'coin' || item.what === 'bell' : item.type !== 'resin' && item.type !== 'map' && worth(item) >= 2.2);
 export const same = (a: Item, b: Item) => JSON.stringify(a) === JSON.stringify(b);
 
 /** O que está na forja agora. Vai guardado com o mundo. */

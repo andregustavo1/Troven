@@ -1,6 +1,7 @@
 import { drawBag, tapBag } from './bag';
 import { COMBAT } from './combat';
 import { Game, TICK } from './game';
+import { drawChart } from './chart';
 import { drawHud } from './hud';
 import { Input, type View } from './input';
 import { mishap } from './mishap';
@@ -120,6 +121,10 @@ function draw() {
     pickup: combat.canPick || (verb !== 'stab' && verb !== 'voice'),
     stowed: combat.owned && combat.stowed,
   });
+  if (hero.unfold > 0 && !hero.dead) {
+    const { land, id } = game.stage;
+    drawChart(ctx, view, game.world.known, { room: id, u: player.x / land.width, v: player.y / land.height }, game.stage.time, hero.unfold);
+  }
   if (!hero.dead) drawBag(ctx, view, hero, game.stage.time);
 }
 

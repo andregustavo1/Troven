@@ -28,9 +28,10 @@ export function ripen(b: Being, dt: number, calm: number, sheltered: number, sea
   const { brood } = SPECIES[b.kind];
   if (!brood || !adult(b) || b.brood) return;
   const share = fed(b);
-  const rich = clamp((share - 0.45) / 0.35, 0, 1);
-  const room = clamp(1.5 - b.crowd * 0.8, 0, 1);
-  b.urge = clamp(b.urge + (dt / (brood.rest * DAY)) * rich * calm * sheltered * room * season - (share < 0.35 ? dt / DAY : 0), 0, 1.1);
+  const rich = clamp((share - 0.28) / 0.36, 0, 1);
+  // Onde vê poucos dos seus há comida e canto de sobra; onde vê muitos, falta.
+  const room = clamp(2.4 - b.crowd * 2.6, 0, 2.4);
+  b.urge = clamp(b.urge + (dt / (brood.rest * DAY)) * rich * calm * sheltered * room * season - (share < 0.2 ? dt / DAY : 0), 0, 1.1);
 }
 
 /** Crescer pede comida: com fome, o filhote para no tamanho em que está. */

@@ -22,6 +22,14 @@ export function pull(n: Node, x: number, y: number, rate: number, dt: number, da
   n.y += n.vy * dt;
 }
 
+/** Um corpo que passa por perto e empurra o que pende dos outros. */
+export interface Passer { x: number; y: number; half: number; tall: number; vx: number; vy: number }
+/**
+ * O lugar em volta de quem está se mexendo agora: paredes e tetos, o vento e quem encosta nele. Rabos, antenas, barbas e
+ * tentáculos de todos os bichos respondem a isto, sem que cada um precise saber.
+ */
+export const around: { land: Terrain | null; wind: number; passers: Passer[] } = { land: null, wind: 0, passers: [] };
+
 /** Corrente presa pela base: rabo, orelha caída, tentáculo, barba. */
 export class Chain {
   readonly nodes: Node[] = [];
@@ -42,12 +50,22 @@ export class Chain {
     let prev: Spot = base;
     const slow = Math.exp(-drag * dt);
     const count = this.nodes.length;
+    const { land, wind, passers } = around;
+    const walls = land !== null && !land.solid(base.x, base.y);
     this.nodes.forEach((n, i) => {
       const long = this.long[i]!;
       const a = want(i);
       const k = stiff + (soft - stiff) * (i / Math.max(1, count - 1));
       n.vx = (n.vx + (prev.x + Math.cos(a) * long - n.x) * k * dt) * slow;
       n.vy = (n.vy + ((prev.y + Math.sin(a) * long - n.y) * k + gravity) * dt) * slow;
+      const loose = (i + 1) / count;
+      if (wind) n.vx += wind * 46 * loose * (0.7 + 0.3 * Math.sin(n.y * 0.13 + n.x * 0.05)) * dt;
+      for (const q of passers) if (Math.abs(n.x - q.x) < q.half + 2 && Math.abs(n.y - q.y) < q.tall / 2 + 2) {
+        // Alguém encostou: a ponta é levada por quem passa, ou cede para fora de quem está parado.
+        const away = n.x < q.x ? -1 : 1;
+        n.vx += (q.vx * 5 + away * 130) * loose * dt;
+        n.vy += q.vy * 4 * loose * dt;
+      }
       const [ox, oy] = [n.x, n.y];
       n.x += n.vx * dt;
       n.y += n.vy * dt;
@@ -56,6 +74,12 @@ export class Chain {
       n.x = prev.x + (dx / d) * long;
       n.y = prev.y + (dy / d) * long;
       if (low) n.y = Math.min(n.y, low(n.x, prev.y));
+      // Não entra na rocha: escorrega por ela, para o lado que estiver livre.
+      if (walls && land.solid(n.x, n.y - 1)) {
+        if (!land.solid(ox, n.y - 1)) n.x = ox;
+        else if (!land.solid(n.x, oy - 1)) n.y = oy;
+        else if (!land.solid(ox, oy - 1)) { n.x = ox; n.y = oy; }
+      }
       n.vx = clamp((n.x - ox) / dt, -600, 600);
       n.vy = clamp((n.y - oy) / dt, -600, 600);
       prev = n;

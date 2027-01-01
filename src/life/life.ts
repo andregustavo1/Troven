@@ -181,6 +181,8 @@ export interface Scene {
   band(): number;
   /** Por qual sala vizinha se vai até lá, para quem conhece o caminho. */
   way(who: Being, to: string): string | null;
+  /** De que sala o ar traz o cheiro de um par, se trouxer. */
+  scent(who: Being): string | null;
 }
 
 /** Distância entre os corpos, de beira a beira. */

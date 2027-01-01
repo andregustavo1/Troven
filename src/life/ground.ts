@@ -34,6 +34,8 @@ export interface Realm {
   fits(kind: Kind, from: Ground): boolean;
   /** Para que lado fica uma sala, a partir daqui, para quem anda deste jeito. */
   way(who: Being, from: string, to: string): string | null;
+  /** O cheiro de um par, trazido de longe pelo ar: em que sala está quem o solta. */
+  scent(who: Being, from: string): string | null;
   /** Um chamado forte, que passa das paredes. */
   echo(call: Call, from: Ground): void;
 }
@@ -172,6 +174,11 @@ export abstract class Ground<P extends Peer = Peer> implements Scene {
   /** Para que lado fica um lugar, para quem mora nele ou o conhece. */
   way(who: Being, to: string) {
     return this.realm ? this.realm.way(who, this.id, to) : this.haunts.some((h) => h.to === to) ? to : null;
+  }
+
+  /** De onde vem o cheiro de um par; nulo se o ar não traz nenhum. */
+  scent(who: Being) {
+    return this.realm?.scent(who, this.id) ?? null;
   }
 
   band() {

@@ -28,7 +28,7 @@ export interface Pad extends Omit<Controls, 'aimX' | 'aimY'>, CombatControls { p
 export const IDLE: Pad = { axis: 0, aimX: 0, aimY: 0, jumpPressed: false, jumpHeld: false, attackPressed: false, attackHeld: false, attackReleased: false, parryPressed: false, parryHeld: false };
 
 /** O que o botão de ação faria agora: o desenho dele muda junto. */
-export type Verb = 'stab' | 'take' | 'eat' | 'give' | 'forge' | 'hold' | 'voice';
+export type Verb = 'stab' | 'take' | 'eat' | 'give' | 'forge' | 'hold' | 'map' | 'voice';
 interface Deed { verb: Verb; thing?: Thing; fruit?: Fruit; who?: Dweller }
 
 /** Um lugar em que o botão de ação põe e tira peças, como a forja do templo. */
@@ -298,6 +298,9 @@ export class Hero implements Dweller {
   // ------------------------------------------------------------------ os botões
 
   /** Traduz os botões no que o corpo e a lança fazem agora. */
+  /** Com o mapa aberto, e o quanto ele já se desenrolou. */
+  reading = false;
+  unfold = 0;
   private wield(dt: number, pad: Pad): Pad {
     const { player } = this;
     const out: Pad = { ...pad };
@@ -309,6 +312,9 @@ export class Hero implements Dweller {
       this.open = true;
       if (this.deed.verb !== 'stab') this.begin(this.deed);
     }
+    // Andar, pular, lutar ou apanhar fecha o mapa.
+    if (this.reading && (this.being.carry?.type !== 'map' || player.stun > 0 || player.dead || pad.axis !== 0 || pad.jumpPressed || pad.parryPressed || player.swimming || this.captor)) this.reading = false;
+    this.unfold = this.reading ? min(1, this.unfold + dt * 5) : max(0, this.unfold - dt * 7);
     const { deed } = this;
     if (deed && deed.verb !== 'stab') {
       out.attackPressed = out.attackHeld = out.attackReleased = false;
@@ -442,7 +448,9 @@ export class Hero implements Dweller {
     const [x, y] = [player.x, player.y];
     if (this.bench?.offers(this)) return { verb: 'forge' };
     const { carry } = being;
-    if (carry) {
+    // Aberto, o mapa se fecha antes de qualquer outra coisa.
+    if (this.reading) return { verb: 'map' };
+    if (carry && carry.type !== 'map') {
       const who = this.ahead(GRASP.give);
       if (who) return { verb: 'give', who };
     }
@@ -456,6 +464,7 @@ export class Hero implements Dweller {
       [best, near] = [{ verb: 'take', thing: t }, d - (t.item.type === 'spear' ? 8 : 0)];
     }
     if (best) return best;
+    if (carry?.type === 'map') return { verb: 'map' };
     if (carry?.type === 'fruit' && fed(being) < 0.985) return { verb: 'eat' };
     for (const f of stage.fruits) {
       if (f.ripe < 1) continue;
@@ -524,6 +533,11 @@ export class Hero implements Dweller {
     const tap = this.pressed < HOLD;
     const { carry } = being;
     if (deed.verb === 'hold' && tap) this.voice('call', 1);
+    if (deed.verb === 'map' && tap) {
+      this.reading = !this.reading;
+      this.stage.fx.sound('turn', this.player.x, this.player.y, 0.5, this.reading ? 1.3 : 1);
+      return;
+    }
     if (carry && deed.verb !== 'take' && !tap && this.open) {
       // Com algo na mão, para baixo é pousar no chão e para o lado é jogar.
       if (pad.aimY > 0.5 && abs(pad.aimY) >= abs(pad.aimX)) this.lay(0, -6);

@@ -763,18 +763,64 @@ class Maker {
         else if (r + 6 <= deep && full(c - s * 3, r + 1, c + s * 11, r + 7)) found.push({ c, r, s, down: true, score: random() + 1 });
       }
     }
+    // Sem rocha que chegue, serve um canto menor; o sorteio aqui é à parte, para o resto da sala não mudar.
+    let long = 10;
+    let tall = 4;
+    for (const [l, t, gap] of [[10, 4, 1], [8, 4, 1], [7, 3, 1], [7, 3, 0], [6, 3, 0]] as const) {
+      if (found.length) break;
+      [long, tall] = [l, t];
+      for (let c = 4; c < cols - 4; c++) for (let r = 5; r <= deep; r++) {
+        if (this.at(c, r) !== ROCK || this.at(c, r - 1) !== AIR || this.at(c, r - 2) !== AIR || this.at(c, r - 3) !== AIR || this.busy(c - gap, c + gap)) continue;
+        for (const s of [-1, 1] as const) {
+          if (full(c + s, r - t - 1, c + s * (l + 1), r)) found.push({ c, r, s, down: false, score: chance(c, r, 77) });
+          else if (r + t + 2 <= deep && full(c - s * 2, r + 1, c + s * (l + 1), r + t + 3)) found.push({ c, r, s, down: true, score: chance(c, r, 77) + 1 });
+        }
+      }
+    }
     const spot = found.sort((a, b) => a.score - b.score)[0];
-    if (!spot) return;
+    if (!spot) { this.cairn(deep); return; }
     const { c, s } = spot;
-    const r = spot.down ? spot.r + 6 : spot.r;
+    const r = spot.down ? spot.r + tall + 2 : spot.r;
     if (spot.down) {
       this.well(c, spot.r, r, 1);
       this.cover(c, spot.r);
     }
     this.dig(Math.min(c + s, c + s * 3), r - 3, Math.max(c + s, c + s * 3), r - 1);
-    this.dig(Math.min(c + s * 4, c + s * 10), r - 4, Math.max(c + s * 4, c + s * 10), r - 1);
-    this.hollows.push({ x: (c + s * 7 + 0.5) * T, y: r * T, wide: 7 * T, tall: 4 * T });
+    this.dig(Math.min(c + s * 4, c + s * long), r - tall, Math.max(c + s * 4, c + s * long), r - 1);
+    this.hollows.push({ x: (c + s * (4 + long) / 2 + 0.5) * T, y: r * T, wide: (long - 3) * T, tall: tall * T });
     for (let x = Math.max(0, Math.min(c - 4, c + s * 11)); x <= Math.min(cols - 1, Math.max(c + 4, c + s * 11)); x++) this.kept[x] = 1;
+  }
+
+  /** Onde a terra é rasa demais para um quarto, um abrigo de pedras empilhadas no chão, baixo o bastante para passar por cima. */
+  private cairn(deep: number) {
+    const { cols } = this;
+    const found: { c: number; r: number; s: 1 | -1; score: number }[] = [];
+    // Quanto mais raso o lugar, menos se exige: o chão pode ter um degrau, que as pedras preenchem, e menos folga em cima.
+    for (const [step, head] of [[0, 8], [1, 7], [2, 6]] as const) {
+      if (found.length) break;
+      for (let c = 3; c < cols - 12; c++) for (let r = 7; r <= deep + 1; r++) {
+        let flat = !this.busy(c, c + 9);
+        for (let k = -1; flat && k <= 10; k++) {
+          flat = false;
+          for (let v = 0; v <= step && !flat; v++) flat = this.at(c + k, r + v) === ROCK;
+          for (let v = 1; flat && v <= head; v++) flat = this.at(c + k, r - v) === AIR;
+        }
+        if (flat) for (const s of [1, -1] as const) found.push({ c, r, s, score: chance(c, r, 78 + s) });
+      }
+    }
+    const spot = found.sort((a, b) => a.score - b.score)[0];
+    if (!spot) return;
+    const { c, r, s } = spot;
+    for (let k = 0; k < 10; k++) for (let v = 0; v < 3 && this.at(c + k, r + v) !== ROCK; v++) this.land.set(c + k, r + v, ROCK);
+    for (let k = 0; k < 10; k++) {
+      const in0 = s > 0 ? k : 9 - k;
+      // Duas fileiras de pedra em cima: uma só não se sustenta quando a sala perde as farpas.
+      if (in0 > 0) for (const v of [4, 5]) this.land.set(c + k, r - v, ROCK);
+      if (in0 === 9) for (let v = 1; v < 4; v++) this.land.set(c + k, r - v, ROCK);
+    }
+    for (let k = 1; k < 9; k++) for (let v = 1; v < 4; v++) this.back[(r - v) * cols + c + k] = 1;
+    this.hollows.push({ x: (c + 5 + s * 0.5) * T, y: r * T, wide: 6 * T, tall: 3 * T });
+    for (let x = c - 3; x <= c + 12; x++) this.kept[x] = 1;
   }
 
   /** Tira farpas, faz as rampas e põe a água. */

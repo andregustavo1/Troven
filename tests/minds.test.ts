@@ -140,3 +140,49 @@ describe('lanternas', () => {
     expect(count(World.load(w.save())!)).toBeGreaterThan(5);
   });
 });
+
+describe('o mapa é uma coisa do mundo', () => {
+  const tap = (stage: ReturnType<typeof arena>, h: ReturnType<typeof hero>) => {
+    run(stage, 0.05, h, { attackPressed: true, attackHeld: true });
+    run(stage, 0.05, h, { attackReleased: true });
+  };
+  it('só se abre na mão, pelo botão de ação, e fecha ao andar', () => {
+    const stage = arena();
+    const h = hero(stage, 200);
+    run(stage, 0.3, h);
+    h.being.bag[0] = { type: 'map' };
+    tap(stage, h);
+    expect(h.reading, 'na bolsa não serve').toBe(false);
+    h.being.bag[0] = null;
+    h.being.carry = { type: 'map' };
+    run(stage, 0.1, h);
+    expect(h.next.verb).toBe('map');
+    tap(stage, h);
+    expect(h.reading).toBe(true);
+    run(stage, 0.05, h, { axis: 1 });
+    expect(h.reading).toBe(false);
+  });
+  it('existe no mundo, e um mundo guardado antes dele o ganha uma vez só', () => {
+    const count = (w: World) => w.save().split('"type":"map"').length - 1;
+    const w = new World(3);
+    const n = count(w);
+    expect(n).toBeGreaterThan(1);
+    expect(count(World.load(w.save())!)).toBe(n);
+    for (const b of w.beings.values()) b.bag = b.bag.map((i) => (i?.type === 'map' ? null : i));
+    for (const f of w.fields.values()) f.things = f.things.filter((t) => t.item.type !== 'map');
+    expect(count(World.load(w.save())!)).toBeGreaterThan(1);
+  });
+});
+
+describe('o cheiro de um par', () => {
+  it('leva até a sala de quem é da mesma espécie e está pronto', () => {
+    const w = new World(5);
+    const own = [...w.beings.values()].filter((b) => b.kind === 'capote' && b.grown >= 1);
+    for (const b of own) b.urge = 0;
+    const me = own[0]!;
+    expect(w.scent(me, me.room)).toBeNull();
+    const other = own.find((b) => b.room !== me.room)!;
+    other.urge = 1.1;
+    expect(w.scent(me, me.room)).toBe(other.room);
+  });
+});

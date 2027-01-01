@@ -97,6 +97,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Sem parallax.
 - Nem todo cenário vai ser de neve: o que sai do chão e das paredes é poeira da cor do cenário; neve, só do que é feito de neve.
 - Interface discreta, pensada para toque e para a área segura do iPhone.
+- O mapa é só um item: na mão, pelo botão de ação, e só com os lugares já visitados. Como achá-lo é segredo: nunca contar.
 - Na tela, ícones em vez de palavras, e nenhum número. A única exceção é o lugar de examinar a lança, dentro do templo. Os ícones
   são desenhados no canvas, em `src/hud.ts`.
 - O Safari do iPhone não informa a bateria a PWAs; não recriar esse indicador.

@@ -14,6 +14,8 @@ import type { Fx, Stage } from './life/stage';
 import { PACE } from './pace';
 import { Sway, drawPlant, shine } from './paint/fruit';
 import { FRUITS } from './world/fruits';
+import { turnOf } from './paint/season';
+import { DAY } from './world/sky';
 import { pack } from './paint/surface';
 import { Scenery, type Scene } from './scenery';
 import { Screen } from './screen';
@@ -68,6 +70,8 @@ export class Game implements Fx {
   private idle = 0;
   private ink = new Ink();
   private sway = new Sway();
+  /** O quanto cada cipó, pano e alga do cenário foi empurrado por quem passou. */
+  private stirred: { at: number; speed: number }[] = [];
   private forge: Forge | null = null;
   private stopAim: (() => void) | null = null;
   /** As ondas de quem mexeu na água há pouco. */
@@ -79,6 +83,8 @@ export class Game implements Fx {
     const born1 = !world.known.size;
     this.open(being.room);
     if (born1 || Number.isNaN(being.x)) this.lay(this.cradle());
+    // O terreno pode ter mudado de uma versão para outra: quem ficaria dentro da pedra acorda num canto livre.
+    else if (this.stage.land.solid(being.x, being.y - 4) || this.stage.land.solid(being.x, being.y - 18)) this.lay(this.nook());
     else {
       this.hero.enter(this.stage, being.x, being.y);
       if (being.died !== null) this.wake();
@@ -135,6 +141,7 @@ export class Game implements Fx {
 
   /** Outra sala passa a ser a de agora. */
   private open(id: string) {
+    this.scenery.turn = turnOf(this.world.time / DAY);
     const scene = (this.scene = this.scenery.get(id));
     const { site, pic } = scene;
     this.stage = this.world.open(site, this, { open: pic.open, lamps: pic.lamps });
@@ -145,6 +152,7 @@ export class Game implements Fx {
     this.screen.enter(site, pic);
     setGrit([hex(pic.theme.rock[4]!), hex(pic.theme.rock[3]!)]);
     this.sway = new Sway();
+    this.stirred = scene.pic.props.map(() => ({ at: 0, speed: 0 }));
     this.ripples = [];
   }
 
@@ -166,9 +174,10 @@ export class Game implements Fx {
     stage.dust.update(STEP);
     stage.debris.update(STEP, stage.land);
     this.forge?.step(STEP, hero);
-    world.step(stage.time);
+    world.step(stage.time, 1);
     this.stir();
     this.sway.update(STEP, stage.fruits, stage.lives);
+    this.brush();
     // A terra tremendo se sente na sala inteira.
     const { tremor } = stage.sky;
     if (tremor > 0.05) {
@@ -377,7 +386,7 @@ export class Game implements Fx {
     screen.begin(screen.x, screen.y);
     screen.heavens(sky, time);
     const sees = (x: number, y: number, far = 24) => screen.sees(x, y, far);
-    for (const q of scene.pic.props) if (!q.front && screen.sees(q.x + q.w / 2, q.y + q.h / 2, max(q.w, q.h) / 2 + 16)) q.draw(put, time, sky.wind);
+    for (const [i, q] of scene.pic.props.entries()) if (!q.front && screen.sees(q.x + q.w / 2, q.y + q.h / 2, max(q.w, q.h) / 2 + 16)) q.draw(put, time, sky.wind + (this.stirred[i]?.at ?? 0));
 
     this.forge?.draw(screen, time, hero);
     for (const b of world.bones.get(stage.id) ?? []) if (sees(b.x, b.y, 40)) drawBones(plot, b, time);
@@ -410,7 +419,7 @@ export class Game implements Fx {
     hero.drawAway(screen);
     hero.draw(screen);
     if (hero.next.fruit) this.glint(hero.next.fruit.x, hero.next.fruit.y, time);
-    for (const q of scene.pic.props) if (q.front && screen.sees(q.x + q.w / 2, q.y + q.h / 2, max(q.w, q.h) / 2 + 16)) q.draw(put, time, sky.wind);
+    for (const [i, q] of scene.pic.props.entries()) if (q.front && screen.sees(q.x + q.w / 2, q.y + q.h / 2, max(q.w, q.h) / 2 + 16)) q.draw(put, time, sky.wind + (this.stirred[i]?.at ?? 0));
     screen.front();
     stage.dust.draw(plot);
     screen.fluids(time, this.wave);
@@ -420,6 +429,19 @@ export class Game implements Fx {
     screen.shade(sky, time);
     screen.fall(sky, time);
     if (this.veil > 0) screen.fade(this.veil, this.iris ? { x: hero.x, y: hero.y } : undefined);
+  }
+  /** Quem passa por um cipó, um pano ou uma alga os leva consigo; depois eles balançam até parar. */
+  private brush() {
+    const { stage, scene, stirred, screen } = this;
+    for (const [i, q] of scene.pic.props.entries()) {
+      const s = stirred[i]!;
+      const seen = screen.sees(q.x + q.w / 2, q.y + q.h / 2, max(q.w, q.h) / 2 + 30);
+      if (!seen) { s.at = s.speed = 0; continue; }
+      let push = 0;
+      for (const l of stage.lives) if (!l.dead && l.x + l.half > q.x - 2 && l.x - l.half < q.x + q.w + 2 && l.y + l.tall / 2 > q.y && l.y - l.tall / 2 < q.y + q.h) push += clamp(l.vx / 26 + sin(l.y * 0.2) * abs(l.vy) / 60, -5, 5);
+      s.speed += (clamp(push, -6, 6) * 46 - s.at * 52 - s.speed * 2.6) * STEP;
+      s.at = clamp(s.at + s.speed * STEP, -4, 4);
+    }
   }
   private aimScreen() {
     // Um tamanho novo de tela vale já neste quadro.

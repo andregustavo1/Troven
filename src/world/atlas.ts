@@ -140,7 +140,7 @@ export const BURROWS: readonly (readonly [string, string])[] = [
 
 /** Salas com um esconderijo onde dá para dormir. */
 export const SHELTERS: readonly string[] = [
-  'co1', 'co2', 'co5', 're1', 're5', 'vi2', 'va1', 'va3', 'va4', 'pi1', 'pi3', 'pi5', 'bo1', 'bo4', 'pa1', 'pa3', 'ru1', 'ru4', 'os1', 'os4', 'vu1', 'vu3', 'vu5', 'cr1', 'cr3', 'cr5', 'ct1', 'ct2', 'ct4', 'ct6',
+  'co1', 'co2', 'co5', 'vi2', 'va1', 'va3', 'va4', 'pi1', 'pi3', 'pi5', 'bo1', 'bo4', 'pa1', 'pa3', 'ru1', 'ru4', 'os1', 'os4', 'vu1', 'vu3', 'vu5', 'cr1', 'cr3', 'cr5', 'ct1', 'ct2', 'ct4', 'ct6',
 ];
 
 /** Uma tela, em tijolos. */

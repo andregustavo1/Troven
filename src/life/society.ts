@@ -318,8 +318,12 @@ export abstract class Society extends Senses {
       this.says = 'ask';
       scene.call({ from: me, kind: 'court', about: null, x: me.x, y: me.y, far: 420 });
     }
-    if (this.lonely < 80 || being.errand) return;
+    if (this.lonely < 40 || being.errand) return;
     this.lonely = 0;
+    // Segue o cheiro de um par, se o ar trouxer algum; senão, procura a esmo.
+    const from = scene.scent(being);
+    const to = from && (scene.way(being, from) ?? null);
+    if (to && (rangeOf(being.kind) !== 'lair' || plan(to).region === plan(being.home).region)) { [being.errand, being.aim] = [{ to, at: scene.time }, from]; return; }
     this.depart(scene);
   }
   private lonely = 0;

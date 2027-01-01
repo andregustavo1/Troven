@@ -3,7 +3,7 @@ import { mishap } from '../mishap';
 import { Actor } from '../life/actor';
 import { Folk } from '../life/folk';
 import { feel, type Being } from '../life/being';
-import { adult, hatch, type Genes } from '../life/brood';
+import { adult, hatch, ripe, type Genes } from '../life/brood';
 import type { Ground, Peer, Realm, Tow } from '../life/ground';
 import type { Call, Clutch, Haunt, Life, Mark, Self, Thing } from '../life/life';
 import type { Mind } from '../life/mind';
@@ -77,6 +77,7 @@ export class World implements Realm {
     for (const b of settlers(this.random, () => this.next())) this.admit(b);
     for (const [room, item] of treasures()) { const t = sprung(room, this.field(room).things, this.random, item); if (t) this.field(room).things.push(t); }
     this.lamps();
+    this.maps();
     this.sow(1);
     // Os passos das salas não caem todos juntos.
     let i = 0;
@@ -90,6 +91,12 @@ export class World implements Realm {
     const lit = (fuel: number): Item => ({ type: 'lantern', fuel, color: 0xff6ac8ff });
     for (const b of this.beings.values()) if (b.role === 'explorer' && b.died === null && b.id !== this.hero) { const at = b.bag.indexOf(null); if (at >= 0) b.bag[at] = lit(0.5 + this.random() * 0.5); }
     for (const room of ['vi2', 'co5', 'te1']) { const t = sprung(room, this.field(room).things, this.random, lit(0.8)); if (t) this.field(room).things.push(t); }
+  }
+  /** Os mapas do mundo: poucos, na bolsa de quem anda longe e num canto de quem andou antes. */
+  private maps() {
+    const walkers = [...this.beings.values()].filter((b) => b.role === 'explorer' && b.died === null && b.id !== this.hero && b.bag.includes(null));
+    for (const b of walkers.slice(0, 2)) b.bag[b.bag.indexOf(null)] = { type: 'map' };
+    for (const room of ['bo4', 'ca3']) { const t = sprung(room, this.field(room).things, this.random, { type: 'map' }); if (t) this.field(room).things.push(t); }
   }
   /** Entra no mundo por um lugar que lhe sirva. */
   admit(b: Being) {
@@ -325,6 +332,24 @@ export class World implements Realm {
     return hop(SPECIES[who.kind].legs, from, to);
   }
 
+  /** Quem está pronto para ter filhotes solta um cheiro que o ar leva longe, sala a sala: só os da mesma espécie o sentem. */
+  scent(who: Being, from: string): string | null {
+    const { legs } = SPECIES[who.kind];
+    const seen = new Set([from]);
+    let line = [from];
+    for (let far = 0; far < 12 && line.length; far++) {
+      const next: string[] = [];
+      for (const at of line) for (const to of exitsOf(legs, at)) {
+        if (seen.has(to)) continue;
+        seen.add(to);
+        next.push(to);
+        for (const l of this.ground(to).lives) if (!l.dead && l.mind && l.being.kind === who.kind && l.being.id !== who.parent && l.being.parent !== who.id && ripe(l.being)) return to;
+      }
+      line = next;
+    }
+    return null;
+  }
+
   /** O que é gritado bem alto se ouve nas salas vizinhas. */
   echo(call: Call, from: Ground) {
     for (const h of this.field(from.id).haunts) {
@@ -395,6 +420,7 @@ export class World implements Realm {
     }
     // Um mundo guardado antes de haver lanternas ganha as dele.
     if (!text.includes('"lantern"')) w.lamps();
+    if (!text.includes('{"type":"map"}')) w.maps();
     return w;
   }
 }
