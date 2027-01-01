@@ -12,6 +12,18 @@ Cada criatura tem uma cabeça (`Mind`) que funciona igual perto e longe do jogad
 - **Toque:** sente quem encosta, mesmo sem ver. Camuflado e parado quase não se vê.
 - De fora só se sabe: quem é, o tamanho, a arma, o que faz, e os sinais de ferida e fome. Nunca a vida nem os pensamentos.
 
+### Aproximação e advertências
+
+O observador compara a trajetória do outro com a posição do próprio corpo. Distingue uma corrida de passagem de uma investida.
+É preciso enxergar o gesto de frente. Por trás, o ruído pode fazê-lo se virar. Os olhos seguem o emissor ou aquilo que ele aponta.
+Uma ameaça dirigida a um terceiro pode fazer um aliado se colocar entre os dois. O alvo da ameaça sente mais pressão que as testemunhas.
+
+Uma lança apoiada incomoda menos que uma empunhada. Uma mira, um golpe no ar ou o preparo de um disparo pesam mais.
+Erguer uma pedra ou fruta e jogá-la na direção de alguém são sinais diferentes de dar um presente ou pôr o objeto no chão.
+O bicho pode mostrar os dentes, morder o ar, erguer o que segura ou preparar um projétil e desistir. Essas advertências
+usam a animação, sem causar dano ou criar munição. Recuar, baixar o corpo ou guardar a arma aliviam a tensão aos poucos.
+Insistir depois do aviso pode provocar uma investida. Blefes repetidos no encontro perdem força para quem os presenciou.
+
 ## Lembrar
 
 Cada um guarda, por indivíduo, o quanto gosta, o quanto teme, os avisos e quem costuma ganhar; por lugar, o bom, o ruim,
@@ -30,7 +42,7 @@ por um tempo.
 - **Lutar:** aviso primeiro, na maioria das vezes; um golpe solto de um igual é só aviso. Depois dos golpes é vida ou
   morte, com poucas fugas e rendições. Desviam de um dos seus na frente; com um inimigo de fora por perto, as rixas
   entre iguais esperam.
-- **Conviver:** amizades, rivalidades, hierarquia (baixar a cabeça entre os do bando), reputação, troca de presentes,
+- **Conviver:** amizades, rivalidades, hierarquia (baixar a cabeça entre os do bando), troca de presentes,
   comida para quem está mal, socorro, luto.
 - **Território:** marca, defende e disputa; o bando que manda numa sala aparece no diário.
 - **Proteger-se do tempo:** da chuva, da cheia, do tremor, do frio e do calor; os de sono pesado não acordam à toa.

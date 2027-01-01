@@ -189,7 +189,11 @@ export abstract class Ground<P extends Peer = Peer> implements Scene {
   /** Todos veem a mesma cena de fora, então basta fazer a conta uma vez a cada instante. */
   toward(o: Life): Life | null {
     let a = this.aims.get(o);
-    if (!a || this.time - a.at > 0.08) this.aims.set(o, (a = { at: this.time, who: toward(o, this.lives) }));
+    if (!a || this.time - a.at > 0.08) {
+      const who = toward(o, this.lives);
+      a = { at: this.time, who: who && this.clear(o.x, o.y, who.x, who.y) ? who : null };
+      this.aims.set(o, a);
+    }
     return a.who;
   }
 

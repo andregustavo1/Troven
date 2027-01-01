@@ -11,6 +11,7 @@ import { omen, pelting, stirs, strain } from './climate';
 import { alert, nocturnal, prowl } from './clock';
 import { GRIP, HOLDING } from './grip';
 import { caloriesOf, craves, fed, full, grazes, hunts, lack, palatable, reserveOf } from './hunger';
+import { warningOf, type Display } from './language';
 import type { Haunt, Life, Scene, Self, Thing } from './life';
 import { judge, learn, note, recall, relish, skill, taste, turfOf, type Tactic } from './memory';
 import { clamp, smooth, type Track } from './senses';
@@ -48,6 +49,10 @@ export class Mind extends Leisure {
   /** Junto de quem vai dormir. */
   private beside: Track | null = null;
   private bluff = 0;
+  private show: Display | null = null;
+  warning(now: number) {
+    return this.intent.act === 'warn' && this.show && now - this.show.at < 0.55 ? this.show : null;
+  }
   private guard: { x: number; y: number; until: number } | null = null;
   private balks = 0;
   /** O que ele quis e não alcançou: por um tempo, não tenta de novo. */
@@ -118,6 +123,8 @@ export class Mind extends Leisure {
     // Disputa entre iguais é coisa da vida: dói, mas não vira ódio.
     const peer = from.badge.kind === being.kind && this.intent.act !== 'flee' ? 0.45 : 1;
     const sting = (0.35 + share * 2.2) * max(0.08, 1 - excuse) * (being.pack && being.pack === from.badge.clan ? 0.3 : 1) * (lied ? 1.6 : 1);
+    t.bluffs = 0;
+    t.challenged = -99;
     t.heat = min(1.6, t.heat + sting * (0.5 + peer * 0.5));
     t.face = 1;
     this.scare(0.15 + share);
@@ -532,7 +539,7 @@ export class Mind extends Leisure {
       const shy = 1.4 - temper.brave * 0.85;
       const watched = t.eyes > 0.5;
       const over = t.face > 0.35 ? bondOf(being, badge.id).over : 0;
-      const aims = watched && ((o.striking !== null && o.striking !== 'rest') || o.weapon === 'aimed') && t.like < 0.5;
+      const aims = t.aimed && t.like < 0.5;
       // Ferido e com alguém em cima, a vontade de brigar acaba antes da vida.
       const worn = 1 - being.life / fullLife(being);
       const beaten = worn > 0.3 && !reigns(being) && (watched || t.heat > 0.2) ? (worn - 0.2) * 2.5 * shy * (1.25 - t.odds * 0.7) : 0;
@@ -554,7 +561,7 @@ export class Mind extends Leisure {
       const patience = 1 + temper.tolerant * 2.4;
       const mine = intent.act === 'eat' && intent.who && hypot(t.x - intent.who.x, t.y - intent.who.y) < 60 && t.like < 0.3 ? drive * (0.06 + temper.greedy * 0.14) : 0;
       // Encurralado, vira-se contra quem o encurrala, e não contra quem está passando. E quem é grande não liga para o miúdo.
-      const pressed = (this.cornered > 1 || (this.trapped === 1 && t.gap < 44)) && t.threat > 0.2 && t.gap < 70 && ((o.striking === 'warn' && watched && t.gap < 50) || (t.heat > 0.3 && t.gap < 50) || (t.gap < 26 && t.coming > 14 && t.threat > 0.6));
+      const pressed = (this.cornered > 1 || (this.trapped === 1 && t.gap < 44)) && t.threat > 0.2 && t.gap < 70 && ((o.striking === 'warn' && watched && t.gap < 50) || (t.heat > 0.3 && t.gap < 50) || (t.gap < 26 && t.approach > 14 && t.threat > 0.6));
       const matters = clamp(0.2 + (t.bulk / massOf(being)) * 1.6, 0.2, 1);
       const truce = this.battle && badge.kind === being.kind && o !== captor ? 0.1 : 1;
       // O que já foi decidido entre os dois não se briga de novo tão cedo.
@@ -770,6 +777,7 @@ export class Mind extends Leisure {
     Object.assign(intent, { act: o.act, who: o.who, thing: o.thing, fruit: o.fruit, to: null, exit: null, field: null, hold: false, since: scene.time });
     this.spot = null;
     this.bluff = 0;
+    this.show = null;
     if (violent(o.act) && !violent(was)) this.tactic = { kind: 'close', until: 0, side: this.random() < 0.5 ? -1 : 1 };
     const about = o.who?.life ?? null;
     if (o.act === 'flee' && was !== 'hide' && was !== 'freeze') {
@@ -951,16 +959,38 @@ export class Mind extends Leisure {
         pose.raise = 1;
         pose.open = 0.6;
         pose.beat = 0.5 + sin(now * 14) * 0.5;
-        // Aviso ignorado: ameaça uma investida, para e espera para ver.
+        // Dá espaço a quem cede. O aviso só conta como ignorado se o outro insiste.
+        if (t.yields || (t.approach < 4 && t.pressure < 0.24 && age > 0.8 && !this.cause(t))) {
+          pose.raise = 0.35;
+          pose.open = 0;
+          pose.beat = 0;
+          t.unease *= exp(-dt * 1.2);
+          if (t.yields && this.show) feel(being, t.life.badge.id, { like: 0.018, fear: -0.025 }, now);
+          this.show = null;
+          break;
+        }
+        // Entre o amigo e a ameaça, com o rosto voltado para quem a fez.
+        const friend = t.after && t.after !== being.id ? this.tracks.get(t.after) : null;
+        if (!rooted && friend && friend.like > 0.35 && friend.sure > 0.4 && !friend.life.dead && this.cause(t) > 0.2) {
+          const side = sign(t.x - friend.x);
+          const x = friend.x + side * min(abs(t.x - friend.x) * 0.48, me.half + friend.life.half + 12);
+          if (abs(x - me.x) > 9) this.go(x, friend.y, 0.65);
+        }
+        if (age > 0.35 && !this.show && t.gap < 160 && t.sure > 0.3) this.show = warningOf(me, s.attacks, t, now);
         if (age > 1.5 && this.bluff === 0) {
           t.warned++;
           feel(being, t.life.badge.id, { warned: 1 }, now);
-          this.bluff = t.coming > 8 || t.unease > 0.8 ? now : -1;
+          this.bluff = t.approach > 8 || t.unease > 0.8 ? now : -1;
           this.says = 'threat';
-          if (this.bluff > 0) scene.call({ from: me, kind: 'help', about: t.life, x: me.x, y: me.y, far: 120 });
+          if (this.bluff > 0) {
+            this.show = warningOf(me, s.attacks, t, now);
+            scene.call({ from: me, kind: 'help', about: t.life, x: me.x, y: me.y, far: 120 });
+          }
         }
-        if (this.bluff > 0 && now - this.bluff < 0.45 && temper.brave > 0.35 && !rooted) this.go(t.x, t.y, 0.8);
-        if (age > 3.4) { intent.since = now; this.bluff = 0; t.unease *= 0.72; }
+        if (!intent.to && this.bluff > 0 && now - this.bluff < 0.32 && t.gap > 18 && temper.brave > 0.35 && !rooted) {
+          this.go(t.x - sign(t.x - me.x) * (me.half + t.life.half + 14), t.y, 0.65);
+        }
+        if (age > 3.4) { intent.since = now; this.bluff = 0; this.show = null; t.unease *= 0.72; }
         break;
       }
       case 'back': {
@@ -1587,7 +1617,7 @@ export class Mind extends Leisure {
       const r = this.random();
       // Cada jeito tem a sua hora, e volta mais quando já deu certo. Com os outros de um lado, fecha a saída do outro.
       const bag: [Tactic, number][] = [['close', 1], ['wait', 0.14], ['flank', crowded ? 1.5 : 0.12]];
-      if ((o.weapon === 'aimed' && t.eyes > 0.5) || (shooter && t.gap < 60)) bag.push(['back', 0.6 + (1 - temper.brave) * 0.8]);
+      if (t.aimed || (shooter && t.gap < 60)) bag.push(['back', 0.6 + (1 - temper.brave) * 0.8]);
       if (s.legs.fly || s.legs.walls) bag.push(['high', 0.55]);
       if (crowded && this.exitOf(scene, t)) bag.push(['block', 1]);
       let sum = 0;

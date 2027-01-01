@@ -198,6 +198,7 @@ O que está decidido. O primeiro piloto já está no jogo; o que ficou para depo
 ### Comunicação (pedida pelo usuário: sinais, alertas, ameaças e comunicação entre indivíduos)
 - Todos usam a mesma linguagem, a do corpo e a do som: ameaça, alarme, pedido de ajuda, saudação, calma, luto. Quem percebe
   interpreta do seu jeito, pela espécie, pelo temperamento e pelo que lembra do outro, e pode errar.
+- **4.0 (decidido)** Ameaças dependem de postura, aproximação, direção, história individual e ambiente. Incluem lança, pedra, fruta, disparos e mordidas no ar. Dá para avisar e recuar sem lutar.
 - **4.0 (decidido)** Uma voz fixa por espécie vocal e um único círculo idêntico por emissão. Todas as espécies compreendem os sinais básicos. Sem aprendizado de idioma, fama global ou novos botões.
 - O pinguim solta um "nutt". O gesto vem da direção e do contexto. Para cima se ergue, para baixo pede paz, para o lado aponta.
 - Sinal não é ordem, e o barulho chega também a quem não se queria. Pedir paz e atacar é lembrado como traição.

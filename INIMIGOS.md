@@ -9,6 +9,9 @@ em `src/life/blows.ts` e as cabeças em `src/life/mind.ts`. "Pinguim", aqui, é 
 golpes, onde mora, voz), refazer `src/world/places.ts` e ver as poses: parado, aviso, golpe, dormindo, morto. O aviso tem de ser
 grande e claro, e o golpe acerta só até onde o desenho chega.
 
+Um aviso social pode imitar uma mordida ou preparar um projétil sem disparar. Só um golpe de verdade pode causar dano.
+O alvo, as testemunhas e quem só ouviu o movimento têm informações diferentes.
+
 ## 1. Partes
 
 - Todo golpe tira vida do corpo e, na mesma medida, da parte em que pegou. Acertar uma parte nunca tira menos do corpo.

@@ -1,4 +1,5 @@
-import { strideSpeed } from './acts';
+import { mime } from './language';
+import { preparedShot } from './shots';
 import { hypot } from '../fast';
 import { Spin } from './spin';
 import { pack } from '../paint/surface';
@@ -170,6 +171,9 @@ export class Actor implements Dweller {
     if (!has(this.being.kind, 'spear') || (this.being.limbs.arm ?? 0) >= 1) return 'none';
     const { act } = this.mind.intent;
     return this.swing ? 'aimed' : bristles(act) ? 'held' : 'back';
+  }
+  get display() {
+    return this.dead || this.stunned || this.swing ? null : this.mind.warning(this.stage.time);
   }
   get gaze() {
     if (this.dead || this.p.lie > 0.6) return null;
@@ -574,7 +578,7 @@ export class Actor implements Dweller {
     if (body.mode === 'ground' && s.rest === 'fly' && !lazy && !intent.to && s.legs.fly && this.trick < 0 && stage.random() < dt * 0.2) body.takeoff();
     // Sem para onde ir, vira-se para o que lhe interessa.
     if (!intent.to && intent.face && body.mode !== 'cling' && abs(intent.face.x - body.cx) > 6) body.facing = intent.face.x < body.cx ? -1 : 1;
-    body.update(dt, haste, false, strideSpeed(intent, body.walk, body.run));
+    body.update(dt, intent);
     if ((intent.act === 'back' || intent.act === 'bow') && intent.face && body.mode === 'ground') {
       body.facing = intent.face.x < body.cx ? -1 : 1;
     }
@@ -1397,6 +1401,16 @@ export class Actor implements Dweller {
     const flank = p.preen > 0.35 && !swing && !this.dead ? { x: this.x - body.facing * this.half * 0.6, y: this.y + sin(p.time * 5) * this.tall * 0.14 } : null;
     p.look = flank ?? (this.dead || p.lie > 0.8 ? null : pain.tend > 0 && pain.wince <= 0 && !swing ? { x: this.x - body.facing * 4, y: this.y + this.tall * 0.3 } : face);
     p.strike = swing ? { kind: swing.attack.kind, phase: swing.phase, t: clamp(swing.age / swing.time, 0, 1), angle: swing.angle, age: swing.age } : null;
+    const d = this.display;
+    if (d) {
+      p.strike = mime(d, stage.time);
+      if (d.kind === 'bite' || d.kind === 'snap') {
+        // Abre e fecha de repente, inclusive nas espécies que só usam a abertura da boca.
+        const age = stage.time - d.at;
+        p.open = age < 0.23 ? 1 : 0;
+        p.stretch = max(0, 1 - abs(age - 0.27) * 9);
+      }
+    }
   }
 
   private squeeze = 0;
@@ -1427,7 +1441,9 @@ export class Actor implements Dweller {
 
   voiceAt() {
     this.noise = max(this.noise, 0.75);
-    return this.spin.spot(this.rig.mouth);
+    // Algumas espécies usam a mão como origem dos disparos, mas a voz sai do rosto.
+    const { mouth, hand, eye } = this.rig;
+    return this.spin.spot(mouth === hand ? eye : mouth);
   }
 
   lost(who: Life, by: Haunt) {
@@ -1469,7 +1485,13 @@ export class Actor implements Dweller {
     ink.stamp(screen.put, { flash: this.flash > 0, camo: this.camo, under: this.camo > 0.02 ? screen.under : undefined, hide: way ? this.beyond(way.out) : this.stage.land.inside, tint: this.burnt ? { color: this.burnt.color, amount: 0.5 } : pale > 0.05 ? { color: 0xff5c5256, amount: pale } : undefined, fresh: blood, dull: this.dead ? 0 : min(0.8, max(signs.ebb * 0.55, signs.gaunt * 0.62)), gone: this.dead ? clamp((0.86 - being.flesh / max(1, being.whole)) / 0.86, 0, 1) : 0 });
     if (being.carry) {
       const at = this.spin.spot(rig.hand ?? rig.mouth);
-      drawItem(screen.plot, being.carry, at.x, at.y + 2, body(p.facing), p.time);
+      const lift = this.display?.kind === 'raise' ? sin((this.stage.time - this.display.at) * PI / 0.55) : 0;
+      drawItem(screen.plot, being.carry, at.x, at.y + 2 - lift * 6, body(p.facing) - p.facing * lift, p.time);
+    }
+    const shot = this.swing?.phase === 'warn' ? this.swing.attack.shot : this.display?.shot;
+    if (shot && p.strike && !this.dead && !this.stunned && this.camo < 0.6) {
+      const at = this.spin.spot(rig.mouth);
+      preparedShot(screen.put, shot, at.x, at.y, p.strike.angle);
     }
     if (this.stun > 0) stars(screen, this.spin.spot(rig.eye).x, rig.eye.y - 9 * being.size, p.time);
   }

@@ -124,6 +124,7 @@ export class Slug {
   private time = 0;
   private stride = 0;
   private still = 0;
+  get restingWeapon() { return this.still > REST; }
   private blinkAt = 2;
   private flip: { move: (typeof FLIPS)[keyof typeof FLIPS]; time: number; long: number; side: 1 | -1 } | null = null;
   private thrown = { left: 0, angle: 0 };
@@ -657,7 +658,7 @@ export class Slug {
       return { x: 6, y: -13 - fall, angle: -0.2 + fall * 0.3, ahead: 0 };
     }
     if (speed > 0.05) return { x: 0, y: -9 - Math.abs(Math.sin(this.stride)), angle: -0.12 + Math.sin(this.stride * 2) * 0.05, ahead: 1 };
-    if (this.still > REST) return { x: 8, y: -11, angle: -1.45, ahead: 6 };
+    if (this.restingWeapon) return { x: 8, y: -11, angle: -1.45, ahead: 6 };
     return { x: 2, y: -9, angle: -0.12, ahead: 1 };
   }
 

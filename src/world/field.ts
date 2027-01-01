@@ -209,6 +209,7 @@ export class Ghost implements Peer {
     const { act } = this.mind.intent;
     return this.striking ? 'aimed' : bristles(act) ? 'held' : 'back';
   }
+  get display() { return this.dead || this.stunned || this.striking ? null : this.mind.warning(this.field.time); }
   get gaze() {
     const { face, act } = this.mind.intent;
     if (this.dead || act === 'sleep') return null;
