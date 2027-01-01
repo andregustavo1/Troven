@@ -23,7 +23,7 @@ npm run preview  # serve dist/, com service worker
 | Andar e mirar | direcional fixo à esquerda | A D W S / setas |
 | Pular, sempre com mortal e na mesma altura, em qualquer direção. Com o direcional para baixo, abaixa (segure para continuar abaixado); na diagonal para baixo, deslize rasteiro. Bote: abaixado, segurar 0,35 s e soltar apontando para um lado. Pular no meio do deslize dá o salto mais longo | botão da seta | espaço |
 | Ação: o desenho do botão diz o que ele faz agora. Com a lança na mão, espetar (toque, 16 direções) ou arremessar (segurar e soltar). Com a mão livre: pegar, arrancar um pedaço do cadáver; com comida na mão, comer (toque) ou dar a quem está na frente (segurar); pôr na forja, dar; sem nada por perto, o "nutt", com meio segundo de intervalo. Segurar com o direcional junta um gesto: para cima, ameaça; para baixo, pede paz; para o lado, aponta | botão do meio | J / F |
-| Secundário: um toque guarda a lança nas costas, a traz de volta ou põe na bolsa o item da mão; segurar larga no chão o que está na mão (comida, um toque já larga). | botão da lança com a seta | K / G |
+| Secundário: um toque guarda a lança nas costas, a traz de volta ou põe na bolsa o item da mão; segurar larga no chão o que está na mão. | botão da lança com a seta | K / G |
 | Subir em cipós e cordas (pulando perto de um, ele se agarra sozinho), nadar | direcional para cima ou para baixo | W S |
 | Entrar em tocas | direcional contra a boca, ou para cima ou para baixo nela | A D ou W S |
 | Bolsa: 7 lugares e a mão; tocar num lugar troca com a mão | botão da bolsa, no alto | E, 1 a 7, Q |
@@ -67,7 +67,7 @@ A documentação completa está em [`docs/`](docs/README.md), e o que cada criat
 - `src/game.ts`: a sala em que se joga, a câmera, as passagens, morrer e acordar
 - `src/screen.ts`, `src/paint/`: a tela de pixels, a pintura das salas, luz, água, chuva e neve; `wilds.ts`, o que nasce nas regiões de fora; `wonders.ts`, os pontos de referência delas
 - `src/life/clock.ts`: a hora de cada um (do dia, da noite, do entardecer ou híbrido), no sono, na caça e na vista
-- `src/life/spin.ts`: o giro do corpo ao virar de lado
+- `src/life/spin.ts`: a passagem de um lado para o outro
 - `src/life/leisure.ts`: o tempo que sobra (banho, coceira, manias, descansar encostado, seguir de longe)
 - `src/player.ts`, `src/combat.ts`, `src/slug.ts`: física, golpes e corpo mole do pinguim
 - `src/terrain.ts`, `src/nav.ts`: chão, água, cipós, e os caminhos que cada corpo consegue fazer

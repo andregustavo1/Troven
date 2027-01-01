@@ -61,10 +61,8 @@ export const shade = (h: Hide, t: number, light: number) => h.table[max(0, min(S
 const W = 460;
 const H = 300;
 const { abs, ceil, floor, hypot, max, min, round, sqrt } = Math;
-/** Rascunho de quem está virando: fundura, a linha e o que já está mais perto. */
-const DEEP = new Float32Array(W * H), ROW = new Uint32Array(W), NEAR = new Float32Array(W);
-const DEEP_MAX = 40;
-const clamp01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
+/** Rascunho da linha de quem está virando. */
+const ROW = new Uint32Array(W);
 export const OUTLINE = pack('#0f0b16');
 
 /** Quanto cada pele varia de um ponto a outro. */
@@ -352,51 +350,28 @@ export class Ink {
   }
 
   /**
-   * O corpo no meio de uma volta. O desenho ganha volume, tanto mais grosso quanto mais longe da beira, e cada ponto dos dois
-   * lados dele gira em torno do eixo: troncos continuam largos, braços continuam finos, e o que está na frente cobre o resto.
-   * `yaw` diz o ângulo de cada ponto, pela altura (0 em cima, 1 embaixo) e pela distância do focinho (0) ao rabo (1).
+   * O corpo no meio de uma volta, sempre plano, como num desenho: nada roda nem ganha volume. Cada coluna só se aproxima do eixo,
+   * tanto quanto `front` (do lado do focinho) e `back` (do lado do rabo) mandam; negativos, ainda é o lado antigo.
    */
-  twist(axis: number, facing: 1 | -1, yaw: (low: number, aft: number) => number) {
+  turn(axis: number, facing: 1 | -1, front: number, back: number) {
     const { px, x0, x1, y0, y1 } = this;
     if (x1 <= x0) return;
     const mid = axis - this.ox;
-    // Distância de cada ponto à beira do corpo.
-    for (let y = y0; y < y1; y++) for (let x = x0, i = y * W + x0; x < x1; x++, i++) DEEP[i] = px[i] ? min(DEEP_MAX, 1 + min(y > y0 ? min(DEEP[i - W]!, (x > x0 ? DEEP[i - W - 1]! : 0) + 0.4, (x < x1 - 1 ? DEEP[i - W + 1]! : 0) + 0.4) : 0, x > x0 ? DEEP[i - 1]! : 0)) : 0;
-    for (let y = y1 - 1; y >= y0; y--) for (let x = x1 - 1, i = y * W + x; x >= x0; x--, i--) if (px[i]) DEEP[i] = min(DEEP[i]!, 1 + min(y < y1 - 1 ? min(DEEP[i + W]!, (x > x0 ? DEEP[i + W - 1]! : 0) + 0.4, (x < x1 - 1 ? DEEP[i + W + 1]! : 0) + 0.4) : 0, x < x1 - 1 ? DEEP[i + 1]! : 0));
-    const tall = max(1, y1 - y0 - 1);
-    const wide = max(1, x1 - x0 - 1);
-    const most = tall * 0.24;
+    const from = new Int16Array(W).fill(-1);
     let [left, right] = [W, 0];
+    for (let k = 1; k < W - 1; k++) {
+      const u = (k + 0.5 - mid) * facing * (front < 0 ? -1 : 1);
+      const x = floor(mid + (facing * u) / abs(u > 0 ? front : back));
+      if (x < x0 || x >= x1) continue;
+      from[k] = x;
+      left = min(left, k);
+      right = k + 1;
+    }
     for (let y = y0; y < y1; y++) {
       const at = y * W;
       ROW.set(px.subarray(at + x0, at + x1), x0);
       px.fill(0, at + x0, at + x1);
-      NEAR.fill(-Infinity);
-      // Onde caem as duas faces do ponto anterior, para não abrir buraco entre ele e o seguinte.
-      let was = 0;
-      let [ax, az, bx, bz] = [0, 0, 0, 0];
-      for (let x = x0; x < x1; x++) {
-        const color = ROW[x]!;
-        if (!color) { was = 0; continue; }
-        const u = (x + 0.5 - mid) * facing;
-        const a = yaw((y - y0) / tall, (facing > 0 ? x1 - 1 - x : x - x0) / wide);
-        const [c, s] = [Math.cos(a), Math.sin(a)];
-        const d = min(most, DEEP[at + x]! - 0.5);
-        const [px1, pz1, px2, pz2] = [mid + facing * (u * c - d * s), u * s + d * c, mid + facing * (u * c + d * s), u * s - d * c];
-        for (const [q, z, p, w] of [[px1, pz1, ax, az], [px2, pz2, bx, bz]] as const) {
-          const [from, to] = was ? [min(p, q), max(p, q)] : [q, q];
-          for (let k = max(1, floor(from)); k <= min(W - 2, floor(to)); k++) {
-            const t = to - from > 0.01 ? clamp01((k + 0.5 - p) / (q - p)) : 1;
-            const deep = w + (z - w) * t;
-            if (deep <= NEAR[k]!) continue;
-            NEAR[k] = deep;
-            px[at + k] = t < 0.5 ? was : color;
-            if (k < left) left = k;
-            if (k >= right) right = k + 1;
-          }
-        }
-        [was, ax, az, bx, bz] = [color, px1, pz1, px2, pz2];
-      }
+      for (let k = left; k < right; k++) if (from[k]! >= 0) px[at + k] = ROW[from[k]!]!;
     }
     this.grow(left, y0, right, y1);
   }

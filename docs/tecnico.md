@@ -49,5 +49,5 @@ está decidido, e `room(id)` quando só se olha uma sala. `tools/testar.mjs` emp
 - **Espécie nova:** corpo (nunca animal comum), linha em `species.ts`, nome em `names.ts`, rosto em `faces.ts`,
   `LUGARES=1 npm test -- places` se mudar `legs` ou o terreno, ficha no `ECOSSISTEMA.md`, `DOCS=1 npm test -- docs`.
   Comportamento novo funciona perto e longe.
-- **Sempre:** documentação no mesmo commit, linha em `PATCHES.md` por patch publicado, decisão nova em `PLANO.md`,
+- **Sempre:** documentação no mesmo commit, linha em `VERSOES.md` por versão publicada, decisão nova em `PLANO.md`,
   commit direto na `main` com `npm test` e `npm run build` passando.

@@ -468,4 +468,10 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
   guardado de antes perde o excesso uma vez só, sem mexer em apex, pinguins, amigos nem em quem está perto do jogador.
 
 ### Cadáver parado (do usuário; feito, patch 91)
-- **Cadáver não se mexe.** *Nosso:* cai e assenta primeiro; quem morre voando desaba (antes boiava no ar), e quem morre na água desce até o fundo.
+- **Cadáver não se mexe.** *Nosso:* cai e assenta primeiro; quem morre voando desaba (antes ficava parado no ar). **Quem morre na água boia** (do usuário, na 3.15).
+
+### Versão 3.15 (do usuário)
+- **Virar de lado não pode parecer 3D.** *Nosso:* saiu o volume; o corpo fica plano, encolhe-se e se estica do outro lado, e os redondos ou altos quase não encolhem.
+- **Comida segue a regra dos outros itens:** um toque guarda na bolsa, segurar larga. Cai a regra antiga, em que o toque largava.
+- **Versão no lugar de patch**, com o número discreto na tela de pausa. *Nosso:* a conta começa no mapa da 3.0 e soma um a cada publicação.
+- Olho dos pinguins partido e buracos em chapéus: o desenho perdia pontos quando o corpo era grande ou inclinado.

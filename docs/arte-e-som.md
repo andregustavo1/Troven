@@ -9,9 +9,9 @@
 - Água e lava são desenhadas por cima de quem está dentro; chuva, neve, cinza e areia só onde o céu alcança; neblina em
   véus da cor do céu.
 - Bichos: o corpo diz tudo (ferida, fome, sono, medo), com olhos e cabeça que acompanham (`INIMIGOS.md`). Ninguém tem X nos olhos.
-- Virar de lado é um giro (`src/life/spin.ts`): o desenho pronto ganha volume e roda em torno do eixo, passando de frente, a cabeça antes
-  do rabo. Leva de 0,18 a 0,9 s, conforme o comprimento, e menos em quem ataca. As caixas de acerto giram junto. Serpentes, colares e
-  cardumes viram pelo próprio rastro; pinguins e o boneco de neve têm o giro deles.
+- Virar de lado (`src/life/spin.ts`) nunca parece 3D: o desenho fica plano, encolhe-se para o meio, a cabeça antes do rabo, troca de
+  lado e se estica. Os redondos ou altos quase não encolhem; os compridos, até um terço. Leva de 0,18 a 0,9 s, conforme o comprimento, e menos em quem ataca. As caixas de acerto vão junto. Serpentes, colares e
+  cardumes viram pelo próprio rastro; pinguins e o boneco de neve têm a virada deles.
 - Rostos das estatísticas no estilo dos ícones dos chefes antigos (`faces.ts`).
 - Interface discreta, para toque e área segura do iPhone. Sem indicador de bateria (o Safari não informa).
 

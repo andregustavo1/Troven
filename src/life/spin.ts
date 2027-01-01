@@ -2,12 +2,13 @@ import type { Ink, Spot } from './ink';
 import type { Glow, Puppet, Rig } from './puppet';
 import { clamp, type Zone } from './rig';
 
-const { PI, abs, cos, hypot, max, min, sin } = Math;
+const { PI, abs, max, min } = Math;
 
 /**
- * Virar de lado é um giro, não um espelho. A cabeça manda na hora para que lado ele quer ir; o desenho leva o tempo que o
- * tamanho pede, passando de frente para quem olha. O quadro dele ganha volume e gira em torno do eixo, e as caixas em que se
- * acerta vão junto. Só muda o que se vê: golpes, avisos e passos seguem iguais.
+ * Virar de lado é uma passagem, não um espelho. A cabeça manda na hora para que lado ele quer ir; o desenho leva o tempo que o
+ * tamanho pede. Ele continua plano, como num desenho: encolhe-se para o meio, a cabeça antes do rabo, troca de lado e se estica
+ * de novo. Corpo redondo ou alto quase não encolhe; só o comprido se junta mais. As caixas em que se acerta vão junto. Só muda o
+ * que se vê: golpes, avisos e passos seguem iguais.
  */
 export class Spin {
   /** O lado que o desenho mostra, ou para o qual está girando. */
@@ -16,9 +17,8 @@ export class Spin {
   private t = 1;
   private long = 0.3;
   private held = 0;
-  /** O quanto atrasam o que pende, em relação ao alto do corpo, e o rabo, em relação à cabeça. */
-  private sag = 0.12;
-  private trail = 0.2;
+  /** Até onde ele se encolhe na hora de trocar de lado. */
+  private least = 0.8;
   private axis = 0;
 
   constructor(facing: 1 | -1) { this.side = facing; }
@@ -27,7 +27,7 @@ export class Spin {
   get facing() { return this.side; }
 
   /** Diz o lado que a marionete deve mostrar agora. `want` é o do corpo. */
-  step(dt: number, want: 1 | -1, p: Puppet, rig: Rig, reach: number): 1 | -1 {
+  step(dt: number, want: 1 | -1, p: Puppet, rig: Rig, shape: readonly Zone[]): 1 | -1 {
     this.axis = p.x;
     const flat = !rig.winds?.(p) && p.mode !== 'climb' && p.mode !== 'burrow' && (p.mode !== 'cling' || abs(p.ny) > 0.8);
     if (!flat) { this.t = 1; this.held = 0; return (this.side = want); }
@@ -42,43 +42,39 @@ export class Spin {
     // Um tremor de um instante não vira o corpo inteiro.
     if ((this.held += dt) < 0.05 && !strike) return this.side;
     this.held = 0;
-    this.long = spell(reach);
-    const loose = p.mode !== 'ground' && p.mode !== 'cling';
-    this.sag = loose ? 0.2 : 0.05;
-    this.trail = loose ? 0.45 : 0.22;
+    const { wide, tall, left, right } = sizeOf(shape);
+    this.long = spell(wide);
+    // Quem tem muito mais corpo de um lado do que do outro também se junta mais, para a ponta não saltar.
+    const uneven = abs(p.x - left - (right - p.x)) / wide;
+    this.least = min(clamp(1.06 - (wide / tall) * 0.26, 0.34, 0.84), max(0.34, 0.2 / max(0.01, uneven)));
     this.t = 0;
     mirror(rig, p.x);
     return (this.side = want);
   }
 
-  /** O ângulo do giro num ponto do corpo: PI é ainda o lado antigo; 0, o novo. */
-  private yaw(low: number, aft = 0.4) {
-    const q = clamp(this.t * (1 + this.sag + this.trail) - low * this.sag - aft * this.trail, 0, 1);
-    return PI * (1 - (q + q * q * (3 - 2 * q)) / 2);
+  /** O quanto cada lado do corpo está esticado: -1 é inteiro no lado antigo, 1 no novo. A cabeça se recolhe e se estica antes do rabo. */
+  private width(front: boolean) {
+    const { t, least } = this;
+    const k = t < 0.5 ? clamp((0.5 - t) * 2 * (front ? 1.25 : 1) - (front ? 0.25 : 0), 0, 1) : clamp((t - 0.5) * 2 * (front ? 1.25 : 1), 0, 1);
+    return (t < 0.5 ? -1 : 1) * (least + (1 - least) * k * k * (3 - 2 * k));
   }
 
-  /** Torce o quadro que o desenho acabou de pintar, já virado para o lado novo. */
+  /** Encolhe o quadro que o desenho acabou de pintar, já virado para o lado novo. */
   warp(ink: Ink) {
-    if (this.t >= 1) return;
-    ink.twist(this.axis, this.side, (low, aft) => this.yaw(low, aft));
+    if (this.t < 1) ink.turn(this.axis, this.side, this.width(true), this.width(false));
   }
 
+  private place(x: number) { return this.axis + (x - this.axis) * this.width((x - this.axis) * this.side > 0); }
   /** Onde se vê um ponto do corpo no meio do giro. */
   spot<S extends Spot>(q: S): S {
-    return this.t >= 1 ? q : { ...q, x: this.axis + (q.x - this.axis) * cos(this.yaw(0.3)) };
+    return this.t >= 1 ? q : { ...q, x: this.place(q.x) };
   }
   lights(list: readonly Glow[]): readonly Glow[] {
     return this.t >= 1 ? list : list.map((g) => this.spot(g));
   }
   zones(list: Zone[]): Zone[] {
     if (this.t >= 1) return list;
-    const [c, s] = [cos(this.yaw(0.3)), sin(this.yaw(0.3))];
-    return list.map((z) => {
-      const half = (z.x1 - z.x0) / 2;
-      const x = this.axis + ((z.x0 + z.x1) / 2 - this.axis) * c;
-      const wide = hypot(half * c, min(half, (z.y1 - z.y0) / 2) * s);
-      return { ...z, x0: x - wide, x1: x + wide };
-    });
+    return list.map((z) => { const [a, b] = [this.place(z.x0), this.place(z.x1)]; return { ...z, x0: min(a, b), x1: max(a, b) }; });
   }
 }
 
@@ -113,5 +109,9 @@ export function mirror(body: object, x: number) {
   };
   walk(body as Record<string, unknown>);
 }
-/** Quanto as caixas ocupam de lado a lado. */
-export const reachOf = (zones: readonly Zone[]) => zones.reduce((m, z) => [min(m[0]!, z.x0), max(m[1]!, z.x1)], [Infinity, -Infinity]).reduce((a, b) => b - a);
+/** Quanto as caixas ocupam de lado a lado e de alto a baixo. */
+const sizeOf = (zones: readonly Zone[]) => {
+  let [left, right, top, low] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const z of zones) { left = min(left, z.x0); right = max(right, z.x1); top = min(top, z.y0); low = max(low, z.y1); }
+  return left < right ? { wide: max(1, right - left), tall: max(4, low - top), left, right } : { wide: 20, tall: 20, left: 0, right: 0 };
+};

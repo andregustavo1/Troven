@@ -10,7 +10,7 @@ Os princípios:
 - **O jogador é só mais um animal.** Mesma fome, mesmo dano, mesmo peso, e nenhuma cabeça sabe quem ele é.
 - **Ninguém lê o que o outro tem por dentro.** Cada um decide pelo que vê, ouve e lembra.
 - **Difícil e mecânico.** Golpes, tempos e recomeços não são facilitados.
-- **Todo texto do jogo é em inglês.** Na tela, ícones em vez de palavras e nenhum número (exceções: a balança do templo e a pausa).
+- **Todo texto do jogo é em inglês.** Na tela, ícones em vez de palavras e nenhum número (exceções: a balança do templo e a pausa, que mostra num canto, apagado, o número da versão).
 
 ## Controles
 
@@ -36,7 +36,7 @@ Segurando o "nutt" com o direcional, junta-se um gesto: para cima ameaça, para 
 ### Botão secundário
 
 Um toque guarda a lança nas costas, traz de volta ou põe na bolsa o item da mão. Segurar 0,4 s larga no chão o que
-está na mão (comida, um toque já larga). O parry, que morava nele, está fora do jogo por enquanto.
+está na mão (comida segue a mesma regra). O parry, que morava nele, está fora do jogo por enquanto.
 
 ## A tela
 

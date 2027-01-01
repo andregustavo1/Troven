@@ -677,17 +677,24 @@ export class Body {
     }
     return true;
   }
-  /** Anda sem entrar na rocha: o meio não passa, e os lados o afastam dela. */
-  /** Um corpo morto na água: perde o embalo e desce devagar até o fundo. Diz se já pousou. */
-  founder(dt: number): boolean {
-    const low = this.y + this.tall / 2;
-    const rests = this.land.solid(this.x, low + 1);
+  /** Está com o meio do corpo dentro da água? Magma não conta. */
+  get awash() { return this.land.fluid(this.cx, this.cy) === WATER && this.land.water(this.cx, this.cy) !== null; }
+  /** Um corpo morto na água: perde o embalo, sobe até a superfície e ali fica. Diz se já parou. */
+  float(dt: number): boolean {
+    if (this.mode !== 'swim') { [this.x, this.y] = [this.cx, this.cy]; this.mode = 'swim'; this.nx = 0; this.ny = -1; this.route = []; this.leap = null; }
+    const line = this.land.water(this.x, this.y);
+    // Embaixo de um teto de rocha, para encostado nele.
+    const roof = this.land.solid(this.x, this.y - min(this.tall / 2, 6) - 1.5);
+    const up = line === null ? 0 : roof ? max(0, line + 2 - this.y) : line + 2 - this.y;
+    if (roof) this.vy = max(0, this.vy);
     this.vx += -this.vx * ease(3, dt);
-    this.vy += ((rests ? 0 : 22) - this.vy) * ease(rests ? 20 : 2, dt);
-    if (!rests || abs(this.vx) > 3) this.drift(dt, false);
-    return rests && abs(this.vx) < 3;
+    this.vy += (clamp(up * 2, -30, 30) - this.vy) * ease(4, dt);
+    const was = this.y;
+    this.drift(dt, true);
+    return abs(this.vx) < 2 && (abs(up) < 1 || abs(this.y - was) < 0.5 * dt);
   }
 
+  /** Anda sem entrar na rocha: o meio não passa, e os lados o afastam dela. */
   private drift(dt: number, wet: boolean) {
     const { land } = this;
     const shut = (x: number, y: number) => land.solid(x, y) || (wet && land.fluid(x, y) === 0);

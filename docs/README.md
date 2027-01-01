@@ -25,7 +25,7 @@ Documentos da raiz que fazem parte desta documentação:
 - [`ECOSSISTEMA.md`](../ECOSSISTEMA.md): o mundo em prosa e a ficha de cada criatura (segredos na última parte).
 - [`INIMIGOS.md`](../INIMIGOS.md): as regras para um bicho parecer vivo.
 - [`PLANO.md`](../PLANO.md): o que foi decidido, por quem, e o que falta.
-- [`PATCHES.md`](../PATCHES.md): o que mudou em cada versão publicada.
+- [`VERSOES.md`](../VERSOES.md): o que mudou em cada versão publicada.
 - [`README.md`](../README.md): comandos, controles e estrutura do código.
 - [`src/sfx/CREDITOS.md`](../src/sfx/CREDITOS.md): de onde vem cada som.
 
