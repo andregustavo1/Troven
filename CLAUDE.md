@@ -10,6 +10,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Como tudo funciona e quem é cada criatura: `ECOSSISTEMA.md` (os segredos ficam só na última parte). Mudou uma regra ou uma espécie, mudar lá também.
 - O que está decidido, e o que falta depois do piloto, está em `PLANO.md`: ler antes de falar do rumo do jogo, e anotar lá
   cada decisão nova, separando o que o usuário decidiu do que é só sugestão.
+- As próximas atualizações, em detalhe e na ordem, estão em `FUTURE_UPDATES.md`: decisão nova sobre elas vai para lá, e o que for publicado passa para o `PLANO.md`. Sem segredos.
 - O protótipo de combate de antes está no commit `6c60c47`; o jogo de chefes, no `301684a`. Não trazer nada de volta sem
   pedido; quando houver, buscar lá em vez de refazer.
 - **O jogador é só mais um animal.** Fome, dano, peso, frio e regras valem igual para todos, e nenhuma cabeça sabe quem é o
@@ -111,7 +112,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - **A área de acerto de todo bicho é o desenho**, ponto a ponto: cabeça, corpo e partes (decisão do usuário; `src/life/mold.ts`). `zones()` sem argumento dá só as caixas antigas, para contas aproximadas; acerto usa `zones(perto)`. Corpo novo já ganha isso; os pinguins seguem com a área aprovada deles. `tests/mold.test.ts` cobra.
 - Todo apex vivo tem uma **aura leve** na cor da alma (decisão do usuário; `aura`, em `actor.ts`): constante, nunca sinal de golpe. Bicho comum não tem.
 - Na água, quem boia não mergulha, a não ser quando não há outro jeito de sair (`sunk`, em `src/nav.ts`); entalado, recua e procura outro caminho (`budge`, em `src/life/body.ts`).
-- Gigante em teto baixo se curva, passa devagar e fica vulnerável, com um aperto máximo; não entra onde não cabe nem de onde não volta (decisão do usuário). Protótipo só no `semrosto` (`legs.stand`, `Puppet.bow`, `duck` em `actor.ts`); falta levar a todos os grandes: ver `PLANO.md`.
+- Gigante em teto baixo se curva, passa devagar e fica vulnerável, com um aperto máximo; não entra onde não cabe nem de onde não volta (decisão do usuário). Protótipo só no `semrosto` (`legs.stand`, `Puppet.bow`, `duck` em `actor.ts`); falta levar a todos os grandes: ver `FUTURE_UPDATES.md`.
 - Virar de lado é aos poucos, mas **nunca pode parecer 3D** (decisões do usuário; `src/life/spin.ts`): o desenho fica plano, encolhe-se para o meio, a cabeça antes, e se estica do outro lado; as caixas de acerto vão junto. Corpo novo já ganha isso;
   campo novo de um corpo que guarde ângulo ou inclinação entra em `ANGLES` ou `LEANS`, e quem dá a volta pelo próprio rastro diz `winds`.
 - Cadáver não se mexe (decisão do usuário): quem morre voando desaba, quem morre na água boia (embaixo de uma pedra, a água o leva até o céu antes); assentou, não muda nem um ponto, em nenhuma espécie (`tests/corpse.test.ts`).

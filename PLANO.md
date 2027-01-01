@@ -494,57 +494,8 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 ### Versão 3.20 (do usuário)
 - **A bolsa tem borda escura independente do fundo.**
 
-### Próxima atualização: pontas, almas e lendárias (em planejamento, nada feito)
-**Do usuário:**
-- **Cabo** é peso e ritmo; a **ponta** ganha utilidade. São três: **cortar** (quebra partes mais rápido), **esmagar** (tonteia e empurra mais) e **fisgar** (crava
-  no arremesso e atrasa). Perfurar foi recusada.
-- **As almas são consumidas pelo jogador** e dão uma habilidade que **dura mesmo depois da morte** e **só vale para o jogador**: exceção, a pedido, à regra de que
-  ele é só mais um animal. O motivo: os apex são fortes, e o pinguim, fraco; habilidade roubada e fora da caixa entra. Cada uma depende do seu apex.
-  - **Spear Master** (*nosso:* o Spearkin, `zagaia`): lança infinita. Arremessa a que segura sem ficar sem ela; não duplica: as que caem ou acertam se desintegram depois de um tempo.
-  - **Skraev:** o tempo passa mais devagar quando o jogador acerta o alvo.
-  - **As outras, também as dos reis, outro agente inventa**, e o usuário só as descobre jogando: nunca contar a ele. Ficam só nas páginas de segredos.
-- **Ser visto como rei é consequência, não a habilidade:** quem consome a alma de um rei declarado (o dos pinguins ou o Urso Rei) passa a ser o novo rei para os da
-  mesma espécie, além de ganhar a habilidade daquela alma. Eles veneram, cumprimentam e nunca mais o atacam, nem atacados; se percebem a intenção de matar, fogem.
-  Não vale para apex sem reino, como o Alpha Dragon: os dragões são várias espécies.
-- **Quadrado ao lado da bolsa**, depois da primeira alma consumida: aberto, mostra as que se tem, cada uma com uma descrição bem breve, que dá só o clima e não
-  entrega o que ela faz. Exceção, a pedido, à regra de ícones em vez de palavras; em inglês, como todo texto do jogo.
-- **Cada apex deixa dois materiais lendários**, um para o cabo e outro para a ponta da sua lança lendária (o do rei dos pinguins faz a lança dele).
-- Materiais e armas lendários têm um efeito diferente no chão e borda dourada na bolsa. **Almas são materiais lendários.**
-- **As habilidades das almas se somam sem limite:** é assim que o jogador sai de presa para o topo da cadeia alimentar.
-- **Peça lendária só se une a peça lendária**, de qualquer apex, e a lança se desmonta com a **resina especial**. Todo apex tem o seu cabo e a sua ponta.
-- Tudo sai de uma vez, na mesma atualização.
-- **Arma lendária dá o dobro de dano** de uma comum do mesmo peso, e só isso; a ponta também corta, esmaga ou fisga. A proposta de um poder em cada peça foi recusada.
-
-**Sugestão nossa, à espera dele:**
-- Mesmo dano nas três pontas, e os outros pinguins de lança também têm o efeito. Material comum continua sem queimar nem congelar.
-- No chão, brilho dourado que sobe devagar. O círculo do item na mão muda de cor, para o dourado significar só lendário.
-- Só "mundo novo" apaga as habilidades.
-- Peça lendária nunca se destrói, porque só existe uma.
-- O rei passa a deixar as duas peças no lugar da lança pronta que deixa hoje.
-
-### Atualização da exploração, depois da das almas (em planejamento, nada feito)
-**Do usuário:**
-- **Karma, só do jogador:** vai até 7 e **começa em 3**; enche-se matando. Cada morte tira 1, seja quem for que o matou, até uma presa, além dos itens, com uma animação do karma descendo, inspirada em Rain World. Morrer com o último é o fim: resta
-  recomeçar ou ver o mundo como espectador, só nas áreas já abertas. Matar predador dá 1; frágil por natureza, presa ou pacífico, nada; predador debilitado conta normal; apex enche tudo. É a única consequência nova da morte.
-- **Segredos, quebra-cabeças e portas** que se abrem com itens específicos. **Ruínas com vestígios** do que aconteceu. Mais detalhes de personalidade no mundo.
-- **Cenário que reage:** pegadas na neve, lama e areia; marcas de garra, lança, fogo e laser depois das lutas; plantas que se fecham quando alguém chega (já desenhadas);
-  mato que balança; lugares que mudam com o clima e o tempo.
-- **Apex Gods, do bem (em cima) e do mal (o oni, embaixo):** cada um com região, salas e criaturas novas; mantêm o equilíbrio entre os dois lados, podem ser mortos e são um pouco
-  mais difíceis que os outros apex. São só esses dois. **O karma abre o caminho dos dois:** cheio, o do bem; baixo, o do oni.
-- **Lanternas vivas**, de 5 a 10 variações: seguem o dono, o reconhecem e ocupam o lugar da lanterna.
-- **Menos bichos amontoados**, com o mundo ainda vivo; referência: Rain World.
-- **Bonecos de neve e slugpenguins são melhores amigos;** o rei chega a defender os que estão em perigo.
-- **Nem todo bicho come carne:** alguns passam a comer e procurar fruta, com um pouco mais de fruta no mundo. O boneco de neve só come fruta.
-- **Trocas com algumas espécies**, sistema completo.
-
-**Medido (três sementes, sem jogador):** o mundo começa com uns 365 bichos em 116 salas e chega a uns 475 em dois dias; salas com 8 ou mais passam de 3 para umas 17.
-
-**Sugestão nossa, à espera dele:**
-- O karma aparece só ao morrer, ao ganhar, na pausa e nas portas dos deuses, com símbolo próprio. Filhote e pinguim comum não dão karma.
-- Aglomeração: menos gente no começo e crescimento contido; só espécie de bando anda junta; mais salas vazias. Medir duas semanas, pelo risco de extinção.
-- Matar um dos deuses desequilibra o mundo para o lado do outro. Marcas somem com chuva, neve e tempo. Nada de sangue. Caçador seguir pegada foi recusado.
-- Ao morrer, a lanterna viva espera junto do corpo.
-- Publicar em partes. **Do usuário:** karma e mundo mais vivo saem juntos, primeiro; depois segredos, trocas e lanternas, e os dois deuses.
+### Próximas atualizações (nada feito)
+- As armas (pontas, almas e lendárias) e, depois, a exploração estão inteiras em [`FUTURE_UPDATES.md`](FUTURE_UPDATES.md). O que for publicado sai de lá e vira uma seção aqui.
 
 ### Versão 4.1 (do usuário)
 - **A pose de descanso só entra vários segundos depois da luta**, nunca na espera entre espetos. *Nosso:* vale para todos os pinguins.
@@ -563,5 +514,5 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 ### Versão 4.4: o gigante que se curva, protótipo (do usuário)
 - **Só no sem-rosto por enquanto.** Num teto baixo, o gigante se abaixa e passa devagar, com esforço visível, e fica vulnerável ali.
 - **Há um aperto máximo:** em lugar difícil demais ele não entra. Mede-se pelo tamanho de verdade dele, e, se travar, desiste e tenta outro caminho.
-- **FALTA FAZER, pedido do usuário para não esquecer: levar isto a todos os bichos grandes do jogo,** depois que ele aprovar o protótipo. Cada corpo grande precisa da sua pose curvada (`Puppet.bow`), do seu `stand` em `legs`, e de refazer os lugares (`LUGARES=1`).
+- **Falta levar isto a todos os bichos grandes**, pedido do usuário: está na atualização da exploração, em `FUTURE_UPDATES.md`.
 - *Nosso:* ele também não desce aonde não há volta; se já está num buraco, faz um esforço maior que o normal para sair. Curvado, não investe nem bate no chão, demora mais a se recompor e quase não escapa de mordidas. Ficaram de fora, por serem só sugestão: quebrar plataformas finas e alargar passagens.
