@@ -5,7 +5,8 @@ import { drawHud } from './hud';
 import { Input, type View } from './input';
 import { mishap } from './mishap';
 import { Pause } from './pause';
-import { forget, load, store } from './saved';
+import { openLogin } from './login';
+import { cloud, forget, load, store } from './saved';
 import { Sound } from './sound';
 import { TurnScreen, isUpright } from './turn';
 import { World } from './world/ecology';
@@ -14,6 +15,8 @@ import { World } from './world/ecology';
 const TARGET_SIZE = 180;
 /** Segundos entre uma guardada e outra do mundo, com o jogo aberto. */
 const SAVE_EVERY = 40;
+/** E entre uma cópia e outra para a nuvem. */
+const SEND_EVERY = 120;
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const ctx = canvas.getContext('2d', { alpha: false })!;
@@ -42,12 +45,16 @@ const pause: Pause = new Pause(view, world, () => {
   input.reset();
   game.hush();
   hush();
-  if (pause.on) keep();
+  if (pause.on) { keep(); send(); }
 }, () => {
   // Outro mundo, do nada: esquece o guardado e abre o jogo de novo, sem deixar o de agora se guardar na saída.
   ended = true;
+  cloud.anew();
   forget();
   location.replace(location.pathname);
+}, {
+  get state() { return cloud.state; },
+  open: () => { if (cloud.inside) { keep(); send(); } else openLogin(cloud, () => { keep(); send(); }); },
 });
 let ended = false;
 input.menu = pause;
@@ -154,7 +161,13 @@ function draw() {
 let unsaved = 0;
 const keep = () => { unsaved = 0; if (!ended) store(game.world); };
 addEventListener('pagehide', keep);
-document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); });
+/** A cópia da nuvem: na pausa, ao sair, ao voltar e de tempos em tempos. Um mundo só de experiência não vai para lá. */
+let unsent = 0;
+const send = () => { unsent = 0; if (!ended && !asked.has('novo') && !asked.has('mundo')) void cloud.sync(); };
+cloud.swapped = () => { ended = true; location.reload(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); send(); });
+addEventListener('online', send);
+send();
 
 let last = performance.now();
 let pending = 0;
@@ -188,7 +201,8 @@ function turnPage(now: number) {
       listen = now + 250;
       sound.around(game.ambience(), game.hero.player.submerged);
     }
-    if ((unsaved += passed) > SAVE_EVERY && game.calm) keep();
+    unsent += passed;
+    if ((unsaved += passed) > SAVE_EVERY && game.calm) { keep(); if (unsent > SEND_EVERY) send(); }
     // O que sobra do quadro adianta a pintura das salas vizinhas.
     const left = 11 - (performance.now() - began);
     if (left > 2) game.spare(Math.min(4, left));

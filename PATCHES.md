@@ -4,6 +4,7 @@ O que mudou em cada versão publicada, da mais nova para a mais velha. Sem segre
 
 ## Numerados
 
+- **83** · O mundo guardado na nuvem, para continuar em qualquer aparelho: botão novo na pausa.
 - **82** · Mundo mais leve: longe de você, ele gasta quase a metade do que gastava. E testes bem mais rápidos.
 - **81** · Cooperação na espécie, canibais, rei que guia o bando e aparta brigas, golpe por engano que vira aviso, e esta lista.
 - **80** · Briga direta é vida ou morte, e o rei dos pinguins é um apex com alma.

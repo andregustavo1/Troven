@@ -41,3 +41,15 @@ body {
   display: block;
   image-rendering: pixelated;
 }
+
+/* Entrar na conta: no alto, para o teclado do iPhone não cobrir. */
+.entrar { position: fixed; inset: 0; z-index: 5; padding: calc(env(safe-area-inset-top) + 14px) 0 0; display: flex; justify-content: center; align-items: flex-start; background: #120c18b0; touch-action: manipulation; }
+.entrar form { position: relative; display: flex; gap: 8px; padding: 10px; background: #2b2233; border: 2px solid #8d8aa3; color: #f6f4ef; }
+.entrar label { display: flex; align-items: center; gap: 8px; padding: 0 8px; background: #120c18; border: 2px solid #4a4256; }
+.entrar label:focus-within { border-color: #f0c24a; }
+.entrar input { width: min(27vw, 220px); height: 36px; border: 0; outline: 0; background: none; color: inherit; font: 16px ui-monospace, monospace; user-select: text; -webkit-user-select: text; border-radius: 0; }
+.entrar button { width: 44px; border: 2px solid #f0c24a; border-radius: 0; background: #120c18; color: #f0c24a; display: grid; place-items: center; padding: 0; }
+.entrar output { position: absolute; top: calc(100% + 8px); left: 50%; translate: -50%; color: #f0c24a; animation: entrar-pulsa 1s steps(2) infinite; }
+.entrar .nao { border-color: #e0485a; animation: entrar-nao .3s steps(6); }
+@keyframes entrar-nao { 20%, 60% { translate: -6px; } 40%, 80% { translate: 6px; } }
+@keyframes entrar-pulsa { 50% { opacity: .4; } }

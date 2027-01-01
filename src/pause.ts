@@ -1,4 +1,5 @@
 import { FACE, faceOf } from './faces';
+import type { State } from './cloud';
 import { disc, icon } from './hud';
 import type { View } from './input';
 import { isApex, type Kind } from './life/species';
@@ -7,7 +8,7 @@ import type { World } from './world/ecology';
 import { DAY } from './world/sky';
 
 /**
- * A pausa: um botão pequeno no canto e, com o jogo parado, quatro botões grandes (voltar, som, estatísticas e recomeçar o mundo). As
+ * A pausa: um botão pequeno no canto e, com o jogo parado, cinco botões grandes (voltar, som, estatísticas, nuvem e recomeçar o mundo). As
  * estatísticas são o único lugar do jogo, fora do templo, em que há números: o usuário os pediu aqui.
  */
 type Page = 'off' | 'menu' | 'anew' | number;
@@ -22,6 +23,7 @@ const ICONS = {
   anew: ['....####...', '..###..##..', '.##.....##.', '##....#####', '#......###.', '#.......#..', '#..........', '##.......##', '.##.....##.', '..##...##..', '...#####...'],
   yes: ['.........#', '........##', '.......##.', '......##..', '##...##...', '.##.##....', '..###.....', '...#......'],
   world: ['...#####...', '.###.#####.', '.#...####.#', '##...#####.', '#.....###..', '##.#...#...', '####.......', '.###....##.', '.##.....#..', '...#####...'],
+  cloud: ['....###....', '...#...##..', '.##......#.', '#.........#', '#.........#', '.#########.'],
   prev: ['...##', '..##.', '.##..', '##...', '.##..', '..##.', '...##'],
   next: ['##...', '.##..', '..##.', '...##', '..##.', '.##..', '##...'],
   skull: ['.###.', '#.#.#', '#####', '.###.', '.#.#.'],
@@ -80,7 +82,7 @@ export class Pause {
   private friends = -1;
 
   /** `changed` avisa quando o jogo parou, voltou ou mudou de som. */
-  constructor(private view: View, private world: World, private changed: (pause: Pause) => void, private anew: () => void = () => {}) {
+  constructor(private view: View, private world: World, private changed: (pause: Pause) => void, private anew: () => void = () => {}, private cloud: { readonly state: State; open(): void } = { state: 'out', open() {} }) {
     try { this.muted = localStorage.getItem(QUIET) === '1'; } catch { /* sem guardar, começa com som */ }
   }
   get on() { return this.page !== 'off'; }
@@ -90,7 +92,7 @@ export class Pause {
     const mid = round((safe.left + width - safe.right) / 2);
     return {
       button: { x: round(safe.left) + 20, y: round(safe.top) + 15 },
-      menu: (['play', 'sound', 'stats', 'anew'] as const).map((what, i) => ({ what, x: mid + round((i - 1.5) * 54), y: round(height / 2) })),
+      menu: (['play', 'sound', 'stats', 'cloud', 'anew'] as const).map((what, i) => ({ what, x: mid + round((i - 2) * 54), y: round(height / 2) })),
       // Recomeçar o mundo não tem volta: pergunta de novo, com o sim longe de onde o dedo estava.
       ask: (['yes', 'back'] as const).map((what, i) => ({ what, x: mid + (i ? 34 : -34), y: round(height / 2) + 30 })), globe: { x: mid, y: round(height / 2) - 26 },
       prev: { x: round(safe.left) + 18, y: round(height / 2) }, next: { x: round(width - safe.right) - 18, y: round(height / 2) },
@@ -119,6 +121,7 @@ export class Pause {
       const hit = s.menu.find((m) => on(m, 27));
       if (hit?.what === 'play') this.go('off');
       else if (hit?.what === 'sound') this.mute();
+      else if (hit?.what === 'cloud') this.cloud.open();
       else if (hit?.what === 'anew') this.go('anew');
       else if (hit) this.go(0);
     } else if (this.page === 'anew') {
@@ -158,7 +161,8 @@ export class Pause {
       for (const { what, x, y } of menu) {
         disc(ctx, x, y, 21, '#2b2233');
         disc(ctx, x, y, 21, what === 'play' ? GOLD : GRAY, 1);
-        icon(ctx, ICONS[what === 'sound' && this.muted ? 'mute' : what], x, y, what === 'sound' && this.muted ? GRAY : PALE);
+        icon(ctx, ICONS[what === 'sound' && this.muted ? 'mute' : what], x, y, (what === 'sound' && this.muted) || (what === 'cloud' && this.cloud.state === 'out') ? GRAY : PALE);
+        if (what === 'cloud') this.news(ctx, x, y + 11);
       }
       return;
     }
@@ -178,6 +182,14 @@ export class Pause {
     const mid = round((prev.x + next.x) / 2);
     for (let i = 0; i <= LAST; i++) { ctx.fillStyle = i === page ? GOLD : '#4a4256'; ctx.fillRect(mid - LAST * 4 + i * 8 - 1, round(view.height - view.safe.bottom) - 7, 3, 3); }
     if (page === 0) this.ledger(ctx, mid); else this.album(ctx, mid, page - 1);
+  }
+
+  /** Embaixo da nuvem: fora da conta, nada; mandando, pontos que andam; guardado, um sinal de certo; sem conseguir, um xis. */
+  private news(ctx: CanvasRenderingContext2D, x: number, y: number) {
+    const { state } = this.cloud;
+    if (state === 'busy') for (let i = 0; i < 3; i++) { ctx.fillStyle = i === floor(performance.now() / 220) % 3 ? GOLD : '#5c5468'; ctx.fillRect(x - 5 + i * 4, y, 2, 2); }
+    else if (state === 'idle') icon(ctx, ['....#', '...#.', '#.#..', '.#...'], x, y, '#8fd06a');
+    else if (state === 'fail') icon(ctx, ['#...#', '.#.#.', '..#..', '.#.#.', '#...#'], x, y, '#e0485a');
   }
 
   /** As contas dele, e a fila de quem já o matou. */

@@ -1,24 +1,24 @@
+import { Cloud } from './cloud';
 import { World } from './world/ecology';
 
 /** O mundo guardado no aparelho. Sem espaço ou sem permissão, o jogo segue sem guardar. */
 const KEY = 'troven.mundo';
 
+const read = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
+const write = (text: string) => { try { localStorage.setItem(KEY, text); return true; } catch { return false; } };
+
+/** A cópia que acompanha o jogador de um aparelho para o outro. */
+export const cloud = new Cloud({ read, write, opens: (text) => World.load(text) !== null });
+
 export function store(world: World): boolean {
-  try {
-    localStorage.setItem(KEY, world.save());
-    return true;
-  } catch {
-    return false;
-  }
+  if (!write(world.save())) return false;
+  cloud.touch();
+  return true;
 }
 export function forget() {
   try { localStorage.removeItem(KEY); } catch { /* não havia nada guardado */ }
 }
 export function load(): World | null {
-  try {
-    const text = localStorage.getItem(KEY);
-    return text ? World.load(text) : null;
-  } catch {
-    return null;
-  }
+  const text = read();
+  return text ? World.load(text) : null;
 }

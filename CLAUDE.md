@@ -36,6 +36,9 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
   ele voltar. No lugar dele há o botão secundário: um toque guarda a lança nas costas (ou a traz de volta), segurar larga no chão o que está na mão.
   Com comida na mão, um toque já larga. Pegou algo, a lança vai para as costas; guardou o item na bolsa, ela volta para a mão.
 - Agarrar cadáver ou criatura está arquivado para todos (decisão do usuário): `HOLDING.on`, em `src/life/grip.ts`. O código e os testes ficam.
+- Nuvem (decisão do usuário: jogador único, mesmo mundo em todo aparelho): `src/cloud.ts`, no projeto **Troven** do Supabase (nunca mexer no Aula nem no Noted).
+  O jogo vive do que está no aparelho; a nuvem é cópia. Separados, segue o mundo que andou mais, e o outro vai para `spares` (os seis últimos). Só a primeira
+  conta confirmada guarda. As tabelas estão na migração `mundo_guardado`. Mudou `VERSION`: um jogo antigo não traz nem cobre mundo mais novo.
 - Mundo novo: último botão da pausa, com confirmação. Nunca apagar o mundo do usuário sozinho.
 - Fim do mundo (decisão do usuário): lado sem passagem é paredão inteiro (`seal`, em `src/world/build.ts`), e a câmera passa um pouco da beira (`RIM`).
 - Comida é item (decisão do usuário): o botão principal pega a fruta ou arranca um pedaço do cadáver, e outro toque come; segurar diante de alguém dá. Apodrece.
