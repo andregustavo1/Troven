@@ -515,6 +515,7 @@ Tudo sai de uma vez, na mesma versão.
 - **Com o jogador, cada um na sua.** Não viram companheiros de missão, mas podem se seguir por amizade, como outras criaturas, com um **vínculo especial** por serem da mesma espécie.
 - **Evitam os filhos das trevas**, como evitam os apex.
 - **Quem morre não nasce de novo.**
+- **A morte de cada um vai para o diário marcada de amarelo**, como acontecimento importante.
 - Quem está com a **alma das trevas ativa** é julgado uma ameaça ao mundo, e eles atacam (vale a partir da 4.5). Com ela adormecida, não.
 
 **Nosso**
@@ -533,7 +534,7 @@ Tudo sai de uma vez, na mesma versão.
 - Derrubado por eles, o jogador não perde itens. O perigo é ficar no chão com outros bichos por perto.
 - O equipamento que trocam sai do que carregam e juntam pelo caminho: lanças, materiais difíceis e lanternas.
 - **A alma ativa se percebe por fora**, por um sinal no corpo que some quando ela adormece: eles reagem ao sinal, não ao jogador. Adormeceu, param de caçá-lo, mas ficam desconfiados por um tempo.
-- **Os nomes** aparecem no diário depois de descobertos, e a morte de cada um fica registrada lá.
+- **Os nomes** aparecem no diário depois de descobertos.
 - Não têm filhotes nem herdeiros. Não contam como apex: não têm aura, alma nem reino.
 - Andam longe do jogador também, com a mesma cabeça. Encontrá-los é raro.
 - **Medir** o mundo por duas semanas com e sem eles: devem segurar as espécies fracas sem derrubar os caçadores.
