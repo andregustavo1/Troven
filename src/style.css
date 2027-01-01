@@ -64,7 +64,8 @@ body {
 .diario article { padding: 8px 0; border-bottom: 2px solid #2b2233; }
 .diario h2 { font: inherit; color: #f0c24a; }
 .diario time { display: inline-block; min-width: 11ch; color: #8d8aa3; }
-.diario .eu { color: #ffd88a; }
-.diario .extinta, .diario .sumiu, .diario .erro { color: #f08a8a; }
-.diario .chegou, .diario .voltou { color: #9ae0a8; }
+.diario .raro, .diario .raro time { color: #ffd23a; }
+.diario .eu { color: #c8a8f0; }
+.diario .sumiu, .diario .erro { color: #f08a8a; }
+.diario .chegou { color: #9ae0a8; }
 .diario .tempo { color: #9ac8f0; }

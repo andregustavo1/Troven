@@ -444,3 +444,4 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 - **Diário do mundo** (`src/world/chronicle.ts`): mortes, nascimentos, tempo, extinções, o que o jogador fez e erros. *Interpretação nossa:* lê-se numa página da pausa,
   com "???" no que ainda não foi descoberto; o botão de copiar leva tudo, em código, e com conta ele vai para a tabela `logs`, no Supabase.
 - **Recomeço geral do mundo**, uma vez só, a pedido dele (`ERA`, em `src/saved.ts`).
+- **No diário, o raro em amarelo** (do usuário; patch 86): morte de apex ou de rei, espécie extinta ou de volta, alma, terremoto e eclipse (`rare`, em `chronicle.ts`).

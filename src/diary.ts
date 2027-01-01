@@ -2,7 +2,7 @@ import { pack } from './cloud';
 import { KINDS, isApex, type Kind } from './life/species';
 import { NAMES, PLACES } from './names';
 import { ROOMS, plan, type RegionKey } from './world/atlas';
-import type { Day, Entry } from './world/chronicle';
+import { rare, type Day, type Entry } from './world/chronicle';
 import type { World } from './world/ecology';
 
 /**
@@ -29,13 +29,13 @@ export function teller(world: World) {
   const seen = (k: string): k is Kind => k === 'penguin' || !!world.stats.seen[k as Kind] || !!world.stats.fell[k as Kind];
   const regions = new Set([...world.known].map((id) => plan(id).region));
   const who = (k: string) => (!KINDS.includes(k as Kind) ? k : seen(k) ? NAMES[k] : isApex(k as Kind) ? 'apex ???' : '???');
-  const land = (r: string) => (regions.has(r as RegionKey) ? PLACES[r as RegionKey] : 'lugar ???');
+  const land = (r: string) => (r === '*' ? 'no mundo inteiro' : regions.has(r as RegionKey) ? PLACES[r as RegionKey] : 'lugar ???');
   const at = (room: string) => (ROOMS.some((q) => q.id === room) ? land(plan(room).region) : 'lugar ???');
   const cause = (c: string) => (c === 'eu' ? 'você' : CAUSES[c] ?? who(c));
   const text = (e: Entry): string => {
     const [, what, a, b, c, d, f] = e.map(String) as string[];
     switch (what) {
-      case 'morte': return `${who(a!)}${d === 'apex' && seen(a!) ? ' (apex)' : d === 'king' ? ' (rei)' : d === 'elder' ? ' (ancião)' : ''} morreu: ${cause(c!)} · ${at(b!)} · ${f} dias de vida`;
+      case 'morte': return `${who(a!)}${d === 'apex' && seen(a!) ? ' (apex)' : d === 'king' ? ' (rei)' : d === 'elder' ? ' (ancião)' : ''} morreu: ${cause(c!)} · ${at(b!)} · ${f} ${f === '1' ? 'dia' : 'dias'} de vida`;
       case 'sumiu': return `${who(a!)}: não sobrou nenhum · ${land(b!)}`;
       case 'chegou': return `${who(a!)}: agora vive também · ${land(b!)}`;
       case 'extinta': return `${who(a!)}: espécie extinta`;
@@ -84,7 +84,7 @@ export function openDiary(world: World) {
       return;
     }
     const lines = log.events.filter(OF[tab]).slice(-SHOWN).reverse();
-    for (const e of lines) { const p = make('p', list, '', e[1]); make('time', p, clock(e[0])); p.append(text(e)); }
+    for (const e of lines) { const p = make('p', list, '', rare(e) ? 'raro' : e[1]); make('time', p, clock(e[0])); p.append(text(e)); }
     if (!lines.length) make('p', list, 'Nada ainda.');
   };
   for (const [tab, name] of TABS) { const b = make('button', head, name); b.dataset.tab = tab; b.onclick = () => show(tab); }

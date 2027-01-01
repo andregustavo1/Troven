@@ -49,6 +49,9 @@ const REGIONS = [...new Set(ROOMS.map((r) => r.region))];
 /** Linha que pode cair primeiro quando falta espaço: morte comum e troca de dono há aos montes. */
 const common = (e: Entry) => (e[1] === 'morte' && e[5] === 'common') || e[1] === 'dono' || (e[1] === 'eu' && e[2] === 'sala');
 
+/** O que quase nunca acontece: um apex ou um rei que morre, uma espécie que acaba ou volta, uma alma, a terra que treme, o sol que some. */
+export const rare = (e: Entry) => e[1] === 'extinta' || e[1] === 'voltou' || (e[1] === 'morte' && (e[5] === 'apex' || e[5] === 'king')) || (e[1] === 'eu' && e[2] === 'alma') || (e[1] === 'tempo' && (e[3] === 'quake' || e[3] === 'eclipse'));
+
 export class Chronicle {
   days: Day[] = [];
   events: Entry[] = [];
@@ -94,10 +97,13 @@ export class Chronicle {
       this.today.played += Math.max(0, Math.round(stats.time - this.was.time));
     }
     this.was = { forged: stats.forged, souls: stats.souls.length, time: stats.time };
+    let dark = false;
     for (const region of REGIONS) {
       const sky = skyAt(region, time / DAY, seed);
       const now = sky.eclipse > 0.55 ? 'eclipse' : sky.tremor > 0.25 ? 'quake' : sky.rise >= 1.5 ? 'flood' : sky.force > 0.5 && (sky.weather === 'storm' || sky.weather === 'blizzard') ? sky.weather : '';
-      if (now && now !== this.weather[region]) this.note(time, 'tempo', region, now);
+      // O eclipse é o mesmo para todos: uma linha só.
+      if (now && now !== this.weather[region] && !(now === 'eclipse' && dark)) this.note(time, 'tempo', now === 'eclipse' ? '*' : region, now);
+      dark ||= now === 'eclipse';
       this.weather[region] = now;
     }
     const all = [...beings];

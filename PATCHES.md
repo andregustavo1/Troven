@@ -4,6 +4,7 @@ O que mudou em cada versão publicada, da mais nova para a mais velha. Sem segre
 
 ## Numerados
 
+- **86** · No diário do mundo, o que é raro aparece em amarelo.
 - **85** · Mundo novo para todos. Criaturas novas, lanterna presa na coxa, fome e ferida que pesam no corpo, e o diário do mundo na pausa.
 - **84** · Recomeçar o mundo vale em todos os aparelhos, e a conta nasce sem confirmar e-mail.
 - **83** · O mundo guardado na nuvem, para continuar em qualquer aparelho: botão novo na pausa.

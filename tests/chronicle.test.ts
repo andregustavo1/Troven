@@ -4,7 +4,7 @@ import { teller } from '../src/diary';
 import { SPECIES, KINDS } from '../src/life/species';
 import { NAMES } from '../src/names';
 import { dawn } from '../src/saved';
-import { Chronicle } from '../src/world/chronicle';
+import { Chronicle, rare } from '../src/world/chronicle';
 import { World } from '../src/world/ecology';
 import { DAY } from '../src/world/sky';
 
@@ -45,6 +45,11 @@ describe('o diário do mundo', () => {
     const all = hidden.map((k) => t.text([1, 'morte', k, 'pa4', 'fome', 'common', 2]) + t.text([1, 'extinta', k])).join(' ');
     for (const k of hidden) expect(all).not.toContain(NAMES[k]);
     expect(all).toContain('lugar ???');
+  });
+  it('destaca só o que é raro', () => {
+    expect([[1, 'morte', 'alfa', 'vi1', 'eu', 'apex', 9], [1, 'extinta', 'bule'], [1, 'tempo', 'mine', 'quake'], [1, 'tempo', '*', 'eclipse']].every((e) => rare(e as never))).toBe(true);
+    expect([[1, 'morte', 'elo', 'vi1', 'fome', 'common', 9], [1, 'tempo', 'mine', 'storm'], [1, 'eu', 'sala', 'vi1']].some((e) => rare(e as never))).toBe(false);
+    expect(w.log.events.filter(rare).length).toBeLessThan(w.log.events.length * 0.1);
   });
   it('nenhuma cabeça o lê', () => {
     for (const f of readdirSync('src/life')) expect(readFileSync(`src/life/${f}`, 'utf8'), f).not.toMatch(/chronicle|diary/);
