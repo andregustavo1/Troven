@@ -75,15 +75,15 @@ describe('na sala do jogador', () => {
     const prey = put(stage, someone('penguin'), 214);
     prey.die(null);
     run(stage, 0.5, h);
-    run(stage, 0.3, h, { attackPressed: true, attackHeld: true });
+    run(stage, 0.3, h, { parryPressed: true, parryHeld: true });
     expect(h.grip).toBe(prey);
     expect(prey.captor).toBe(h);
     const [hx, px] = [h.x, prey.x];
-    run(stage, 1.5, h, { attackHeld: true, axis: -1, aimX: -1 });
+    run(stage, 1.5, h, { parryHeld: true, axis: -1, aimX: -1 });
     expect(hx - h.x).toBeGreaterThan(40);
     expect(px - prey.x).toBeGreaterThan(30);
     expect(gapOf(h, prey)).toBeLessThan(14);
-    run(stage, 0.1, h, { attackReleased: true });
+    run(stage, 0.1, h, {});
     expect(h.grip).toBeNull();
     expect(prey.captor).toBeNull();
   });
@@ -95,9 +95,9 @@ describe('na sala do jogador', () => {
     const h = hero(stage, 300);
     const prey = put(stage, someone('penguin'), 313);
     prey.die(null);
-    run(stage, 0.3, h, { attackPressed: true, attackHeld: true });
+    run(stage, 0.3, h, { parryPressed: true, parryHeld: true });
     const x = h.x;
-    run(stage, 1.5, h, { attackHeld: true, axis: -1, aimX: -1 });
+    run(stage, 1.5, h, { parryHeld: true, axis: -1, aimX: -1 });
     expect(x - h.x).toBeLessThan((300 - a.x) * 0.8);
   });
   it('um toque no cadáver come, sem segurar, e continua até ele se mexer', () => {
@@ -132,10 +132,10 @@ describe('na sala do jogador', () => {
     const h = hero(stage, 200);
     const other = put(stage, someone('penguin'), 212);
     other.being.temper.tolerant = 0;
-    run(stage, 0.35, h, { attackPressed: true, attackHeld: true });
+    run(stage, 0.35, h, { parryPressed: true, parryHeld: true });
     expect(h.grip).toBe(other);
     let fought = false;
-    run(stage, 6, h, { attackHeld: true }, () => { fought ||= other.wriggle > 0; });
+    run(stage, 6, h, { parryHeld: true }, () => { fought ||= other.wriggle > 0; });
     expect(fought).toBe(true);
     expect(h.grip).toBeNull();
   });

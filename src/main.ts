@@ -105,6 +105,7 @@ function draw() {
   const { x: aimX, y: aimY } = input.aim;
   const jump = player.nextJump(aimX, aimY);
   const { verb } = hero.next;
+  const grasp = hero.graspable !== null;
   drawHud(ctx, input, {
     jump,
     jumpSide: aimX ? (aimX < 0 ? -1 : 1) : player.facing,
@@ -112,12 +113,13 @@ function draw() {
     fill: { jump: player.ducking && !player.sliding ? player.charge : 1, attack: verb === 'stab' ? combat.power : 1, parry: 1 },
     ready: {
       jump: player.canJump(jump),
-      attack: verb === 'stab' ? (combat.armed ? combat.stabReady : combat.canPick) : true,
-      parry: combat.owned || hero.being.carry !== null,
+      attack: verb === 'stab' ? (combat.armed ? combat.stabReady : combat.canPick) : verb !== 'voice' || hero.quiet <= 0,
+      parry: grasp || combat.owned || hero.being.carry !== null,
     },
     verb,
     pickup: combat.canPick || (verb !== 'stab' && verb !== 'voice'),
     stowed: !combat.armed,
+    grasp,
   });
   if (hero.unfold > 0 && !hero.dead) {
     const { land, id } = game.stage;

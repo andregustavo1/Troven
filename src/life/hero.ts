@@ -4,6 +4,7 @@ import { drawItem } from '../goods';
 import type { Sight } from '../gaze';
 import { shiny, type Item } from '../items';
 import { STUN, type Harm } from '../living';
+import { PACE } from '../pace';
 import { juice } from '../paint/fruit';
 import { Player, SWIM, TUNING, type Controls, type PlayerEvent } from '../player';
 import type { Screen } from '../screen';
@@ -26,6 +27,8 @@ import type { Dweller, Stage, Threat } from './stage';
 export interface Pad extends Omit<Controls, 'aimX' | 'aimY'>, CombatControls { parryHeld?: boolean }
 /** Segundos segurando o botão secundário até largar o que está na mão. */
 const DROP = 0.4;
+/** Segundos entre um "nutt" e outro, para o botão não virar metralhadora. */
+const QUIET = 0.5 * PACE;
 export const IDLE: Pad = { axis: 0, aimX: 0, aimY: 0, jumpPressed: false, jumpHeld: false, attackPressed: false, attackHeld: false, attackReleased: false, parryPressed: false, parryHeld: false };
 
 /** O que o botão de ação faria agora: o desenho dele muda junto. */
@@ -82,7 +85,8 @@ export class Hero implements Dweller {
   private says: Sign | null = null;
   private gesture: Gesture | null = null;
   private voiced = 0;
-  private quiet = 0;
+  /** Segundos até poder soltar a voz de novo. */
+  quiet = 0;
   private stretch = 0;
   /** Comendo: o quê, e quanto falta desta mordida. */
   private meal: { from: Dweller | null; left: number } | null = null;
@@ -322,31 +326,30 @@ export class Hero implements Dweller {
       out.attackPressed = out.attackHeld = out.attackReleased = false;
       if (pad.attackHeld) {
         this.pressed += dt;
-        if (!this.grip && !this.seize(deed, pad)) this.speak(pad);
+        this.speak(pad);
         if (this.pressed > HOLD && !this.grip) out.slow = true;
       } else {
         if (pad.attackReleased || this.pressed > 0) this.finish(deed, pad);
         this.deed = null;
       }
     }
-    if (this.grip && (!this.deed || !pad.attackHeld)) this.stage.release(this);
+    if (this.grip && !pad.parryHeld) this.stage.release(this);
     if (!this.deed || this.deed.verb === 'stab') { if (!this.meal) this.says = null; }
     if (this.meal) { this.dine(dt, pad); out.slow = true; }
     return out;
   }
 
-  /** Seguro o botão junto de alguém, de mão vazia: a nadadeira fecha, e só abre quando ele o soltar. */
-  private seize(deed: Deed, pad: Pad): boolean {
-    const { being, combat, stage } = this;
-    if (this.pressed <= HOLD || !this.open || this.says || being.carry || combat.armed || combat.loose) return false;
-    // Para cima e para baixo continuam a ser gestos, mesmo de perto.
-    if (abs(pad.aimY) > 0.5 && abs(pad.aimY) >= abs(pad.aimX)) return false;
-    const who = deed.who && gapOf(this, deed.who) < GRIP.reach + 3 ? deed.who : this.within();
-    if (!who || !stage.clasp(this, who)) return false;
-    this.deed = { verb: 'hold', who };
-    this.meal = this.says = null;
-    this.open = false;
-    stage.fx.sound('turn', this.x, this.y, 0.5, 0.85);
+  /** Quem o botão secundário agarraria agora: só de mão livre e com alguém ao alcance. */
+  get graspable(): Dweller | null {
+    const { being, combat, player } = this;
+    return this.grip ?? (being.carry || combat.armed || combat.loose || player.dead ? null : this.within());
+  }
+  /** A nadadeira fecha em quem está junto, e só abre quando ele soltar o botão. */
+  private seize(): boolean {
+    const who = this.graspable;
+    if (!who || !this.stage.clasp(this, who)) return false;
+    this.deed = this.meal = this.says = null;
+    this.stage.fx.sound('turn', this.x, this.y, 0.5, 0.85);
     this.noise = max(this.noise, 0.2);
     return true;
   }
@@ -394,7 +397,7 @@ export class Hero implements Dweller {
     stage.dust.burst(player.x + player.facing * 8, player.y - 8, 4, 50);
   }
 
-  /** O botão secundário cuida do que está na mão: um toque guarda (ou traz a lança das costas), segurar larga no chão. */
+  /** O botão secundário cuida do que está na mão: um toque guarda (ou traz a lança das costas), segurar larga no chão. De mão livre, segurar agarra. */
   private stowing(dt: number, out: Pad) {
     const { being, combat, player, stage } = this;
     const pressed = out.parryPressed;
@@ -406,6 +409,8 @@ export class Hero implements Dweller {
     const busy = combat.aiming || combat.stabbing || combat.recovering;
     if (out.parryHeld) {
       this.stow += dt;
+      // De mão livre, junto de um corpo ou de um bicho, segurar é agarrar.
+      if (this.stow > HOLD && this.seize()) { this.stow = -1; return; }
       if (this.stow < DROP || busy) return;
       if (being.carry) this.lay(0, -6);
       else if (combat.armed && being.spear) {
@@ -462,7 +467,7 @@ export class Hero implements Dweller {
   /** O que o botão de ação faria agora. Com a lança na mão, é sempre ela. */
   private choose(): Deed {
     const { combat, player, being, stage } = this;
-    if (this.grip) return { verb: 'hold', who: this.grip };
+    if (this.grip) return this.grip.dead && this.grip.being.flesh > 0 && edible(this.grip.being) ? { verb: 'eat', who: this.grip } : { verb: 'voice' };
     if (combat.armed || combat.canPick) return { verb: 'stab' };
     const [x, y] = [player.x, player.y];
     if (this.bench?.offers(this)) return { verb: 'forge' };
@@ -492,8 +497,7 @@ export class Hero implements Dweller {
     }
     if (best) return best;
     for (const l of stage.lives) if (l !== this && l.dead && l.being.flesh > 0 && edible(l.being) && gapOf(this, l) < GRASP.corpse) return { verb: 'eat', who: l };
-    const who = carry ? null : this.within();
-    return who ? { verb: 'hold', who } : { verb: 'voice' };
+    return { verb: 'voice' };
   }
   /** Distância até a lança caída, contada pela haste. */
   private along(t: Thing) {
@@ -537,9 +541,10 @@ export class Hero implements Dweller {
     const next: Sign = y < -0.5 && abs(y) >= abs(x) ? 'threat' : y > 0.5 && abs(y) >= abs(x) ? 'calm' : 'point';
     if (being.carry && next !== 'threat') return;
     // Junto de alguém, para o lado é puxar, não apontar.
-    if (next === 'point' && (this.deed?.verb === 'hold' || this.deed?.verb === 'eat')) return;
+    if (next === 'point' && (this.grip || this.deed?.verb === 'eat')) return;
     this.meal = null;
-    if (this.says === next) return;
+    // A voz tem um intervalo; só o gesto que vem junto do próprio chamado não espera.
+    if (this.says === next || (this.quiet > 0 && this.says !== 'call')) return;
     const { player } = this;
     if (next === 'point') player.facing = sign(x);
     this.says = next;
@@ -551,7 +556,6 @@ export class Hero implements Dweller {
     const { being } = this;
     const tap = this.pressed < HOLD;
     const { carry } = being;
-    if (deed.verb === 'hold' && tap) this.voice('call', 1);
     if (deed.verb === 'map' && tap) {
       this.reading = !this.reading;
       this.stage.fx.sound('turn', this.player.x, this.player.y, 0.5, this.reading ? 1.3 : 1);
@@ -652,11 +656,12 @@ export class Hero implements Dweller {
   /** O "nutt". Quem ouve entende como sabe. */
   private voice(what: Sign, rate: number) {
     const { stage, player } = this;
+    if (what === 'call' && this.quiet > 0) return;
     this.says = what;
     this.voiced = 0.3;
     this.noise = max(this.noise, 0.7);
-    if (this.quiet <= 0 || what !== 'call') stage.fx.sound('nutt', player.x, player.y, 0.75, rate);
-    this.quiet = 0.12;
+    stage.fx.sound('nutt', player.x, player.y, 0.75, rate);
+    this.quiet = QUIET;
     const about = what === 'point' ? this.pointed() : null;
     stage.call({ from: this, kind: what === 'threat' ? 'alarm' : what === 'calm' ? 'calm' : what === 'point' && about && !about.dead ? 'hunt' : 'greet', about, x: player.x, y: this.y, far: 240 });
     const at = this.slug.mouthAt(player);

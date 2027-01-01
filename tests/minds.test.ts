@@ -256,3 +256,20 @@ describe('o botão secundário', () => {
     expect([h.being.carry, h.being.spear !== null, stage.things.length]).toEqual([null, true, 1]);
   });
 });
+
+describe('a voz tem intervalo', () => {
+  it('apertar sem parar não solta um "nutt" por toque', () => {
+    const stage = arena();
+    const h = hero(stage, 300);
+    run(stage, 0.5, h);
+    let heard = 0;
+    const call = stage.call.bind(stage);
+    stage.call = (c) => { if (c.from === h) heard++; call(c); };
+    for (let i = 0; i < 20; i++) {
+      run(stage, 0.05, h, { attackPressed: true, attackHeld: true });
+      run(stage, 0.05, h, { attackReleased: true });
+    }
+    expect(heard).toBeGreaterThan(2);
+    expect(heard).toBeLessThan(6);
+  });
+});

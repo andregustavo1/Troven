@@ -73,7 +73,7 @@ O que está decidido. O primeiro piloto já está no jogo; o que ficou para depo
 - Por enquanto as almas não fazem nada. Depois vão transformar a lança em **arma lendária**, com habilidade especial.
 
 ### Segurar (do usuário)
-- Segurar o botão de ação num cadáver ou numa criatura, sem nada nas mãos, agarra até soltar o botão.
+- Segurar o botão secundário (antes era o de ação) num cadáver ou numa criatura, sem nada nas mãos, agarra até soltar o botão.
 - Vale para todos os que conseguem segurar: podem agarrar outros e o jogador, e quem está preso sabe que está.
 - O peso decide: o mais pesado puxa o outro. Puxando para lados opostos, um resiste ao outro.
 - Os bichos também reconhecem, carregam, usam, largam, roubam e disputam objetos.
@@ -204,6 +204,7 @@ O que está decidido. O primeiro piloto já está no jogo; o que ficou para depo
 ### Botões (do usuário)
 - **O parry saiu por enquanto (do usuário).** No lugar dele, o botão de interação secundário: um toque guarda a lança nas costas, segurar
   a larga; com um item na mão, segurar larga o item. O que se diz do parry abaixo fica guardado para se ele voltar.
+- O "nutt" tem um intervalo de meio segundo, para não virar spam (do usuário).
 - São três: pular, ação e parry. **O de ação é o de ataque de antes**, e só ataca com a lança na mão.
 - Com a mão livre, ele come se houver comida perto, pega os materiais e os põe na forja. Sem nada disponível, solta o "nutt".
 - **Segurar o parry guarda a lança nas costas**, e a mão fica livre para as outras coisas. *Detalhe nosso, dito a ele:* o giro

@@ -60,6 +60,8 @@ export interface HudState {
   pickup: boolean;
   /** Sem lança na mão: o botão secundário a traz das costas. */
   stowed: boolean;
+  /** Há alguém para agarrar, ou já agarrado: o botão secundário mostra a mão. */
+  grasp: boolean;
 }
 
 /** Força de tudo o que está apagado enquanto o jogador está caído. */
@@ -83,7 +85,7 @@ export function drawHud(ctx: CanvasRenderingContext2D, input: Input, state: HudS
     ctx.globalAlpha = off ? OFF : held || bright ? 0.9 : state.ready[name] ? 0.45 : 0.18;
     disc(ctx, x, y, BUTTON_RADIUS, '#f6f4ef', 1);
     if (held) disc(ctx, x, y, Math.round(9 + (BUTTON_RADIUS - 9) * fill), fill < 1 ? '#c9cddb' : '#f6f4ef');
-    icon(ctx, name === 'jump' ? JUMP_ICONS[state.jump] : name === 'attack' ? VERBS[state.verb] : ICONS[state.stowed ? 'stow' : 'away'], x, y, held ? '#1f1626' : '#f6f4ef', name === 'jump' && state.jumpSide < 0);
+    icon(ctx, name === 'jump' ? JUMP_ICONS[state.jump] : name === 'attack' ? VERBS[state.verb] : state.grasp ? VERBS.hold : ICONS[state.stowed ? 'stow' : 'away'], x, y, held ? '#1f1626' : '#f6f4ef', name === 'jump' && state.jumpSide < 0);
   }
   ctx.globalAlpha = 1;
 }
