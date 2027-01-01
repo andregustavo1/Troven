@@ -278,7 +278,7 @@ export class Ghost implements Peer {
     this.hot = max(0, this.hot - dt);
     this.noise = 0;
     field.think(mind, SPECIES[being.kind].legs, dt);
-    mind.says = null;
+    if (mind.says) { field.say(this, mind.says); mind.says = null; }
     if (this.badge.clan !== being.pack) this.badge = badgeOf(being);
     burn(being, dt, mind.asleep, mind.chill);
     if (!this.hot) mend(being, fullLife(being), dt, mind.asleep ? 160 : 420);

@@ -38,9 +38,10 @@ por um tempo.
 
 ## Comunicar
 
-Todos usam o corpo e o som: ameaça, alarme, caça, pedido de ajuda, saudação, calma, luto. Quem percebe interpreta pela
-espécie, temperamento e memória, e pode errar. O pinguim tem o "nutt"; os outros aprendem o que ele quer dizer pelo que
-acontece depois. Pedir paz e atacar é lembrado como traição.
+Todos entendem os sinais básicos desde o primeiro encontro. Uma voz pode fazer quem passeia parar e olhar para a origem.
+Um cumprimento pode ter resposta de outra espécie. A resposta não pede outra. Apontar direciona a atenção, sem ordenar uma caçada.
+O vínculo individual pesa na confiança. Um pedido de paz seguido de ataque ainda é uma traição. Ouvir um alerta avisa do perigo
+ali perto, sem criar antipatia permanente pelo acusado nem pela espécie dele.
 
 ## O tempo de sobra (`leisure.ts`)
 

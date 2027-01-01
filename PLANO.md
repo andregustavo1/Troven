@@ -198,12 +198,8 @@ O que está decidido. O primeiro piloto já está no jogo; o que ficou para depo
 ### Comunicação (pedida pelo usuário: sinais, alertas, ameaças e comunicação entre indivíduos)
 - Todos usam a mesma linguagem, a do corpo e a do som: ameaça, alarme, pedido de ajuda, saudação, calma, luto. Quem percebe
   interpreta do seu jeito, pela espécie, pelo temperamento e pelo que lembra do outro, e pode errar.
-- **O pinguim solta um "nutt"** (do usuário, inspirado no Sky: Children of the Light). Os outros da espécie fazem o mesmo som,
-  cada um no seu tom; cada espécie tem o jeito dela, e nem todas usam som.
-- O som é uma adição, não a única forma de interagir: o resto do que já estava pensado continua.
-- *Proposta nossa, dita a ele:* um toque é só o "nutt", que chama a atenção; segurar com uma direção junta um gesto: para cima
-  se ergue e ameaça, para baixo pede paz, para o lado aponta. Com algo na mão, o gesto mostra, oferece ou joga aquilo. As
-  outras espécies não nascem sabendo o que é um "nutt": aprendem pelo que ele faz com elas, e ele vai ganhando fama.
+- **4.0 (decidido)** Uma voz fixa por espécie vocal e um único círculo idêntico por emissão. Todas as espécies compreendem os sinais básicos. Sem aprendizado de idioma, fama global ou novos botões.
+- O pinguim solta um "nutt". O gesto vem da direção e do contexto. Para cima se ergue, para baixo pede paz, para o lado aponta.
 - Sinal não é ordem, e o barulho chega também a quem não se queria. Pedir paz e atacar é lembrado como traição.
 - Sem texto na tela. Só a troca com pinguins mostra o desenho do item.
 

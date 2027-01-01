@@ -467,7 +467,7 @@ const BODIES: Record<BodyKey, Species> = {
 const FOLK: Record<OldKey, Species> = {
   penguin: being(() => { throw new Error('O corpo do pinguim é o Player.'); }, [['#c8c2d8', '#f4f0ff']], {
     mass: 1, life: 4, walk: 70, run: 112, legs: { jump: 43, leap: 104, vines: true, walls: false, swim: 'dive', fly: false, wide: 0, tall: 3, drop: 700 }, size: [0.9, 1.1],
-    temper: mood(0.5, 0.35, 0.7, 0.6, 0.75, 0.45), diet: { fish: 1, meat: 0.8, bug: 0.6, fruit: 0.85 }, gifts: ['spear', 'gossip', 'rider'], hours: 'day', sight: 300, tame: 0.7, group: [3, 9], half: 8, tall: 27, gives: [], voice: ['nutt', 1, 0.8], brood: { clutch: [2, 3], wait: 0.5, grow: 1.8, rest: 0.9 } }),
+    temper: mood(0.5, 0.35, 0.7, 0.6, 0.75, 0.45), diet: { fish: 1, meat: 0.8, bug: 0.6, fruit: 0.85 }, gifts: ['spear', 'gossip', 'rider'], hours: 'day', sight: 300, tame: 0.7, group: [3, 9], half: 8, tall: 27, gives: [], voice: ['nutt', 1, 1.78], brood: { clutch: [2, 3], wait: 0.5, grow: 1.8, rest: 0.9 } }),
   snowman: being(() => new SnowRig(), [['#8a9ab8', '#f4f8ff']], {
     brood: { way: 'bud', clutch: [1, 1], rest: 2.4 }, mass: 2.2, life: 20, walk: 34, run: 40, legs: legs(0, 0, 3, 0, { swim: 'no', drop: 60 }), size: [0.9, 1.15], temper: mood(1, 0.8, 0.2, 0.25, 0.4), diet: { plant: 0.6 }, made: 'ore', homes: { valley: 3 }, tame: 0.1, half: 7, tall: 24,
     attacks: [claw(4, 14)], voice: null, gives: ['madeira', 'gelo'] }),

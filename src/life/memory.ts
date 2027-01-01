@@ -4,10 +4,10 @@ import { chance } from '../world/random';
 import { exitsOf } from '../world/spots';
 import type { FruitKey } from '../world/fruits';
 import type { Badge, Being } from './being';
-import { SPECIES, has, type Kind } from './species';
+import { SPECIES, type Kind } from './species';
 
 /**
- * A memória de cada um: os lugares por onde passou, o que aprendeu das outras espécies e dos sinais delas, do que gosta e
+ * A memória de cada um: os lugares por onde passou, o que aprendeu das outras espécies, do que gosta e
  * que jeito de agir lhe tem dado certo. Tudo vem do que ele mesmo viveu, desbota com o tempo e pode estar velho ou errado.
  */
 
@@ -82,14 +82,9 @@ export function route(b: Being, legs: Legs, from: string, to: string): string | 
 export function judge(b: Being, kind: Kind, by: number) {
   b.views[kind] = clamp((b.views[kind] ?? 0) + by * (by < 0 ? 1.25 - b.temper.tolerant * 0.6 : 1), -0.6, 0.6);
 }
-/** Quanto acredita no sinal de alguém, de -1 a 1: entre iguais todos se entendem; dos outros, aprende pelo que vem depois. */
+/** Todos entendem o sinal. Confiar em quem o deu é outra coisa. */
 export function credence(b: Being, who: Badge): number {
-  const learned = b.signs[who.kind] ?? 0;
-  const base = who.kind === b.kind ? 0.7 : has(b.kind, 'gossip') ? 0.35 : 0.08 + b.temper.curious * 0.22;
-  return clamp(base + learned + (b.bonds.get(who.id)?.like ?? 0) * 0.3, -1, 1);
-}
-export function heed(b: Being, kind: Kind, by: number) {
-  b.signs[kind] = clamp((b.signs[kind] ?? 0) + by, -1, 0.9);
+  return clamp(0.64 + (b.bonds.get(who.id)?.like ?? 0) * 0.45, 0.15, 1);
 }
 const CODES = new Map<string, number>();
 const codeOf = (what: string) => {

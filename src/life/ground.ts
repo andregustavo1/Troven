@@ -1,3 +1,4 @@
+import type { Mood } from './acts';
 import { hypot } from '../fast';
 import { isFood, type Item } from '../items';
 import type { Legs } from '../nav';
@@ -13,7 +14,7 @@ import { ages, spend } from './hunger';
 import type { Call, Clutch, Haunt, Life, Mark, Scene, Self, Thing } from './life';
 import type { Mind } from './mind';
 import { toward } from './senses';
-import { SPECIES, type Kind } from './species';
+import { SPECIES, has, type Kind } from './species';
 
 /** Dias que uma marca dura, e quantas cabem numa sala. */
 export const MARKED = 1.4;
@@ -192,9 +193,26 @@ export abstract class Ground<P extends Peer = Peer> implements Scene {
     return a.who;
   }
 
+  // Um só acontecimento para ouvidos, desenho e áudio. A decisão e a reação do corpo
+  // podem coincidir no mesmo passo. Só a primeira passa, inclusive na sala distante.
+  private readonly spoke = new WeakMap<Life, number>();
+
+  say(from: Life, mood: Mood) {
+    const kind = mood === 'reply' ? 'reply' : mood === 'greet' ? 'greet' : mood === 'threat' ? 'warning' : 'voice';
+    this.call({ from, kind, about: null, x: from.x, y: from.y, far: 170 });
+  }
+
+  protected voiced(_call: Call) {}
+
   call(call: Omit<Call, 'at'>) {
+    const { from, kind } = call;
+    if (!SPECIES[from.badge.kind].voice) return;
+    const interval = kind === 'voice' ? 2.4 : kind === 'calm' && has(from.badge.kind, 'calm') ? 2 : 0.45;
+    if (this.time - (this.spoke.get(from) ?? -Infinity) < interval) return;
+    this.spoke.set(from, this.time);
     const made = { ...call, at: this.time };
     this.calls.push(made);
+    this.voiced(made);
     if (call.far > 300) this.realm?.echo(made, this);
   }
   /** Para que lado fica um lugar, para quem mora nele ou o conhece. */

@@ -34,7 +34,7 @@ Cada toque na metade direita vale para o botão mais próximo. Uma ligação ou 
 O que ele faz depende do que há na mão e em volta, e o ícone mostra: **espetar ou arremessar** (lança na mão),
 **pegar**, **arrancar um pedaço** de um cadáver, **comer** (toque) ou **dar** (segurar diante de alguém), **pôr na forja
 e bater**, **abrir o mapa**, **subir na montaria** e, sem nada por perto, o **"nutt"** (espera de meio segundo).
-Segurando o "nutt" com o direcional, junta-se um gesto: para cima ameaça, para baixo pede paz, para o lado aponta.
+Segurando o "nutt" com o direcional, junta-se um gesto: para cima ameaça, para baixo pede paz, para o lado aponta. Gesto e voz juntos dão só um círculo. Um toque durante a fuga pode dar o alerta, e logo depois de apanhar pode pedir ajuda.
 
 ### Botão secundário
 

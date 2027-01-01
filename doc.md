@@ -68,7 +68,7 @@ Cada toque na metade direita vale para o botão mais próximo. Uma ligação ou 
 O que ele faz depende do que há na mão e em volta, e o ícone mostra: **espetar ou arremessar** (lança na mão),
 **pegar**, **arrancar um pedaço** de um cadáver, **comer** (toque) ou **dar** (segurar diante de alguém), **pôr na forja
 e bater**, **abrir o mapa**, **subir na montaria** e, sem nada por perto, o **"nutt"** (espera de meio segundo).
-Segurando o "nutt" com o direcional, junta-se um gesto: para cima ameaça, para baixo pede paz, para o lado aponta.
+Segurando o "nutt" com o direcional, junta-se um gesto: para cima ameaça, para baixo pede paz, para o lado aponta. Gesto e voz juntos dão só um círculo. Um toque durante a fuga pode dar o alerta, e logo depois de apanhar pode pedir ajuda.
 
 #### Botão secundário
 
@@ -445,9 +445,10 @@ por um tempo.
 
 ### Comunicar
 
-Todos usam o corpo e o som: ameaça, alarme, caça, pedido de ajuda, saudação, calma, luto. Quem percebe interpreta pela
-espécie, temperamento e memória, e pode errar. O pinguim tem o "nutt"; os outros aprendem o que ele quer dizer pelo que
-acontece depois. Pedir paz e atacar é lembrado como traição.
+Todos entendem os sinais básicos desde o primeiro encontro. Uma voz pode fazer quem passeia parar e olhar para a origem.
+Um cumprimento pode ter resposta de outra espécie. A resposta não pede outra. Apontar direciona a atenção, sem ordenar uma caçada.
+O vínculo individual pesa na confiança. Um pedido de paz seguido de ataque ainda é uma traição. Ouvir um alerta avisa do perigo
+ali perto, sem criar antipatia permanente pelo acusado nem pela espécie dele.
 
 ### O tempo de sobra (`leisure.ts`)
 
@@ -685,8 +686,8 @@ o eclipse 70 s e a cheia 0,3 dia (quase 4 min).
 - Só de gravações CC0, dos packs em `src/sfx/CREDITOS.md`, montadas por `tools/sfx.py`.
   Nunca sintetizar; variar volume e velocidade pode.
 - Efeitos: passos, pulo, mortal, pouso, deslize, espeto, mira, arremesso, cravar, pegar, guardar, forja, acerto, crítico,
-  dano, comer, água, raio, asas, bolhas e as vozes dos bichos (curtas e baixas). Cada repetição muda um pouco o tom.
-- A única voz do pinguim é o "nutt"; os outros a usam em tons próprios.
+  dano, comer, água, raio, asas, bolhas e as vozes dos bichos (curtas e baixas). Efeitos físicos podem variar entre repetições.
+- Cada espécie vocal tem uma amostra e afinação fixas, inclusive o "nutt" dos pinguins. Uma emissão desenha um único círculo branco junto à boca, igual para todos, mesmo com o áudio desligado. Passos e impactos são efeitos à parte.
 - O volume e o lado acompanham a distância na tela; debaixo d'água tudo abafa.
 - **Todo dano tem o som de pancada**, de quem quer que seja: mordida, garra, tiro, tremor, fogo ou lança. Ele se ouve da sala
   inteira, mais baixo quanto mais longe (`src/fade.ts`); os outros sons somem logo fora da tela.
@@ -2493,6 +2494,7 @@ comida, traz coisa bonita e entra na luta do outro. Vale entre criaturas e com v
 **Sinais.** Todos usam a mesma língua, a do corpo e a da voz: ameaça, alarme, chamado, pedido de ajuda, paz e dor. Quem percebe
 interpreta do seu jeito. Alarme de uma espécie serve às outras: a Corneta avisa meio mundo, e o Espia e o Cílio espalham o que viram.
 Quem chama ajuda também pode estar chamando um caçador.
+Um som fixo por espécie vocal e um círculo igual junto à boca. O corpo e a situação dão o sentido. Uma espécie pode responder à outra desde o primeiro encontro.
 
 **Coisas.** Criaturas pegam, levam, usam, roubam, disputam e dão objetos. As que têm mãos usam lança e lanterna. A lanterna vai presa na coxa: apagada de dia,
 acende sozinha no escuro, com a chama crescendo devagar. Uns poucos bichos, quase todos de lugar escuro, reagem à luz: uns se afastam, outros

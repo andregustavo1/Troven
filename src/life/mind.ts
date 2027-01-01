@@ -12,7 +12,7 @@ import { alert, nocturnal, prowl } from './clock';
 import { GRIP, HOLDING } from './grip';
 import { caloriesOf, craves, fed, full, grazes, hunts, lack, palatable, reserveOf } from './hunger';
 import type { Haunt, Life, Scene, Self, Thing } from './life';
-import { heed, judge, learn, note, recall, relish, skill, taste, turfOf, type Tactic } from './memory';
+import { judge, learn, note, recall, relish, skill, taste, turfOf, type Tactic } from './memory';
 import { clamp, smooth, type Track } from './senses';
 import { Leisure } from './leisure';
 import type { Dispute } from './society';
@@ -122,11 +122,10 @@ export class Mind extends Leisure {
     t.face = 1;
     this.scare(0.15 + share);
     feel(being, from.badge.id, { like: -sting * peer * (lied ? 0.5 : 0.3), fear: share * (1.15 - temper.brave) }, now);
-    // Daqui sai o que ele aprende: da espécie, dos sinais dela, do lugar, da presa e do jeito de atacar.
+    // Daqui sai o que ele aprende: da espécie, do lugar, da presa e do jeito de atacar.
     const { kind } = from.badge;
     judge(being, kind, -sting * 0.1);
-    if (lied) { heed(being, kind, -0.55); t.vow = 0; } else if (now - t.dared < 5) heed(being, kind, 0.16);
-    if (t.rung) { heed(being, t.rung, 0.2); t.rung = null; }
+    if (lied) t.vow = 0;
     note(being, being.room, now, { bad: share * 0.7 + 0.05 });
     // De um igual com quem não tinha rixa, o primeiro golpe passa por engano: encara e avisa. Se vier outro, é briga.
     if (this.peers(from) && !lied && share < 0.5 && being.life > fullLife(being) * 0.3 && this.duel?.id !== from.badge.id && t.like > -0.35 && now - t.amiss > 25) {
@@ -431,7 +430,7 @@ export class Mind extends Leisure {
       if (score > 0.02 && (act !== 'haul' || HOLDING.on)) list.push({ act, score: score * (0.86 + 0.28 * whim(being, act.length * 13 + act.charCodeAt(0), now, 0.12)), who, thing, fruit, about });
     };
     // Alguém o chamou: responde.
-    if (this.answers && now > this.answers) { this.answers = 0; if (!this.asleep) this.says ??= 'call'; }
+    if (this.answers && now > this.answers) { this.answers = 0; if (!this.asleep && !this.battle && !me.stunned) this.says ??= 'reply'; }
     if (this.feud && now - this.feud.since > 30) this.feud = null;
 
     // Só de estar vivo: descansar, passear, olhar em volta.
@@ -712,6 +711,12 @@ export class Mind extends Leisure {
     if (!best) return;
     this.settle(best, scene);
     this.act(scene, dt);
+    // Um ruído pode interromper um passeio, nunca uma fuga ou uma defesa.
+    if (this.attention && this.attention.until > now && (intent.act === 'idle' || intent.act === 'roam' || intent.act === 'watch')) {
+      intent.to = null;
+      intent.face = this.attention;
+      intent.pose.rear = 0.35;
+    }
   }
 
   /** O tempo e a terra: do que cai do céu, do que vem vindo, da água que sobe, do tremor, do frio e do calor. */
@@ -782,7 +787,7 @@ export class Mind extends Leisure {
       scene.call({ from: me, kind: 'help', about, x: me.x, y: me.y, far: 200 });
     } else if (o.act === 'warn' || o.act === 'contest') this.says = 'threat';
     else if (o.act === 'bow') this.says = 'fear';
-    else if (o.act === 'greet') this.says = 'happy';
+    else if (o.act === 'greet') this.says = 'greet';
     else if (o.act === 'play') this.says = 'happy';
     else if (o.act === 'inspect') this.says = 'ask';
     else if (o.act === 'mourn') {

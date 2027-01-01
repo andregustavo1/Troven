@@ -11,7 +11,7 @@ import { spend, strength } from './hunger';
 import type { Ink } from './ink';
 import type { Blow, Life, Outcome, Weapon } from './life';
 import { lookOf } from './look';
-import { bristles, type Mind, type Mood } from './mind';
+import { bristles, type Mind } from './mind';
 import { ease } from './rig';
 import { SlugRig, zonesOf } from './slugrig';
 import type { Attack } from './species';
@@ -230,10 +230,9 @@ export class Folk extends Actor {
     return super.take(b);
   }
 
-  say(mood: Mood) {
-    const before = this.talk;
-    super.say(mood);
-    if (this.talk !== before && this.talk > 0.5) this.voiced = 0.3;
+  voiceAt() {
+    this.voiced = 0.3;
+    return super.voiceAt();
   }
 
   protected sync(dt: number) {

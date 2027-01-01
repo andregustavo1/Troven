@@ -265,6 +265,7 @@ comida, traz coisa bonita e entra na luta do outro. Vale entre criaturas e com v
 **Sinais.** Todos usam a mesma língua, a do corpo e a da voz: ameaça, alarme, chamado, pedido de ajuda, paz e dor. Quem percebe
 interpreta do seu jeito. Alarme de uma espécie serve às outras: a Corneta avisa meio mundo, e o Espia e o Cílio espalham o que viram.
 Quem chama ajuda também pode estar chamando um caçador.
+Um som fixo por espécie vocal e um círculo igual junto à boca. O corpo e a situação dão o sentido. Uma espécie pode responder à outra desde o primeiro encontro.
 
 **Coisas.** Criaturas pegam, levam, usam, roubam, disputam e dão objetos. As que têm mãos usam lança e lanterna. A lanterna vai presa na coxa: apagada de dia,
 acende sozinha no escuro, com a chama crescendo devagar. Uns poucos bichos, quase todos de lugar escuro, reagem à luz: uns se afastam, outros

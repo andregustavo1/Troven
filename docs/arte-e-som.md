@@ -20,8 +20,8 @@
 - Só de gravações CC0, dos packs em [`src/sfx/CREDITOS.md`](../src/sfx/CREDITOS.md), montadas por `tools/sfx.py`.
   Nunca sintetizar; variar volume e velocidade pode.
 - Efeitos: passos, pulo, mortal, pouso, deslize, espeto, mira, arremesso, cravar, pegar, guardar, forja, acerto, crítico,
-  dano, comer, água, raio, asas, bolhas e as vozes dos bichos (curtas e baixas). Cada repetição muda um pouco o tom.
-- A única voz do pinguim é o "nutt"; os outros a usam em tons próprios.
+  dano, comer, água, raio, asas, bolhas e as vozes dos bichos (curtas e baixas). Efeitos físicos podem variar entre repetições.
+- Cada espécie vocal tem uma amostra e afinação fixas, inclusive o "nutt" dos pinguins. Uma emissão desenha um único círculo branco junto à boca, igual para todos, mesmo com o áudio desligado. Passos e impactos são efeitos à parte.
 - O volume e o lado acompanham a distância na tela; debaixo d'água tudo abafa.
 - **Todo dano tem o som de pancada**, de quem quer que seja: mordida, garra, tiro, tremor, fogo ou lança. Ele se ouve da sala
   inteira, mais baixo quanto mais longe (`src/fade.ts`); os outros sons somem logo fora da tela.

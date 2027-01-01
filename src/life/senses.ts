@@ -5,9 +5,9 @@ import { bondOf, claimOf, feel, fullLife, looks, massOf, might, preyFor, regard 
 import { ripe } from './brood';
 import { murk } from './climate';
 import { hunts } from './hunger';
-import { gapOf, type Life, type Scene, type Self } from './life';
-import { credence, heed, judge } from './memory';
-import { SPECIES, has, isApex, type Kind, type Species } from './species';
+import { gapOf, type Call, type Life, type Scene, type Self } from './life';
+import { credence, judge } from './memory';
+import { SPECIES, has, isApex, type Species } from './species';
 
 /**
  * Os sentidos: tudo o que alguém sabe dos outros passa por aqui. Ele vê, ouve e fareja, e do que percebe tira palpites:
@@ -60,11 +60,10 @@ export interface Track {
   prey: number;
   /** Já o viu, ouviu ou farejou bem o bastante para saber quem é? Até lá, é só mais um da espécie. */
   face: number;
-  /** Medo que lhe passaram dele, e de que espécie veio o aviso: só o tempo diz se era verdade. */
+  /** Perigo anunciado por alguém na sala. */
   rumor: number;
   /** Hora do último golpe de um igual que passou por engano. */
   amiss: number;
-  rung: Kind | null;
   /** Hora em que ele pediu paz, e em que o ameaçou de longe; zero é nunca. */
   vow: number;
   dared: number;
@@ -89,7 +88,9 @@ const armed = (l: Life) => (l.weapon === 'aimed' ? 1.5 : l.weapon === 'held' ? 1
 export class Senses {
   readonly tracks = new Map<number, Track>();
   protected readonly s: Species;
-  private heard = 0;
+  // Dois indivíduos podem chamar no mesmo instante, antes e depois desta cabeça pensar.
+  private readonly heard = new WeakSet<Call>();
+  protected attention: { x: number; y: number; until: number } | null = null;
   /** Vai responder a quem chamou, nesta hora; zero é ninguém. */
   protected answers = 0;
   private replied = -99;
@@ -102,6 +103,8 @@ export class Senses {
   /** Passa a mandar em outro corpo do mesmo indivíduo: o de perto do jogador ou o simples, de longe. */
   attach(me: Self): this {
     this.me = me;
+    this.answers = 0;
+    this.attention = null;
     for (const t of this.tracks.values()) t.gap = 999;
     return this;
   }
@@ -113,7 +116,7 @@ export class Senses {
       const { x, y, bulk } = life;
       this.tracks.set(id, (t = {
         life, sure: 0, x, y, known: 0, here: 0, gap: 999, coming: 0, bulk, frail: 0, sore: 0, lean: 0, noted: 0, eyes: 0, yields: false, after: 0, firm: 0, halts: 0, moving: false, heat: 0, unease: 0, bored: 0, warned: 0, threat: 0, odds: 0.5, like: 0, prey: 0,
-        face: 0, rumor: 0, amiss: -99, rung: null, vow: 0, dared: -99, called: 0, beckon: 0, dozing: 0, settled: 0,
+        face: 0, rumor: 0, amiss: -99, vow: 0, dared: -99, called: 0, beckon: 0, dozing: 0, settled: 0,
       }));
     }
     // Quem saiu e voltou é outro corpo com o mesmo dono.
@@ -191,15 +194,9 @@ export class Senses {
     const { kind } = t.life.badge;
     t.called = max(0, t.called - dt / 9);
     t.beckon = max(0, t.beckon - dt / 7);
-    if (t.rumor > 0 && (t.rumor -= dt / 8) <= 0) {
-      t.rumor = 0;
-      // O alarme de outra espécie valeu? Quem grita à toa deixa de ser ouvido.
-      if (t.rung) heed(being, t.rung, t.threat > 0.3 || t.eyes > 0.5 ? 0.12 : -0.035);
-      t.rung = null;
-    }
+    t.rumor = max(0, t.rumor - dt / 8);
     if (t.vow && now - t.vow > 9) {
       t.vow = 0;
-      heed(being, kind, 0.05);
       feel(being, t.life.badge.id, { like: 0.035 * (kind === being.kind ? 1 : this.s.tame), fear: -0.05 }, now);
     }
   }
@@ -240,7 +237,7 @@ export class Senses {
     if (o.sign) this.gesture(t, view, scene, dt);
   }
 
-  /** O que o corpo do outro diz: ele entende tanto quanto acredita, e isso se aprende. */
+  /** A confiança em quem gesticula pesa na resposta. */
   private gesture(t: Track, view: number, scene: Scene, dt: number) {
     const { being } = this.me;
     const o = t.life;
@@ -268,19 +265,18 @@ export class Senses {
   private point(at: Life, faith: number, now: number) {
     const p = this.know(at);
     if (p.sure < 0.5) { p.sure = 0.5; [p.x, p.y] = [at.x, at.y]; p.here = now; }
-    p.called = max(p.called, faith);
+    this.attention = { x: p.x, y: p.y, until: now + faith };
   }
 
-  /**
-   * O que os outros gritam. A voz já diz quem é e onde está; o que ela quer dizer, entre iguais, se sabe de nascença, e das
-   * outras espécies se aprende: se depois do alarme veio mesmo o perigo, da próxima vez vale como o de um irmão.
-   */
+  /** Mesma língua desde o primeiro encontro. Ouvir um aviso não cria uma inimizade. */
   private listen(scene: Scene) {
     const { me, s } = this;
     const { being } = me;
     const now = scene.time;
     for (const c of scene.calls) {
-      if (c.at <= this.heard || c.from === me || hypot(c.x - me.x, c.y - me.y) > c.far + s.ears * 0.4) continue;
+      if (c.from === me || this.heard.has(c)) continue;
+      this.heard.add(c);
+      if (hypot(c.x - me.x, c.y - me.y) > c.far + s.ears * 0.4) continue;
       const { badge } = c.from;
       const trust = regard(being, badge);
       const faith = credence(being, badge);
@@ -288,6 +284,14 @@ export class Senses {
       by.face = 1;
       by.here = now;
       if (by.sure < 0.5) { by.sure = 0.5; [by.x, by.y] = [c.x, c.y]; }
+      if (!this.attention || this.attention.until <= now || c.kind === 'alarm' || c.kind === 'help') {
+        this.attention = { x: c.x, y: c.y, until: now + 0.55 };
+      }
+      if (c.kind === 'point') {
+        if (c.about && c.about !== me && !c.about.dead && scene.clear(me.x, me.y, c.x, c.y)) this.point(c.about, faith, now);
+        continue;
+      }
+      if (c.kind === 'warning' || c.kind === 'voice' || c.kind === 'reply') continue;
       if (c.kind === 'calm') {
         if (has(badge.kind, 'calm')) this.soothe(0.12);
         else this.appease(by, faith * 0.5, now);
@@ -295,8 +299,8 @@ export class Senses {
       }
       if (c.kind === 'greet' || c.kind === 'here' || c.kind === 'court') {
         by.beckon = min(1, by.beckon + max(0, 0.25 + faith * 0.5));
-        // Quem é da mesma fala responde; os outros só viram a cabeça.
-        if (badge.kind === being.kind && trust > -0.2 && now > this.replied + 7) { this.replied = now; this.answers = now + 0.35 + chance(being.id, Math.floor(now), 41) * 0.9; }
+        // A resposta só chama a atenção. Não abre outra conversa.
+        if (trust > -0.2 && by.heat < 0.2 && by.threat < 0.35 && now > this.replied + 7) { this.replied = now; this.answers = now + 0.35 + chance(being.id, Math.floor(now), 41) * 0.9; }
         continue;
       }
       if (!c.about) continue;
@@ -313,14 +317,10 @@ export class Senses {
       if (c.kind === 'alarm') {
         t.rumor = min(1, t.rumor + max(0, faith) * 0.6 + max(0, trust) * 0.25);
         t.unease = min(1, t.unease + 0.2);
-        if (badge.kind !== being.kind) t.rung ??= badge.kind;
       }
       if (c.kind === 'hunt') t.called = max(t.called, max(trust, faith * 0.6));
-      if (c.kind === 'help') { t.heat = min(1, t.heat + trust * being.temper.loyal * 0.4); t.called = max(t.called, trust * 0.8); }
-      // Fama corre: quem ouve mal de alguém já não o recebe igual.
-      if (c.kind === 'alarm' || c.kind === 'help') { feel(being, c.about.badge.id, { like: -0.04 * max(trust, faith) }, now); judge(being, c.about.badge.kind, -0.006 * max(trust, faith)); }
+      if (c.kind === 'help') { t.heat = min(1, t.heat + max(0, trust) * being.temper.loyal * 0.4); t.called = max(t.called, trust * 0.8); }
     }
-    this.heard = now;
   }
   /** Alguém o acalma. */
   soothe(k: number) {

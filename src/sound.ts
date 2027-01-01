@@ -12,6 +12,8 @@ export type SoundName =
   | 'chirp' | 'click' | 'buzz' | 'bell' | 'puff' | 'purr' | 'hiss' | 'growl' | 'roar' | 'low' | 'deep' | 'horn' | 'stone' | 'wail' | 'wheeze' | 'shriek' | 'zap';
 
 export interface SoundOptions {
+  /** A mesma amostra e afinação em todas as emissões desta espécie. */
+  fixed?: boolean;
   volume?: number;
   /** Velocidade e tom: 1 é o original. */
   rate?: number;
@@ -30,6 +32,7 @@ export class Sound {
   private master: GainNode | null = null;
   private beds: Ambience | null = null;
   private buffers = new Map<string, AudioBuffer[]>();
+  private fixedSample = new Map<string, AudioBuffer>();
   private lastPick = new Map<string, number>();
 
   private hushed = false;
@@ -120,6 +123,7 @@ export class Sound {
       try {
         const buffer = await decoder.decodeAudioData(await (await fetch(url)).arrayBuffer());
         const name = path.replace(/^.*\/|(-\d+)?\.wav$/g, '');
+        if (!/-\d+\.wav$/.test(path) || path.endsWith('-1.wav')) this.fixedSample.set(name, buffer);
         const list = this.buffers.get(name);
         if (list) list.push(buffer);
         else this.buffers.set(name, [buffer]);
@@ -141,18 +145,22 @@ export class Sound {
   }
 
   /** Toca uma variação e devolve como interrompê-la. */
-  play(name: SoundName | (string & {}), { volume = 1, rate = 1, pan = 0 }: SoundOptions = {}): () => void {
+  play(name: SoundName | (string & {}), { volume = 1, rate = 1, pan = 0, fixed = false }: SoundOptions = {}): () => void {
     const { ctx, out } = this;
     const list = this.buffers.get(name);
     // Com o áudio bloqueado, tocar acumularia sons para sair todos de uma vez.
     if (!ctx || !out || !list || ctx.state !== 'running') return () => {};
-    let pick = Math.floor(Math.random() * list.length);
-    if (pick === this.lastPick.get(name)) pick = (pick + 1) % list.length;
-    this.lastPick.set(name, pick);
-
     const source = ctx.createBufferSource();
-    source.buffer = list[pick]!;
-    source.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * JITTER);
+    if (fixed) {
+      source.buffer = this.fixedSample.get(name) ?? list[0]!;
+      source.playbackRate.value = rate;
+    } else {
+      let pick = Math.floor(Math.random() * list.length);
+      if (pick === this.lastPick.get(name)) pick = (pick + 1) % list.length;
+      this.lastPick.set(name, pick);
+      source.buffer = list[pick]!;
+      source.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * JITTER);
+    }
     const gain = ctx.createGain();
     gain.gain.value = volume;
     const panner = ctx.createStereoPanner();

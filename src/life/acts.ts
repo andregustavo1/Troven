@@ -46,7 +46,7 @@ export interface Intent {
   since: number;
 }
 /** O que a boca dele diz ao mudar de ideia. */
-export type Mood = 'threat' | 'alarm' | 'call' | 'hurt' | 'happy' | 'ask' | 'fear' | 'die';
+export type Mood = 'threat' | 'alarm' | 'call' | 'hurt' | 'happy' | 'ask' | 'fear' | 'die' | 'reply' | 'greet';
 
 /** O passo miúdo também existe abaixo da caminhada. A mesma escolha vale nas duas escalas do mundo. */
 export function strideSpeed(intent: Intent, walk: number, run: number): number {
