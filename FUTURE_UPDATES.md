@@ -11,7 +11,7 @@ O jogo está na **4.0.4**. Cada atualização grande é um número do meio (4.1,
 | Versão | Atualização | Situação |
 |---|---|---|
 | **4.0.x** | [O que ficou para trás](#40x-o-que-ficou-para-trás) | defeitos, polimento e perguntas em aberto, entre uma versão e outra |
-| **4.1** | [Armas: pontas, almas e lendárias](#41-armas-pontas-almas-e-lendárias) | planejada, sai toda de uma vez |
+| **4.1** | [Armas: pontas, almas e lendárias](#41-armas-pontas-almas-e-lendárias) | **pronta para fazer**, sai toda de uma vez |
 | **4.2** | [Exploração: karma e mundo mais vivo](#42-karma-e-mundo-mais-vivo) | planejada |
 | **4.3** | [Exploração: caçadas e gigantes](#43-caçadas-e-gigantes) | planejada |
 | **4.4** | [Exploração: segredos, trocas e lanternas vivas](#44-segredos-trocas-e-lanternas-vivas) | ideias fechadas, falta detalhar |
@@ -53,8 +53,6 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 
 ## Para o usuário decidir
 - [ ] O jeito e a velocidade do sem-rosto curvado, antes de levar aos outros gigantes.
-- [ ] As 17 lanças com a ponta mais fina e o cabo mais comprido. Gostou do desenho, mas não confirmou o tamanho.
-- [ ] O ritmo das lanças mais pesadas: passaram de um segundo entre golpes. Ficaram lentas demais?
 - [ ] As sugestões marcadas como **Nosso** nas atualizações acima.
 
 ---
@@ -80,8 +78,13 @@ Tudo sai de uma vez, na mesma versão.
 | **Fisgar** | crava no arremesso e atrasa o bicho |
 
 - Perfurar foi recusada.
+- **O peso é gosto do jogador, não vantagem:** leve e pesada dão o mesmo dano ao longo do tempo. Uma pequena diferença não tem problema.
+- O ritmo das lanças pesadas está bom, e o tamanho das 17 lanças está aprovado: as peças lendárias seguem essa medida.
 
 **Nosso**
+- *Conferido no código:* o dano e a espera crescem na mesma proporção do peso, e a espera conta desde o começo do golpe. Batendo sem parar, dá no mesmo. A pesada perde um pouco por andar mais devagar, já que o dano vem também da velocidade.
+- O que muda é o jeito: a pesada bate forte e castiga quem erra; a leve acerta mais vezes e perdoa mais.
+- **O efeito da ponta acompanha o dano de cada golpe**, para essa igualdade não se perder: senão a lança leve, que acerta mais vezes, cortaria, tontearia e atrasaria mais que a pesada.
 - As três pontas dão o mesmo dano: muda só o efeito.
 - Os outros pinguins de lança têm os mesmos efeitos.
 - Material comum continua sem queimar nem congelar.
@@ -129,13 +132,14 @@ Tudo sai de uma vez, na mesma versão.
 
 **Decidido**
 - O bote **não é só parado**: apontando o direcional para algum lado e segurando o botão de pulo, ele também arma.
+- Aceito, **para testar**: correndo, o pulo comum passa a sair ao soltar o botão. Se incomodar na mão, rever.
 
 **Como é hoje**
 - Correndo, o pulo sai na hora em que se aperta o botão, e por isso não dá para armar (`hold`, em `src/player.ts`).
 
 **Nosso**
 - Segurar freia o pinguim e arma; soltar dispara para o lado apontado. Um toque rápido continua sendo o pulo, com o embalo que ele tinha.
-- O preço: correndo, o pulo passa a sair ao soltar o botão, como já acontece parado. O tempo de um toque precisa ser um pouco maior em movimento, para um pulo comum não frear a corrida.
+- O tempo de um toque precisa ser um pouco maior em movimento, para um pulo comum não frear a corrida.
 - Se o chão acabar com o botão apertado, o pulo sai na hora, para ninguém cair de uma beira por causa disso.
 - Deslizar, abaixar, o salto no meio do deslize e o impulso na parede não mudam.
 - Vale igual para os outros pinguins, quando andam para atacar ou fugir.
