@@ -16,7 +16,7 @@ import { heed, judge, learn, note, recall, relish, skill, taste, turfOf, type Ta
 import { clamp, smooth, type Track } from './senses';
 import { Leisure } from './leisure';
 import type { Dispute } from './society';
-import { SPECIES, has, isApex, rangeOf, snug, vassal } from './species';
+import { DAZZLE, SPECIES, has, isApex, rangeOf, snug, vassal } from './species';
 
 export * from './acts';
 
@@ -518,6 +518,15 @@ export class Mind extends Leisure {
 
       // Quem ele leva, ou o leva, já está resolvido.
       if (o === me.steed || o === me.rider) continue;
+
+      // Uma luz forte chegando: uns se afastam dela, outros se encolhem, e uns poucos vêm ver o que é.
+      const dazzle = o.glow > 0.6 && t.gap < 110 && badge.kind !== being.kind ? DAZZLE[being.kind] : undefined;
+      if (dazzle) {
+        const glare = o.glow * (0.35 + near * 0.65) * (1 - drive * 0.4);
+        if (dazzle === 'drawn') { if (t.gap > 30) put('inspect', glare * 0.95 * (0.5 + temper.curious * 0.6) * (0.3 + awake * 0.7) * (1 - t.unease * 0.55), t); }
+        else if (dazzle === 'still') { if (t.gap < 75) put('freeze', glare * 0.62, t); }
+        else put(t.gap < 30 ? 'hide' : 'back', glare * (0.95 - temper.brave * 0.25), t);
+      }
 
       // Fugir, esconder-se ou só se afastar.
       const shy = 1.4 - temper.brave * 0.85;

@@ -3,9 +3,10 @@ import { Game, TICK } from './game';
 import { drawChart } from './chart';
 import { drawHud } from './hud';
 import { Input, type View } from './input';
-import { mishap } from './mishap';
+import { mishap, onMishap } from './mishap';
 import { Pause } from './pause';
 import { openLogin } from './login';
+import { openDiary } from './diary';
 import { cloud, forget, load, store } from './saved';
 import { Sound } from './sound';
 import { TurnScreen, isUpright } from './turn';
@@ -55,7 +56,9 @@ const pause: Pause = new Pause(view, world, () => {
 }, {
   get state() { return cloud.state; },
   open: () => { if (cloud.inside) { keep(); send(); } else openLogin(cloud, () => { keep(); send(); }); },
-});
+}, () => openDiary(world));
+onMishap((text) => world.log.note(world.time, 'erro', text));
+world.log.note(world.time, 'eu', 'abriu', new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }));
 let ended = false;
 input.menu = pause;
 const hush = () => sound.hush(upright || pause.on || pause.muted);

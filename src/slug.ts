@@ -1,4 +1,5 @@
 import { Gaze, type Sight } from './gaze';
+import type { LampKey } from './items';
 import type { Act, Carry, Held, Plot, Point } from './penguin';
 import { TUNING, airTime, type Player, type PlayerEvent } from './player';
 
@@ -28,6 +29,10 @@ export const HERO: Look = {
   scarf: '#d8343c', scarfLow: '#9c2036', bag: true,
 };
 /** A bolsa da coxa, aprovada. */
+/** A lanterna na coxa, menor que a da mão: o metal e o vidro apagado de cada modelo. */
+const LAMP = { ahead: 3.5, down: 1, rows: ['..o..', '.bbb.', 'ogggo', 'ogggo', '.bbb.'], looks: {
+  ferro: ['#a8804a', '#5a6478'], papel: ['#c8323c', '#8a4a40'], gelo: ['#b8e4f8', '#4a88c8'], caveira: ['#e8dcc0', '#5a4a48'], concha: ['#e8a0b4', '#9a6a80'], cristal: ['#d8b0ff', '#5a3a90'],
+} satisfies Record<LampKey, readonly [string, string]> } as const;
 const BAG = { rows: ['.lllllll.', 'lllllllbk', 'bbbbbbbbk', 'bbbggbbbk', 'bkkggkkbk', 'bbbbbbbbk', '.kkkkkkk.'], colors: { k: '#3a2218', b: '#8a5430', l: '#b5773f', g: '#f0c24a' } as Record<string, string> };
 const CROWN = ['g.g.g', 'ggrgg', 'yyyyy'];
 /** O que o corpo diz ou faz sem ser golpe: crescer para ameaçar, curvar-se em paz, apontar, chamar, comer, estender o que tem na mão. */
@@ -716,6 +721,7 @@ export class Slug {
     this.drawExtra(put, head, spin);
     if (held && !held.behind) held.draw();
     this.drawArm(put, chest, held, spin);
+    this.drawLamp(put, player, hip, spin);
     // Os cortes por último: a nadadeira não os esconde.
     if (!player.dead) this.drawIlls(put, hip, chest, head, f, true);
   }
@@ -774,6 +780,31 @@ export class Slug {
 
   /** Dormindo, só respira de olhos fechados. */
   asleep = false;
+  /** A lanterna presa na coxa: o modelo, a cor do fogo e quanto dele está aceso. */
+  lamp: { look?: LampKey; color: number; level: number } | null = null;
+
+  /** Onde pende a lanterna, no mundo. */
+  thighAt(player: Player): Point { return this.world(player, at(this.hip.x + player.facing * LAMP.ahead * this.size, this.hip.y + LAMP.down * this.size)); }
+  /** Fica do lado da frente da coxa, sempre em pé, e balança um pouco com o passo. */
+  private drawLamp(put: Plot, player: Player, hip: Point, spin: number) {
+    const { lamp } = this;
+    if (!lamp) return;
+    const q = turned(at(player.facing * LAMP.ahead * this.size, LAMP.down * this.size), spin);
+    const [x, y] = [Math.round(hip.x + q.x + clamp(-player.vx / 130, -1, 1) * 0.8), Math.round(hip.y + q.y)];
+    const [metal, glass] = LAMP.looks[lamp.look ?? 'ferro'];
+    const fire = `#${[lamp.color, lamp.color >> 8, lamp.color >> 16].map((v) => (v & 255).toString(16).padStart(2, '0')).join('')}`;
+    LAMP.rows.forEach((row, j) => [...row].forEach((c, i) => {
+      if (c === '.') return;
+      let color = c === 'o' ? '#2a1e1a' : c === 'b' ? metal : glass;
+      if (c === 'g') {
+        // A chama nasce de um ponto no fundo do vidro, sobe e só depois o enche.
+        const far = (j === 3 ? 0 : 0.35) + (i === 2 ? 0 : 0.3);
+        const flick = Math.sin(this.time * 17 + i * 2 + j) * 0.06;
+        if (lamp.level > 0 && lamp.level + flick * lamp.level > far) color = i === 2 && lamp.level > (j === 3 ? 0.25 : 0.8) ? '#ffffff' : fire;
+      }
+      put(x + i - 2, y + j - 2, color);
+    }));
+  }
 
   /** A bolsa vai presa na coxa e gira com o corpo. */
   private drawBag(put: Plot, player: Player, hip: Point, chest: Point, spin: number) {

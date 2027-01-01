@@ -1,3 +1,5 @@
+import type { Log } from './world/chronicle';
+
 /**
  * O mundo na nuvem, para continuar em qualquer aparelho. Quem manda é sempre o aparelho: sem rede ou sem conta, o jogo é
  * o mesmo de antes. Aqui só se decide, com a rede de volta, qual dos dois mundos segue; o outro vai para a reserva.
@@ -123,10 +125,16 @@ export class Cloud {
         throw new Error(`entrada ${r.status}`);
       }
     }
-    const r = await this.net(`${HOME}/rest/v1/${path}`, { ...init, signal, headers: { apikey: KEY, Authorization: `Bearer ${this.pass.access}`, 'Content-Type': 'application/json' } });
+    const r = await this.net(`${HOME}/rest/v1/${path}`, { ...init, signal, headers: { apikey: KEY, Authorization: `Bearer ${this.pass.access}`, 'Content-Type': 'application/json', ...(init.headers as Record<string, string> | undefined) } });
     if (r.status === 401) { this.pass.until = 0; keep(PASS, this.pass); }
     if (!r.ok) throw new Error(`nuvem ${r.status}`);
     return r;
+  }
+
+  private async tell(text: string, { seed, time }: Here, signal: AbortSignal) {
+    const { log } = JSON.parse(text) as { log?: Log };
+    if (!log) return;
+    await this.ask('logs?on_conflict=player,seed', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ seed, time, saved: this.note.saved, days: [...log.days, log.today], events: log.events }) }, signal);
   }
 
   // ------------------------------------------------------------------ os dois mundos
@@ -182,6 +190,8 @@ export class Cloud {
     if (!answer?.done) return false;
     Object.assign(note, { base: answer.now_rev, dirty: at !== this.count, anew: note.anew && !fresh, split: false });
     this.jot();
+    // O diário vai também em aberto, para dar para consultar. Se falhar, o mundo já está a salvo.
+    await this.tell(text!, here!, signal).catch(() => {});
     return true;
   }
 }

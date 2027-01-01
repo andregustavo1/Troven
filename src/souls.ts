@@ -19,6 +19,7 @@ export const SOULS: Readonly<Partial<Record<Kind, Soul>>> = {
   fenix: soul('#b8321f #f8a72c #ffe489 #ffffff', '.b..b..b./..b.b.b../..#####../.###s###./.#e#s#e#./.##e#e##./..##b##../...bbb.../....b....'),
   espiral: soul('#1a6a6a #3ad0c0 #a8fff0 #ffffff', '..#####../.#sssss#./#s#####s#/#s#sss#s#/#s#s#s#s#/#s#s##s##/.#s#ss##./..#####..'),
   ursorei: soul('#1b2f9e #2368ec #45b8ff #e6fbff', '.bb...bb./b##b.b##b/.#######./#########/#e#####e#/#ee###ee#/####b####/.##bsb##./..#####..'),
+  zagaia: soul('#4a1a6a #e0482a #ffd08a #fff8e0', 's.b.s.b.s/b.b#s#b.b/#bb###bb#/##sssss##/##seseb##/.#sssss#./.##sbs##./..#sss#../...###...'),
   skraev: soul('#0f5a7a #35c8d0 #b0fff4 #ffffff', 'b..sss..b/#b.sss.b#/##b...b##/.#######./#########/#ee#s#ee#/##ee#ee##/.##bsb##./..##b##..'),
   alfa: soul('#4a0616 #d01a30 #ff6a4a #ffe4d0', 'b.......b/.b#...#b./b.#####.b/.b##s##b./.#ee#ee#./.##eee##./..#####../..#b#b#../...###...'),
   leviata: soul('#102a6a #2a6ad0 #6ac8f0 #e0fbff', '#.......#/##.....##/.##.#.##./.#######./##e#s#e##/#ee#s#ee#/.#######./..#.#.#../..#...#..'),

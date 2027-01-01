@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { Actor } from '../src/life/actor';
 import { reserveOf } from '../src/life/hunger';
 import { SPECIES, type Kind } from '../src/life/species';
-import { Folk, tend } from '../src/life/folk';
+import { leftovers } from '../src/life/blows';
+import { Folk, Wick, tend } from '../src/life/folk';
 import { World } from '../src/world/ecology';
 import { arena, floorOf, hero, put, run, someone, still } from './arena';
 
@@ -132,7 +133,7 @@ describe('lanternas', () => {
     expect([l.fuel, full]).toEqual([1, 1]);
   });
   it('há de todos os modelos, e as de um mundo antigo ganham o seu uma vez só', () => {
-    const looks = (w: World) => [...[...w.fields.values()].flatMap((f) => f.things.map((t) => t.item)), ...[...w.beings.values()].flatMap((b) => [b.carry, ...b.bag])].flatMap((i) => (i?.type === 'lantern' ? [i.look] : []));
+    const looks = (w: World) => [...[...w.fields.values()].flatMap((f) => f.things.map((t) => t.item)), ...[...w.beings.values()].flatMap((b) => [b.carry, b.belt, ...b.bag])].flatMap((i) => (i?.type === 'lantern' ? [i.look] : []));
     for (const seed of [11, 12, 13]) {
       const w = new World(seed);
       expect(new Set(looks(w)).size).toBe(6);
@@ -142,14 +143,52 @@ describe('lanternas', () => {
     }
   });
   it('existem no mundo, e um mundo guardado antes delas as ganha uma vez só', () => {
-    const count = (w: World) => JSON.stringify([...w.beings.values()].map((b) => [b.bag, b.carry])).split('"lantern"').length + [...w.fields.values()].flatMap((f) => f.things).filter((t) => t.item.type === 'lantern').length - 1;
+    const count = (w: World) => JSON.stringify([...w.beings.values()].map((b) => [b.bag, b.carry, b.belt])).split('"lantern"').length + [...w.fields.values()].flatMap((f) => f.things).filter((t) => t.item.type === 'lantern').length - 1;
     const w = new World(11);
     const n = count(w);
     expect(n).toBeGreaterThan(5);
     expect(count(World.load(w.save())!)).toBe(n);
-    for (const b of w.beings.values()) b.bag = b.bag.map((i) => (i?.type === 'lantern' ? null : i));
+    for (const b of w.beings.values()) b.belt = null;
     for (const f of w.fields.values()) f.things = f.things.filter((t) => t.item.type !== 'lantern');
     expect(count(World.load(w.save())!)).toBeGreaterThan(5);
+  });
+});
+
+describe('a lanterna na coxa', () => {
+  const lit = (fuel = 1) => ({ type: 'lantern' as const, fuel, color: 0xffffffff });
+  it('acende sozinha no escuro, com a chama crescendo devagar, e apaga no claro', () => {
+    const wick = new Wick();
+    const l = lit();
+    wick.step(0.1, l, 1);
+    expect(wick.light(l)).toBeNull();
+    const reach: number[] = [];
+    for (let i = 0; i < 35; i++) { wick.step(0.1, l, 0.1); reach.push(wick.light(l)!.r); }
+    expect(reach.every((r, i) => !i || r >= reach[i - 1]!)).toBe(true);
+    expect(reach[0]!).toBeLessThan(reach[34]! * 0.25);
+    expect(reach[9]!).toBeLessThan(reach[34]! * 0.7);
+    // Na penumbra não fica piscando: continua como estava.
+    for (let i = 0; i < 20; i++) wick.step(0.1, l, 0.55);
+    expect(wick.level).toBe(1);
+    for (let i = 0; i < 20; i++) wick.step(0.1, l, 1);
+    expect(wick.light(l)).toBeNull();
+    for (let i = 0; i < 20; i++) wick.step(0.1, l, 0.55);
+    expect(wick.level).toBe(0);
+  });
+  it('não gasta apagada, não ocupa a bolsa nem a mão, e cai com quem morre', () => {
+    const l = lit(0.5);
+    tend(l, 10, 0, 0, [], false);
+    expect(l.fuel).toBe(0.5);
+    const stage = arena();
+    const h = hero(stage, 200);
+    run(stage, 0.3, h);
+    expect(h.receive(l, h)).toBe(true);
+    expect([h.being.belt, h.being.carry, h.being.bag.every((i) => i === null)]).toEqual([l, null, true]);
+    h.unhook();
+    expect([h.being.belt, h.being.carry]).toEqual([null, l]);
+    h.unhook();
+    expect([h.being.belt, h.being.carry]).toEqual([l, null]);
+    expect(leftovers(h.being, Math.random)).toContain(l);
+    expect(h.being.belt).toBeNull();
   });
 });
 

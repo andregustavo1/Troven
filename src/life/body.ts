@@ -48,6 +48,8 @@ export class Body {
   run = 90;
   /** Quanto as feridas e o cansaço tiram da velocidade e do pulo. */
   limp = 1;
+  /** Rapidez do pulo: fraco, chega ao mesmo lugar, mais devagar. */
+  spry = 1;
   /** Quanto os pés seguram no chão: 1 é o normal; mais, fincado; menos, largado. */
   grit = 1;
   legs: Legs;
@@ -447,9 +449,9 @@ export class Body {
     const from = this.foot;
     let feet: number;
     if (leap) {
-      leap.t += dt;
-      this.vx = leap.vx;
-      this.vy = leap.vy + LEAP_G * leap.t;
+      leap.t += dt * this.spry;
+      this.vx = leap.vx * this.spry;
+      this.vy = (leap.vy + LEAP_G * leap.t) * this.spry;
       feet = leap.y0 + leap.vy * leap.t + (LEAP_G * leap.t * leap.t) / 2;
       // Depois do impulso, só vai para o lado quando os pés passam da beira.
       const x = leap.x0 + (leap.kick ? clamp((leap.t - leap.over!) / (leap.time - leap.over!), 0, 1) * (leap.to.x - leap.x0) : leap.vx * leap.t);

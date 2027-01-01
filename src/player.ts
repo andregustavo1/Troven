@@ -234,6 +234,10 @@ export class Player {
   aloft: number | null = null;
   /** O que a fome e as feridas deixam da velocidade, de 0 a 1. A altura do pulo não muda. */
   vigor = 1;
+  /** Rapidez do pulo: fraco, ele chega à mesma altura, mais devagar. */
+  spring = 1;
+  /** A do pulo que está dando. */
+  private lift = 1;
 
   /** Quanto o peso da lança muda corrida, pulo, deslize e bote. */
   get pace() {
@@ -645,7 +649,7 @@ export class Player {
       else {
         const leap = kind === 'jump' ? null : kind;
         const height = (leap === 'pounce' ? t.pounceHeight : leap ? t.slideJumpHeight : t.jumpHeight) * this.pace;
-        this.vy = -Math.sqrt(2 * t.gravity * height);
+        this.vy = -this.bound(height);
         this.grounded = false;
         this.duck = -1;
         this.coil = 0;
@@ -667,7 +671,7 @@ export class Player {
     if (this.wallReady && this.buffer > 0 && this.queued !== 'duck') {
       this.buffer = 0;
       this.kicked = true;
-      this.vy = -Math.sqrt(2 * t.gravity * t.wallJumpHeight * this.pace);
+      this.vy = -this.bound(t.wallJumpHeight * this.pace);
       const away = input.axis * this.wall < 0;
       this.facing = this.wall > 0 === away ? -1 : 1;
       this.vx = away ? this.facing * t.wallSpeed : 0;
@@ -688,8 +692,9 @@ export class Player {
       this.vy = 40;
     }
 
-    if (!this.grounded) {
-      const g = t.gravity * (this.vy >= 0 ? t.fallGravity : 1);
+    if (this.grounded) this.lift = 1;
+    else {
+      const g = t.gravity * this.lift ** 2 * (this.vy >= 0 ? t.fallGravity : 1);
       const before = this.vy;
       const held = this.leaning !== 0 && this.vy >= 0 && !down;
       this.vy = held ? approach(this.vy, t.wallFall, (this.vy > t.wallFall ? t.wallGrip : g) * dt) : Math.min(this.vy + g * dt, t.maxFall);
@@ -778,6 +783,12 @@ export class Player {
     return true;
   }
 
+  /** A velocidade de saída de um pulo que chega a essa altura. */
+  private bound(height: number) {
+    this.lift = this.spring;
+    return Math.sqrt(2 * TUNING.gravity * height) * this.lift;
+  }
+
   private climb(dt: number, input: Controls, land: Land, events: PlayerEvent[]) {
     const t = TUNING;
     const vine = this.vine!;
@@ -795,7 +806,7 @@ export class Player {
         this.vy = 30;
         this.let!.left = 1.2;
       } else {
-        this.vy = -Math.sqrt(2 * t.gravity * t.climbJump * this.pace);
+        this.vy = -this.bound(t.climbJump * this.pace);
         this.vx = input.axis * t.climbLeap * m;
         this.carrying = true;
         this.through = t.throughTime;
@@ -851,7 +862,7 @@ export class Player {
       if (surface && aimY < 0.5) {
         // Salta para fora d'água.
         this.swimming = false;
-        this.vy = -Math.sqrt(2 * t.gravity * SWIM.leap * this.pace);
+        this.vy = -this.bound(SWIM.leap * this.pace);
         if (input.axis) this.vx = input.axis * Math.max(Math.abs(this.vx), SWIM.leapSpeed * m);
         this.carrying = true;
         this.y -= Math.max(0, depth - SWIM.deep + 1);

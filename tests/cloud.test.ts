@@ -34,13 +34,14 @@ describe('qual mundo segue', () => {
 describe('de um aparelho para o outro', () => {
   /** A nuvem de mentira, com as mesmas regras de `keep_world`. */
   const server = () => {
-    const s = { row: null as (Head & { body: string }) | null, spares: [] as { seed: number; time: number }[], down: false };
+    const s = { row: null as (Head & { body: string }) | null, spares: [] as { seed: number; time: number }[], logs: [] as { seed: number; days: unknown[]; events: unknown[] }[], down: false };
     const net = (async (url: string, init: RequestInit = {}) => {
       if (s.down) throw new TypeError('sem rede');
       const body = init.body ? JSON.parse(init.body as string) : null;
       const json = (v: unknown) => new Response(JSON.stringify(v));
       if (url.includes('/auth/')) return json({ access_token: 'x', refresh_token: 'y', expires_in: 3600 });
       if (url.includes('/spares')) { s.spares.push(body); return json(null); }
+      if (url.includes('/logs')) { s.logs.push(body); return json(null); }
       if (!url.includes('/keep_world')) return json(s.row ? [s.row] : []);
       if (s.row && s.row.rev !== body.base && s.row.device !== body.device) return json([{ done: false, now_rev: s.row.rev }]);
       if (s.row && (body.split || s.row.seed !== body.seed)) s.spares.push(s.row);
@@ -63,6 +64,12 @@ describe('de um aparelho para o outro', () => {
   beforeEach(() => { it2 = server(); });
 
   it('o texto volta igual', async () => { const t = world(1, 2).repeat(3000); expect(await unpack(await pack(t))).toBe(t); });
+  it('o diário vai junto, aberto, só quando o mundo foi aceito', async () => {
+    const today = { day: 1 };
+    const a = await phone(it2.net, JSON.stringify({ version: 4, seed: 1, time: 10, log: { days: [], events: [[1, 'eu', 'abriu']], today, had: [] } }));
+    await a.cloud.sync();
+    expect(it2.s.logs).toMatchObject([{ seed: 1, days: [today], events: [[1, 'eu', 'abriu']] }]);
+  });
   it('joga num, continua no outro, e volta ao primeiro', async () => {
     const a = await phone(it2.net, world(1, 10));
     expect(await a.cloud.sync()).toBe(true);

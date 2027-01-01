@@ -364,6 +364,35 @@ const weapons: Draw = (p, x, y, r) => {
 export const urn: Draw = (p, x, y, r) => { amphora(p, x, y, r); if (r() < 0.6) amphora(p, x + 11, y, r); };
 
 export const items = (list: [number, number, number, Draw, boolean?][]): Item[] => list.map(([wide, tall, often, draw, inside]) => ({ wide, tall, often, draw, inside }));
+const LOTUS = [ramp('#8a3a9a #e07ad8 #ffc0f0 #fff4ff'), ramp('#2a7a8a #4ad0c8 #b0fff0 #f4ffff'), ramp('#a8782a #f0c84a #fff0a0 #fffff0')];
+/** Lótus do fundo: o caule procura a superfície, e a flor acesa balança com a água. */
+export const lotus: Draw = (p, x, y, r) => {
+  const { land } = p.site;
+  let most = 6;
+  while (most < 132 && !p.solid(x, y - most - 20) && land.water(x, y - most - 14) !== null) most += 2;
+  const c = LOTUS[floor(r() * 3)]!.map((k) => as(k, GLOW));
+  const stem = ramp('#1c3a2c #3a6a44 #78a860');
+  const n = most > 50 ? 3 : 2;
+  for (let k = 0; k < n; k++) {
+    const h = most * (k === 0 ? 1 : between(r, 0.35, 0.75));
+    const [side, seed] = [(k - (n - 1) / 2) * 11, r() * 9];
+    const sway = (v: number, time: number) => side * Math.min(1, v / 22) + Math.sin(time * 0.8 + v * 0.05 + seed) * (v / h) * 5;
+    p.lamps.push({ x: x + side, y: y - h, r: k ? 62 : 96, power: k ? 0.5 : 0.62, color: tint(c[1]!), kind: 'pulse' });
+    p.props.push({ x: round(x + side - 26), y: round(y - h - 10), w: 52, h: round(h + 12), draw(put, time) {
+      for (let v = 0; v < h; v++) {
+        const at = round(x + sway(v, time));
+        put(at, round(y - v), stem[v % 7 < 5 ? 1 : 2]!);
+        if (v % 26 === 13 && v < h - 10) for (let q = 1; q < 7; q++) put(at + (v % 52 < 26 ? q : -q), round(y - v - Math.sin(q / 2.4) * 2), stem[q < 5 ? 1 : 2]!);
+      }
+      const [bx, by] = [round(x + sway(h, time)), round(y - h)];
+      for (let q = -3; q <= 3; q++) { const a = -PI / 2 + q * 0.42; for (let d = 1; d < 8 - Math.abs(q) * 0.5; d++) { put(round(bx + Math.cos(a) * d), round(by + Math.sin(a) * d), c[d > 5 ? 2 : q % 2 ? 0 : 1]!); put(round(bx + Math.cos(a) * d + 1), round(by + Math.sin(a) * d), c[d > 4 ? 2 : 1]!); } }
+      put(bx, by - 2, c[3]!); put(bx + 1, by - 2, c[3]!);
+      // Pólen aceso que se solta e sobe.
+      const t = (time * 0.16 + seed) % 1;
+      if (t < 0.8) put(round(bx + Math.sin(t * 9 + seed) * 5), round(by - 6 - t * 16), c[2]!);
+    } });
+  }
+};
 /** Largura, altura livre, frequência, e se só nasce coberto (`true`) ou só a céu aberto (`false`). */
 export const DECOR: Partial<Record<RegionKey, Item[]>> = {
   coast: items([[18, 20, 4, rock(8, 20)], [30, 30, 2, ice], [16, 18, 1, barrel], [42, 16, 1.2, log], [34, 40, 1.4, firs(26, 44)], [26, 30, 0.8, stake], [22, 14, 0.6, (p, x, y, r) => { bone(p, x - 8, y - 3, x + 6, y - 2, 2, BONE); skull(p, x + 10, y - 4, 4, BONE, r() < 0.5); }]]),
@@ -380,6 +409,9 @@ export const DECOR: Partial<Record<RegionKey, Item[]>> = {
   crystal: items([[34, 34, 3, gems(LILAC, 26)], [30, 30, 2.4, gems(AZURE, 22)], [22, 20, 2, shrooms(7, true, AZURE)], [24, 20, 2, rock(9, 22)]]),
   temple: items([[24, 26, 2, brazier], [28, 18, 2, urn], [24, 80, 1.6, pillar(46, 72, 0.2)], [30, 30, 0.6, weapons], [30, 16, 0.6, rubble]]),
 };
+
+/** O chão do pântano que a água cobriu. */
+const SUNK: Item[] = items([[34, 40, 3, lotus], [22, 50, 3, weeds], [46, 18, 1.4, log], [30, 50, 1, dead], [18, 34, 0.7, skullPole], [24, 18, 1.4, rock(9, 20)], [22, 18, 1.4, shrooms(8, true, ramp('#1f5a5a #35a89a #a0f0d0 #f0fff8'))]]);
 
 function sapling(p: Painter, x: number, y: number, r: Dice) {
   const h = between(r, 26, 46);
@@ -479,7 +511,7 @@ function interior(p: Painter, r: Dice, taken: (x: number, y: number, w: number) 
   const lit = (x: number, y: number) => p.lamps.some((l) => Math.hypot(l.x - x, (l.y - y) * 1.3) < l.r * 1.3) || p.open[floor((y - 6) / T) * land.cols + floor(x / T)]! > 0.6;
   for (const f of [...site.floors, ...(WET.includes(region) ? site.beds : [])]) for (let x = f.x - f.wide / 2 + 16; x < f.x + f.wide / 2 - 14; x += 26) {
     if (f.tall < 26 || lit(x, f.y) || taken(x, f.y, 20)) continue;
-    own?.(p, x, f.y, r);
+    (region === 'swamp' && land.water(x, f.y - 4) !== null ? lotus : own)?.(p, x, f.y, r);
     if (region === 'coast') p.lamps.push({ x, y: f.y - 8, r: 66, power: 0.44, color: [0.7, 0.96, 1.16], kind: 'pulse' });
   }
 }
@@ -532,7 +564,8 @@ function windows(p: Painter, r: Dice) {
 }
 
 /** Regiões de mar: o que vive no chão vive também no fundo. */
-const WET: readonly RegionKey[] = ['reef', 'abyss'];
+/** Onde o fundo também é enfeitado. */
+const WET: readonly RegionKey[] = ['reef', 'abyss', 'swamp'];
 
 /** Os trechos de chão de rocha em que se anda sem pular, com as rampas: altura do chão e espaço livre em cada coluna. */
 export function grounds(p: Painter) {
@@ -581,12 +614,13 @@ export function decorate(p: Painter, own?: readonly Item[], light?: Draw) {
 
   if (!p.outside || p.bricked) interior(p, r, taken, light);
   const list = own ?? DECOR[plan.region]!;
-  const total = list.reduce((s, i) => s + i.often, 0);
   for (const g of grounds(p)) {
     const end = (g.c0 + g.ys.length) * T;
     for (let x = g.c0 * T + between(r, 3, 24); x < end - 8;) {
-      let k = r() * total;
-      const item = list.find((i) => (k -= i.often) < 0) ?? list[0]!;
+      // No pântano, o que nasce no fundo é outra coisa.
+      const here = plan.region === 'swamp' && land.water(x, g.ys[floor(x / T) - g.c0]! - 4) !== null ? SUNK : list;
+      let k = r() * here.reduce((s, i) => s + i.often, 0);
+      const item = here.find((i) => (k -= i.often) < 0) ?? here[0]!;
       const [a, b] = [floor(x / T) - g.c0, floor((x + item.wide) / T) - g.c0];
       const span = g.ys.slice(a, b + 1);
       const at = x + item.wide / 2;

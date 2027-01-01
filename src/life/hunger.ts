@@ -21,7 +21,9 @@ export const HUNGER = {
   /** A partir daqui, para baixo, começam as penalidades. */
   low: 0.2,
   /** Tamanho do primeiro degrau, e quanto se perde com a reserva no fim. */
-  step: 0.2, slow: 0.36, weak: 0.38, frail: 0.7,
+  step: 0.2, weak: 0.38, frail: 0.7,
+  /** Com menos que isto na barriga, ou de vida, o corpo já perde agilidade; e o quanto se perde no fim de cada uma. */
+  keen: 0.5, whole: 0.88, slow: 0.38, hurt: 0.38,
   /** Calorias da carcaça de um corpo de massa 1, e em quantos segundos ela se desfaz sozinha. */
   flesh: 170, fleshGrows: 1.15, rot: 1100, rotGrows: 0.22,
   /** Quanto entra por segundo comendo, em fração da reserva de quem come. */
@@ -62,20 +64,30 @@ export function lack(b: Being): number {
   const share = fed(b);
   return share > HUNGER.low ? 0 : HUNGER.step + (1 - HUNGER.step) * (1 - share / HUNGER.low);
 }
-/** O que ela tira: velocidade, força e resistência. */
-export const pace = (b: Being) => 1 - HUNGER.slow * lack(b);
+/**
+ * Quanto resta da agilidade, com a fome e com as feridas, aos poucos e para todos igual: correr, pular, nadar, voar,
+ * deslizar e atacar de novo. O corpo inteiro e alimentado é 1. O que é quebrado pesa à parte (`gait`).
+ */
+export const pace = (b: Being) => (1 - HUNGER.slow * max(0, 1 - fed(b) / HUNGER.keen)) * (1 - HUNGER.hurt * max(0, 1 - b.life / fullLife(b) / HUNGER.whole));
+/** O pulo perde a rapidez, não a altura: ninguém fica preso num lugar por estar fraco. */
+export const springOf = (b: Being) => 0.45 + 0.55 * pace(b);
+/** Quanto do que come o corpo usa para sarar: de barriga vazia, nada. */
+export const mends = (b: Being) => max(0, min(1, (fed(b) - HUNGER.low) / 0.25));
+/** O que a fome tira: força e resistência. */
 export const strength = (b: Being) => 1 - HUNGER.weak * lack(b);
 export const frailty = (b: Being) => 1 + HUNGER.frail * lack(b);
 
-/** Sarar também gasta; definhando, quase não se sara. `slow` são os segundos de um corpo inteiro. */
+/** Sarar também gasta, e de barriga vazia não se sara. `slow` são os segundos de um corpo inteiro. */
 export function mend(b: Being, full: number, dt: number, slow: number) {
+  dt *= mends(b);
+  if (!dt) return;
   // Uma parte ferida volta com o tempo; quebrada, só a dos pinguins, que se cuidam.
   for (const part of Object.keys(b.limbs) as (keyof Being['limbs'])[]) {
     const worn = b.limbs[part]!;
     if (worn > 0 && (worn < 1 || b.kind === 'penguin')) b.limbs[part] = max(0, worn - (dt / slow) * (worn < 1 ? 0.8 : 0.4));
   }
   if (b.life >= full) return;
-  const k = (dt / slow) * (1 - 0.85 * lack(b));
+  const k = dt / slow;
   b.life = min(full, b.life + full * k);
   b.fuel = max(0, b.fuel - reserveOf(b) * HUNGER.heal * k);
 }

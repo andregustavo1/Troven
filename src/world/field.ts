@@ -2,7 +2,7 @@ import { hypot } from '../fast';
 import { isFood, type Item } from '../items';
 import { BROKEN } from '../living';
 import { gauntOf, goreOf } from '../life/signs';
-import { badgeOf, ebb, feel, fullLife, harmOf, massOf, pocket, type Badge, type Being } from '../life/being';
+import { badgeOf, feel, fullLife, harmOf, massOf, pocket, type Badge, type Being } from '../life/being';
 import { blowsOf, felt, gait, hurtOf, jawOf, lame, leftovers, parries, slip, stoopOf, suffer } from '../life/blows';
 import { bud, ripe, wed } from '../life/brood';
 import { GRIP, burden, loadOf } from '../life/grip';
@@ -225,7 +225,13 @@ export class Ghost implements Peer {
     const quiet = act === 'freeze' || act === 'hide' || act === 'ambush' || act === 'sleep';
     return has(kind, 'camo') ? (quiet ? 0.88 : act === 'stalk' ? 0.6 : 0) : has(kind, 'still') && quiet ? 0.75 : act === 'hide' && this.mind.intent.to === null ? 0.5 : 0;
   }
-  get glow() { return !this.dead && has(this.being.kind, 'lamp') ? 0.5 : 0; }
+  get glow() {
+    const { being, field } = this;
+    if (this.dead) return 0;
+    // No escuro, a lanterna na coxa está acesa.
+    if (being.belt?.type === 'lantern' && being.belt.fuel > 0 && field.light(this.x, this.y) < 0.45) return 0.8;
+    return has(being.kind, 'lamp') ? 0.5 : 0;
+  }
   get low() { const { act } = this.mind.intent; return act === 'sleep' || act === 'hide' || act === 'freeze' || act === 'brood' || act === 'bow'; }
   get courting() { return !this.dead && this.mind.intent.act === 'court' && this.mind.intent.to === null; }
   get offer() { return null; }
@@ -305,7 +311,7 @@ export class Ghost implements Peer {
       const [walk, run] = [s.walk * being.swift * (0.7 + 0.3 * being.size), s.run * being.swift];
       // O caminho de verdade dá voltas, e quem está fraco para no meio.
       const load = loadOf(this.grip, this.captor);
-      const speed = (walk + (run - walk) * intent.haste) * pace(being) * gait(being) * (1 - Math.max(lack(being) * 0.15, ebb(being) * 0.25)) * burden(this.mass, load);
+      const speed = (walk + (run - walk) * intent.haste) * pace(being) * gait(being) * burden(this.mass, load);
       const [dx, dy] = [to.x - this.x, to.y - this.foot];
       const d = hypot(dx, dy);
       const go = min(d, speed * 0.72 * dt);
@@ -453,7 +459,7 @@ export class Ghost implements Peer {
       if (!a) return;
       // Num buraco em que não cabe, o caçador só fica do lado de fora.
       if (a.by !== 'shot' && o.sheltered(being)) { mind.balked(); return; }
-      this.cool += 0.58 + a.act + a.rest + (0.2 + field.random() * 0.9) * (1.35 - being.temper.fierce * 0.7);
+      this.cool += 0.58 + a.act + (a.rest + (0.2 + field.random() * 0.9) * (1.35 - being.temper.fierce * 0.7)) / pace(being);
       spend(being, 'strike', a.dash > 150 ? 1.6 : 1);
       this.noise = 0.8;
       // O outro já ia embora, e a briga era só para isso.
@@ -500,6 +506,7 @@ export class Ghost implements Peer {
     if (this.grip && weight > 0.12) field.release(this);
     if (part === 'head' && weight > 0.7 && field.random() < 0.3) this.stun = 0.8;
     if (b.from) mind.struck(b.from, share, field.time);
+    if (!b.from) being.ache = b.how;
     if (being.life <= 0) this.die(b.from);
     return 'hit';
   }

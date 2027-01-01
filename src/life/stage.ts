@@ -94,13 +94,13 @@ export class Stage extends Ground<Dweller> {
     for (const l of this.glows) sum += l.power * max(0, 1 - hypot(l.x - x, l.y - y) / l.r);
     return min(1, sum);
   }
-  /** A luz do lugar, sem contar a que alguém carrega. */
-  ambient(x: number, y: number): number {
+  /** A luz do lugar, sem contar a que alguém carrega. `lamps` é quanto pesam os lampiões e o que brilha por ali. */
+  ambient(x: number, y: number, lamps = 1): number {
     const { land, lit, sky } = this;
     const [c, r] = [max(0, min(land.cols - 1, floor(x / T))), max(0, min(land.rows - 1, floor(y / T)))];
     const i = r * land.cols + c;
     let sum = (lit ? lit.open[i]! : this.site.back[i] ? 0.12 : 1) * sky.day + 0.06;
-    for (const l of lit?.lamps ?? []) sum += l.power * max(0, 1 - hypot(l.x - x, l.y - y) / l.r);
+    for (const l of lit?.lamps ?? []) sum += lamps * l.power * max(0, 1 - hypot(l.x - x, l.y - y) / l.r);
     return min(1, sum);
   }
 

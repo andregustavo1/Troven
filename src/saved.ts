@@ -18,6 +18,20 @@ export function store(world: World): boolean {
 export function forget() {
   try { localStorage.removeItem(KEY); } catch { /* não havia nada guardado */ }
 }
+/**
+ * Uma era nova: o usuário pediu que todos recomeçassem num mundo novo. Cada aparelho esquece o seu uma vez só; aumentar
+ * este número de novo, só a pedido dele.
+ */
+const ERA = 1, MARK = 'troven.era';
+export function dawn(): boolean {
+  try {
+    if (Number(localStorage.getItem(MARK)) >= ERA) return false;
+    const had = read() !== null;
+    if (had) { cloud.anew(); forget(); }
+    localStorage.setItem(MARK, String(ERA));
+    return had;
+  } catch { return false; }
+}
 export function load(): World | null {
   const text = read();
   return text ? World.load(text) : null;

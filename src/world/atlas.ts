@@ -38,7 +38,7 @@ export interface RoomPlan {
 export type Landmark =
   | 'wreck' | 'igloos' | 'market' | 'throne' | 'hearth' | 'tower' | 'totem' | 'torii' | 'giant' | 'ribcage' | 'gate' | 'shrine' | 'arena'
   | 'nest' | 'bigTree' | 'bamboo' | 'statues' | 'spears' | 'graves' | 'mural' | 'forge' | 'geyser' | 'idol' | 'camp' | 'web' | 'crystalHeart'
-  | 'meteor' | 'bridge' | 'lighthouse' | 'clock' | 'lake'
+  | 'drowned' | 'meteor' | 'bridge' | 'lighthouse' | 'clock' | 'lake'
   | 'ark' | 'pier' | 'saltmen' | 'city' | 'vents' | 'whale' | 'bell' | 'rails' | 'lift' | 'drill' | 'cavein' | 'eldercap' | 'ring' | 'queen' | 'honeyfall'
   | 'bloom' | 'treehouse' | 'windmill' | 'observatory' | 'monoliths' | 'balloon' | 'hamlet' | 'sprout' | 'watch' | 'colossus' | 'hourglass' | 'oasis' | 'fulgur' | 'tomb';
 
@@ -86,7 +86,7 @@ export const ROOMS: readonly RoomPlan[] = [
   room('pa1', 'swamp', 18, 8, 3, 1, 'open', { rough: 0.5, water: 0.74 }),
   room('pa2', 'swamp', 21, 8, 3, 2, 'forest', { rough: 0.6, water: 0.82, has: ['shrine'] }),
   room('pa3', 'swamp', 18, 9, 3, 2, 'flood', { water: 0.55, has: ['idol'] }),
-  room('pa4', 'swamp', 21, 10, 2, 2, 'flood', { water: 0.22, has: ['nest'] }),
+  room('pa4', 'swamp', 21, 10, 2, 2, 'flood', { water: 0.22, has: ['nest', 'drowned'] }),
   // Ruínas da guerra.
   room('ru1', 'ruins', 21, 7, 3, 1, 'open', { has: ['spears', 'graves'], rough: 0.5 }),
   room('ru2', 'ruins', 21, 5, 2, 2, 'built', { has: ['tower'] }),

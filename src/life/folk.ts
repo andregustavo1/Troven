@@ -4,10 +4,10 @@ import { isFood, type Item } from '../items';
 import type { Screen } from '../screen';
 import type { Gesture } from '../slug';
 import { Actor, type Swing } from './actor';
-import { pocket, type Being, type Lance } from './being';
+import { gird, pocket, type Being, type Lance } from './being';
 import { BEAK, HURL, SPEAR, parries } from './blows';
 import { hold } from './grip';
-import { lack, spend, strength } from './hunger';
+import { spend, strength } from './hunger';
 import type { Ink } from './ink';
 import type { Blow, Life, Outcome, Weapon } from './life';
 import { lookOf } from './look';
@@ -18,19 +18,44 @@ import type { Attack } from './species';
 import type { Dweller, Stage, Threat } from './stage';
 
 const { cos, hypot, max, min } = Math;
-/** Cor da luz de uma lanterna: a do fogo dentro dela. */
-export const lantern = (item: Item | null) => {
-  if (item?.type !== 'lantern' || item.fuel <= 0) return null;
-  // No fim, a chama encolhe e vacila: é assim que se vê que está acabando.
-  const low = min(1, 0.45 + item.fuel * 2.2);
-  return { r: 104 * low, power: 0.95 * low, color: item.color };
+type Lantern = Extract<Item, { type: 'lantern' }>;
+/** A lanterna que serve a alguém agora: a presa na coxa ou, apagada ela de vez, a que está na mão. */
+export const lampOf = ({ belt, carry }: Being): Lantern | null => {
+  const held = carry?.type === 'lantern' ? carry : null;
+  return belt?.type === 'lantern' && (belt.fuel > 0 || !held) ? belt : held;
 };
+/** Abaixo disto está escuro o bastante para acender; acima do outro, claro o bastante para apagar. */
+const DUSK = 0.48, DAWN = 0.62;
+/** Um cogumelo ou um lampião perto não faz de uma gruta um lugar claro. */
+export const FAINT = 0.3;
+/** O pavio: acende sozinho no escuro e apaga no claro, e a chama nasce pequena e cresce devagar. */
+export class Wick {
+  /** Quanto da chama já está acesa, de 0 a 1. */
+  level = 0;
+  private lit = false;
+  private met = false;
+  step(dt: number, item: Lantern | null, ambient: number, rest = false) {
+    this.lit = !!item && item.fuel > 0 && !rest && ambient < (this.lit ? DAWN : DUSK);
+    // Quem chega à sala no escuro já vem com ela acesa.
+    if (!this.met && this.lit) this.level = 1;
+    this.met = true;
+    this.level = max(0, min(1, this.level + dt * (this.lit ? 1 / 2.6 : -1 / 1.1)));
+  }
+  /** Cor e alcance da luz: a do fogo dentro dela. */
+  light(item: Lantern | null) {
+    if (!item || this.level <= 0) return null;
+    // No fim, a chama encolhe e vacila: é assim que se vê que está acabando.
+    const low = min(1, 0.45 + item.fuel * 2.2);
+    const grown = this.level * this.level * (3 - 2 * this.level);
+    return { r: 104 * low * (0.14 + 0.86 * grown), power: 0.95 * low * (0.25 + 0.75 * grown) * min(1, this.level * 8), color: item.color };
+  }
+}
 /** Acesa, a lanterna se gasta; junto de um fogo ou de um lampião, enche de novo. Verdadeiro quando acabou de encher. */
-export function tend(item: Item | null, dt: number, x: number, y: number, lamps: readonly { x: number; y: number }[]): boolean {
+export function tend(item: Item | null, dt: number, x: number, y: number, lamps: readonly { x: number; y: number }[], lit = true): boolean {
   if (item?.type !== 'lantern') return false;
   const was = item.fuel;
   const fed = lamps.some((l) => hypot(l.x - x, l.y - y) < 46);
-  item.fuel = fed ? min(1, was + dt * 0.5) : max(0, was - dt / 420);
+  item.fuel = fed ? min(1, was + dt * 0.5) : max(0, was - (lit ? dt / 420 : 0));
   return fed && was < 0.95 && item.fuel >= 0.95;
 }
 
@@ -89,10 +114,15 @@ export class Folk extends Actor {
     return { state: swing.phase === 'act' ? 'stabbing' : 'aiming', x: t.x, y: t.y, angle: swing.angle, id: swing };
   }
   get lightsOn() {
-    const l = this.dead ? null : lantern(this.being.carry);
-    return l ? [{ ...l, x: this.rig.hand!.x, y: this.rig.hand!.y + 4 }] : [];
+    const item = this.dead ? null : lampOf(this.being);
+    const l = this.wick.light(item);
+    if (!l) return [];
+    const { slug, shadow } = this.skin;
+    const at = item === this.being.belt ? slug.thighAt(shadow) : { x: this.rig.hand!.x, y: this.rig.hand!.y + 4 };
+    return [{ ...l, ...at }];
   }
-  get glow() { return lantern(this.being.carry) ? 0.8 : 0; }
+  get glow() { return this.dead ? 0 : 0.8 * this.wick.level; }
+  private wick = new Wick();
   get arm() { return { ...this.skin.shoulder, long: 11 * this.being.size }; }
   zones() {
     // Rolando ou abaixado, a caixa muda no mesmo passo.
@@ -105,18 +135,15 @@ export class Folk extends Actor {
     super.tick(dt);
     this.voiced = max(0, this.voiced - dt);
     this.fly(dt);
-    // De mãos livres e sem briga, o que leva na mão vai para a bolsa. A lanterna só sai dela no escuro, e com fome a mão é para comer.
+    // De mãos livres e sem briga, o que leva na mão vai para a bolsa. A lanterna fica presa na coxa, e quem dorme a apaga.
     const { being } = this;
     if (!this.dead) {
-      if (tend(being.carry, dt, this.x, this.y, this.stage.lit?.lamps ?? [])) this.say('happy');
-      if ((this.peer -= dt) < 0) {
-        this.peer = 2 + this.stage.random() * 2;
-        const held = being.carry?.type === 'lantern';
-        const dark = this.stage.ambient(this.x, this.y) < (held ? 0.42 : 0.26) && lack(being) < 0.5 && this.mind.intent.act !== 'sleep';
-        const at = held ? being.bag.indexOf(null) : being.bag.findIndex((i) => i?.type === 'lantern');
-        if (at >= 0 && held !== dark && (held || !being.carry)) [being.bag[at], being.carry] = [being.carry, being.bag[at]!];
-      }
+      gird(being);
+      const item = lampOf(being);
+      this.wick.step(dt, item, item ? this.stage.ambient(this.x, this.y, FAINT) : 1, this.mind.intent.act === 'sleep');
+      if (tend(item, dt, this.x, this.y, this.stage.lit?.lamps ?? [], this.wick.level > 0)) this.say('happy');
     }
+    this.skin.slug.lamp = being.belt?.type === 'lantern' ? { look: being.belt.look, color: being.belt.color, level: this.wick.level } : null;
     const { carry } = being;
     if (!this.dead && carry && !isFood(carry) && carry.type !== 'lantern' && (this.idle += dt) > 6) {
       this.idle = 0;
@@ -125,7 +152,6 @@ export class Folk extends Actor {
     } else if (!carry) this.idle = 0;
   }
   private idle = 0;
-  private peer = 0;
 
   /** A lança que ele atirou: voa, acerta quem estiver no caminho e fica onde cair, para quem a pegar primeiro. */
   private fly(dt: number) {

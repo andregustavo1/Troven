@@ -101,6 +101,8 @@ export class Combat {
   stabAngle = 0;
   /** Segundos desde o início do espeto; fora dele, passa de stabTime. */
   stabAge = Infinity;
+  /** Fome e ferida alongam a espera entre um golpe e outro. */
+  vigor = 1;
   parryAge = Infinity;
   /** De mão vazia, com a lança ao alcance. */
   canPick = false;
@@ -129,7 +131,7 @@ export class Combat {
   }
 
   get stabReady() {
-    return this.stabAge >= COMBAT.stabCooldown * this.density;
+    return this.stabAge >= (COMBAT.stabCooldown * this.density) / this.vigor;
   }
 
   /** Segurou o bastante para não ser um toque: está mirando o arremesso. */

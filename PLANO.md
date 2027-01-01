@@ -435,3 +435,12 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 - **Falta lapidar:** a população total se mantém, mas em duas semanas de mundo somem de 5 a 9 das 76 espécies (antes, 0 ou 1), quase todas de poucos indivíduos, e 2 ou 3 apex.
 - *Nosso:* quem quase não vê os seus se reproduz mais depressa, para a espécie rara ter chance. Ninguém nasce por ordem do sistema.
 - **O rei dos pinguins é um apex:** forte como um, não recua por estar ferido, deixa a alma e mais materiais. Mundos já começados também o recebem assim.
+
+### Parentes, lanterna, diário e agilidade (do usuário; feito, patch 85)
+- **Um apex novo**, parecido com o slugpenguin, pequeno e muito difícil, com alma própria; o poder dela vem na atualização das almas. Mais quatro criaturas comuns.
+- **Lanterna num lugar só dela**, ao lado da bolsa, presa na coxa; apagada de dia, acende aos poucos à noite ou no escuro. Algumas criaturas reagem à luz.
+- **Fome e ferida tiram agilidade** de todos, em proporção, e ferida não sara de barriga vazia.
+  *Nosso:* o pulo perde rapidez e não altura, porque com menos altura muitas salas ficariam sem saída; o aviso dos golpes não muda.
+- **Diário do mundo** (`src/world/chronicle.ts`): mortes, nascimentos, tempo, extinções, o que o jogador fez e erros. *Interpretação nossa:* lê-se numa página da pausa,
+  com "???" no que ainda não foi descoberto; o botão de copiar leva tudo, em código, e com conta ele vai para a tabela `logs`, no Supabase.
+- **Recomeço geral do mundo**, uma vez só, a pedido dele (`ERA`, em `src/saved.ts`).

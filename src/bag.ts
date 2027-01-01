@@ -11,18 +11,20 @@ const LEATHER: Record<string, string> = { k: '#3a2218', b: '#8a5430', l: '#b5773
 const SLOT = 17, GAP = 1, RING = 11;
 
 function layout({ width, safe }: View) {
-  const long = 7 * (SLOT + GAP) + 8 + RING * 2;
-  const left = Math.round((width - long) / 2);
+  const long = SLOT + 7 + 7 * (SLOT + GAP) + 8 + RING * 2;
+  const start = Math.round((width - long) / 2);
+  const left = start + SLOT + 7;
   const y = Math.round(safe.top) + 16;
-  return { button: { x: Math.round(width - safe.right - 20), y: Math.round(safe.top) + 15 }, slots: Array.from({ length: 7 }, (_, i) => ({ x: left + i * (SLOT + GAP) + (SLOT >> 1), y })), hand: { x: left + long - RING, y } };
+  return { button: { x: Math.round(width - safe.right - 20), y: Math.round(safe.top) + 15 }, belt: { x: start + (SLOT >> 1), y }, slots: Array.from({ length: 7 }, (_, i) => ({ x: left + i * (SLOT + GAP) + (SLOT >> 1), y })), hand: { x: start + long - RING, y } };
 }
 
 /** Um toque aqui é da bolsa? Se for, já faz o que ele pede. */
 export function tapBag(view: View, hero: Hero, x: number, y: number): boolean {
-  const { button, slots, hand } = layout(view);
+  const { button, slots, hand, belt } = layout(view);
   if (Math.hypot(x - button.x, y - button.y) < 18) { hero.bagged = !hero.bagged; return true; }
   if (!hero.bagged || Math.abs(y - hand.y) > 17) return false;
   if (Math.abs(x - hand.x) < RING + 3) { hero.clearHand(); return true; }
+  if (Math.abs(x - belt.x) <= SLOT / 2 + 3) { hero.unhook(); return true; }
   const i = slots.findIndex((s) => Math.abs(x - s.x) <= SLOT / 2 + 0.5);
   if (i < 0) return false;
   hero.swap(i);
@@ -30,7 +32,7 @@ export function tapBag(view: View, hero: Hero, x: number, y: number): boolean {
 }
 
 export function drawBag(ctx: CanvasRenderingContext2D, view: View, hero: Hero, time: number) {
-  const { button, slots, hand } = layout(view);
+  const { button, slots, hand, belt } = layout(view);
   const { being, combat, bagged } = hero;
   const box = (x: number, y: number, w: number, h: number, color: string, alpha = 1) => { ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
   ICON.forEach((row, j) => [...row].forEach((c, i) => { if (c !== '.') box(button.x - 4 + i, button.y - 3 + j, 1, 1, LEATHER[c]!, bagged ? 1 : 0.62); }));
@@ -47,6 +49,17 @@ export function drawBag(ctx: CanvasRenderingContext2D, view: View, hero: Hero, t
     const back = item.type === 'spear' ? 9 : 0;
     drawItem(within(x, y, r, round), item, x - back, y + back, slim ? -Math.PI / 4 : 0, time);
   };
+  // O encaixe da coxa, à parte: uma tira de couro com a argola, e a lanterna. Vazio, mostra a sombra do que cabe ali.
+  {
+    const { x, y } = belt;
+    const h = SLOT >> 1;
+    box(x - 1, y - h - 2, 3, 2, LEATHER.g!);
+    box(x - h, y - h, SLOT, SLOT, LEATHER.b!, 0.95);
+    box(x - h + 1, y - h + 1, SLOT - 2, SLOT - 2, '#2b2233', 0.95);
+    const item = being.belt;
+    if (item?.type === 'lantern') drawItem(within(x, y, h - 1, false), hero.wick.level > 0.2 ? item : { ...item, fuel: 0 }, x, y, 0, time);
+    else drawItem((px, py) => { box(Math.round(px), Math.round(py), 1, 1, '#4a3c52'); }, { type: 'lantern', fuel: 0, color: 0 }, x, y, 0, time);
+  }
   for (const [i, { x, y }] of slots.entries()) {
     const h = SLOT >> 1;
     box(x - h, y - h, SLOT, SLOT, '#8d8aa3', 0.85);

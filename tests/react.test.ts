@@ -77,3 +77,31 @@ describe('o corpo dos outros pesa nas decisões', () => {
     expect(hurt.of('follow', 'groom', 'give', 'watch')).toBeGreaterThan(well.of('follow', 'groom', 'give', 'watch') + 0.5);
   });
 });
+
+describe('a luz da lanterna', () => {
+  /** Até onde `kind` fica de quem está parado ali, com ou sem a lanterna acesa; e o que faz. */
+  const beside = (kind: Kind, lit: boolean) => {
+    let [far, still_, came] = [0, 0, 0];
+    for (let n = 0; n < 6; n++) {
+      const st = arena({ cols: 150 });
+      st.time = 740;
+      corners(st);
+      const a = someone(kind, { seed: 500 + n * 31 });
+      a.fuel = reserveOf(a) * 0.95;
+      const b = someone('penguin', { seed: 900 + n * 17 });
+      if (lit) b.belt = { type: 'lantern', fuel: 1, color: 0xffffffff };
+      const [me, o] = [put(st, a, 560), put(st, b, 620)];
+      still(o);
+      me.body.facing = 1;
+      run(st, 7, undefined, {}, () => { const { act } = me.mind.intent; if (act === 'freeze') still_ += 1 / 840; if (act === 'inspect') came += 1 / 840; });
+      far += Math.abs(me.x - o.x) / 6;
+    }
+    return { far, still: still_, came };
+  };
+  it('espanta uns, encolhe outros e chama uns poucos; quem não liga para ela, segue igual', () => {
+    for (const kind of ['sombra', 'salamandra'] as const) expect(beside(kind, true).far).toBeGreaterThan(beside(kind, false).far + 15);
+    expect(beside('geodo', true).still).toBeGreaterThan(beside('geodo', false).still + 0.5);
+    expect(beside('mariposa', true).came).toBeGreaterThan(beside('mariposa', false).came + 0.5);
+    expect(beside('chifre', true).far).toBeCloseTo(beside('chifre', false).far, -2);
+  });
+});

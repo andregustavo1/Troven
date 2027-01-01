@@ -49,7 +49,7 @@ const SOFT = [RISE, FALL, RISE_LOW, RISE_HIGH, FALL_HIGH, FALL_LOW];
 const NEEDS: Partial<Record<Landmark, number>> = {
   wreck: 20, igloos: 26, market: 14, throne: 16, giant: 24, ribcage: 18, gate: 8, arena: 28, bigTree: 10, forge: 40, meteor: 14, hearth: 8, tower: 6, camp: 8, nest: 8, statues: 12,
   ark: 34, pier: 18, saltmen: 16, city: 30, vents: 16, whale: 36, bell: 9, rails: 18, lift: 12, drill: 20, cavein: 14, eldercap: 20, ring: 14, queen: 18, honeyfall: 10,
-  bloom: 14, treehouse: 16, windmill: 13, observatory: 20, monoliths: 26, balloon: 18, hamlet: 28, sprout: 9, watch: 9, colossus: 36, hourglass: 15, oasis: 20, fulgur: 10, tomb: 18,
+  bloom: 14, treehouse: 16, windmill: 13, observatory: 20, monoliths: 26, balloon: 18, hamlet: 28, drowned: 16, sprout: 9, watch: 9, colossus: 36, hourglass: 15, oasis: 20, fulgur: 10, tomb: 18,
 };
 /** As regiões do mapa de fora, feitas depois: nelas o marco procura o canto mais alto do salão. */
 const OUTER: readonly string[] = ['salt', 'abyss', 'mine', 'fungi', 'hive', 'canopy', 'plains', 'ashwood', 'dunes'];
@@ -119,7 +119,7 @@ export class Maker {
     if (plan.water !== undefined) { this.land.fill(Math.round(plan.water * this.rows)); this.bubbles(); nav.soak(); }
     const floors = this.level();
     const beds = this.level(true);
-    const marks = this.landmarks(SUNK.includes(plan.region) ? [...floors, ...beds] : floors);
+    const marks = this.landmarks(SUNK.includes(plan.region) || plan.has?.includes('drowned') ? [...floors, ...beds] : floors);
     return { plan, land: this.land, nav, doors: this.doors, burrows: this.burrows, back: this.back, floors, beds, hollows: this.hollows, marks, trunks: this.trunks, caps: this.caps, air: this.air, wood: this.wood, props: this.props };
   }
 

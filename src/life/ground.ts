@@ -25,6 +25,8 @@ export interface Realm {
   /** Alguém saiu por ali; `tie`, se foi junto de outro, quem segura quem. */
   left(who: Self, by: Haunt, from: Ground, tie?: Tow): void;
   died(who: Self, by: Life | null, from: Ground): void;
+  /** Um acertou o outro: só o diário quer saber. */
+  fought(by: Kind, who: Kind): void;
   /** Não sobrou nada do cadáver. */
   gone(who: Self): void;
   /** Nasceu alguém: o mundo lhe dá um nome e um corpo, e o põe no lugar. */
@@ -328,6 +330,7 @@ export abstract class Ground<P extends Peer = Peer> implements Scene {
   /** Todos os que `by` bateu ou deixou de bater são vistos pelos outros. */
   fought(by: Life, who: Life) {
     this.strife = Math.min(4, this.strife + 0.05);
+    this.realm?.fought(by.badge.kind, who.badge.kind);
     for (const l of this.lives) if (l !== by && l !== who && !l.dead) l.saw(by, who);
   }
 

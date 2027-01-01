@@ -43,7 +43,7 @@ export function suits(kind: Kind, id: string): number {
 /** As salas dos pinguins: os bichos grandes não moram nelas. */
 const FOLKS = new Set(['co1', 'vi1', 'vi2', 'ca1', 'ca2', 'ca3']);
 /** Onde manda cada um dos nove, e onde está enterrado cada um dos cinco. */
-export const THRONES: Record<ApexKind, string> = { alfa: 'ru4', coral: 're4', mato: 'bo5', cebola: 'pa4', fardo: 'ct4', colosso: 'cr2', caveira: 'os2', semrosto: 'ru3', fenix: 'vu4', espiral: 'pi3', ursorei: 'va5', skraev: 'pi4', leviata: 'ab6', verme: 'du5', torre: 'pl3', eclipse: 'pl5', nocego: 'mi6' };
+export const THRONES: Record<ApexKind, string> = { alfa: 'ru4', coral: 're4', mato: 'bo5', cebola: 'pa4', fardo: 'ct4', colosso: 'cr2', caveira: 'os2', semrosto: 'ru3', fenix: 'vu4', espiral: 'pi3', ursorei: 'va5', skraev: 'pi4', leviata: 'ab6', verme: 'du5', torre: 'pl3', eclipse: 'pl5', nocego: 'mi6', zagaia: 'cp5' };
 
 /** Quem procura sala para morar numa região: com espaço, sem outro igual que more só, e sem ninguém demais. O que for posto nela conta para o próximo. */
 function lodging(random: Dice, here: Iterable<Being>, not: string) {

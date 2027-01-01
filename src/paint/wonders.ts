@@ -156,6 +156,34 @@ const whale: Draw = (p, { x, y, tall }, r) => {
   for (const a of [-100, 4, 78]) worms(p, x + a, foot(p, x + a, y), r);
 };
 
+/** A árvore afogada: morreu de pé quando a água subiu, e o que floresceu nela brilha até hoje. */
+const drowned: Draw = (p, { x, y, tall }, r) => {
+  const c = ramp('#1a1a16 #34352a #565640 #82805c #b4ac80');
+  const h = min(150, tall - 10);
+  for (const s of [-1, 1]) for (const [d, w] of [[30, 9], [17, 7]] as const) curve(p, [[x + s * 4, y - h * 0.16], [x + s * d * 0.6, y - 9], [x + s * d, foot(p, x + s * d, y) + 1]], w, 3, c, d);
+  curve(p, [[x, y], [x - 5, y - h * 0.35], [x + 5, y - h * 0.7], [x - 2, y - h]], 21, 7, c, 3);
+  p.oval(x - 1, y - h * 0.34, 5, 8, (_, __, far) => (far > 0.75 ? c[3]! : pack('#06080a')));
+  p.set(x - 3, y - h * 0.34, as(pack('#a8fff0'), GLOW)); p.set(x + 1, y - h * 0.34, as(pack('#a8fff0'), GLOW));
+  const fruit = glow(ramp('#2a8a7a #5ae8c8 #e0fff4'));
+  for (const [u, s, long] of [[0.5, -1, 44], [0.62, 1, 52], [0.8, -1, 34], [0.9, 1, 30], [1, -1, 20]] as const) {
+    const [ax, ay] = [x + (u - 0.6) * 8, y - h * u];
+    const tip: [number, number] = [ax + s * long, ay - 12 - long * 0.2];
+    curve(p, [[ax, ay], [ax + s * long * 0.5, ay - 3], tip], 7 - u * 2, 2, c, long);
+    for (const q of [0.55, 1]) {
+      const [fx, fy] = [round(ax + s * long * q), round(ay - 3 - (9 + long * 0.2) * max(0, q - 0.5) * 2)];
+      const hang = round(between(r, 9, 22));
+      p.lamps.push({ x: fx, y: fy + hang, r: 70, power: 0.52, color: [0.7, 1.12, 1.04], kind: 'pulse' });
+      const seed = r() * 9;
+      p.props.push({ x: fx - 8, y: fy, w: 16, h: hang + 8, draw(put, time) {
+        const sway = (v: number) => round(fx + sin(time * 0.9 + seed + v * 0.1) * (v / hang) * 2.4);
+        for (let v = 0; v < hang; v++) put(sway(v), fy + v, c[2]!);
+        for (let b = -3; b <= 3; b++) for (let a = -2; a <= 2; a++) if (a * a * 1.7 + b * b < 10) put(sway(hang) + a, fy + hang + b + 2, fruit[a < 0 && b < 0 ? 2 : b > 1 ? 0 : 1]!);
+      } });
+    }
+  }
+  for (const a of [-46, -14, 24, 50]) p.props.push(kelp(x + a, foot(p, x + a, y), round(between(r, 26, 62)), ramp('#123f3c #1f6b54 #3fa070 #93dc92'), r() * 9));
+};
+
 /** Sino de mergulho: desceu e ninguém puxou de volta. */
 const bell: Draw = (p, { x, y }) => {
   const up = headroom(p, x, y) + 6;
@@ -536,7 +564,7 @@ const tomb: Draw = (p, { x, y, tall }, r) => {
   void r;
 };
 
-const ALL = { ark, pier, saltmen, city, vents, whale, bell, rails, lift, drill, cavein, eldercap, ring, queen, honeyfall, bloom, treehouse, windmill, observatory, monoliths, balloon, hamlet, sprout, watch, colossus, hourglass, oasis, fulgur, tomb } satisfies Partial<Record<Landmark, Draw>>;
+const ALL = { ark, pier, saltmen, city, vents, whale, bell, rails, lift, drill, cavein, eldercap, ring, queen, honeyfall, bloom, treehouse, windmill, observatory, monoliths, balloon, hamlet, drowned, sprout, watch, colossus, hourglass, oasis, fulgur, tomb } satisfies Partial<Record<Landmark, Draw>>;
 /** Cada um recebe a altura que há de fato em cima dele. */
 const grown = (draw: Draw): Draw => (p, m, r) => draw(p, { ...m, tall: min(...[-0.3, -0.15, 0, 0.15, 0.3].map((k) => headroom(p, m.x + m.wide * k, m.y))) }, r);
 export const WONDERS = Object.fromEntries(Object.entries(ALL).map(([key, draw]) => [key, grown(draw)])) as Record<keyof typeof ALL, Draw>;

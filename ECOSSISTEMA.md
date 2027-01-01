@@ -1,6 +1,6 @@
 # O ecossistema de Troven
 
-Como o mundo funciona e quem vive nele: 76 criaturas, 59 comuns e 17 predadores apex.
+Como o mundo funciona e quem vive nele: 81 criaturas, 63 comuns e 18 predadores apex.
 
 > **Aviso: isto conta o jogo inteiro.** Quem quer descobrir jogando deve parar aqui. O que é segredo de verdade (quem se deixa
 > montar, onde está o mapa) fica só na última parte, separado, para dar para ler o resto sem ver.
@@ -69,28 +69,28 @@ Quem é de onde (os de fora também aparecem, porque todos viajam):
 
 | Região | Quem mora |
 |---|---|
-| Costa | Varal, Pipa, Agulha, Bule, Guarda-chuva, Casario, Tesoura, Cardume, Urso polar |
+| Costa | Varal, Pipa, Agulha, Bule, Guarda-chuva, Casario, Tesoura, Cardume, Guelra, Urso polar |
 | Recife | Fita, Coralino, Martelo, Agulha, Tesoura, Livro, Boia, Roda, Cardume, Ilhota, Rainha do coral |
 | Vila | Slugpenguin, Lume, Elo, Mão |
 | Vale | Fúria, Chifre, Gelo, Corneta, Fole, Espia, Lobo, Boneco de neve, Urso Rei |
 | Picos | Raio, Costela, Gelo, Navalha, Pipa, Tempestade, Guarda-chuva, Lobo, Urso polar, Espiral, Skraev |
 | Bosque | Folha, Jardim, Libélula, Lume, Corneta, Sifão, Capote, Guardião do mato |
-| Pântano | Brejo, Camaleão, Jardim, Salamandra, Bule, Fole, Estirão, Sifão, Bocarra, Véu, Cebola |
-| Ruínas | Rádio, Sombra, Cílio, Empilhado, Casario, Mão, Espia, Sem-rosto |
+| Pântano | Brejo, Camaleão, Jardim, Salamandra, Bule, Fole, Estirão, Sifão, Bocarra, Véu, Guelra, Cebola |
+| Ruínas | Rádio, Sombra, Cílio, Empilhado, Casario, Mão, Espia, Candeeiro, Sem-rosto |
 | Cemitério dos gigantes | Sombra, Mandíbula, Costela, Ovo, Empilhado, Caveira |
 | Vulcão | Magma, Pulso, Ovo, Navalha, Fênix |
 | Cratera | Raio, Areia, Tripé, Arco, Bocarra, Colosso |
 | Cavernas de cristal | Geodo, Cego, Mariposa, Salamandra, Abissal, Agulha, Lume, Arco, Mão, Espia, Colar, Cardume, Fardo |
 | Templo | Lume |
-| Salinas | Mandíbula, Gelo, Bule, Casario, Véu |
+| Salinas | Mandíbula, Gelo, Bule, Casario, Véu, Guelra, Veleiro |
 | Abismo | Fita, Abissal, Martelo, Agulha, Tesoura, Livro, Boia, Roda, Colar, Cardume |
-| Mina | Geodo, Cego, Lume, Elo, Empilhado, Casario, Mão |
+| Mina | Geodo, Cego, Lume, Elo, Empilhado, Casario, Mão, Candeeiro |
 | Bosque de cogumelos | Brejo, Mariposa, Salamandra, Lume, Fole, Elo, Bocarra, Espia |
 | Colmeia | Camaleão, Libélula, Cílio, Sifão, Arco |
-| Copas | Folha, Camaleão, Libélula, Mariposa, Cílio, Guarda-chuva, Capote |
-| Planície | Raio, Rádio, Chifre, Varal, Pipa, Tempestade, Corneta |
+| Copas | Folha, Camaleão, Libélula, Mariposa, Cílio, Guarda-chuva, Capote, Saltim, Zagaia |
+| Planície | Raio, Rádio, Chifre, Varal, Pipa, Tempestade, Corneta, Saltim, Veleiro |
 | Mata queimada | Magma, Fúria, Pulso, Sombra, Corneta, Elo |
-| Deserto | Areia, Ovo, Varal, Bule, Estirão, Tripé, Empilhado |
+| Deserto | Areia, Ovo, Varal, Bule, Estirão, Tripé, Empilhado, Veleiro |
 
 Algumas salas têm abrigo, e quem dorme num deles passa melhor a noite e o mau tempo. Cipós, galhos, buracos estreitos e água são
 caminho para uns e barreira para outros: muita fuga se decide em quem cabe no buraco.
@@ -137,7 +137,7 @@ Alguns desses eventos acordam os maiores predadores do mundo (parte 17).
 
 - Cada corpo tem **uma reserva só** para tudo. Viver gasta; correr, pular, atacar, escalar e nadar gastam mais. Não existe fôlego separado.
 - Corpo grande guarda mais e gasta mais ainda.
-- Nos últimos 20% da reserva ele fica mais lento, mais fraco e mais fácil de ferir. **Ninguém morre só de fome**: morre do que ela facilita.
+- Da metade da reserva para baixo ele perde agilidade aos poucos, e nos últimos 20% também fica mais fraco e mais fácil de ferir. **Ninguém morre só de fome**: morre do que ela facilita.
 - De barriga cheia ninguém come.
 
 | Comida | De onde vem |
@@ -263,7 +263,9 @@ comida, traz coisa bonita e entra na luta do outro. Vale entre criaturas e com v
 interpreta do seu jeito. Alarme de uma espécie serve às outras: a Corneta avisa meio mundo, e o Espia e o Cílio espalham o que viram.
 Quem chama ajuda também pode estar chamando um caçador.
 
-**Coisas.** Criaturas pegam, levam, usam, roubam, disputam e dão objetos. As que têm mãos usam lança e lanterna.
+**Coisas.** Criaturas pegam, levam, usam, roubam, disputam e dão objetos. As que têm mãos usam lança e lanterna. A lanterna vai presa na coxa: apagada de dia,
+acende sozinha no escuro, com a chama crescendo devagar. Uns poucos bichos, quase todos de lugar escuro, reagem à luz: uns se afastam, outros
+se encolhem até ela passar, e alguns vêm olhar (`DAZZLE`, em `src/life/species.ts`).
 
 **Segurar (arquivado).** Por enquanto ninguém agarra nem arrasta ninguém. O código ficou guardado.
 
@@ -304,7 +306,11 @@ de um igual é recebido com um aviso; insistir é que vira briga.
 O dano vem da velocidade do encontro, e cada espécie tem o seu ponto fraco. As partes também sofrem: perna ferida manca, asa quebrada não
 voa, pancada demais na cabeça atordoa. Parte quebrada troca o perigo, em vez de acabar com ele, e nenhum golpe sozinho quebra uma.
 
-Sara-se devagar, comendo e descansando. Ferida grande vira cicatriz.
+Sara-se devagar, comendo e descansando; **de barriga vazia, nenhuma ferida sara**. Ferida grande vira cicatriz.
+
+**Agilidade.** Ferida e fome, cada uma e mais ainda juntas, tiram aos poucos a rapidez de correr, nadar, voar, deslizar, pular e voltar a atacar, para
+todos igual (`pace`, em `src/life/hunger.ts`). O pulo fica mais lento, mas chega à mesma altura: ninguém fica preso numa sala por estar fraco. O aviso do
+golpe também não muda.
 
 Morre-se de golpe, queda, frio, fogo, raio ou falta de ar. Quem era do bando fica um tempo perto do corpo. O corpo vira comida e deixa materiais.
 
@@ -925,6 +931,44 @@ Gente miúda de capa de palha e braços finos. Vive em bando, faz lança e acend
 - **Mora em:** copas, bosque.
 - **Deixa:** madeira, bambu.
 
+### Parentes distantes
+
+#### Guelra
+
+Corpo mole e claro, com guelras em leque dos lados do rosto. Anda e nada em grupo, e acalma quem está por perto.
+
+- **Porte e papel:** pequeno, pacífico. Come peixe, inseto, fruta, planta.
+- **Jeito:** curioso, tolerante, leal aos seus. Vive em bando de 3 a 5; é de qualquer hora; anda e mergulha. Vem olhar uma luz forte.
+- **Defende-se com:** mordida, cabeçada.
+- **Mora em:** salinas, pântano, costa.
+
+#### Saltim
+
+Anda sobre as duas caudas, aos pulos, e chama os outros quando vê perigo. É do entardecer.
+
+- **Porte e papel:** pequeno, ligeiro. Come fruta, inseto, planta.
+- **Jeito:** assustado, muito curioso. Vive em grupo de 2 a 4; pula alto e esquiva bem.
+- **Defende-se com:** cabeçada.
+- **Mora em:** copas, planície.
+
+#### Candeeiro
+
+Uma gaiola de pernas compridas com uma chama viva dentro. É da noite e ilumina a galeria por onde passa.
+
+- **Porte e papel:** médio. Come minério, inseto, luz.
+- **Jeito:** curioso, sem pressa. Vive só ou em par; anda e escala. Outra luz lhe interessa.
+- **Defende-se com:** brasas, pisada.
+- **Mora em:** mina, ruínas.
+
+#### Veleiro
+
+Corredor de campo aberto com uma vela nas costas. É do dia.
+
+- **Porte e papel:** médio, corredor. Come planta, inseto, fruta.
+- **Jeito:** calmo, leal aos seus. Vive em grupo de 2 a 4; anda e salta longe.
+- **Defende-se com:** mordida, pisada.
+- **Mora em:** deserto, planície, salinas.
+
 ### Os que vieram do jogo antigo
 
 #### Lobo
@@ -1082,6 +1126,16 @@ A coruja anciã do jogo antigo: branca, com um astro roxo entre os chifres e um 
 - **Defende-se com:** mergulho, garras, lua de luz.
 - **Mora em:** picos.
 - **Deixa:** cristal de gelo, ametista.
+
+#### Zagaia
+
+Parente distante e feroz dos pinguins, pouco maior que eles: escala, pendura-se nos cipós e faz lanças do próprio corpo. De dia costuma dormir nas copas.
+
+- **Porte e papel:** pequeno para um apex, caçador.
+- **Jeito:** vive sozinho; escala, anda e nada; esquiva.
+- **Defende-se com:** estocada, lança cuspida, salto, ferrão.
+- **Mora em:** copas.
+- **Deixa:** bambu, espinha.
 
 ### O que ronda o mundo
 

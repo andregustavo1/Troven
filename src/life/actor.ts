@@ -16,7 +16,7 @@ import { Body } from './body';
 import { crumbs } from '../paint/meat';
 import { FRUITS } from '../world/fruits';
 import { GRIP, burden, hold as spotOn, loadOf } from './grip';
-import { HUNGER, burn, carcass, eat, graze, lack, mend, pace, rot, savor, spend, tear, type Effort } from './hunger';
+import { HUNGER, burn, carcass, eat, graze, lack, mend, pace, rot, savor, spend, springOf, tear, type Effort } from './hunger';
 import type { Ink } from './ink';
 import { gapOf, type Blow, type Haunt, type Life, type Outcome, type Weapon } from './life';
 import type { Peer, Reins } from './ground';
@@ -329,6 +329,7 @@ export class Actor implements Dweller {
     if (load && body.speed > 6) spend(being, 'push', min(1.4, load / this.mass) * dt);
     body.grit = this.wriggle > 0 ? 1.35 : 1;
     const k = pace(being) * burden(this.mass, load);
+    body.spry = springOf(being);
     body.walk = s.walk * being.swift * (0.7 + 0.3 * being.size) * k;
     body.run = s.run * being.swift * k;
   }
@@ -608,7 +609,7 @@ export class Actor implements Dweller {
     }
     if (w.phase === 'act') {
       const k = clamp(w.age / w.time, 0, 1);
-      const speed = a.dash * (0.8 + 0.2 * being.swift) * (lame(this.being, a) === BROKEN ? 0.6 : 1);
+      const speed = a.dash * (0.8 + 0.2 * being.swift) * (lame(this.being, a) === BROKEN ? 0.6 : 1) * (0.4 + 0.6 * pace(this.being));
       if (a.kind === 'leap') body.update(dt, 0, true);
       else if (a.by === 'shot' || !a.dash || (body.mode === 'cling' && a.dash < 170)) body.update(dt, 0, true);
       else {
@@ -631,14 +632,14 @@ export class Actor implements Dweller {
       if (w.age < w.time && !(a.kind === 'leap' && w.age > 0.12 && body.mode === 'ground')) return;
       w.phase = 'rest';
       w.age = 0;
-      w.time = a.rest * (0.85 + stage.random() * 0.3);
+      w.time = (a.rest * (0.85 + stage.random() * 0.3)) / pace(this.being);
       return;
     }
     body.halt();
     body.update(dt, 0, true);
     if (w.age < w.time) return;
     this.swing = null;
-    this.cool = (0.2 + stage.random() * 0.9) * (1.35 - being.temper.fierce * 0.7);
+    this.cool = ((0.2 + stage.random() * 0.9) * (1.35 - being.temper.fierce * 0.7)) / pace(being);
     this.mind.struckOut(w.landed, stage.time);
   }
 
@@ -799,6 +800,7 @@ export class Actor implements Dweller {
     }
     if (b.from) this.mind.struck(b.from, share, stage.time);
     this.say('hurt');
+    if (!b.from) being.ache = b.how;
     if (being.life <= 0) this.die(b.from);
     else if (this.p.mode === 'cling' && weight > 0.7) this.body.fall();
     return 'hit';
@@ -1192,6 +1194,7 @@ export class Actor implements Dweller {
     this.air = clamp(this.air + (drowns ? -dt / 13 : dry ? -dt / 16 : dt / 3), 0, 1);
     if (this.air <= 0 && stage.random() < dt * 1.5) {
       being.life -= this.full * 0.08;
+      being.ache = 'drown';
       this.flash = 0.05;
       if (being.life <= 0) this.die(null);
     }

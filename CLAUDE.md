@@ -39,6 +39,11 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Nuvem (decisão do usuário: jogador único, mesmo mundo em todo aparelho): `src/cloud.ts`, no projeto **Troven** do Supabase (nunca mexer no Aula nem no Noted).
   O jogo vive do que está no aparelho; a nuvem é cópia. Separados, segue o mundo que andou mais; recomeçado num aparelho, o recomeço vale em todos. O que perde vai para `spares` (os seis últimos). Só a primeira
   conta confirmada guarda. As tabelas estão na migração `mundo_guardado`; a conta nasce sem confirmar e-mail (decisão do usuário), pela função `dono` de lá. Mudou `VERSION`: um jogo antigo não traz nem cobre mundo mais novo, e o novo precisa saber abrir o antigo, ou a nuvem para.
+- Lanterna (decisão do usuário): presa na coxa (`belt`), num lugar só dela ao lado da bolsa; apagada de dia, acende aos poucos no escuro (`Wick`, em `folk.ts`). Uns poucos bichos reagem à luz (`DAZZLE`).
+- Fome e ferida tiram agilidade de todos, em proporção (`pace`, em `src/life/hunger.ts`), e de barriga vazia nada sara (decisões do usuário). O pulo perde rapidez, nunca altura, ou as salas prendem quem está fraco.
+- Diário do mundo: `src/world/chronicle.ts` registra, `src/diary.ts` mostra, `names.ts` dá os nomes (espécie nova precisa do seu). Com conta, vai para a tabela `logs` do Troven: é por ela, ou pelo texto do botão Copiar (gzip em base64), que se
+  sabe o que aconteceu no jogo real. Nenhuma cabeça o lê, e a página não revela o que não foi descoberto.
+- `ERA`, em `src/saved.ts`, recomeça o mundo de todos uma vez: só aumentar a pedido do usuário.
 - Mundo novo: último botão da pausa, com confirmação. Nunca apagar o mundo do usuário sozinho.
 - Fim do mundo (decisão do usuário): lado sem passagem é paredão inteiro (`seal`, em `src/world/build.ts`), e a câmera passa um pouco da beira (`RIM`).
 - Comida é item (decisão do usuário): o botão principal pega a fruta ou arranca um pedaço do cadáver, e outro toque come; segurar diante de alguém dá. Apodrece.

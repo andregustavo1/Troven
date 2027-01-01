@@ -1,0 +1,74 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { teller } from '../src/diary';
+import { SPECIES, KINDS } from '../src/life/species';
+import { NAMES } from '../src/names';
+import { dawn } from '../src/saved';
+import { Chronicle } from '../src/world/chronicle';
+import { World } from '../src/world/ecology';
+import { DAY } from '../src/world/sky';
+
+describe('o diário do mundo', () => {
+  const w = new World(7);
+  w.skip(1.2 * DAY);
+  it('anota quem morreu, onde e de quê, e fecha a conta do dia', () => {
+    const deaths = w.log.events.filter((e) => e[1] === 'morte');
+    expect(deaths.length).toBe(w.tally.deaths);
+    for (const [, , kind, room, cause] of deaths) { expect(SPECIES).toHaveProperty(kind as string); expect(room).toMatch(/^\w+$/); expect(cause).toBeTruthy(); }
+    expect(w.log.days.length).toBeGreaterThan(0);
+    expect(w.log.days[0]!.alive).toBeGreaterThan(300);
+  });
+  it('volta igual do mundo guardado, e mundo sem diário abre do mesmo jeito', () => {
+    expect(World.load(w.save())!.log.pack()).toEqual(w.log.pack());
+    const old = JSON.parse(w.save());
+    delete old.log;
+    expect(World.load(JSON.stringify(old))!.log.events).toEqual([]);
+  });
+  it('não cresce sem fim, e guarda o raro por mais tempo que o comum', () => {
+    const c = new Chronicle(0);
+    c.note(0, 'extinta', 'bule');
+    for (let i = 0; i < 9000; i++) c.note(i, 'morte', 'elo', 'vi1', 'fome', 'common', 3);
+    expect(c.events.length).toBeLessThanOrEqual(1500);
+    expect(c.events[0]![1]).toBe('extinta');
+    expect(c.events.at(-1)![0]).toBeCloseTo(8999 / DAY, 2);
+  });
+  it('cabe no aparelho, mesmo cheio', () => {
+    const c = new Chronicle(0);
+    const day = w.log.days.reduce((a, b) => (JSON.stringify(a).length > JSON.stringify(b).length ? a : b));
+    for (let i = 0; i < 1500; i++) c.note(i, 'morte', 'guardachuva', 'vi1', 'salamandra', 'common', 30);
+    c.days = Array.from({ length: 30 }, () => day);
+    expect(JSON.stringify(c.pack()).length).toBeLessThan(230_000);
+  });
+  it('não conta o que ainda não se descobriu', () => {
+    const t = teller(new World(7));
+    const hidden = KINDS.filter((k) => k !== 'penguin');
+    const all = hidden.map((k) => t.text([1, 'morte', k, 'pa4', 'fome', 'common', 2]) + t.text([1, 'extinta', k])).join(' ');
+    for (const k of hidden) expect(all).not.toContain(NAMES[k]);
+    expect(all).toContain('lugar ???');
+  });
+  it('nenhuma cabeça o lê', () => {
+    for (const f of readdirSync('src/life')) expect(readFileSync(`src/life/${f}`, 'utf8'), f).not.toMatch(/chronicle|diary/);
+  });
+});
+
+describe('a era nova', () => {
+  const mem = new Map<string, string>();
+  beforeEach(() => {
+    mem.clear();
+    (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => mem.set(k, v), removeItem: (k: string) => mem.delete(k) };
+  });
+  it('esquece o mundo antigo uma vez só', () => {
+    mem.set('troven.mundo', 'antigo');
+    expect(dawn()).toBe(true);
+    expect(mem.has('troven.mundo')).toBe(false);
+    mem.set('troven.mundo', 'novo');
+    expect(dawn()).toBe(false);
+    expect(mem.get('troven.mundo')).toBe('novo');
+  });
+  it('quem nunca jogou não perde nada, nem depois', () => {
+    expect(dawn()).toBe(false);
+    mem.set('troven.mundo', 'primeiro');
+    dawn();
+    expect(mem.get('troven.mundo')).toBe('primeiro');
+  });
+});

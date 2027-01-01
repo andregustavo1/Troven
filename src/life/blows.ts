@@ -90,6 +90,8 @@ export function leftovers(b: Being, random: () => number): Item[] {
   const out: Item[] = [];
   if (b.carry) out.push(b.carry);
   b.carry = null;
+  if (b.belt) out.push(b.belt);
+  b.belt = null;
   if (b.spear) out.push({ type: 'spear', ...b.spear });
   else if (has(b.kind, 'spear') && b.kind !== 'penguin' && (b.limbs.arm ?? 0) < 1) out.push({ type: 'spear', shaft: gives[0] ?? 'madeira', tip: gives[1] ?? 'madeira' });
   b.spear = null;

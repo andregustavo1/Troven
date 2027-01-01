@@ -94,9 +94,13 @@ export interface Being {
   sated: boolean;
   /** Até quando anda solto um apex que uma catástrofe acordou. */
   out: number;
+  /** Do que foi o último dano sem culpado, só para o diário. */
+  ache?: string;
   carry: Item | null;
   /** A lança dele, na mão ou nas costas. */
   spear: Lance | null;
+  /** O que vai preso na coxa de um pinguim, fora da bolsa: a lanterna. */
+  belt: Item | null;
   /** Os sete espaços da bolsa de um pinguim. */
   bag: (Item | null)[];
   /** Vila, posto e ofício dos pinguins; quem não tem, vazio. */
@@ -144,7 +148,7 @@ export function born({ id, kind, seed, room, pack = 0, grown = 1, rank, parent =
       tolerant: temper.tolerant ?? own1(base.tolerant, 0.28), loyal: temper.loyal ?? own1(base.loyal, 0.2), greedy: temper.greedy ?? own1(base.greedy, 0.25),
     },
     life: 0, fuel: 0, flesh: 0, whole: 0, limbs: {}, scars: Array.from({ length: scars }, () => random()), room, x: NaN, y: NaN, trail: [], home: room, den: null,
-    pack, rank: own, parent, dawn: 0, mate: 0, urge: grown < 1 ? 0 : random() * 0.8, brood: null, nest: null, company: 0.5, crowd: 0.3, dread: 0, bonds: new Map(), views: {}, signs: {}, places: {}, tastes: {}, skills: {}, habits: {}, nook: null, errand: null, aim: '', sated: false, out: 0, carry: null, spear: null, bag: kind === 'penguin' ? Array<Item | null>(BAG).fill(null) : [], role, look, died: null,
+    pack, rank: own, parent, dawn: 0, mate: 0, urge: grown < 1 ? 0 : random() * 0.8, brood: null, nest: null, company: 0.5, crowd: 0.3, dread: 0, bonds: new Map(), views: {}, signs: {}, places: {}, tastes: {}, skills: {}, habits: {}, nook: null, errand: null, aim: '', sated: false, out: 0, carry: null, spear: null, belt: null, bag: kind === 'penguin' ? Array<Item | null>(BAG).fill(null) : [], role, look, died: null,
   };
   being.build = shapeOf(being);
   being.life = fullLife(being);
@@ -195,9 +199,20 @@ export function feel(b: Being, id: number, { like = 0, fear = 0, warned = 0, ove
   return bond;
 }
 
+/** Isto vai preso na coxa dele, sem ocupar a mão nem a bolsa? */
+export const girds = (b: Being, item: Item | null) => item?.type === 'lantern' && b.kind === 'penguin' && !b.belt;
+/** Prende na coxa a lanterna que estava na mão ou na bolsa. */
+export function gird(b: Being) {
+  if (b.kind !== 'penguin' || b.belt) return;
+  if (girds(b, b.carry)) { b.belt = b.carry; b.carry = null; return; }
+  const at = b.bag.findIndex((i) => i?.type === 'lantern');
+  if (at >= 0) { b.belt = b.bag[at]!; b.bag[at] = null; }
+}
+
 /** Fica com uma coisa: quem está sem lança empunha a que achou, e o resto vai para a mão ou para a bolsa. Devolve o que não coube. */
 export function pocket(b: Being, item: Item): Item | null {
   if (item.type === 'spear' && b.kind === 'penguin' && !b.spear) { b.spear = lanceIn(item); return null; }
+  if (girds(b, item)) { b.belt = item; return null; }
   if (!b.carry) { b.carry = item; return null; }
   const free = b.bag.indexOf(null);
   if (free < 0) return item;

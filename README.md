@@ -81,6 +81,7 @@ O que cada criatura é e como o mundo funciona está em `ECOSSISTEMA.md`, com av
 - `src/input.ts`, `src/hud.ts`, `src/turn.ts`: toque, teclado, botões e a tela do celular em pé
 - `src/sound.ts`, `src/ambience.ts`, `src/sfx/`: efeitos e som de fundo (CC0; fontes em `src/sfx/CREDITOS.md`), montados por `tools/sfx.py`
 - `src/pause.ts`, `src/stats.ts`, `src/faces.ts`: a pausa, as contas do jogador e o rosto de cada criatura
+- `src/diary.ts`, `src/world/chronicle.ts`, `src/names.ts`: o diário do mundo (o registro, a página da pausa e os nomes)
 - `src/mishap.ts`: um erro é registrado uma vez e o jogo segue
 
 Não há imagens de sprites: tudo é desenhado por código. Os ícones em `public/` foram gerados do desenho
