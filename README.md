@@ -33,7 +33,7 @@ No computador, `?novo` começa outro mundo e `?mundo=7` abre o mundo de número 
 O service worker exige HTTPS. Com `dist/` servido por HTTPS, use Compartilhar →
 Adicionar à Tela de Início.
 
-O que cada criatura é e como o mundo funciona está em `ECOSSISTEMA.md`, com aviso de spoiler.
+A documentação completa está em [`docs/`](docs/README.md), e o que cada criatura é, em `ECOSSISTEMA.md`. As duas têm aviso de spoiler.
 
 ## Regras
 
@@ -83,6 +83,7 @@ O que cada criatura é e como o mundo funciona está em `ECOSSISTEMA.md`, com av
 - `src/pause.ts`, `src/stats.ts`, `src/faces.ts`: a pausa, as contas do jogador e o rosto de cada criatura
 - `src/diary.ts`, `src/world/chronicle.ts`, `src/names.ts`: o diário do mundo (o registro, a página da pausa e os nomes)
 - `src/mishap.ts`: um erro é registrado uma vez e o jogo segue
+- `src/saved.ts`, `src/cloud.ts`, `src/login.ts`: o mundo guardado no aparelho e na nuvem
 
 Não há imagens de sprites: tudo é desenhado por código. Os ícones em `public/` foram gerados do desenho
 que está em `src/trophies.ts` (`penguin`), no commit `301684a`.

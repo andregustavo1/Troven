@@ -24,6 +24,13 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
   por espécie na região (`most`) e no mundo inteiro (`whole`, em `src/world/settlers.ts`).
 - Mudou `legs` de uma espécie ou o terreno: refazer `src/world/places.ts` com `LUGARES=1 npm test -- places`.
 
+## Documentação (regra do usuário)
+
+- **Tudo que mexer no jogo mexe na documentação, no mesmo commit**: regra, número, criatura, sala, item, tempo, controle, tela, som ou guardar.
+- A documentação completa está em `docs/` (índice em `docs/README.md`), junto com `ECOSSISTEMA.md`, `INIMIGOS.md`, `README.md`, `PLANO.md` e `PATCHES.md`.
+- `docs/tabelas/` sai do código: refazer com `DOCS=1 npm test -- docs`, nunca à mão; o `npm test` falha se estiver velha. Os textos não são conferidos sozinhos: ler o do assunto mexido e corrigir.
+- Segredos só em `docs/segredos.md`, `docs/tabelas/segredos.md` e na última parte do `ECOSSISTEMA.md`.
+
 ## Como falar com o usuário
 
 - Ele decide só os conceitos. Números, ajustes e detalhes ficam por nossa conta, sem perguntar.

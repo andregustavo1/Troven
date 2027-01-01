@@ -1,0 +1,26 @@
+# Tela, desenho e som
+
+## Desenho
+
+- Pixel art de verdade: uma grade só, escala inteira, sem suavização, sem parallax. Não há imagens de sprites: tudo é
+  desenhado por código. Os ícones do PWA, em `public/`, vieram do desenho aprovado do pinguim antigo.
+- Nem todo cenário é de neve: a poeira tem a cor do lugar.
+- Luz em camadas: a do céu, que entra pelas aberturas, e a de cada fonte (lanterna, fogo, brasa, cogumelo, bicho, raio).
+- Água e lava são desenhadas por cima de quem está dentro; chuva, neve, cinza e areia só onde o céu alcança; neblina em
+  véus da cor do céu.
+- Bichos: o corpo diz tudo (ferida, fome, sono, medo), com olhos e cabeça que acompanham (`INIMIGOS.md`). Ninguém tem X nos olhos.
+- Rostos das estatísticas no estilo dos ícones dos chefes antigos (`faces.ts`).
+- Interface discreta, para toque e área segura do iPhone. Sem indicador de bateria (o Safari não informa).
+
+## Som
+
+- Só de gravações CC0, dos packs em [`src/sfx/CREDITOS.md`](../src/sfx/CREDITOS.md), montadas por `tools/sfx.py`.
+  Nunca sintetizar; variar volume e velocidade pode.
+- Efeitos: passos, pulo, mortal, pouso, deslize, espeto, mira, arremesso, cravar, pegar, guardar, forja, acerto, crítico,
+  dano, comer, água, raio, asas, bolhas e as vozes dos bichos (curtas e baixas). Cada repetição muda um pouco o tom.
+- A única voz do pinguim é o "nutt"; os outros a usam em tons próprios.
+- O volume e o lado acompanham a distância na tela; debaixo d'água tudo abafa.
+- **Fundo:** mar, vento, mata, brejo, grilos à noite (vila, vale, bosque, pântano, copas, planície), vulcão, gruta, templo e
+  tempestade, misturados pela região, hora, tempo e quanto de céu há em volta.
+- **iPhone:** o áudio só abre num toque de um dedo, curto e quase parado; depois de uma ligação o canal antigo pode ficar
+  mudo, e o próximo toque abre outro. Respeita a chave de silencioso.

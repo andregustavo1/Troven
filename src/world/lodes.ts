@@ -37,13 +37,13 @@ const LODES: Readonly<Record<RegionKey, readonly Lode[]>> = {
   dunes: [['pedra', 2], ['osso', 1.4], ['ferro', 0.7], ['ouro', 0.22, 'hard'], ['meteorito', 0.16, 'hard']],
 };
 /** Só há destes nestas salas, desde o começo do mundo. */
-const TREASURES: readonly (readonly [room: string, item: Item])[] = [
+export const TREASURES: readonly (readonly [room: string, item: Item])[] = [
   ['vu4', { type: 'raw', of: 'fenix' }],
   ['cr4', { type: 'raw', of: 'diamante' }], ['ct5', { type: 'raw', of: 'meteorito' }], ['ca3', { type: 'raw', of: 'ouro' }],
   ['bo5', { type: 'amber' }], ['pi5', { type: 'amber' }],
 ];
 /** Lanças que alguém deixou para trás. Cada lugar tem a sua, mas quase nunca ela está lá. */
-const RELICS: readonly (readonly [room: string, shaft: string, tip: string])[] = [
+export const RELICS: readonly (readonly [room: string, shaft: string, tip: string])[] = [
   ['re2', 'coral', 'concha'], ['os2', 'osso', 'chifre'], ['ru3', 'ferro', 'obsidiana'], ['pi4', 'gelo', 'ametista'], ['bo5', 'bambu', 'chifre'], ['cr2', 'meteorito', 'pedra'],
   ['vu3', 'obsidiana', 'pyro'], ['ct5', 'ametista', 'diamante'], ['te1', 'pedra', 'ouro'], ['pa4', 'madeira', 'espinha'],
 ];

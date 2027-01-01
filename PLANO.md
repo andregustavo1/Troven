@@ -236,6 +236,10 @@ O que está decidido. O primeiro piloto já está no jogo; o que ficou para depo
   uma lança só dele, que **cai quando ele morre** (do usuário, com uma imagem de referência: ouro com pedra vermelha).
   Desenho nosso: uma coroa aberta em volta de um rubi. As duas ficam fora das 17 da forja, em `src/materials.ts`.
 
+### Documentação (do usuário; feito)
+- **Documentação completa do jogo**, e **tudo que mexer no jogo mexe nela** (regra no `CLAUDE.md`).
+- *Nosso:* em `docs/`, com as tabelas de números geradas do código e conferidas pelos testes; o que é segredo fica em páginas à parte.
+
 ## Em aberto
 - [ ] Confirmar as 17 lanças com a ponta mais fina e o cabo mais comprido, como o usuário pediu (enviadas). O desenho em si,
       ele achou incrível.

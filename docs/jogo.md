@@ -1,0 +1,70 @@
+# O jogo
+
+Troven é um jogo 2D em pixel art (TypeScript, canvas 2D, Vite), jogado como PWA no iPhone, só com o celular deitado.
+O protagonista é um slugpenguin. Ele nasce na vila dos pinguins, sem lança, num mundo que anda sozinho: junta materiais,
+faz a lança na forja do templo e descobre o resto andando. Não há missão, roteiro, barra de vida nem tutorial.
+
+Os princípios:
+
+- **Nada é roteirizado.** As situações nascem de comportamento, necessidade e relação entre os bichos.
+- **O jogador é só mais um animal.** Mesma fome, mesmo dano, mesmo peso, e nenhuma cabeça sabe quem ele é.
+- **Ninguém lê o que o outro tem por dentro.** Cada um decide pelo que vê, ouve e lembra.
+- **Difícil e mecânico.** Golpes, tempos e recomeços não são facilitados.
+- **Todo texto do jogo é em inglês.** Na tela, ícones em vez de palavras e nenhum número (exceções: a balança do templo e a pausa).
+
+## Controles
+
+| | iPhone | Computador |
+|---|---|---|
+| Andar e mirar | direcional fixo à esquerda | A D W S / setas |
+| Pular, abaixar, deslizar, bote | botão da seta | espaço |
+| Ação (o desenho diz o que fará) | botão do meio | J / F |
+| Secundário | botão da lança com a seta | K / G |
+| Bolsa | botão no alto | E abre, 1–7 trocam com a mão, Q devolve a lança à mão |
+| Pausa | botão no alto | P ou Esc (M tira o som) |
+
+Direcional: a zona morta é de 4 pixels do jogo; dentro de 22,5° da vertical ele não anda, para mirar sem sair do lugar.
+Cada toque na metade direita vale para o botão mais próximo. Uma ligação ou troca de app zera todos os toques.
+
+### Botão de ação
+
+O que ele faz depende do que há na mão e em volta, e o ícone mostra: **espetar ou arremessar** (lança na mão),
+**pegar**, **arrancar um pedaço** de um cadáver, **comer** (toque) ou **dar** (segurar diante de alguém), **pôr na forja
+e bater**, **abrir o mapa**, **subir na montaria** e, sem nada por perto, o **"nutt"** (espera de meio segundo).
+Segurando o "nutt" com o direcional, junta-se um gesto: para cima ameaça, para baixo pede paz, para o lado aponta.
+
+### Botão secundário
+
+Um toque guarda a lança nas costas, traz de volta ou põe na bolsa o item da mão. Segurar 0,4 s larga no chão o que
+está na mão (comida, um toque já larga). O parry, que morava nele, está fora do jogo por enquanto.
+
+## A tela
+
+A imagem tem cerca de 180 pixels do jogo no menor lado, sempre em escala inteira. A câmera segue o pinguim, adiantada
+para onde ele corre; parado, segurar para cima ou para baixo espia; diante da forja e de bichos enormes, ela sobe. Do
+lado sem passagem há um paredão, e a câmera passa um pouco da beira. Com o celular em pé o jogo para e mostra um
+celular girando. Passar de sala escurece a tela por um instante; os golpes certeiros dão uma pausa curta e um tranco.
+
+## Morrer
+
+Morrendo, tudo o que ele levava fica no lugar, e ficam os ossos. A tela se fecha em volta dele e o **mesmo** indivíduo
+acorda num canto seguro do território de pinguins conhecido a menos salas dali (vila ou acampamento). O mundo não
+volta atrás: quem ele matou continua morto.
+
+## Pausa
+
+Para o jogo inteiro. Seis botões: voltar, som, estatísticas, diário, nuvem e mundo novo.
+
+- **Estatísticas:** tempo jogado, vida mais longa, dia do mundo, mortes, criaturas vistas, mortas, almas, amigos,
+  salas e regiões conhecidas, distância, tempo montado, espetos, arremessos, acertos, forjas, pulos, refeições,
+  presentes e "nutts"; quem já o matou; e uma página de rostos, apagados para quem ainda não foi visto. Uma criatura só
+  conta como vista de perto, com luz. Sem palavras nem nomes.
+- **Diário do mundo:** o que de fato aconteceu (mortes, nascimentos, tempo, extinções, donos de sala, o que o jogador
+  fez, erros), com "???" no que ele não descobriu e o raro em amarelo (apex ou rei morto, espécie extinta ou de volta,
+  alma, terremoto, eclipse). O botão Copiar leva o diário inteiro num texto (gzip em base64). Nenhum bicho o lê. O
+  aparelho guarda os últimos 1500 acontecimentos e 30 dias.
+- **Nuvem:** ver [tecnico.md](tecnico.md). **Mundo novo:** pede confirmação; vale em todos os aparelhos.
+
+## Guardar
+
+O mundo fica no aparelho: a cada 40 s num momento calmo, na pausa e sempre que o jogo sai da tela.
