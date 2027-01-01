@@ -35,6 +35,10 @@ pixels. Sala a sala: [tabelas/salas.md](tabelas/salas.md).
 - **Portas** nas beiras, para os lados, para cima e para baixo. Lado sem passagem é paredão inteiro.
 - **Quedas d'água** ligam salas por onde se nada.
 - **Tocas** cortam caminho entre salas distantes; bichos grandes não cabem.
+- **Ninguém some na beira:** na sala do jogador, quem sai passa o corpo aos poucos pela porta, pelo buraco ou pela toca, e quem chega
+  entra do mesmo jeito. Para as regras a saída é imediata: quem está saindo só se vê, já não leva nem dá golpe; quem está chegando só
+  golpeia depois de inteiro. Não se vê entrar quem chega segurando ou carregando alguém, nem quem só cabe longe da passagem.
+  A troca de sala do jogador é a de sempre.
 - **Esconderijos** (`SHELTERS`) são onde se dorme em segurança.
 - Nada em que se sobe flutua: pende da rocha ou é planta que nasce do chão.
 
