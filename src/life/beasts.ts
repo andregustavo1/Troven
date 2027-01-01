@@ -153,6 +153,9 @@ export class WolfRig extends Beast<WolfPose> {
     pose = toward(pose, { ...P.low, open: max(p.open, p.raise * 0.4), head: [4, -7 + look * 4] }, max(p.crouch * 0.9, p.raise * 0.55));
     pose = toward(pose, P.rear, p.rear * 0.8);
     pose = toward(pose, { ...P.low, pitch: -0.3, head: [4, -2], open: 0.8 }, p.stretch);
+    // Sentado, coça o pescoço com a pata de trás; ou se volta e lambe a da frente.
+    if (p.scratch > 0.05) pose = toward(pose, { ...pose, pitch: 0.24, drop: 5, head: [-1, 1], hindNear: [[-8, 13], [0, 10], [9, 17 + sin(p.time * 24) * 4]] }, p.scratch);
+    if (p.preen > 0.05) pose = toward(pose, { ...pose, head: [-2, -9 + sin(p.time * 5) * 2], foreNear: [[13, 15], [20, 14], [22, 19]] }, p.preen);
     // Sem uma pata, ele a leva erguida.
     if (p.harm.leg === BROKEN) pose = { ...pose, foreNear: [[13, 15], [17, 12], [14, 9]] };
     return [toward(pose, { ...CURLED, open: p.open }, p.lie), 14];
@@ -220,6 +223,9 @@ export class BearRig extends Beast<BearPose> {
     if (this.moving && abs(p.vx) > 46 * p.size) return [this.gallop(), 14];
     const swing = this.moving ? cos(this.stride) * 3 : 0;
     const lame = p.harm.arm === BROKEN || p.harm.claw === BROKEN;
+    // Coça o peito, ou leva a pata à boca.
+    if (p.scratch > 0.2) return [{ ...BEAR.sit, near: [15, 25 + sin(p.time * 22) * 4, 0.5], nod: 1 }, 24];
+    if (p.preen > 0.2) return [{ ...BEAR.sit, near: [20, 27 + sin(p.time * 5) * 2, 0.5], nod: -7 }, 10];
     const walk: BearPose = { ...BEAR.rest, lean: (this.moving ? 2 : 0) + p.fear * -4, near: lame ? [-1, 18, -1.6] : [8 - swing, 21, -0.9], far: [25 + swing, 25, -0.5], nod: look + p.stretch * 4 };
     return [toward(walk, p.crouch > 0.5 || p.open > 0.3 ? BEAR.four : BEAR.sit, max(p.crouch, p.open * 0.9, p.fear * 0.3)), 12];
   }
@@ -285,6 +291,7 @@ export class SkraevRig extends Beast<SkraevPose> {
     let pose: SkraevPose = { ...P.rest, nod: this.nod(p) * 3 + p.stretch * 3, lean: this.moving ? 4 + sin(this.stride * 2) * 1.5 : 0, dip: this.moving ? abs(sin(this.stride)) * 2 : 0 };
     pose = toward(pose, P.call, max(p.raise, p.rear));
     pose = toward(pose, { ...P.crouch, near: P.rest.near, far: P.rest.far, lean: 9, nod: -8 }, max(p.crouch * 0.7, p.open * 0.7, p.fear * 0.5));
+    pose = toward(pose, { ...pose, lean: -3, nod: -9 + sin(p.time * 5) * 2 }, max(p.preen, p.scratch * 0.6));
     pose = toward(pose, { ...P.rest, dip: this.cramped(p) ? 27 : 13, nod: this.cramped(p) ? -12 : -5 }, this.cramped(p) ? 1 : p.lie);
     return [this.crippled(p, pose), 11];
   }

@@ -120,6 +120,8 @@ export function fade(b: Being, dt: number, now: number) {
     map[k] = map[k]! * exp(-days / 14);
     if (Math.abs(map[k]!) < 0.01) delete map[k];
   }
+  // Mania que não se repete também passa, mas custa.
+  for (const k of Object.keys(b.habits) as (keyof Being['habits'])[]) if ((b.habits[k]! *= exp(-days / 20)) < 0.02) delete b.habits[k];
   // O tolerante esquece a briga em dias; o rancoroso, em semanas. De quem gosta, custa mais a esquecer.
   for (const [id, bond] of b.bonds) {
     const away = now - bond.seen;

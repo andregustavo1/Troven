@@ -429,7 +429,7 @@ export class World implements Realm {
     }
     const crossing = new Map(data.passing.map((p) => [p.who, p]));
     for (const { bonds, ...rest } of data.beings) {
-      const b: Being = { ...rest, bonds: new Map(bonds) };
+      const b: Being = { ...rest, habits: rest.habits ?? {}, nook: rest.nook ?? null, bonds: new Map(bonds) };
       // Mundos de antes das variações: cada um ganha o corpo que a semente dele daria.
       b.build ??= shapeOf(b);
       w.beings.set(b.id, b);

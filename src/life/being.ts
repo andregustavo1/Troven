@@ -6,6 +6,7 @@ import type { FruitKey } from '../world/fruits';
 import { sizeAt, type Genes } from './brood';
 import { buildOf, plain, type Build } from './variety';
 import type { Place, Tactic } from './memory';
+import type { Habit } from './leisure';
 import type { Trait } from './puppet';
 import type { Part } from './rig';
 import { SPECIES, has, isApex, type Kind, type Temper } from './species';
@@ -83,6 +84,9 @@ export interface Being {
   places: Record<string, Place>;
   tastes: Partial<Record<Kind | FruitKey, number>>;
   skills: Partial<Record<Tactic, number>>;
+  /** As manias que foi pegando, de 0 a 1, e o canto de que gosta (`leisure.ts`). */
+  habits: Partial<Record<Habit, number>>;
+  nook: { room: string; x: number; y: number } | null;
   /** Vai para outra sala: qual, e a partir de quando. `aim` é o destino distante, a várias salas daqui; vazio, nenhum. */
   errand: { to: string; at: number } | null;
   aim: string;
@@ -137,7 +141,7 @@ export function born({ id, kind, seed, room, pack = 0, grown = 1, rank, parent =
       tolerant: temper.tolerant ?? own1(base.tolerant, 0.28), loyal: temper.loyal ?? own1(base.loyal, 0.2), greedy: temper.greedy ?? own1(base.greedy, 0.25),
     },
     life: 0, fuel: 0, flesh: 0, whole: 0, limbs: {}, scars: Array.from({ length: scars }, () => random()), room, x: NaN, y: NaN, trail: [], home: room, den: null,
-    pack, rank: own, parent, dawn: 0, mate: 0, urge: grown < 1 ? 0 : random() * 0.8, brood: null, nest: null, company: 0.5, crowd: 0.3, dread: 0, bonds: new Map(), views: {}, signs: {}, places: {}, tastes: {}, skills: {}, errand: null, aim: '', sated: false, out: 0, carry: null, spear: null, bag: kind === 'penguin' ? Array<Item | null>(BAG).fill(null) : [], role, look, died: null,
+    pack, rank: own, parent, dawn: 0, mate: 0, urge: grown < 1 ? 0 : random() * 0.8, brood: null, nest: null, company: 0.5, crowd: 0.3, dread: 0, bonds: new Map(), views: {}, signs: {}, places: {}, tastes: {}, skills: {}, habits: {}, nook: null, errand: null, aim: '', sated: false, out: 0, carry: null, spear: null, bag: kind === 'penguin' ? Array<Item | null>(BAG).fill(null) : [], role, look, died: null,
   };
   being.build = shapeOf(being);
   being.life = fullLife(being);

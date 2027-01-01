@@ -112,6 +112,8 @@ export class Pod implements Rig {
         const x = p.x + side + clamp(p.vx * 0.1, -shape.legs * 0.7 * s, shape.legs * 0.7 * s);
         foot.step(dt, at(x, ground(p.land, x, p.y)), max(2, shape.legs * 0.5 + speed * 0.03) * s, this.feet[1 - i]!.swing >= 1, lerp(0.15, 0.07, clamp(speed / 110, 0, 1)), (1.8 + shape.legs * 0.2) * s);
         if (foot.stepped) this.stepped = true;
+        // A pata de perto sobe e coça o lado.
+        if (p.scratch > 0.2 && i === 0) foot.hang(dt, at(body.x + this.turn * shape.body[0] * 0.95 * s, body.y + (0.1 + sin(p.time * 24) * 0.45) * shape.body[1] * s), 46);
       } else foot.hang(dt, at(body.x + side * 0.7 - p.vx * 0.02, body.y + (shape.body[1] + shape.legs * 0.75) * s * (p.dead ? 0.4 : 1) + sin(p.time * 5 + i * 2) * 0.8 * s), 14);
     });
 

@@ -172,6 +172,7 @@ export class Serpent implements Rig {
         if (floorY < Infinity) y = floorY - this.radius(t) * s * 0.9;
       }
       if (p.stun > 0 && i < front) x += sin(p.time * 9 + i * 0.3) * 1.6 * s;
+      if (p.scratch) x += sin(p.time * 9 - i * 0.7) * 1.3 * s * p.scratch;
       if (p.shake) x += sin(p.time * 55 + i) * 1.4 * s * p.shake;
       const old = nodes[i] ?? (nodes[i] = at(x, y));
       // Quem está mais longe da cabeça chega um pouco depois.

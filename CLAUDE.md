@@ -17,6 +17,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - **Ninguém lê o que o outro tem por dentro**: cada um decide só com o que percebe por fora (`Life`, em `src/life/life.ts`).
 - Perto do jogador a vida é inteira (`Stage`); longe, simplificada (`Field`), com a mesma cabeça (`Mind`). Todo
   comportamento novo precisa funcionar nos dois.
+- O que os bichos fazem à toa está em `src/life/leisure.ts`: só com tempo de sobra, sem proveito nenhum. Fome, medo, filhote e amigo em apuros vêm sempre antes.
 - Nada é roteirizado, e ninguém renasce por ordem do sistema: a população só muda pelo que os bichos vivem.
 - Mudou `legs` de uma espécie ou o terreno: refazer `src/world/places.ts` com `LUGARES=1 npx vitest run tests/places.test.ts`.
 

@@ -12,7 +12,8 @@ import { caloriesOf, craves, fed, full, grazes, hunts, lack, reserveOf } from '.
 import type { Haunt, Life, Scene, Self, Thing } from './life';
 import { heed, judge, learn, note, recall, relish, skill, taste, turfOf, type Tactic } from './memory';
 import { clamp, smooth, type Track } from './senses';
-import { Society, type Dispute } from './society';
+import { Leisure } from './leisure';
+import type { Dispute } from './society';
 import { SPECIES, has, rangeOf, snug, vassal } from './species';
 
 export * from './acts';
@@ -26,7 +27,7 @@ const keyOf = (item: Food) => (item.type === 'fruit' ? item.of : item.from);
  * dentro: só as próprias necessidades e os palpites de `senses.ts`, que podem estar errados.
  */
 interface Option { act: Act; score: number; who: Track | null; thing: Thing | null; fruit: Fruit | null; about?: Dispute }
-type Fidget = 'none' | 'stretch' | 'scratch' | 'lie' | 'rear' | 'sniff' | 'shake' | 'look';
+type Fidget = 'none' | 'gaze' | 'preen' | 'stretch' | 'scratch' | 'lie' | 'rear' | 'sniff' | 'shake' | 'look';
 /** Do que se abriga, e onde: do que cai do céu, da água que sobe ou da terra que treme. */
 type Refuge = 'roof' | 'high' | 'open';
 
@@ -34,15 +35,16 @@ const { abs, exp, hypot, max, min, sign, sin } = Math;
 /** Quanto a ideia de agora vale a mais: sem isto, ele viveria mudando de ideia. */
 const STICKY = 1.28;
 
-export class Mind extends Society {
+export class Mind extends Leisure {
   /** Depois de uma caçada, descansa até esta hora. */
   restUntil = 0;
   /** Encurralado: fugir não está adiantando. */
   cornered = 0;
   /** Ainda não pode golpear de novo. */
   private tactic: { kind: Tactic; until: number; side: number } = { kind: 'close', until: 0, side: 1 };
-  private spot: { haunt: Haunt; until: number } | null = null;
   private fidget: { kind: Fidget; until: number; next: number } = { kind: 'none', until: 0, next: 2 };
+  /** Junto de quem vai dormir. */
+  private beside: Track | null = null;
   private bluff = 0;
   private guard: { x: number; y: number; until: number } | null = null;
   private balks = 0;
@@ -68,8 +70,6 @@ export class Mind extends Society {
   private hauled = 0;
   private room = '';
   private refuge: Refuge = 'roof';
-  /** Quanto o frio (negativo) ou o calor o castiga agora, e quando conferiu. */
-  chill = 0;
   private felt = 0;
   /** Assustado com a terra, o raio ou o sol que some, até esta hora: ninguém dorme. */
   private startled = 0;
@@ -81,7 +81,7 @@ export class Mind extends Society {
   }
 
   get asleep() {
-    return this.intent.act === 'sleep' && !this.intent.to && this.clock - this.intent.since > 1.5;
+    return (this.intent.act === 'sleep' || (this.intent.act === 'nestle' && this.awake < 0.5 && this.intent.pose.lie > 0.8)) && !this.intent.to && this.clock - this.intent.since > 1.5;
   }
 
   // ------------------------------------------------------------------ o que acontece com ele
@@ -89,6 +89,7 @@ export class Mind extends Society {
   /** A terra tremeu, caiu um raio, o sol sumiu: ninguém entende, todos se assustam. */
   shaken(power: number, now: number) {
     const { being } = this.me;
+    this.scare(0.25 + power * 0.5);
     this.startled = now + 6 + power * 14 * (1.3 - being.temper.brave);
     being.dread = clamp(being.dread + power * 0.16 * (1.3 - being.temper.brave));
     if (this.random() < 0.3 + power * 0.4) this.says = 'alarm';
@@ -117,6 +118,7 @@ export class Mind extends Society {
     const sting = (0.35 + share * 2.2) * max(0.08, 1 - excuse) * (being.pack && being.pack === from.badge.clan ? 0.3 : 1) * (lied ? 1.6 : 1);
     t.heat = min(1.6, t.heat + sting * (0.5 + peer * 0.5));
     t.face = 1;
+    this.scare(0.15 + share);
     feel(being, from.badge.id, { like: -sting * peer * (lied ? 0.5 : 0.3), fear: share * (1.15 - temper.brave) }, now);
     // Daqui sai o que ele aprende: da espécie, dos sinais dela, do lugar, da presa e do jeito de atacar.
     const { kind } = from.badge;
@@ -236,7 +238,7 @@ export class Mind extends Society {
       if (this.random() < 0.35 + temper.loyal * 0.6) { being.errand = { to: by.to, at: now }; being.aim = ''; this.led = true; t.sure = min(t.sure, 0.25); }
       return;
     }
-    const follow = act === 'follow' || act === 'play' ? 1 : act === 'hunt' ? temper.fierce * 0.5 + this.drive * 0.4 + 0.1 : act === 'fight' ? temper.fierce * 0.4 + t.heat * 0.3 : act === 'stalk' ? temper.fierce * 0.3 + this.drive * 0.3 : 0;
+    const follow = act === 'follow' || act === 'play' ? 1 : act === 'trail' ? (this.tempted(who) ? 1 : 0) : act === 'hunt' ? temper.fierce * 0.5 + this.drive * 0.4 + 0.1 : act === 'fight' ? temper.fierce * 0.4 + t.heat * 0.3 : act === 'stalk' ? temper.fierce * 0.3 + this.drive * 0.3 : 0;
     if (aim?.life === who && this.random() < follow * (1 - t.bored)) { being.errand = { to: by.to, at: now }; being.aim = ''; }
   }
 
@@ -508,9 +510,13 @@ export class Mind extends Society {
       if (kin && t.beckon > 0.25 && t.gap > 150) put('follow', temper.loyal * 0.45 * t.beckon, t);
       // Leva um agrado a quem quer bem: ao filhote, ao par, ao amigo.
       if (being.carry && now > this.gave && t.like > 0.45 && !o.held && t.gap < 280 && this.gift(t)) put('give', 0.3 + t.like * 0.25 + (o.young ? 0.15 : 0), t);
+      // Filhote brinca até com quem acabou de conhecer, de qualquer espécie.
+      const pup = being.grown < 0.85 && o.young && t.like > -0.1 && t.threat < 0.1 && t.prey < 0.05 && !o.striking;
+      if (pup) put('play', (0.3 + temper.curious * 0.3 + t.beckon * 0.25) * awake * energy * (1 - min(1, drive) * 0.8) * (1 - min(1, worst * 2)) * whim(being, 9, now, 0.09) * (t.gap < 200 ? 1 : 0.3), t);
       if (t.like > 0.25 && !o.striking) {
         if (t.known > 1 && news > 0.8 && t.gap < 130 && !kin) put('greet', 0.3 + t.like * 0.3, t);
-        put('play', (t.like * 0.5 + (1 - being.grown) * 0.4) * (0.3 + temper.curious * 0.9) * awake * energy * (1 - min(1, drive) * 0.8) * (1 - min(1, worst * 2)) * whim(being, 9, now, 0.09) ** 2 * 2.1 * (t.gap < 160 ? 1 : 0.3), t);
+        // Ninguém chama para brincar quem mal se aguenta em pé.
+        put('play', (t.like * 0.5 + (1 - being.grown) * 0.4) * (0.3 + temper.curious * 0.9) * awake * energy * (1 - min(1, drive) * 0.8) * (1 - min(1, worst * 2)) * (whim(being, 9, now, 0.09) ** 2 * 2.1 + t.beckon * 0.3) * (t.gap < 160 ? 1 : 0.3) * (1 - min(1, max(t.frail, t.sore) * 2.5)), t);
         // Um dos seus está mal: fica junto dele, se ninguém os ameaça.
         // Cuidar é de quem tem ferida aberta; a quem só tem fome, melhor levar comida.
         if (max(t.frail, t.sore) > 0.3 && t.like > 0.35 && t.gap < 260) put('groom', max(t.frail * (t.lean > t.sore ? 0.6 : 1), t.sore * 0.55) * (0.25 + temper.loyal * 0.6) * (1 - worst) * (1 - min(0.7, drive * 0.6)), t);
@@ -528,6 +534,8 @@ export class Mind extends Society {
     const stroll = list.find((o) => o.act === 'roam');
     if (stroll && hunts(being)) stroll.score = stroll.score * (1 - 0.4 * drive * food) + drive * 0.24 * awake * energy * (1 - food * 0.8);
     this.provide(scene, dt, put);
+    // Quem tem alguém para alimentar, ou nas costas de quem subir, não se distrai.
+    this.loaf(scene, dt, put, (this.worry !== null && now < this.worry.until) || list.some((o) => o.act === 'mount'));
     this.jot(scene, dt, food);
     this.starve(scene, dt, food);
     this.wander(scene, dt, ready);
@@ -654,22 +662,6 @@ export class Mind extends Society {
 
   // ------------------------------------------------------------------ cumprir
 
-  /** Um bom lugar da sala, pela nota que `rate` der a cada um. */
-  private find(scene: Scene, rate: (h: Haunt) => number): Haunt | null {
-    let best: Haunt | null = null;
-    let top = -Infinity;
-    const { legs } = this.s;
-    for (const h of scene.haunts) {
-      if (h.wet && legs.swim === 'no' && h.kind !== 'deep' && h.kind !== 'water') continue;
-      if (h.kind === 'deep' || h.kind === 'water' ? legs.swim === 'no' || (h.kind === 'deep' && legs.swim === 'float') : legs.swim === 'only') continue;
-      if (h.kind === 'roof' && !legs.walls && !has(this.me.being.kind, 'hang')) continue;
-      if ((h.kind === 'burrow' || h.kind === 'hollow') && !this.slips()) continue;
-      const score = rate(h) + this.random() * 26;
-      if (score > top) [best, top] = [h, score];
-    }
-    return best;
-  }
-
   /** Para longe de tudo o que ameaça, contando com as saídas, a água, o alto e os buracos. */
   private away(scene: Scene): Haunt | null {
     const { me, s } = this;
@@ -697,12 +689,6 @@ export class Mind extends Society {
     });
   }
 
-  private go(x: number, y: number, haste: number) {
-    const { intent } = this;
-    intent.to = { x, y };
-    intent.haste = haste;
-  }
-
   private act(scene: Scene, dt: number) {
     const { me, s, intent } = this;
     const { being } = me;
@@ -721,9 +707,13 @@ export class Mind extends Society {
     switch (intent.act) {
       case 'idle': this.rest(scene, dt); break;
       case 'sleep': {
-        if (!this.spot) this.spot = { haunt: being.den && being.home === being.room ? { ...being.den, kind: 'floor', wide: 30, lush: 0, roofed: true, wet: false } : this.find(scene, (h) => (h.kind === 'hollow' ? 60 : h.kind === 'high' ? 24 : 0) + (scene.roofed(h.x, h.y) ? 30 : 0) - scene.light(h.x, h.y) * 30 + (this.chill ? this.cosy(scene, h) * 0.5 : 0) - (h.wet ? 60 : 0) - hypot(h.x - me.x, h.y - me.y) * 0.3 + (s.rest === 'wall' && h.kind === 'roof' ? 60 : 0))!, until: now + 60 };
+        // Um amigo já deitado vale mais do que a cama: dorme encostado nele.
+        const warm = this.spot ? null : this.pillow(170);
+        if (!this.spot) this.beside = warm?.life.low ? warm : null;
+        if (this.beside && warm) this.spot = { haunt: { ...this.flank(warm), kind: 'floor', wide: 30, lush: 0, roofed: true, wet: false }, until: now };
+        else if (!this.spot) this.spot = { haunt: being.den && being.home === being.room ? { ...being.den, kind: 'floor', wide: 30, lush: 0, roofed: true, wet: false } : this.find(scene, (h) => (h.kind === 'hollow' ? 60 : h.kind === 'high' ? 24 : 0) + (scene.roofed(h.x, h.y) ? 30 : 0) - scene.light(h.x, h.y) * 30 + (this.chill ? this.cosy(scene, h) * 0.5 : 0) - (h.wet ? 60 : 0) - hypot(h.x - me.x, h.y - me.y) * 0.3 + (s.rest === 'wall' && h.kind === 'roof' ? 60 : 0))!, until: now + 60 };
         const { haunt } = this.spot;
-        const there = !haunt || hypot(haunt.x - me.x, haunt.y - me.y) < 34 || age > 25;
+        const there = !haunt || (this.beside ? this.snugged(this.beside) : hypot(haunt.x - me.x, haunt.y - me.y) < 34) || age > 25;
         if (there) {
           intent.to = null;
           pose.lie = 1;
@@ -1030,11 +1020,16 @@ export class Mind extends Society {
       }
       case 'play': {
         if (!t) break;
-        // Corre em volta, para agachado e convida de novo.
+        // Pega-pega, luta de mentira ou corrida em volta, sem ninguém ganhar; de tempos em tempos muda.
         this.playful += dt;
         const k = (this.playful * 0.45 + being.id * 0.3) % 1;
-        if (k < 0.45) this.go(t.x + sign(sin(this.playful * 1.7 + being.id)) * (40 + (being.id % 5) * 9), t.y, 0.75);
-        else { intent.to = null; pose.crouch = 0.8; pose.beat = 0.5 + sin(now * 12) * 0.5; pose.stretch = 0.6; }
+        const game = Math.floor(this.playful / 7 + being.id) % 3;
+        const away = sign(me.x - t.x) || 1;
+        if (game === 0 && k < 0.6) this.go(k < 0.3 ? t.x : me.x + away * 80, t.y, 0.8);
+        else if (game === 1 && t.gap > 10) this.go(t.x + away * (me.half + t.life.half + 4), t.y, 0.5);
+        else if (game === 1) { intent.to = null; pose.rear = k < 0.4 ? 0.8 : 0; pose.open = k < 0.4 ? 0.4 : 0; pose.crouch = k > 0.6 ? 0.9 : 0; if (this.random() < dt) this.skips = true; }
+        else if (game === 2 && k < 0.45) this.go(t.x + sign(sin(this.playful * 1.7 + being.id)) * (40 + (being.id % 5) * 9), t.y, 0.75);
+        else { intent.to = null; pose.crouch = 0.8; pose.beat = 0.5 + sin(now * 12) * 0.5; pose.stretch = 0.6; if (this.random() < dt * 0.8) this.skips = true; }
         if (this.random() < dt * 0.25) this.says = 'happy';
         if (age > 14) this.playful = 0;
         break;
@@ -1067,6 +1062,7 @@ export class Mind extends Society {
         intent.face = { x: thing.x, y: thing.y };
         break;
       }
+      default: this.relax(scene, dt);
     }
   }
 
@@ -1217,8 +1213,10 @@ export class Mind extends Society {
       const o = t.life;
       if (o.dead || o.held || o.striking || t.sure < 0.4 || t.gap > 460 || t.threat > 0.35 || t.heat > 0.2 || t.prey > 0.25) continue;
       const own = o.badge.kind === being.kind;
-      const care = max(0, t.like) + (own ? 0.15 : 0) + (being.pack && o.badge.clan === being.pack ? 0.2 : 0) + kindly * (0.4 + temper.loyal * 0.6);
-      const need = max(t.frail > 0.28 ? 0.25 + t.frail * 0.9 : 0, t.lean > 0.35 ? 0.2 + t.lean * 0.8 : 0, o.young && t.like > 0.4 ? 0.3 : 0);
+      // De barriga cheia, uns poucos dividem com bicho de outra espécie, sem pedir nada; com filhote, mais ainda.
+      const alms = !own && kindly && this.drive < 0.3 && t.like > -0.1 && whim(being, 97, this.clock, 0.02) > (o.young ? 0.35 : 0.6) ? 0.3 : 0;
+      const care = max(0, t.like) + (own ? 0.15 : 0) + (being.pack && o.badge.clan === being.pack ? 0.2 : 0) + kindly * (0.4 + temper.loyal * 0.6) + alms;
+      const need = max(t.frail > 0.28 ? 0.25 + t.frail * 0.9 : 0, t.lean > 0.35 ? 0.2 + t.lean * 0.8 : 0, o.young && (t.like > 0.4 || alms) ? 0.45 : 0, alms ? 0.42 : 0);
       const k = min(1, need) * min(1, care) * (0.45 + temper.loyal * 0.6);
       if (care > 0.42 && k > 0.12 && k > (best?.[1] ?? 0)) best = [t, k];
     }
@@ -1352,7 +1350,7 @@ export class Mind extends Society {
   }
 
   /** Parado, o corpo inventa o que fazer com o que tem em volta. */
-  private rest(scene: Scene, _dt: number) {
+  protected rest(scene: Scene, _dt: number) {
     const { me, intent, fidget, s } = this;
     const { pose } = intent;
     intent.to = null;
@@ -1361,21 +1359,28 @@ export class Mind extends Society {
       const { land } = scene;
       const wall = land !== null && (land.solid(me.x + me.facing * (me.half + 6), me.y) || land.solid(me.x - me.facing * (me.half + 6), me.y));
       const high = land !== null && !land.solid(me.x + me.facing * 30, me.foot + 20) && me.mode === 'ground';
-      const bag: Fidget[] = ['sniff', 'look', 'none', 'stretch'];
+      const bag: Fidget[] = ['sniff', 'look', 'none', 'stretch', 'gaze', 'gaze', 'preen', 'scratch'];
       if (wall) bag.push('scratch', 'scratch', 'scratch');
       if (high) bag.push('rear', 'rear');
       if (this.awake < 0.6 || lack(me.being) > 0) bag.push('lie', 'lie');
       if ((pelting(scene.sky) > 0.3 && s.rain < 0.4 && !scene.roofed(me.x, me.y)) || this.chill < -0.12) bag.push('shake', 'shake');
       const kind = bag[Math.floor(this.random() * bag.length)]!;
       fidget.kind = kind;
-      fidget.until = now + (kind === 'lie' ? 4 + this.random() * 7 : kind === 'shake' ? 0.6 : 0.9 + this.random() * 1.8);
+      fidget.until = now + (kind === 'lie' || kind === 'gaze' ? 4 + this.random() * 7 : kind === 'shake' ? 0.6 : 0.9 + this.random() * 1.8);
       fidget.next = fidget.until + 0.6 + this.random() * 4;
     }
     if (now > fidget.until) return;
     const k = 0.5 + sin(now * 7) * 0.5;
     if (fidget.kind === 'stretch') pose.stretch = 1;
     else if (fidget.kind === 'scratch') pose.scratch = k;
-    else if (fidget.kind === 'lie') pose.lie = 0.7;
+    else if (fidget.kind === 'preen') pose.preen = 1;
+    else if (fidget.kind === 'gaze') {
+      // Sentado, acompanha o que se mexe por perto; sem ninguém, o horizonte.
+      pose.lie = 0.45;
+      let other: Track | null = null;
+      for (const t of this.tracks.values()) if (!t.life.dead && t.sure > 0.35 && t.moving && (!other || t.gap < other.gap)) other = t;
+      intent.face = other ? { x: other.x, y: other.y } : { x: me.x + me.facing * 100, y: me.y - 16 + sin(now * 0.5 + me.being.id) * 40 };
+    } else if (fidget.kind === 'lie') pose.lie = 0.7;
     else if (fidget.kind === 'rear') pose.rear = 0.8;
     else if (fidget.kind === 'sniff') pose.crouch = 0.5 + k * 0.3;
     else if (fidget.kind === 'shake') pose.shake = 1;

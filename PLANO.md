@@ -359,3 +359,11 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 - *Decisões nossas:* ferida e fome não se parecem. Ferida: cortes que aumentam, pingos, fisgadas, gemido baixo, mancar, pálpebra pesada. Fome: corpo mais fino, costelas (pedra, planta e luz ressecam), cor sem viço, boca que pinga, barriga que ronca, tremor.
 - Os sinais começam antes de a fraqueza atrapalhar. Piorar e melhorar têm cada um o seu momento no corpo.
 - Os outros leem os mesmos sinais: levam comida a quem está magro, cuidam de quem está ferido, e quem caça fareja sangue fresco.
+
+### Comportamentos naturais (do usuário; feita)
+- Banho, limpeza e coceira; brincar sem objetivo; observar o ambiente descansando; bichos alimentando outras espécies; assustado procura alguém de confiança;
+  olhar a chuva debaixo de abrigo; curioso segue de longe; manias particulares; descansar encostado um no outro.
+- *Entendimento nosso:* "animais alimentos de outras espécies" foi lido como bicho que alimenta outra espécie.
+- *Decisões nossas:* só com a barriga cheia, sem medo e sem viagem marcada. Curiosidade vale para qualquer desconhecido, não só o jogador. A mania começa por acaso,
+  firma-se de tanto repetir, some se for esquecida e fica guardada com o mundo. Banho é na água, na chuva ou na poeira.
+- Coçar e se alisar agora têm pose no corpo; antes a pose existia e ninguém a desenhava.

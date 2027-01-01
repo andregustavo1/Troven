@@ -52,10 +52,23 @@ describe('o corpo dos outros pesa nas decisões', () => {
     const [well, hurt] = [facing('chifre', 'bule', 'well', { left: 0.95 }), facing('chifre', 'bule', 'hurt', { left: 0.95 })];
     expect(hurt.of('watch')).toBeGreaterThan(well.of('watch') + 0.3);
   });
-  it('do predador magro se guarda mais distância do que do gordo', () => {
-    const [well, thin] = [facing('bule', 'folha', 'well'), facing('bule', 'folha', 'thin')];
-    const shun = (f: typeof well) => f.of('flee', 'hide', 'back', 'freeze', 'warn');
-    expect(shun(thin) + thin.close / 100).toBeGreaterThan(shun(well) + well.close / 100);
+  it('à mesma distância, o predador magro assusta mais do que o gordo', () => {
+    // Os dois presos no lugar: o que muda é só a magreza, e não para onde cada um correu.
+    const fear = (thin: boolean) => {
+      let [sum, n] = [0, 0];
+      for (let k = 0; k < 12; k++) {
+        const st = arena({ cols: 150 });
+        st.time = 400;
+        const [a, b] = [someone('bule', { seed: 500 + k * 31 }), someone('folha', { seed: 900 + k * 17 })];
+        if (thin) b.fuel = 0;
+        const [me, o] = [put(st, a, 400), put(st, b, 510)];
+        still(o);
+        me.body.facing = 1;
+        run(st, 6, undefined, {}, () => { me.body.x = 400; const t = me.mind.tracks.get(b.id); if (t && t.sure > 0.5) { sum += t.threat / t.sure; n++; } });
+      }
+      return sum / n;
+    };
+    expect(fear(true)).toBeGreaterThan(fear(false));
   });
   it('o bando espera pelo ferido que ficou para trás', () => {
     const [well, hurt] = [facing('lobo', 'lobo', 'well', { pack: 77, gap: 200, left: 0.95, seconds: 20, hour: 610 }), facing('lobo', 'lobo', 'hurt', { pack: 77, gap: 200, left: 0.95, seconds: 20, hour: 610 })];

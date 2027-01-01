@@ -159,6 +159,9 @@ A todo momento cada criatura pesa o que quer com o que teme, e faz o que mais im
 | Descansar | dormir em casa, num abrigo ou pendurado |
 | Conforto | buscar sombra, calor, sol ou teto |
 | Companhia | seguir o bando, brincar, se limpar, cumprimentar |
+| Folga | tomar banho (na água, na chuva ou na poeira), coçar-se, se alisar, olhar o lugar, ver a chuva debaixo de um abrigo, brincar sozinho, mania própria |
+| Confiança | procurar um amigo depois do susto, deitar encostado nele, dividir comida com bicho de outra espécie |
+| Curiosidade | seguir de longe quem não conhece, e disfarçar quando é visto |
 | Filhotes | procurar par, dançar, fazer ninho, vigiar |
 | Posse | marcar canto, guardar comida, defender o que achou bonito |
 | Curiosidade | espiar, seguir de longe, mexer em coisa nova |

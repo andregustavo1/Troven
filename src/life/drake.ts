@@ -215,6 +215,13 @@ export class Drake implements Rig {
     const place = (u: number, v: number) => at(chest.x + fwd.x * u + top.x * v, chest.y + fwd.y * u + top.y * v);
     let head = place(bx * nl * k, by * nl * k);
     let bend = place(bx * nl * k * 0.5 - by * nl * 0.12, by * nl * k * 0.42 + nl * 0.06);
+    // Vira o pescoço para trás e alisa o próprio lado.
+    if (p.preen > 0.05 && !strike) {
+      const q = place(-nl * 0.45, nl * 0.34 + sin(p.time * 5) * 1.6 * s);
+      const r = place(nl * 0.34, nl * 0.5);
+      head = at(lerp(head.x, q.x, p.preen), lerp(head.y, q.y, p.preen));
+      bend = at(lerp(bend.x, r.x, p.preen), lerp(bend.y, r.y, p.preen));
+    }
     if (p.stun > 0) head = at(head.x + sin(p.time * 9) * 2.6 * s, head.y + 2 * s);
     if (p.dead) {
       const x = chest.x + f * nl * 0.9;
@@ -311,7 +318,7 @@ export class Drake implements Rig {
     else if (p.strike && p.strike.kind !== 'tail') want = p.strike.phase === 'warn' ? level - (p.strike.kind === 'charge' || p.strike.kind === 'butt' ? -0.6 : 0.45) * (cos(level) < 0 ? -1 : 1) : p.strike.angle;
     else if (p.look && p.stun <= 0) {
       const to = Math.atan2(p.look.y - this.head.y, p.look.x - this.head.x);
-      want = level + clamp(wrap(to - level), -0.95, 0.95);
+      want = level + clamp(wrap(to - level), p.preen > 0.35 ? -2.7 : -0.95, p.preen > 0.35 ? 2.7 : 0.95);
     } else if (p.lie > 0.6) want = level + 0.3 * (cos(level) < 0 ? -1 : 1);
     this.bow += wrap(want - this.bow) * ease(p.strike?.phase === 'act' ? 40 : 12, dt);
     this.flare += (max(p.raise, p.strike?.phase === 'warn' ? 0.9 : 0, p.beat) - (p.fear > 0.4 ? 0.3 : 0) - this.flare) * ease(10, dt);
@@ -380,6 +387,11 @@ export class Drake implements Rig {
         const sl = p.strike;
         const a = sl && (sl.kind === 'swipe' || sl.kind === 'slam') && i === 0 ? (sl.phase === 'warn' ? -1.7 : sl.phase === 'act' ? lerp(-1.1, 0.8, min(1, sl.t * 1.6)) : 0.6) : 0.35 + sin(p.time * 3 + i) * 0.1;
         foot.hang(dt, at(root.x + p.facing * cos(a) * reach * 0.95, root.y + sin(a) * reach * 0.95), 40);
+      } else if (held && p.scratch > 0.2 && speed < 8 && i === this.feet.length - 2) {
+        // A pata de trás sobe até o pescoço, ou até onde alcança, e coça.
+        const hip = this.spine[shape.pairs === 1 ? this.n - 1 : round((pair / (shape.pairs - 1)) * (this.n - 1))]!;
+        const a = 0.25 + sin(p.time * 26) * 0.3;
+        foot.hang(dt, at(hip.x + p.facing * cos(a) * reach * 0.95, hip.y + sin(a) * reach * 0.7), 46);
       } else if (quick) {
         const k = shape.pairs === 1 ? this.n - 1 : round((pair / (shape.pairs - 1)) * (this.n - 1));
         const root = this.spine[k]!;

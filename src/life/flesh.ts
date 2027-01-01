@@ -68,7 +68,7 @@ export abstract class Flesh implements Rig {
     return p.strike?.phase === 'act' ? 1 : 0;
   }
   protected quake(p: Puppet) {
-    return p.shake ? sin(p.time * 60) * 2.2 * p.size * p.shake : p.fear > 0.55 ? sin(p.time * 46) * 0.55 * p.size : 0;
+    return p.shake ? sin(p.time * 60) * 2.2 * p.size * p.shake : p.fear > 0.55 ? sin(p.time * 46) * 0.55 * p.size : p.scratch ? sin(p.time * 30) * 0.7 * p.size * p.scratch : 0;
   }
 
   protected tick(dt: number, p: Puppet, from: Spot, stride: number) {

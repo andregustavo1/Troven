@@ -45,7 +45,9 @@ export interface Puppet {
   rear: number;
   stretch: number;
   shake: number;
+  /** Coça-se com a pata, e se volta para alisar o próprio lado. */
   scratch: number;
+  preen: number;
   /** Encostado: parede de um lado, e quanto espaço há em cima da cabeça. */
   wall: -1 | 0 | 1;
   roof: number;

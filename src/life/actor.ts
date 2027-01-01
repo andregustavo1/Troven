@@ -1,6 +1,7 @@
 import { pack } from '../paint/surface';
 import { drawItem } from '../goods';
 import { isFood, type Item } from '../items';
+import { pelting } from './climate';
 import type { Shape } from '../debris';
 import { BROKEN, Dizziness, HURT, Pain, STUN, type Harm } from '../living';
 import { warning } from '../pace';
@@ -28,7 +29,7 @@ import type { Dweller, Stage, Threat } from './stage';
 export interface Swing { attack: Attack; phase: Strike['phase']; age: number; time: number; angle: number; at: Life; done: Set<Life>; shots: number; landed: boolean; x: number; y: number }
 
 const { abs, cos, hypot, max, min, sign, sin, sqrt, PI } = Math;
-const POSES: readonly (keyof Pose)[] = ['crouch', 'raise', 'fear', 'open', 'lie', 'rear', 'stretch', 'shake', 'scratch', 'beat'];
+const POSES: readonly (keyof Pose)[] = ['crouch', 'raise', 'fear', 'open', 'lie', 'rear', 'stretch', 'shake', 'scratch', 'preen', 'beat'];
 /** O que se mexer custa, em cada jeito de andar; caindo, nada. */
 const EFFORT: Partial<Record<Mode, Effort>> = { ground: 'run', climb: 'climb', cling: 'crawl', swim: 'swim', fly: 'fly', burrow: 'dig' };
 /** As três estrelas de quem está tonto. */
@@ -107,7 +108,7 @@ export class Actor implements Dweller {
     this.think = stage.random() * 0.2;
     this.p = {
       x, y, vx: 0, vy: 0, facing: this.body.facing, mode: this.body.mode, land, size: being.size, heft: being.heft, time: chance(being.seed, 5) * 50, seed: being.seed & 0xffff, nx: 0, ny: -1,
-      crouch: 0, raise: 0, fear: 0, open: 0, lie: 0, rear: 0, stretch: 0, shake: 0, scratch: 0, wall: 0, roof: 99, look: null, strike: null, stun: 0, dead: false, wince: 0, harm: {}, scars: being.scars, wet: 0, wind: 0, trait: being.trait, beat: 0, life: 1,
+      crouch: 0, raise: 0, fear: 0, open: 0, lie: 0, rear: 0, stretch: 0, shake: 0, scratch: 0, preen: 0, wall: 0, roof: 99, look: null, strike: null, stun: 0, dead: false, wince: 0, harm: {}, scars: being.scars, wet: 0, wind: 0, trait: being.trait, beat: 0, life: 1,
     };
     this.limbs();
     if (being.died !== null) {
@@ -488,6 +489,7 @@ export class Actor implements Dweller {
       if (body.lost) { body.lost = false; stage.dismount(rider); }
       return;
     }
+    this.groomed(dt);
     this.feed(dt);
     if (body.lost && intent.act !== 'flee') this.mind.balked();
     const { thing } = intent;
@@ -497,6 +499,20 @@ export class Actor implements Dweller {
       this.say('happy');
       this.mind.gained(stage.time);
     }
+  }
+  /** O que sobra no ar de quem se lava, se coça ou pula por pular. */
+  private groomed(dt: number) {
+    const { mind, body, stage, p } = this;
+    if (mind.skips) { mind.skips = false; if (body.mode === 'ground' && this.s.legs.jump) body.spring(body.facing * 24, -70 - Math.min(70, this.s.legs.jump)); }
+    const washing = mind.intent.act === 'wash' && !mind.intent.to;
+    const often = Math.min(2, 0.6 + this.half / 12);
+    if (p.shake > 0.5 && (washing || this.wet > 0.25) && stage.random() < dt * 11 * often) {
+      const line = stage.land.water(body.x, body.y);
+      if (line !== null) stage.dust.splash(this.x + (stage.random() - 0.5) * this.half * 2, line, 3, 46);
+      else if (this.wet > 0.1 || (pelting(stage.sky) > 0.25 && !stage.roofed(this.x, this.y))) stage.dust.spark(this.x, this.y, 2, 62, -PI / 2, 1.3, '#d8f2ff');
+      else stage.dust.burst(this.x, this.foot, 2, 34);
+      if (stage.random() < 0.16) stage.fx.sound(line !== null ? 'splash' : 'step', this.x, this.y, 0.14, 1.25);
+    } else if (p.scratch > 0.6 && body.mode === 'ground' && !mind.intent.to && stage.random() < dt * 2.4 * often) stage.dust.burst(this.x - body.facing * this.half * 0.5, this.foot, 1, 20);
   }
   protected near(exit: Haunt) {
     const [dx, dy] = [abs(exit.x - this.x), abs(exit.y - this.foot)];
@@ -1228,7 +1244,8 @@ export class Actor implements Dweller {
     // Os olhos: em quem lhe interessa; na dor, na ferida; senão, no caminho.
     const face = this.grip && !swing ? this.grip : intent.face;
     if (this.grip) p.open = max(p.open, 0.3);
-    p.look = this.dead || p.lie > 0.8 ? null : pain.tend > 0 && pain.wince <= 0 && !swing ? { x: this.x - body.facing * 4, y: this.y + this.tall * 0.3 } : face;
+    const flank = p.preen > 0.35 && !swing && !this.dead ? { x: this.x - body.facing * this.half * 0.6, y: this.y + sin(p.time * 5) * this.tall * 0.14 } : null;
+    p.look = flank ?? (this.dead || p.lie > 0.8 ? null : pain.tend > 0 && pain.wince <= 0 && !swing ? { x: this.x - body.facing * 4, y: this.y + this.tall * 0.3 } : face);
     p.strike = swing ? { kind: swing.attack.kind, phase: swing.phase, t: clamp(swing.age / swing.time, 0, 1), angle: swing.angle, age: swing.age } : null;
   }
 

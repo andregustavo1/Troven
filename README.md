@@ -64,6 +64,7 @@ O que cada criatura é e como o mundo funciona está em `ECOSSISTEMA.md`, com av
 - `src/main.ts`: tela, escala inteira de pixels, laço do jogo, som de fundo e quando guardar o mundo
 - `src/game.ts`: a sala em que se joga, a câmera, as passagens, morrer e acordar
 - `src/screen.ts`, `src/paint/`: a tela de pixels, a pintura das salas, luz, água, chuva e neve
+- `src/life/leisure.ts`: o tempo que sobra (banho, coceira, manias, descansar encostado, seguir de longe)
 - `src/player.ts`, `src/combat.ts`, `src/slug.ts`: física, golpes e corpo mole do pinguim
 - `src/terrain.ts`, `src/nav.ts`: chão, água, cipós, e os caminhos que cada corpo consegue fazer
 - `src/life/`: tudo o que vive

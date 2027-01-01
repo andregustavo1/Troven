@@ -217,9 +217,12 @@ export class Folk extends Actor {
       : act === 'warn' || act === 'contest' ? 'rise'
       : !to && (act === 'eat' || act === 'tear' || act === 'graze' || act === 'nest' || (act === 'pick' && pose.crouch > 0.5)) ? 'eat'
       : act === 'bow' || (!to && (act === 'mourn' || act === 'back' || (act === 'freeze' && p.fear > 0.4))) ? 'bow'
+      // Alisa-se, ou cochicha com o chão: a mesma curvatura, em vaivém.
+      : !to && (pose.preen > 0.3 || (act === 'habit' && pose.crouch > 0.4)) ? 'bow'
+      : !to && pose.scratch > 0.3 ? 'eat'
       : this.offer || (act === 'give' && !to) ? 'give' : this.voiced > 0 ? 'voice' : null;
     if (kind !== this.mood?.kind) this.mood = kind && { kind, power: 0 };
-    const goal = kind === 'bow' ? 0.55 : 1;
+    const goal = kind === 'bow' ? (pose.preen > 0.3 ? 0.6 + Math.sin(p.time * 5) * 0.3 : 0.55) : 1;
     if (this.mood) this.mood.power += (goal - this.mood.power) * ease(kind === 'voice' ? 22 : 9, dt);
     skin.gesture = this.mood;
   }
