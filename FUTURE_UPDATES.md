@@ -180,7 +180,7 @@ Tudo sai de uma vez, na mesma versão.
 - Muitas salas vazias ou com um ou dois bichos, e encontro como acontecimento. Sala cheia, só de espécie de bando ou por um motivo: água, comida, migração.
 - Atacar as duas causas: o crescimento e o ajuntamento. Ninguém some nem renasce por ordem do sistema, e mundo já começado se acomoda sozinho.
 - Menos carne vale para todo cadáver, também para o jogador que come dele. É um corte pequeno, ajustado pela medição, e não mexe nos materiais que a criatura deixa.
-- O caçador passa mais tempo com fome e procurando, e a caçada longa, na 4.3, dá conta do resto. Quem está de barriga cheia continua sem caçar.
+- O caçador passa mais tempo com fome e procurando, e a caçada longa, na 4.3, dá conta do resto. Na 4.3, os hostis passam a caçar também de barriga cheia.
 - Medir, antes e depois: quanto tempo os caçadores passam de barriga cheia, quantas caçadas começam e terminam por dia, quantas mortes são de caça e quantas de fome.
 - O sinal de sucesso é mais caçada, e não só mais bicho morrendo de fome. Se a fome crescer sozinha, a carne volta um pouco.
 - O risco é a extinção, maior agora: menos bichos e menos carne, e depois mais caça, empurram para o mesmo lado. Ajustar um de cada vez e medir duas semanas, com sementes em paralelo.
@@ -226,10 +226,37 @@ Tudo sai de uma vez, na mesma versão.
 
 # 4.3 Caçadas e gigantes
 
+- [ ] Hostis que caçam até sem fome, apex e predadores
+- [ ] Um pouco mais de fome para todos
 - [ ] Caçadas mais longas
 - [ ] Todos os gigantes se curvam
 
 *Nosso:* vem logo depois da 4.2, porque a caçada longa precisa do mundo já com menos bichos e menos carne, e mexer em tudo de uma vez esconderia a causa de uma extinção.
+
+## Hostis caçam até sem fome
+
+**Decidido**
+- As vezes em que o usuário viu apex, eles não estavam caçando. **A maioria dos apex é feita para ser hostil, e quem é hostil caça até sem fome**, tanto predador comum quanto apex.
+- **Um leve aumento da fome** de todas as criaturas, para instigar mais a caçada.
+
+**Medido** (três sementes, no segundo dia de mundo, longe do jogador)
+- Apex: de metade a dois terços do tempo dormindo, perto da metade do tempo de barriga cheia, e de 0,1% a 3% caçando.
+- Predadores comuns mais ferozes: cerca de 1% do tempo caçando. Passam muito mais tempo passeando e avisando do que atacando.
+
+**Por que não caçam hoje**
+- Caçar nasce quase só da fome. Sem ela, só uma presa ferida ou dormindo chama atenção (`want`, em `src/life/mind.ts`).
+- O apex come muito de uma vez, fica cheio por muito tempo e dorme. Com poucas presas à vista, não tem o que o acorde.
+
+**Nosso**
+- **Hostilidade** é um traço da espécie, à parte da fome e variando um pouco de um indivíduo para outro. Nem todo apex é hostil: os pacíficos continuam pacíficos, e o usuário descobre jogando quais são.
+- O hostil sai para procurar alguém, patrulha o seu território e persegue quem invade ou quem lhe parece presa. Com fome, é pior.
+- Sem fome, ele mata e não come: ninguém come de barriga cheia. O corpo fica para os outros, e pode atrair quem está com fome.
+- Dorme menos e acorda com mais facilidade, com barulho, cheiro ou alguém entrando na sua sala. Continua tendo a sua hora, para haver momentos de atravessar com cuidado.
+- **Não é raiva cega:** ainda poupa os da sua espécie, os amigos e os filhotes dos seus, mede se vale o risco, cansa e larga pelos motivos da caçada longa. Entre dois hostis fortes, medir forças continua vindo antes da briga.
+- Vale para todos igual: caça quem estiver por perto, e não o jogador em especial.
+- O aumento de fome é pequeno e igual para todos, também para o jogador. Ajustar depois do corte de carne da 4.2, e nunca os dois juntos, para saber o efeito de cada um.
+- **Risco alto de extinção:** matar sem comer tira presas do mundo e não alimenta ninguém. Medir duas semanas; se faltar presa, o hostil sem fome passa a expulsar mais e matar menos.
+- Testes: o hostil de barriga cheia procura e ataca; o pacífico não; ninguém ataca os seus; o mesmo perto e longe; e quem anda com cuidado consegue passar por um apex dormindo.
 
 ## Caçadas mais longas
 
