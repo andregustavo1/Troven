@@ -34,6 +34,8 @@ export interface Track {
   /** Quanto parece ferido e quanto parece passar fome: uma coisa não se confunde com a outra. */
   sore: number;
   lean: number;
+  /** Quando reparou que o outro está mal, pela última vez; zero é não ter reparado. */
+  noted: number;
   /** Quanto parece estar de olho nele, de 0 a 1. */
   eyes: number;
   /** Está indo embora, sem encarar: cedeu. */
@@ -106,7 +108,7 @@ export class Senses {
     if (!t) {
       const { x, y, bulk } = life;
       this.tracks.set(id, (t = {
-        life, sure: 0, x, y, known: 0, here: 0, gap: 999, coming: 0, bulk, frail: 0, sore: 0, lean: 0, eyes: 0, yields: false, after: 0, firm: 0, halts: 0, moving: false, heat: 0, unease: 0, bored: 0, warned: 0, threat: 0, odds: 0.5, like: 0, prey: 0,
+        life, sure: 0, x, y, known: 0, here: 0, gap: 999, coming: 0, bulk, frail: 0, sore: 0, lean: 0, noted: 0, eyes: 0, yields: false, after: 0, firm: 0, halts: 0, moving: false, heat: 0, unease: 0, bored: 0, warned: 0, threat: 0, odds: 0.5, like: 0, prey: 0,
         face: 0, rumor: 0, rung: null, vow: 0, dared: -99, called: 0, beckon: 0, dozing: 0, settled: 0,
       }));
     }
@@ -221,6 +223,10 @@ export class Senses {
     // Corte aberto salta aos olhos; magreza pede que se repare.
     t.sore += (o.gore - t.sore) * min(1, view * dt * 1.6);
     t.lean += (clamp(o.gaunt + bias * (1 - view)) - t.lean) * min(1, heed * dt * 1.4);
+    // Reparou que o outro está mal: é novidade, e para tudo para olhar.
+    const ill = max(t.frail, t.sore, t.lean);
+    if (!t.noted && ill > 0.34) t.noted = scene.time;
+    else if (t.noted && ill < 0.16) t.noted = 0;
     // De quem ele está atrás: a impressão muda devagar, então um golpe de passagem não apaga a briga que se viu antes.
     const who = scene.toward(o)?.badge.id ?? 0;
     if (who === t.after) t.firm = min(1.6, t.firm + dt * 1.6);
@@ -368,7 +374,7 @@ export class Senses {
       const known = t.face > 0.35 ? bond.fear * 0.85 + max(0, -bond.over) * 0.18 : 0;
       const scary = (preyFor(badge.kind, t.bulk, being.kind, mass) * 0.75 + huge) * calm + known + (aims ? 0.7 : 0) + max(0, -t.like) * 0.35 + apex + min(0.4, t.heat * 0.2) + t.rumor * 0.45;
       const near = clamp(1.2 - t.gap / 210, 0.12, 1.1) * (0.8 + clamp(t.coming / 160, -0.2, 0.5));
-      t.threat = o.stunned ? 0 : scary * (0.3 + (1 - t.odds) * 1.35) * (1 + (preyFor(badge.kind, t.bulk, being.kind, mass) > 0 ? t.lean * 0.3 : 0)) * (1 + wounded * 0.9 + this.trapped * 0.5) * near * t.sure * (t.like > 0.45 ? 0.12 : 1);
+      t.threat = o.stunned ? 0 : scary * (0.3 + (1 - t.odds) * 1.35) * (1 + (preyFor(badge.kind, t.bulk, being.kind, mass) > 0 ? t.lean * 0.6 : 0)) * (1 + wounded * 0.9 + this.trapped * 0.5) * near * t.sure * (t.like > 0.45 ? 0.12 : 1);
       // Espaço de cada um: quem chega depressa, armado ou encarando incomoda mais; quem vem devagar quase não incomoda.
       const space = 50 + (1 - temper.tolerant) * 74 + me.half + (home ? 34 : 0) + (busy ? 24 : 0);
       if (t.gap < space && t.sure > 0.4) {

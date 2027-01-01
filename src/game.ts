@@ -20,6 +20,7 @@ import { DAY } from './world/sky';
 import { pack } from './paint/surface';
 import { Scenery, type Scene } from './scenery';
 import { Screen } from './screen';
+import { meet } from './stats';
 import { SOULS } from './souls';
 import { drawBones, drawClutch } from './traces';
 import { TUNING } from './player';
@@ -81,6 +82,7 @@ export class Game implements Fx {
   constructor(readonly world: World, private ears: Ears = () => () => {}) {
     const being = world.beings.get(world.hero) ?? this.settle();
     this.hero = new Hero(being);
+    this.hero.stats = world.stats;
     const born1 = !world.known.size;
     this.open(being.room);
     if (born1 || Number.isNaN(being.x)) this.lay(this.cradle());
@@ -174,6 +176,7 @@ export class Game implements Fx {
     stage.debris.update(STEP, stage.land);
     this.forge?.step(STEP, hero);
     world.step(stage.time, 1);
+    this.jot();
     this.stir();
     this.sway.update(STEP, stage.fruits, stage.lives);
     this.brush();
@@ -201,6 +204,18 @@ export class Game implements Fx {
       else this.cross(world.gate!);
       this.phase = 'open';
     }
+  }
+  /** Anota no caderno dele o tempo, o caminho e quem apareceu na tela. */
+  private jot() {
+    const { world: { stats }, hero, stage, screen } = this;
+    if (hero.dead || hero.absent) return;
+    stats.time += TICK;
+    stats.life += TICK;
+    stats.best = max(stats.best, stats.life);
+    const step = hypot(hero.vx, hero.vy) * STEP;
+    if (hero.player.grounded || hero.player.climbing || hero.player.swimming) stats.walked += step;
+    if (stage.ticks % 30 || this.phase === 'shut') return;
+    for (const l of stage.lives) if (l !== hero && l.hidden < 0.6 && !stats.met.has(l.being.id) && screen.sees(l.x, l.y, -4) && (stage.light(l.x, l.y) > 0.14 || hypot(l.x - hero.x, l.y - hero.y) < 70)) meet(stats, l.being);
   }
   /** Interrompe o rangido da lança sendo puxada, se estiver tocando. */
   hush() {

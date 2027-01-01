@@ -306,7 +306,6 @@ Sai primeiro um piloto jogável, publicado; o resto entra depois, em atualizaç�
 ## Depois do piloto
 
 Ficou de fora, por decisão da ordem das entregas:
-- Montarias (quais se deixam amansar é segredo: não contar ao usuário).
 - O que cada alma faz com a lança.
 
 Feito depois do piloto: amigos seguem de sala em sala, levam presentes e entram na briga um do outro (regra de todos, pinguins e
@@ -315,6 +314,16 @@ abrigos nas salas que não tinham (menos no recife, que é quase todo água); ra
 
 O mapa (**decidido**): é só um item. Precisa estar na mão e ser aberto pelo botão de ação; mostra apenas os lugares por onde já se
 passou, só com ícones. O jogo não para, e andar, lutar ou apanhar o fecha. Como se acha é segredo: **não contar ao usuário**.
+
+### Pausa, estatísticas, montarias e os do jogo antigo (do usuário; feito)
+- Botão de pausa, com a opção de tirar o som e as estatísticas: o rosto de cada criatura no estilo dos ícones dos chefes de antes, quantas matou e quantas
+  descobriu, as não descobertas apagadas, e outras contas. Sem texto em nada, nem nome de criatura.
+- Poucas espécies servem de montaria, para ser raro, e algumas criaturas também montam nelas. *Quais, escolha nossa; não contar ao usuário.*
+- As criaturas reagem ao corpo umas das outras: *os jeitos são nossos* (trocar a caça por quem sangra, parar e olhar, desafiar o líder fraco, seguir o moribundo, acudir o do bando).
+- Lobos e ursos polares menores como criaturas normais, e o urso polar rei e o Skraev como apex. *Nosso:* os lobos vivem em alcateia no vale e nos picos; os ursos, sozinhos
+  na costa e nos picos; o rei, à beira do lago do vale; o Skraev dorme de dia num santuário dos picos e caça à noite. Mundos já começados os recebem uma vez só.
+- O mamute é o único chefe antigo que não volta.
+- **Adiado pelo usuário:** mais salas e regiões, bem criativas, para espalhar as criaturas sem aumentar o número delas; hoje há muitas juntas.
 
 ## Planos futuros
 

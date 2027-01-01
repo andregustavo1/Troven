@@ -138,7 +138,7 @@ export class Stage extends Ground<Dweller> {
     const boxes: Zone[] = [];
     const whose: Dweller[] = [];
     for (const l of this.lives) {
-      if (l === except || l.dead) continue;
+      if (l === except || l.dead || l === except.steed) continue;
       // O ponto fraco vem antes: quando os dois se sobrepõem, vale ele.
       const zones = l.zones();
       for (const z of zones) if (z.part === 'head') { boxes.push(z); whose.push(l); }
@@ -178,6 +178,7 @@ export class Stage extends Ground<Dweller> {
       try { l.step(dt); } catch (error) { mishap(error); }
     }
     if (this.ties.length) { this.wrestle(dt); this.haul(); }
+    this.astride();
     if (this.shots.list.length) this.shots.step(dt, this.land, this.dust, (s) => this.struck(s), (name, x, y, volume) => this.fx.sound(name, x, y, volume));
     for (const t of this.things) this.settle(t, dt);
   }
@@ -201,7 +202,7 @@ export class Stage extends Ground<Dweller> {
 
   private struck(s: { x: number; y: number; r: number; from: Life | null; age: number }): Life | null {
     for (const l of this.lives) {
-      if (l === s.from || l.dead || abs(l.x - s.x) > l.half + 60 + s.r || abs(l.y - s.y) > l.tall + 40 + s.r) continue;
+      if (l === s.from || l.dead || (s.from && l === s.from.steed) || abs(l.x - s.x) > l.half + 60 + s.r || abs(l.y - s.y) > l.tall + 40 + s.r) continue;
       for (const z of l.zones()) if (s.x > z.x0 - s.r && s.x < z.x1 + s.r && s.y > z.y0 - s.r && s.y < z.y1 + s.r) return l;
     }
     return null;

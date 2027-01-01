@@ -11,6 +11,7 @@ import { Cairn, Coil, Hand, Knot, Maw, Peeper, Squatter } from './odds';
 import { Pod } from './pod';
 import { PODS, type OddCoat, type PodKey } from './pods';
 import type { Mode, Rig, StrikeKind } from './puppet';
+import { BearRig, SkraevRig, WolfRig } from './beasts';
 import { Beads, Buoy, Cog, Islet, Shears, Shoal, Tome } from './seas';
 import { Serpent } from './serpent';
 import { SnowRig } from './snowrig';
@@ -28,7 +29,9 @@ export type OddKey =
   | 'tesoura' | 'livro' | 'boia' | 'roda' | 'colar' | 'cardume' | 'ilhota' | 'veu' | 'capote';
 export type ApexKey = 'leviata' | 'verme' | 'torre' | 'eclipse' | 'nocego';
 export type BodyKey = DrakeKey | PodKey | OddKey | DreamKind | ApexKey;
-export type Kind = BodyKey | 'penguin' | 'snowman';
+/** Os de desenho próprio, que já eram do jogo antes de ele ser assim. */
+export type OldKey = 'penguin' | 'snowman' | 'lobo' | 'urso' | 'ursorei' | 'skraev';
+export type Kind = BodyKey | OldKey;
 
 /** O que alguém procura, e do que alguém é feito: é o que diz quem caça quem, quem pasta e quem é atraído pela luz. */
 export type Food = 'meat' | 'fish' | 'bug' | 'plant' | 'ore' | 'light' | 'fruit';
@@ -36,7 +39,7 @@ export type ShotKind = 'ember' | 'bolt' | 'water' | 'stone' | 'spike' | 'gum' | 
 /** O que uma espécie sabe fazer além de andar e morder. */
 export type Gift =
   | 'blind' | 'camo' | 'still' | 'burrow' | 'blink' | 'dodge' | 'jet' | 'lamp' | 'thief' | 'spear' | 'caller' | 'calm' | 'garden' | 'lure'
-  | 'link' | 'hang' | 'rooted' | 'gossip' | 'umbrella' | 'wind' | 'float' | 'gills' | 'quake';
+  | 'link' | 'hang' | 'rooted' | 'gossip' | 'umbrella' | 'mount' | 'rider' | 'wind' | 'float' | 'gills' | 'quake';
 
 /** Um golpe: até onde alcança, o que tira e com que parte do corpo. Um pinguim tem 4 de vida. */
 export interface Attack {
@@ -257,7 +260,7 @@ const BODIES: Record<BodyKey, Species> = {
     mass: 2.4, life: 20, walk: 30, run: 112, legs: climber, temper: mood(0.6, 0.7, 0.3, 0.25, 0.3),
     attacks: [spear(5), claw(4)], homes: { peaks: 1, bones: 1 }, voice: ['click', 0.7], gives: ['osso'], half: 11, tall: 20 }),
   chifre: drake('chifre', {
-    mass: 6, life: 44, walk: 30, run: 132, legs: { ...large, jump: 34 }, temper: mood(0.8, 0.4, 0.2, 0.45, 0.6), diet: { plant: 1, fruit: 0.9 }, size: [1, 1.25], tame: 0.55, group: [1, 2],
+    mass: 6, life: 44, walk: 30, run: 132, legs: { ...large, jump: 34 }, temper: mood(0.8, 0.4, 0.2, 0.45, 0.6), diet: { plant: 1, fruit: 0.9 }, size: [1, 1.25], tame: 0.55, group: [1, 2], gifts: ['mount'],
     attacks: [charge(8, 250), butt(5)], homes: { valley: 1, peaks: 1 }, voice: ['roar', 0.7], gives: ['chifre'], half: 15, tall: 25 }),
   ovo: drake('ovo', {
     brood: { rest: 0.36, clutch: [3, 5], grow: 0.7 }, mass: 0.5, life: 5, walk: 44, run: 142, legs: small, temper: mood(0.35, 0.55, 0.8, 0.4, 0.85, 0.8), diet: { meat: 0.8, bug: 0.8, plant: 0.4, fish: 0.6, fruit: 0.7 }, gifts: ['dodge'], group: [4, 6], size: [0.8, 1.1], tame: 0.6,
@@ -282,7 +285,7 @@ const BODIES: Record<BodyKey, Species> = {
     mass: 0.9, life: 8, walk: 24, run: 140, legs: wing, rest: 'fly', temper: mood(0.4, 0.45, 0.7, 0.45, 0.4), gifts: ['wind'], diet: { meat: 0.8, bug: 0.8 },
     attacks: [sting(3), dive(2.6)], homes: { peaks: 3, coast: 3 }, tame: 0.4, voice: ['shriek', 1.3], gives: ['bambu'], half: 9, tall: 10 }),
   tempestade: drake('tempestade', {
-    mass: 3.8, life: 36, walk: 26, run: 178, legs: { ...wing, tall: 3, wide: 1 }, rest: 'fly', temper: mood(0.85, 0.7, 0.3, 0.3, 0.3), size: [1, 1.25], rain: 1, sight: 380,
+    mass: 3.8, life: 36, walk: 26, run: 178, legs: { ...wing, tall: 3, wide: 1 }, rest: 'fly', temper: mood(0.85, 0.7, 0.3, 0.3, 0.3), size: [1, 1.25], rain: 1, sight: 380, gifts: ['mount'],
     attacks: [dive(6.5), spit('bolt', 4, 220, { dash: 380 }), bite(5)], homes: { peaks: 1, ruins: 1 }, voice: ['roar', 1.1], gives: ['meteorito'], half: 13, tall: 20 }),
   mariposa: drake('mariposa', {
     brood: { rest: 1.6, clutch: [1, 2] }, mass: 1, life: 9, walk: 22, run: 118, legs: wing, rest: 'fly', temper: mood(0.25, 0.1, 0.8, 0.8, 0.7), diet: { light: 1, plant: 0.6, fruit: 1 }, made: 'bug', awake: NIGHT, tame: 0.85,
@@ -329,7 +332,7 @@ const BODIES: Record<BodyKey, Species> = {
 
   // Pernas compridas.
   estirao: odd((c) => new Stilt(c), [coat('#2a2a4a', '#8a9ae0', '#fff0c0', '#1a4a3a', '#8af0a0', 'dots', '#4a4a7a'), coat('#3a2430', '#d08a7a', '#e0ffe0', '#3a4a1a', '#d8f06a', 'dots', '#6a3a4a'), coat('#1e3a3a', '#7ad0c0', '#fff6d0', '#4a2a5a', '#e8a0ff', 'dots', '#2e5a5a')], {
-    mass: 8, life: 56, walk: 24, run: 74, legs: giant, temper: mood(0.55, 0.08, 0.35, 0.95, 0.7), diet: { plant: 1, fruit: 0.9 }, group: [1, 2], gifts: ['garden'], tame: 0.8, size: [0.9, 1.15], likes: { libelula: 0.8 },
+    mass: 8, life: 56, walk: 24, run: 74, legs: giant, temper: mood(0.55, 0.08, 0.35, 0.95, 0.7), diet: { plant: 1, fruit: 0.9 }, group: [1, 2], gifts: ['garden', 'mount'], tame: 0.8, size: [0.9, 1.15], likes: { libelula: 0.8, capote: 0.75 },
     attacks: [stomp(6)], homes: { valley: 1, forest: 1, swamp: 1 }, voice: ['low', 1.2], gives: ['madeira'], half: 10, tall: 78 }),
   sifao: odd((c) => new Siphon(c), [coat('#14182a', '#2ab8ff', '#fff06a', '#3a2a5a', '#ff7ac0'), coat('#2a1a10', '#ffa03a', '#a0ffe0', '#5a1a3a', '#ff8a8a'), coat('#10241a', '#5ae07a', '#ffe0ff', '#2a3a6a', '#8ab0ff')], {
     mass: 2, life: 16, walk: 28, run: 96, legs: { ...middle, tall: 4 }, temper: mood(0.45, 0.35, 0.55, 0.55, 0.6), diet: { plant: 1, meat: 0.35, fruit: 0.7 }, group: [1, 2], tame: 0.5,
@@ -389,8 +392,8 @@ const BODIES: Record<BodyKey, Species> = {
     brood: { rest: 4, clutch: [1, 1] }, mass: 1.5, life: 22, walk: 14, run: 40, legs: { ...wing, tall: 6, wide: 1 }, rest: 'fly', temper: mood(0.8, 0, 0.5, 1, 0.5), diet: { light: 1 }, made: 'light', gifts: ['calm', 'lamp'], awake: { dawn: 0.5, day: 0.05, dusk: 0.6, night: 1 }, tame: 0.7,
     homes: { swamp: 1, coast: 1 }, voice: ['bell', 0.5], half: 14, tall: 60 }),
   capote: odd((c) => new Cloak(c), [coat('#1a1a24', '#8a7a6a', '#ffd84a', '#6a4a1e', '#e8c86a'), coat('#241a2a', '#a08ac0', '#6affd0', '#3a4a2a', '#b8d07a'), coat('#2a1a14', '#c08a6a', '#ff7a5a', '#5a2a2a', '#e08a5a')], {
-    brood: { rest: 1, clutch: [2, 3] }, mass: 0.8, life: 7, walk: 34, run: 118, legs: { ...small, jump: 44, leap: 120, vines: true, tall: 3 }, temper: mood(0.55, 0.45, 0.7, 0.5, 0.95, 0.7), diet: { meat: 0.8, fish: 0.8, plant: 0.7, bug: 0.4, fruit: 0.8 }, group: [4, 6], gifts: ['spear', 'lamp'], tame: 0.5,
-    attacks: [spear(3.6), spit('spike', 3, 150, { odds: 0.35 })], homes: { forest: 1, swamp: 1 }, likes: { mao: -0.6, mariposa: 0.4 }, voice: ['click', 1.1], gives: ['madeira', 'bambu'], half: 7, tall: 22 }),
+    brood: { rest: 1, clutch: [2, 3] }, mass: 0.8, life: 7, walk: 34, run: 118, legs: { ...small, jump: 44, leap: 120, vines: true, tall: 3 }, temper: mood(0.55, 0.45, 0.7, 0.5, 0.95, 0.7), diet: { meat: 0.8, fish: 0.8, plant: 0.7, bug: 0.4, fruit: 0.8 }, group: [4, 6], gifts: ['spear', 'lamp', 'rider'], tame: 0.5,
+    attacks: [spear(3.6), spit('spike', 3, 150, { odds: 0.35 })], homes: { forest: 1, swamp: 1 }, likes: { mao: -0.6, mariposa: 0.4, estirao: 0.5 }, voice: ['click', 1.1], gives: ['madeira', 'bambu'], half: 7, tall: 22 }),
 
   // Os que mandam nas regiões.
   coral: dream('coral', [coat('#e8d8d4', '#ff6a7a', '#ff3a5a', '#c83a5a', '#ffb0a0'), coat('#d8e4e8', '#6ac8ff', '#3a8aff', '#3a5ac8', '#a0f0ff')], {
@@ -444,13 +447,29 @@ const BODIES: Record<BodyKey, Species> = {
 };
 
 /** O pinguim, visto pelos outros: um bicho pequeno, rápido e que às vezes tem um espeto. O corpo dele é o `Player`. */
-const FOLK: Record<'penguin' | 'snowman', Species> = {
+const FOLK: Record<OldKey, Species> = {
   penguin: being(() => { throw new Error('O corpo do pinguim é o Player.'); }, [['#c8c2d8', '#f4f0ff']], {
     mass: 1, life: 4, walk: 70, run: 112, legs: { jump: 43, leap: 104, vines: true, walls: false, swim: 'dive', fly: false, wide: 0, tall: 3, drop: 700 }, size: [0.9, 1.1],
-    temper: mood(0.5, 0.35, 0.7, 0.6, 0.75, 0.45), diet: { fish: 1, meat: 0.8, bug: 0.6, fruit: 0.85 }, gifts: ['spear', 'gossip'], awake: DAY, sight: 300, tame: 0.7, group: [3, 9], half: 8, tall: 27, gives: [], voice: ['nutt', 1, 0.8], brood: { clutch: [2, 3], wait: 0.5, grow: 1.8, rest: 0.9 } }),
+    temper: mood(0.5, 0.35, 0.7, 0.6, 0.75, 0.45), diet: { fish: 1, meat: 0.8, bug: 0.6, fruit: 0.85 }, gifts: ['spear', 'gossip', 'rider'], awake: DAY, sight: 300, tame: 0.7, group: [3, 9], half: 8, tall: 27, gives: [], voice: ['nutt', 1, 0.8], brood: { clutch: [2, 3], wait: 0.5, grow: 1.8, rest: 0.9 } }),
   snowman: being(() => new SnowRig(), [['#8a9ab8', '#f4f8ff']], {
     brood: { way: 'bud', clutch: [1, 1], rest: 2.4 }, mass: 2.2, life: 20, walk: 34, run: 40, legs: legs(0, 0, 3, 0, { swim: 'no', drop: 60 }), size: [0.9, 1.15], temper: mood(1, 0.8, 0.2, 0.25, 0.4), diet: { plant: 0.6 }, made: 'ore', homes: { valley: 3 }, tame: 0.1, half: 7, tall: 24,
     attacks: [claw(4, 14)], voice: null, gives: ['madeira', 'gelo'] }),
+  // A alcateia do vale: cerca, cansa e só então morde. Três pelagens, as dos lobos do jogo de antes.
+  lobo: being((c, _, b) => new WolfRig(c, b), [['#17131f', '#ff4a50'], ['#363d49', '#2fd6a0'], ['#98a0c4', '#b45cff']], {
+    mass: 1.6, life: 10, walk: 38, run: 158, legs: middle, size: [0.9, 1.12], temper: mood(0.55, 0.55, 0.55, 0.45, 0.9, 0.5), diet: { meat: 1 }, awake: { dawn: 0.9, day: 0.35, dusk: 1, night: 0.95 }, group: [3, 5], sight: 290, ears: 260, gifts: ['caller'],
+    attacks: [bite(1.5, 12), leap(1.9, 96), claw(1.2, 14)], likes: { urso: -0.35, ursorei: -0.3, snowman: -0.1 }, tame: 0.3, homes: { valley: 1, peaks: 1 }, voice: ['wail', 1.3, 0.7], gives: ['osso'], half: 10, tall: 21 }),
+  // Pesca na costa e nas águas do gelo, sozinho; em pé, mede mais do que parece.
+  urso: being(() => new BearRig(false), [['#7f88ad', '#f3f4f8']], {
+    mass: 5.5, life: 34, walk: 26, run: 116, legs: { ...large, tall: 3 }, size: [0.9, 1.15], temper: mood(0.75, 0.45, 0.45, 0.45, 0.6, 0.6), diet: { fish: 1, meat: 0.85, fruit: 0.35 }, thrift: 0.55, awake: ALL, sight: 230, ears: 190, gifts: ['calm'],
+    attacks: [claw(2.6, 18), charge(2.4, 190, 130), slam(2.6, 24, { r: 26 }), bite(2.2, 12)], likes: { lobo: -0.3, ursorei: 0.5 }, tame: 0.2, homes: { coast: 1, peaks: 1 }, voice: ['growl', 0.75, 0.8], gives: ['osso'], half: 12, tall: 38 }),
+  // O rei dos ursos: dorme à beira do lago do vale e sai para caçar.
+  ursorei: being(() => new BearRig(true), [['#7f88ad', '#58b8ff']], {
+    brood: null, shell: 0.4, mass: 11, life: 150, walk: 28, run: 128, legs: { ...middle, tall: 4 }, size: [1, 1], temper: mood(1, 0.65, 0.3, 0.4, 0.6, 0.6), diet: { meat: 1, fish: 0.8 }, sight: 300, ears: 240, rain: 0.4,
+    attacks: [claw(6, 30, { r: 11 }), slam(6.5, 42, { r: 62 }), charge(6, 240, 180), bite(5, 20, { r: 8 })], likes: { urso: 0.5 }, tame: 0, homes: { valley: 1 }, voice: ['growl', 0.55, 1.1], gives: ['gelo', 'chifre'], half: 15, tall: 62 }),
+  // A coruja anciã: dorme de dia no santuário dos picos e, de noite, desce sem ruído onde menos se espera.
+  skraev: being(() => new SkraevRig(), [['#a9a8d6', '#45dfe0']], {
+    brood: null, mass: 4.5, life: 126, walk: 30, run: 168, legs: { ...wing, tall: 5, wide: 1 }, size: [1, 1], temper: mood(0.95, 0.55, 0.75, 0.35, 0.3, 0.4), diet: { meat: 1, light: 0.4 }, awake: NIGHT, sight: 440, ears: 380, gifts: ['blink', 'lamp', 'still'], rain: -0.3,
+    attacks: [dive(6, 320, 230), claw(5.5, 30, { r: 11 }), spit('moon', 3.6, 230, { count: 2 })], tame: 0, homes: { peaks: 1 }, voice: ['shriek', 0.55, 0.8], gives: ['gelo', 'ametista'], half: 12, tall: 64 }),
 };
 
 export const SPECIES: Readonly<Record<Kind, Species>> = { ...BODIES, ...FOLK };
@@ -461,7 +480,7 @@ export const SPECIES: Readonly<Record<Kind, Species>> = { ...BODIES, ...FOLK };
 export type Range = 'lair' | 'hunter' | 'roamer' | 'omen';
 export const APEXES = {
   coral: 'lair', cebola: 'lair', semrosto: 'lair', espiral: 'lair', caveira: 'lair',
-  mato: 'hunter', fardo: 'hunter', colosso: 'hunter', fenix: 'hunter',
+  mato: 'hunter', fardo: 'hunter', colosso: 'hunter', fenix: 'hunter', ursorei: 'hunter', skraev: 'hunter',
   alfa: 'roamer',
   leviata: 'omen', verme: 'omen', torre: 'omen', eclipse: 'omen', nocego: 'omen',
 } as const satisfies Partial<Record<Kind, Range>>;
@@ -469,8 +488,8 @@ export type ApexKind = keyof typeof APEXES;
 export const KINDS = Object.keys(SPECIES) as Kind[];
 export const isApex = (kind: Kind): kind is ApexKind => kind in APEXES;
 export const rangeOf = (kind: Kind): Range | null => (isApex(kind) ? APEXES[kind] : null);
-/** Dragão se curva ao Alfa. */
-export const vassal = (kind: Kind, to: Kind) => to === 'alfa' && kind !== 'alfa' && kind in DRAKES;
+/** Dragão se curva ao Alfa, e urso ao seu rei. */
+export const vassal = (kind: Kind, to: Kind) => (to === 'ursorei' && kind === 'urso') || (to === 'alfa' && kind !== 'alfa' && kind in DRAKES);
 const GIFTED = Object.fromEntries(KINDS.map((k) => [k, new Set(SPECIES[k].gifts)])) as unknown as Readonly<Record<Kind, ReadonlySet<Gift>>>;
 export const has = (kind: Kind, gift: Gift) => GIFTED[kind].has(gift);
 

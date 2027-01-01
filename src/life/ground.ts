@@ -4,7 +4,7 @@ import type { Terrain } from '../terrain';
 import { FALLEN, FRUITS, OVER, type Fruit } from '../world/fruits';
 import { DAY, type Sky } from '../world/sky';
 import { legsKey, placesOf } from '../world/spots';
-import { claimOf, massOf, might, type Being } from './being';
+import { badgeOf, carries, claimOf, massOf, might, type Being } from './being';
 import type { Genes } from './brood';
 import { growth, strain } from './climate';
 import { GRIP, loosen, type Tie } from './grip';
@@ -40,14 +40,26 @@ export interface Realm {
   echo(call: Call, from: Ground): void;
 }
 
-/** Dois que atravessam uma passagem presos um ao outro. */
-export interface Tow { by: number; who: number; firm: number }
+/** Dois que atravessam uma passagem presos um ao outro; com `ride`, `by` vai nas costas de `who`. */
+export interface Tow { by: number; who: number; firm: number; ride?: boolean }
+/** O que quem vai montado pede ao outro: para os lados, para cima ou para baixo, de -1 a 1. */
+export interface Reins { x: number; y: number }
 
 /** O que os outros podem fazer com alguém, seja o corpo de perto ou o simples, de longe. */
 export interface Peer extends Self {
   /** Quem ele tem na boca ou na mão, e quem o tem: o lugar os liga e desliga. */
   grip: Peer | null;
   captor: Peer | null;
+  steed: Peer | null;
+  rider: Peer | null;
+  /** Onde se senta nas costas dele. */
+  readonly seat: { x: number; y: number };
+  /** Para onde manda, quem é guiado por mãos de fora; os outros mandam com a cabeça. */
+  readonly reins: Reins | null;
+  /** Posto nas costas do outro, neste ponto. */
+  sit(x: number, foot: number, steed: Peer): void;
+  /** Desceu; `thrown`, se foi jogado. */
+  alight(steed: Life, thrown: boolean): void;
   /** Quanto se debate para se soltar: 0 é deixar-se levar, 1 é com vontade. */
   readonly wriggle: number;
   /** Quanto segura bem: dentes grandes seguram mais que uma nadadeira. */
@@ -200,14 +212,17 @@ export abstract class Ground<P extends Peer = Peer> implements Scene {
     const lighter = (a: P, b: P) => massOf(a.being) <= massOf(b.being) * 1.15;
     const tie = this.ties.find((t) => t.by === who && (t.who.dead || t.who.wriggle <= 0 || lighter(t.who, who))) ?? this.ties.find((t) => t.who === who && lighter(t.by, who));
     const tow = tie && { by: tie.by.being.id, who: tie.who.being.id, firm: tie.firm };
-    const along = tie && (tie.by === who ? tie.who : tie.by);
+    // Montados, vão os dois, se quem carrega couber na passagem.
+    const { rider, steed } = who;
+    const ride = rider ? { by: rider.being.id, who: who.being.id, firm: 1, ride: true } : steed && by.kind === 'door' ? { by: who.being.id, who: steed.being.id, firm: 1, ride: true } : null;
+    const along = ride ? ((rider ?? steed) as P) : tie && (tie.by === who ? tie.who : tie.by);
     this.remove(who);
     who.close();
     for (const l of this.lives) l.lost(who, by);
-    this.realm?.left(who, by, this, tow);
+    this.realm?.left(who, by, this, ride ?? tow);
     if (!along || !this.remove(along)) return;
     along.close();
-    this.realm?.left(along, by, this, tow);
+    this.realm?.left(along, by, this, ride ?? tow);
   }
   /** O cadáver acabou: comido ou desfeito. */
   vanish(who: P) {
@@ -221,14 +236,47 @@ export abstract class Ground<P extends Peer = Peer> implements Scene {
     this.lives.splice(i, 1);
     this.aims.delete(who);
     for (let k = this.ties.length - 1; k >= 0; k--) { const t = this.ties[k]!; if (t.by === who || t.who === who) this.untie(t, false, true); }
+    if (who.steed) this.part(who, who.steed as P);
+    if (who.rider) this.part(who.rider as P, who);
     return true;
+  }
+
+  // ------------------------------------------------------------------ montar
+
+  /** `by` sobe nas costas de `on`, se ele deixar. `sure` é para quem já vinha montado. */
+  mount(by: P, on: P, sure = false): boolean {
+    if (by === on || by.dead || on.dead || by.steed || by.rider || on.rider || on.steed || by.captor || on.captor || by.grip || massOf(by.being) > massOf(on.being) * 0.42) return false;
+    if (!sure && !carries(on.being, badgeOf(by.being))) return false;
+    by.steed = on;
+    on.rider = by;
+    by.sit(on.seat.x, on.seat.y, on);
+    return true;
+  }
+  dismount(by: P, thrown = false) {
+    const steed = by.steed as P | null;
+    if (!steed) return;
+    this.part(by, steed);
+    by.alight(steed, thrown);
+  }
+  private part(by: P, on: P) {
+    by.steed = on.rider = null;
+  }
+  /** Quem vai montado acompanha quem o leva; quem perdeu a confiança, ou as forças, joga o outro no chão. */
+  protected astride() {
+    for (const l of [...this.lives]) {
+      const on = l.steed;
+      if (!on) continue;
+      if (l.dead || on.dead) this.dismount(l);
+      else if (on.stunned || on.captor || !carries(on.being, badgeOf(l.being))) this.dismount(l, true);
+      else l.sit(on.seat.x, on.seat.y, on);
+    }
   }
 
   // ------------------------------------------------------------------ segurar
 
   /** `by` agarra `who`, vivo ou morto. Quem já segura alguém, ou está na mão dele, não pode. */
   clasp(by: P, who: P, firm = 1): boolean {
-    if (by === who || by.grip || by.dead || who.grip === by || who.hidden >= 1) return false;
+    if (by === who || by.grip || by.dead || by.steed === who || who.steed === by || who.grip === by || who.hidden >= 1) return false;
     this.ties.push({ by, who, firm, taut: 0, since: this.time });
     by.grip = who;
     who.captor = by;

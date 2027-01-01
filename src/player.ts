@@ -293,7 +293,7 @@ export class Player {
   }
 
   /** Segundos abaixado; negativo quando está de pé. */
-  private duck = -1;
+  duck = -1;
 
   get ducking() {
     return this.duck >= 0;

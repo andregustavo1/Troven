@@ -4,6 +4,7 @@ import { drawChart } from './chart';
 import { drawHud } from './hud';
 import { Input, type View } from './input';
 import { mishap } from './mishap';
+import { Pause } from './pause';
 import { load, store } from './saved';
 import { Sound } from './sound';
 import { TurnScreen, isUpright } from './turn';
@@ -36,6 +37,16 @@ input.key = (code) => {
   return true;
 };
 
+/** Parado, nada anda e nada se ouve; sem som, o jogo segue calado até ele o pedir de volta. */
+const pause: Pause = new Pause(view, world, () => {
+  input.reset();
+  game.hush();
+  hush();
+  if (pause.on) keep();
+});
+input.menu = pause;
+const hush = () => sound.hush(upright || pause.on || pause.muted);
+
 /** O celular está em pé: o jogo para, e só se vê o aviso de girar. */
 let upright = false;
 const turn = new TurnScreen();
@@ -58,7 +69,7 @@ function layout() {
     // Mais largo que a tela em pé, o jogo faria o iPhone informar a largura errada.
     canvas.style.display = standing ? 'none' : '';
     turn.show(standing);
-    sound.hush(standing);
+    hush();
     if (standing) {
       input.reset();
       game.hush();
@@ -87,12 +98,14 @@ function layout() {
   view.height = canvas.height = height;
   game.resize(width, height);
 }
+hush();
 for (const type of ['resize', 'orientationchange', 'pageshow']) addEventListener(type, layout);
 layout();
 
 function draw() {
   game.draw();
-  const { hero, tremor } = game;
+  const { hero } = game;
+  const tremor = pause.on ? 0 : game.tremor;
   const jog = () => (tremor ? Math.round((Math.random() * 2 - 1) * tremor) : 0);
   if (tremor) {
     ctx.fillStyle = '#0a070c';
@@ -102,6 +115,8 @@ function draw() {
 
   const { player, combat } = hero;
   input.off = hero.dead;
+  pause.began = performance.now();
+  if (pause.on) { pause.draw(ctx); return; }
   const { x: aimX, y: aimY } = input.aim;
   const jump = player.nextJump(aimX, aimY);
   const { verb } = hero.next;
@@ -126,6 +141,7 @@ function draw() {
     drawChart(ctx, view, game.world.known, { room: id, u: player.x / land.width, v: player.y / land.height }, game.stage.time, hero.unfold);
   }
   if (!hero.dead) drawBag(ctx, view, hero, game.stage.time);
+  pause.draw(ctx);
 }
 
 // O mundo fica guardado no aparelho: de tempos em tempos e sempre que o jogo sai da tela.
@@ -152,7 +168,10 @@ function turnPage(now: number) {
   last = now;
   layout();
   if (upright) turn.draw(passed);
-  else {
+  else if (pause.on) {
+    pending = 0;
+    draw();
+  } else {
     pending += passed;
     while (pending >= TICK) {
       pending -= TICK;

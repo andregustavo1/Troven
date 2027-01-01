@@ -8,7 +8,8 @@ import type { Ground, Peer, Realm, Tow } from '../life/ground';
 import type { Call, Clutch, Haunt, Life, Mark, Self, Thing } from '../life/life';
 import type { Mind } from '../life/mind';
 import { fade } from '../life/memory';
-import { SPECIES, isApex, type Kind } from '../life/species';
+import { KINDS, SPECIES, isApex, type Kind } from '../life/species';
+import { blank, buried, packed, unpacked, type Packed, type Stats } from '../stats';
 import { MUTE, Stage, type Dweller, type Fx, type Lit } from '../life/stage';
 import { ROOMS, plan, type RegionKey } from './atlas';
 import type { Site } from './build';
@@ -39,6 +40,8 @@ const embodied: Embody = (b, stage, x, y, mind) => (b.kind === 'penguin' ? new F
 /** Dias que os ossos levam para sumir. */
 const DUSTY = 7;
 const VERSION = 4;
+/** As que vieram antes de o mundo guardado dizer quais espécies conhece. */
+const LATE: readonly Kind[] = ['lobo', 'urso', 'ursorei', 'skraev'];
 /** Segundos de jogo para atravessar uma passagem. */
 const CROSS = 1.1;
 
@@ -63,6 +66,8 @@ export class World implements Realm {
   gate: Haunt | null = null;
   /** As salas em que o do jogador já esteve. */
   readonly known = new Set<string>();
+  /** O caderno de quem joga: só a tela de pausa o lê. */
+  stats: Stats = blank();
   /** Só para conferir e para os testes: ninguém do mundo lê isto. */
   readonly tally = { births: 0, deaths: 0, crossings: 0, by: {} as Record<string, number> };
 
@@ -199,12 +204,13 @@ export class World implements Realm {
   private rebind(from: Ground, to: Ground) {
     for (const { by, who, firm } of from.ties) this.bind({ by: by.being.id, who: who.being.id, firm }, to);
     from.ties.length = 0;
+    for (const l of from.lives) if (l.steed) this.bind({ by: l.being.id, who: l.steed.being.id, firm: 1, ride: true }, to);
   }
   private bind(tow: Tow | undefined, g: Ground) {
     if (!tow) return;
     const of = (id: number) => g.lives.find((l) => l.being.id === id);
     const [by, who] = [of(tow.by), of(tow.who)];
-    if (by && who) g.clasp(by, who, tow.firm);
+    if (by && who) { if (tow.ride) g.mount(by, who, true); else g.clasp(by, who, tow.firm); }
   }
   private hand(from: Ground, to: Ground) {
     to.owner = from.owner;
@@ -285,7 +291,9 @@ export class World implements Realm {
     const { id } = hero.being;
     for (const p of this.passing.filter((q) => q.to === stage?.id && (q.tow?.by === id || q.tow?.who === id))) {
       this.passing.splice(this.passing.indexOf(p), 1);
-      this.put(p.who, p.to, hero.x, hero.foot, p.mind);
+      // Quem o leva nas costas chega no mesmo ponto, ainda que no ar.
+      if (p.tow?.ride && !stage!.land.solid(hero.x, hero.foot - 5)) { p.who.room = p.to; stage!.enter(this.embody(p.who, stage!, hero.x, hero.foot, p.mind ?? undefined)); }
+      else this.put(p.who, p.to, hero.x, hero.foot, p.mind);
       this.bind(p.tow, stage!);
     }
   }
@@ -294,6 +302,7 @@ export class World implements Realm {
     this.tally.deaths++;
     const key = `${by ? by.badge.kind : '-'}>${who.being.kind}`;
     this.tally.by[key] = (this.tally.by[key] ?? 0) + 1;
+    if (this.hero) buried(this.stats, this.hero, who.being, by && by.badge);
   }
   /** A carne acabou. Ficam os ossos, por uns dias; e quem ele era sai do mundo de vez. */
   gone(who: Self) {
@@ -383,7 +392,7 @@ export class World implements Realm {
       const flying = g.lives.flatMap((l): Thing[] => { const a = l.astray; return a ? [{ ...a, vx: 0, vy: 0, angle: 0, still: true, by: l.being.id, age: 0, kept: l.dead }] : []; });
       rooms[f.id] = { marks: g.marks, owner: g.owner, rival: g.rival, strife: g.strife, vacant: g.vacant, things: flying.length ? [...g.things, ...flying] : g.things, clutches: g.clutches, fruits: g.fruits.map((q) => Math.round(q.ripe * 100)), bones: this.bones.get(f.id) ?? [], lush: g.haunts.slice(0, f.haunts.length).map((h) => Math.round(h.lush * 9)).join('') };
     }
-    const data: Saved = { version: VERSION, seed: this.seed, time: this.time, last: this.last, sown: this.sown, forge: this.forge, hero: this.hero, known: [...this.known], beings: [...this.beings.values()].map((b) => ({ ...b, bonds: [...b.bonds] })), rooms, passing: this.passing.map(({ who, from, to, at }) => ({ who: who.id, from, to, at })) };
+    const data: Saved = { version: VERSION, seed: this.seed, time: this.time, last: this.last, sown: this.sown, forge: this.forge, hero: this.hero, kinds: KINDS, known: [...this.known], stats: packed(this.stats, this.beings), beings: [...this.beings.values()].map((b) => ({ ...b, bonds: [...b.bonds] })), rooms, passing: this.passing.map(({ who, from, to, at }) => ({ who: who.id, from, to, at })) };
     return JSON.stringify(data, (_, v) => (typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1000) / 1000 : v));
   }
   /** Volta de onde parou; nulo se o que foi guardado não serve mais. */
@@ -398,6 +407,7 @@ export class World implements Realm {
     Object.assign(w.forge, data.forge);
     w.hero = data.hero;
     for (const id of data.known ?? []) if (w.fields.has(id)) w.known.add(id);
+    w.stats = unpacked(data.stats);
     w.aged = data.time;
     let i = 0;
     for (const f of w.fields.values()) {
@@ -423,8 +433,15 @@ export class World implements Realm {
     // Um mundo guardado antes de haver lanternas ganha as dele.
     if (!text.includes('"lantern"')) w.lamps();
     if (!text.includes('{"type":"map"}')) w.maps();
+    w.welcome(data.kinds);
     return w;
+  }
+  /** Espécies que este mundo ainda não conhecia chegam agora, uma vez só: quem some depois não volta. */
+  private welcome(kinds?: readonly Kind[]) {
+    const old = new Set<Kind>(kinds ?? KINDS.filter((k) => !LATE.includes(k)));
+    const fresh = new Set(KINDS.filter((k) => !old.has(k)));
+    if (fresh.size) for (const b of settlers(this.random, () => this.next(), fresh, [...this.beings.values()], this.beings.get(this.hero)?.room)) this.admit(b);
   }
 }
 interface SavedRoom { marks: Mark[]; owner: number; rival: number; strife: number; vacant: number; things: Thing[]; clutches: Clutch[]; fruits: number[]; bones: Bones[]; lush: string }
-interface Saved { version: number; seed: number; time: number; last: number; sown: number; forge: ForgeState; hero: number; known?: string[]; beings: (Omit<Being, 'bonds'> & { bonds: [number, Being['bonds'] extends Map<number, infer V> ? V : never][] })[]; rooms: Record<string, SavedRoom>; passing: { who: number; from: string; to: string; at: number }[] }
+interface Saved { version: number; seed: number; time: number; last: number; sown: number; forge: ForgeState; hero: number; kinds?: readonly Kind[]; known?: string[]; stats?: Packed; beings: (Omit<Being, 'bonds'> & { bonds: [number, Being['bonds'] extends Map<number, infer V> ? V : never][] })[]; rooms: Record<string, SavedRoom>; passing: { who: number; from: string; to: string; at: number }[] }

@@ -8,7 +8,7 @@ import { GRIP, burden, loadOf } from '../life/grip';
 import { Ground, type Peer, type Realm } from '../life/ground';
 import { HUNGER, burn, carcass, eat, graze, lack, mend, pace, rot, savor, spend, tear, type Effort } from '../life/hunger';
 import { gapOf, type Blow, type Haunt, type Life, type Outcome, type Weapon } from '../life/life';
-import { Mind, bristles, pressing, signOf } from '../life/mind';
+import { Mind, bristles, pressing, rides, signOf } from '../life/mind';
 import type { Mode } from '../life/puppet';
 import type { Part, Zone } from '../life/rig';
 import { SPECIES, has, snug, type Attack } from '../life/species';
@@ -103,6 +103,7 @@ export class Field extends Ground<Ghost> {
       busy ||= pressing(act) || (act === 'travel' && g.being.errand !== null);
     }
     if (this.ties.length) { this.wrestle(dt); this.haul(); busy = true; }
+    this.astride();
     this.incubate();
     if ((this.counted += dt) > 10) { this.census(this.counted); this.sprout(this.counted); this.counted = 0; }
     this.next = now + (busy ? 0.9 : alive ? 2.6 + this.random() * 1.2 : 9);
@@ -140,6 +141,26 @@ export class Ghost implements Peer {
   readonly mind: Mind;
   grip: Ghost | null = null;
   captor: Ghost | null = null;
+  steed: Ghost | null = null;
+  rider: Ghost | null = null;
+  readonly reins = null;
+  get seat() { return { x: this.x, y: this.foot - this.tall * 0.75 }; }
+  sit(x: number, foot: number, { vx, vy, facing }: Peer) {
+    this.x = x;
+    this.y = foot - this.tall / 2;
+    [this.vx, this.vy, this.facing] = [vx, vy, facing];
+  }
+  alight(steed: Life) { this.y = steed.foot - this.tall / 2; }
+  /** Sobe em quem quer, e desce quando precisa dos pés no chão. */
+  private board() {
+    const { field, mind } = this;
+    if (this.steed && !rides(mind.intent.act)) { field.dismount(this); mind.walked(field.time, 30); }
+    if (!mind.climbs) return;
+    mind.climbs = false;
+    const on = mind.intent.who?.life as Ghost | undefined;
+    if (!on || gapOf(this, on) > 14 || !field.lives.includes(on)) return;
+    mind.walked(field.time, field.mount(this, on) ? 0 : 90);
+  }
   private stun = 0;
   private hot = 0;
   private cool = 0;
@@ -240,6 +261,12 @@ export class Ghost implements Peer {
     if (!this.hot) mend(being, fullLife(being), dt, mind.asleep ? 160 : 420);
     if (this.stun > dt) { this.vx = this.vy = 0; return; }
     this.clutch();
+    this.board();
+    if (this.steed) {
+      this.snack(dt);
+      if (mind.intent.strike) this.strike(dt); else this.cool = max(-1, this.cool - dt);
+      return;
+    }
     if (this.move(dt)) return;
     this.feed(dt);
     this.snack(dt);
@@ -254,7 +281,8 @@ export class Ghost implements Peer {
   private move(dt: number): boolean {
     const { being, field } = this;
     const s = SPECIES[being.kind];
-    const { intent } = this.mind;
+    // Montado por alguém de confiança, vai aonde ele quer ir.
+    const intent = this.rider && this.mind.intent.act === 'carry' ? this.rider.mind.intent : this.mind.intent;
     const { to, exit } = intent;
     this.vx = this.vy = 0;
     if (to && !has(being.kind, 'rooted')) {
@@ -283,6 +311,7 @@ export class Ghost implements Peer {
       this.mode = this.modeAt(null);
     }
     const { thing } = intent;
+    if (this.rider) return false;
     if (thing && intent.act === 'fetch' && hypot(thing.x - this.x, thing.y - this.foot) < this.half + 14 && field.take(thing, this)) {
       const rest = pocket(being, thing.item);
       if (rest) field.drop(rest, this.x, this.foot, 0, 0, being.id).still = true;

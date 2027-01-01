@@ -35,6 +35,8 @@ const VERBS: Record<Verb, string[]> = {
   forge: ['.....#.....', '....##.....', '....###....', '..#.####...', '..######.#.', '.#######.#.', '.##.######.', '.##..##.##.', '..##....##.', '...######..'],
   // Um pano dobrado em três, com um caminho.
   map: ['.##.....##.', '#..##.##..#', '#....#....#', '#.#..#..#.#', '#..#.#.#..#', '#...#.#...#', '#....#....#', '#..#.#....#', '#.##.##...#', '##.....####'],
+  // Um bicho de costas largas, com alguém em cima.
+  ride: ['....##.....', '....##.....', '...####....', '....##..##.', '........###', '.#########.', '##########.', '#.#######..', '..#.#..#.#.', '..#.#..#.#.'],
   // A voz: um bico e as ondas.
   voice: ['.........#.', '......#...#', '##.....#..#', '#####..#..#', '#######.#.#', '#####..#..#', '##.....#..#', '......#...#', '.........#.'],
 };
@@ -90,7 +92,7 @@ export function drawHud(ctx: CanvasRenderingContext2D, input: Input, state: HudS
   ctx.globalAlpha = 1;
 }
 
-function icon(ctx: CanvasRenderingContext2D, rows: string[], x: number, y: number, color: string, flip = false) {
+export function icon(ctx: CanvasRenderingContext2D, rows: string[], x: number, y: number, color: string, flip = false) {
   ctx.fillStyle = color;
   const left = Math.round(x) - Math.floor(rows[0]!.length / 2);
   const top = Math.round(y) - Math.floor(rows.length / 2);
@@ -100,7 +102,7 @@ function icon(ctx: CanvasRenderingContext2D, rows: string[], x: number, y: numbe
 }
 
 /** Círculo cheio ou, com `line`, só o contorno; por linhas, para não haver suavização. */
-function disc(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, line = 0) {
+export function disc(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, line = 0) {
   const cx = Math.round(x);
   const cy = Math.round(y);
   ctx.fillStyle = color;

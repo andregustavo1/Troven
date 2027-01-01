@@ -15,7 +15,7 @@ import { drawLance } from './spear';
 const { abs, floor, max, min, round, sin, PI } = Math;
 /** Batidas na bigorna para as duas peças virarem uma lança. */
 const BLOWS = 3;
-const DIG: Record<string, string[]> = {
+export const DIG: Record<string, string[]> = {
   0: ['.##.', '#..#', '#..#', '#..#', '#..#', '#..#', '.##.'], 1: ['.#..', '##..', '.#..', '.#..', '.#..', '.#..', '###.'], 2: ['.##.', '#..#', '...#', '..#.', '.#..', '#...', '####'],
   3: ['###.', '...#', '...#', '.##.', '...#', '...#', '###.'], 4: ['#..#', '#..#', '#..#', '####', '...#', '...#', '...#'], 5: ['####', '#...', '###.', '...#', '...#', '#..#', '.##.'],
   6: ['.##.', '#...', '#...', '###.', '#..#', '#..#', '.##.'], 7: ['####', '...#', '..#.', '..#.', '.#..', '.#..', '.#..'], 8: ['.##.', '#..#', '#..#', '.##.', '#..#', '#..#', '.##.'],
@@ -105,6 +105,7 @@ export class Forge implements Bench {
     fx.shake(1, hero.x, hero.y);
     if (state.blows < BLOWS) return;
     state.done = true;
+    hero.stats.forged++;
     this.blaze('perfect');
   }
   private blaze(sound: string) {

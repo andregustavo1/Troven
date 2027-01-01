@@ -8,7 +8,7 @@ import { buildOf, plain, type Build } from './variety';
 import type { Place, Tactic } from './memory';
 import type { Trait } from './puppet';
 import type { Part } from './rig';
-import { SPECIES, isApex, type Kind, type Temper } from './species';
+import { SPECIES, has, isApex, type Kind, type Temper } from './species';
 
 /**
  * Um indivíduo. Não há dois iguais: tamanho, corpo, força, cor e temperamento são dele, e o que lhe acontece fica nele,
@@ -208,6 +208,9 @@ export function regard(b: Being, other: Badge): number {
   const kin = b.parent === other.id ? 0.4 : 0;
   return clamp((s.likes[other.kind] ?? 0) + (b.views[other.kind] ?? 0) + bondOf(b, other.id).like + own + kin, -1, 1);
 }
+
+/** Deixa este subir nas suas costas? Só de algumas espécies, já crescido, com forças, e de quem confia de verdade. */
+export const carries = (b: Being, other: Badge) => has(b.kind, 'mount') && b.died === null && b.grown > 0.8 && b.life > fullLife(b) * 0.3 && regard(b, other) > 0.6;
 
 /** O que ele sabe da própria força: corpo, armas, feridas e fome. Dos outros, só dá para saber o que se vê (`looks`). */
 export function might(b: Being, armed = 0): number {

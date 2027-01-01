@@ -71,3 +71,7 @@ export function run(stage: Stage, seconds: number, h?: Hero, pad: Partial<Pad> =
     each?.();
   }
 }
+/** Cantos para a cabeça ter aonde ir: a sala vazia não tem nenhum. */
+export function corners(stage: Stage, every = 130) {
+  for (let x = 60; x < stage.land.width - 40; x += every) stage.haunts.push({ x, y: floorOf(stage), kind: 'floor', wide: every, roofed: false, wet: false, lush: 0.5 });
+}

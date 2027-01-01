@@ -67,6 +67,9 @@ export interface Life {
   /** Quem ele está segurando, vivo ou morto, e quem o segura. Os dois sentem, e quem olha vê. */
   readonly grip: Life | null;
   readonly captor: Life | null;
+  /** Nas costas de quem ele vai, e quem vai nas dele. */
+  readonly steed: Life | null;
+  readonly rider: Life | null;
   zones(): readonly Zone[];
   take(blow: Blow): Outcome;
 }

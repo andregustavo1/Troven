@@ -142,8 +142,8 @@ export abstract class Society extends Senses {
     // O dono não quer outro igual na sua terra; e quem precisa de uma desafia o dono da que lhe serve.
     if (rival && this.mineHere) put('land', turf * (t.yields || o.low ? 0.1 : 0.95) * near * nerve * polite * (being.nest || being.brood ? 1.5 : 1) * (1 - max(0, over) * 0.3));
     else if (rival && this.lord && (badge.clan === this.lord || -badge.id === this.lord) && being.home !== being.room && scene.time - this.came > 14 && temper.brave > 0.45 && over > -0.2) put('land', turf * temper.brave * 0.7 * near * nerve * polite);
-    // No bando, dois do mesmo porte que ainda não sabem quem passa na frente.
-    if (kin && badge.id !== being.parent && !being.role && abs(over) < 0.2 && temper.fierce > 0.3 && t.bulk > mass * 0.72 && t.bulk < mass * 1.4 && this.worst < 0.2) put('rank', temper.fierce * 0.5 * near * nerve * whim(being, 71, scene.time, 0.03));
+    // No bando, dois do mesmo porte que ainda não sabem quem passa na frente; e quem manda, se fraqueja à vista, é desafiado.
+    if (kin && badge.id !== being.parent && !being.role && (abs(over) < 0.2 || (over < 0 && max(t.frail, t.sore) > 0.45 && temper.brave > 0.4)) && temper.fierce > 0.3 && t.bulk > mass * 0.72 && t.bulk < mass * 1.4 && this.worst < 0.2) put('rank', temper.fierce * 0.5 * near * nerve * whim(being, 71, scene.time, 0.03));
     const { act, who } = this.intent;
     // Outro pretendente em volta de quem ele corteja, ou outra boca na sua comida.
     if (act === 'court' && who && who !== t && badge.kind === being.kind && o.courting && hypot(t.x - who.x, t.y - who.y) < 90) put('mate', 0.75 * near * nerve);

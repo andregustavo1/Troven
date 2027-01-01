@@ -6,7 +6,11 @@ import type { Track } from './senses';
 export type Act =
   | 'idle' | 'sleep' | 'roam' | 'watch' | 'inspect' | 'stalk' | 'hunt' | 'ambush' | 'fight' | 'warn' | 'back' | 'flee' | 'hide' | 'freeze'
   | 'follow' | 'play' | 'groom' | 'guard' | 'travel' | 'shelter' | 'fetch' | 'greet' | 'eat' | 'tear' | 'graze' | 'pick' | 'mourn' | 'court' | 'nest' | 'brood'
-  | 'contest' | 'bow' | 'mark' | 'give' | 'toy' | 'warm' | 'haul' | 'struggle';
+  | 'contest' | 'bow' | 'mark' | 'give' | 'toy' | 'warm' | 'haul' | 'struggle' | 'mount' | 'carry';
+
+/** O que dá para fazer sem descer das costas de outro; para o resto, é preciso pôr os pés no chão. */
+const ASTRIDE: ReadonlySet<Act> = new Set<Act>(['idle', 'roam', 'travel', 'watch', 'hunt', 'fight', 'stalk', 'flee', 'hide', 'warn', 'back', 'follow', 'guard', 'shelter', 'freeze', 'mount']);
+export const rides = (act: Act) => ASTRIDE.has(act);
 
 /** O que cada decisão mostra a quem está de fora. */
 export const signOf = (act: Act): Sign | null => (act === 'warn' || act === 'contest' ? 'threat' : act === 'greet' || act === 'court' || act === 'give' ? 'call' : act === 'back' || act === 'bow' ? 'calm' : null);

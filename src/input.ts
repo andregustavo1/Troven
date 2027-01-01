@@ -37,12 +37,15 @@ export class Input {
   /** Quem mais quer os toques e as teclas antes dos controles: a bolsa. Verdadeiro é dele. */
   tap: ((x: number, y: number) => boolean) | null = null;
   key: ((code: string) => boolean) | null = null;
+  /** A pausa vem antes de todos, e vale até com ele caído. */
+  menu: { tap(x: number, y: number): boolean; key(code: string): boolean } | null = null;
 
   constructor(target: HTMLElement, private view: View) {
     target.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       const x = e.clientX / view.scale;
       const y = e.clientY / view.scale;
+      if (this.menu?.tap(x, y)) return;
       if (!this.asleep && this.tap?.(x, y)) return;
       if (e.pointerType === 'mouse') return;
       this.touch = true;
@@ -69,6 +72,7 @@ export class Input {
     }
 
     addEventListener('keydown', (e) => {
+      if (!e.repeat && this.menu?.key(e.code)) { e.preventDefault(); return; }
       if (!e.repeat && !this.asleep && this.key?.(e.code)) { e.preventDefault(); return; }
       const action = KEYS[e.code];
       if (!action) return;

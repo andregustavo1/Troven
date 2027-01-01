@@ -17,7 +17,8 @@ import { GRIP, burden, hold as spotOn, loadOf } from './grip';
 import { HUNGER, burn, carcass, eat, graze, lack, mend, pace, rot, savor, spend, tear, type Effort } from './hunger';
 import type { Ink } from './ink';
 import { gapOf, type Blow, type Haunt, type Life, type Outcome, type Weapon } from './life';
-import { Mind, bristles, signOf, type Mood, type Pose } from './mind';
+import type { Peer, Reins } from './ground';
+import { Mind, bristles, rides, signOf, type Mood, type Pose } from './mind';
 import type { Mode, Puppet, Rig, Strike } from './puppet';
 import { around, clamp, ease, wrap, type Part, type Zone } from './rig';
 import { SPECIES, has, type Attack, type Species } from './species';
@@ -52,6 +53,9 @@ export class Actor implements Dweller {
   /** Quem tem na boca ou na mão, e quem o tem. */
   grip: Dweller | null = null;
   captor: Dweller | null = null;
+  steed: Dweller | null = null;
+  rider: Dweller | null = null;
+  readonly reins = null;
   /** Segundos sem poder sumir, cavar ou arrancar de novo. */
   protected trick = 0;
   /** Sumido, no meio de um salto pela sombra. */
@@ -278,6 +282,7 @@ export class Actor implements Dweller {
     const free = this.stun <= 0;
     if (!free) this.swing = null;
     this.clutch();
+    this.board();
     if (this.gone > 0) this.reappear(dt);
     else if (this.swing) this.strike(dt);
     else if (!free) { body.halt(); body.update(dt, 0, true); }
@@ -285,7 +290,8 @@ export class Actor implements Dweller {
       body.halt();
       body.update(dt, 0, true);
       p.fear = max(p.fear, 0.5);
-    } else {
+    } else if (this.steed) this.perch();
+    else {
       this.obey(dt);
       if (intent.strike && this.cool <= 0) this.pick();
     }
@@ -315,7 +321,7 @@ export class Actor implements Dweller {
     if (effort && hard > 0.08) spend(being, effort, hard ** 1.4 * dt);
     if (body.jumping && !this.leapt) spend(being, 'jump');
     this.leapt = body.jumping;
-    const load = loadOf(this.grip, this.captor);
+    const load = loadOf(this.grip, this.captor) + (this.rider ? this.rider.mass * 0.4 : 0);
     if (load && body.speed > 6) spend(being, 'push', min(1.4, load / this.mass) * dt);
     body.grit = this.wriggle > 0 ? 1.35 : 1;
     const k = pace(being) * burden(this.mass, load);
@@ -391,10 +397,71 @@ export class Actor implements Dweller {
   }
   private reel = 0;
 
-  /** Leva o corpo aonde a cabeça quer. */
+  // ------------------------------------------------------------------ montar e ser montado
+
+  /** O meio das costas, onde cabe alguém. */
+  get seat() {
+    const back = this.zones().reduce<Zone | null>((best, z) => (z.part === 'body' && (!best || z.x1 - z.x0 > best.x1 - best.x0) ? z : best), null);
+    return back ? { x: (back.x0 + back.x1) / 2, y: back.y0 + 3 } : { x: this.x, y: this.foot - this.tall };
+  }
+  sit(x: number, foot: number, steed: Peer) {
+    const { body, stage: { land } } = this;
+    this.swept = land.solid(x, foot - 10) && !land.solid(body.x, body.y - 10);
+    body.mode = 'ground';
+    if (!this.swept) { body.x = x; body.y = foot; }
+    [body.vx, body.vy] = [steed.vx, steed.vy];
+  }
+  alight(steed: Life, thrown: boolean) {
+    this.body.spring((thrown ? 90 : 30) * -steed.facing, thrown ? -150 : -90);
+    this.mind.walked(this.stage.time, thrown ? 120 : 40);
+    this.stage.fx.sound('jump', this.x, this.y, 0.25);
+  }
+  private swept = false;
+  /** Sobe em quem quer, e desce quando precisa dos pés no chão. */
+  private board() {
+    const { stage, mind } = this;
+    if (this.steed && (this.swept || !rides(mind.intent.act))) stage.dismount(this);
+    if (!mind.climbs) return;
+    mind.climbs = false;
+    const on = mind.intent.who?.life as Dweller | undefined;
+    if (!on || gapOf(this, on) > 10 || !stage.lives.includes(on)) return;
+    const up = stage.mount(this, on);
+    mind.walked(stage.time, up ? 0 : 90);
+    if (up) stage.fx.sound('land', this.x, this.y, 0.25, 1.2);
+  }
+  /** Nas costas do outro: olha para o que lhe interessa, e golpeia de lá. */
+  private perch() {
+    const { body, mind: { intent }, steed } = this;
+    body.halt();
+    body.facing = intent.face && abs(intent.face.x - this.x) > 12 ? (intent.face.x < this.x ? -1 : 1) : steed!.facing;
+    if (intent.strike && this.cool <= 0) this.pick();
+  }
+  /** Levando alguém de mãos firmes: anda, nada ou voa para onde ele puxa. */
+  private heed({ x, y }: Reins, dt: number) {
+    const { body, s } = this;
+    const { mode } = body;
+    const run = body.run * (abs(x) > 0.05 ? x : 0);
+    const k = (abs(run) > abs(body.vx) ? 300 : 420) * dt;
+    const vx = body.vx + clamp(run - body.vx, -k, k);
+    if (mode === 'ground' && y < -0.6 && this.hopped <= 0) {
+      this.hopped = 0.5;
+      if (s.legs.fly && harmOf(this.being, 'wing') < BROKEN) { body.takeoff(); return; }
+      body.spring(vx, -Math.sqrt(1300 * max(24, s.legs.jump)));
+      return;
+    }
+    this.hopped -= dt;
+    if (mode === 'fly' && y > 0.6 && body.settle(dt)) return;
+    const float = mode === 'fly' || mode === 'swim';
+    body.rush(dt, vx, float ? body.vy + clamp(y * body.run * 0.8 - body.vy, -k, k) : 0);
+  }
+  private hopped = 0;
+
+  /** Leva o corpo aonde a cabeça quer: a dele ou, se carrega alguém de confiança, a de quem está montado. */
   protected obey(dt: number) {
-    const { body, stage, s, being } = this;
-    const { intent } = this.mind;
+    const { body, stage, s, being, rider } = this;
+    const carry = rider && this.mind.intent.act === 'carry';
+    if (carry && rider.reins) { this.heed(rider.reins, dt); return; }
+    const intent = carry && rider.mind ? rider.mind.intent : this.mind.intent;
     let haste = intent.haste;
     // Sem reserva, a corrida não rende: para de tempos em tempos, até fugindo.
     const dying = ebb(being);
@@ -416,6 +483,11 @@ export class Actor implements Dweller {
     body.update(dt, haste, false);
     const { exit } = intent;
     if (exit?.to && this.near(exit)) stage.leave(this, exit);
+    if (carry) {
+      // Não há caminho para quem o leva: o outro desce e vai a pé.
+      if (body.lost) { body.lost = false; stage.dismount(rider); }
+      return;
+    }
     this.feed(dt);
     if (body.lost && intent.act !== 'flee') this.mind.balked();
     const { thing } = intent;
@@ -572,7 +644,7 @@ export class Actor implements Dweller {
     for (const l of stage.lives) {
       if (l === this || l.dead || w.done.has(l) || abs(l.x - this.x) > 220) continue;
       // Entre os do bando, um sai da frente do outro.
-      if (l !== w.at && being.pack && l.badge.clan === being.pack) continue;
+      if (l === this.rider || l === this.steed || (l !== w.at && being.pack && l.badge.clan === being.pack)) continue;
       const zones = l.zones();
       let part: Zone | null = null;
       for (const q of spots) for (const z of zones) if (!part && q.x0 < z.x1 && q.x1 > z.x0 && q.y0 < z.y1 && q.y1 > z.y0) part = z;

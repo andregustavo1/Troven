@@ -7,6 +7,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 
 - Aventura num mundo vivo, no espírito de Rain World: regiões ligadas para todos os lados, bichos com cabeça própria e um
   mundo que anda sozinho e fica guardado no aparelho. O pinguim nasce sem lança, junta as peças e a faz na forja do templo.
+- Como tudo funciona e quem é cada criatura: `ECOSSISTEMA.md` (os segredos ficam só na última parte). Mudou uma regra ou uma espécie, mudar lá também.
 - O que está decidido, e o que falta depois do piloto, está em `PLANO.md`: ler antes de falar do rumo do jogo, e anotar lá
   cada decisão nova, separando o que o usuário decidiu do que é só sugestão.
 - O protótipo de combate de antes está no commit `6c60c47`; o jogo de chefes, no `301684a`. Não trazer nada de volta sem
@@ -63,7 +64,9 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Parte ferida ou quebrada se vê no corpo, nunca em barra, ícone ou número, e muda o jeito de lutar. Nenhum golpe sozinho quebra uma parte.
 - Quebrar uma parte troca o perigo, não acaba com ele. O aviso do golpe não muda.
 - Não se diz mais "chefe": é **predador apex**. Só há um de cada no mundo, não renasce, e deixa a alma ao morrer. O mamute não volta.
-- Bichos comuns (sapo, caranguejo, lobo) foram recusados: as criaturas são inventadas, coloridas, cada uma com seu jeito. Quais se deixam amansar é segredo: nunca contar.
+- Bichos comuns (sapo, caranguejo) foram recusados: as criaturas são inventadas, coloridas, cada uma com seu jeito. As exceções são do usuário e vêm do jogo antigo: lobos e
+  ursos polares, criaturas normais, menores que os chefes de antes; o Urso Rei e o Skraev, apex. O desenho delas é o aprovado de lá (`wolf-art.ts`, `bear-art.ts`, `skraev-art.ts`): não redesenhar.
+- Quais se deixam amansar e quais servem de montaria é segredo: nunca contar. Montaria é rara (decisão do usuário): não aumentar a lista sem pedido.
 - O Alpha Dragon segue a imagem do usuário: preto, pescoço em S com placas vermelhas, chifres brancos para trás, olho vermelho e asas rasgadas.
 - A dor não interrompe ataque.
 - A pose de defesa não pode se parecer com a do aviso do golpe.
@@ -105,8 +108,9 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Nem todo cenário vai ser de neve: o que sai do chão e das paredes é poeira da cor do cenário; neve, só do que é feito de neve.
 - Interface discreta, pensada para toque e para a área segura do iPhone.
 - O mapa é só um item: na mão, pelo botão de ação, e só com os lugares já visitados. Como achá-lo é segredo: nunca contar.
-- Na tela, ícones em vez de palavras, e nenhum número. A única exceção é o lugar de examinar a lança, dentro do templo. Os ícones
+- Na tela, ícones em vez de palavras, e nenhum número. As exceções são o lugar de examinar a lança, dentro do templo, e as contas da pausa (`src/pause.ts`), sempre sem palavras nem nome de criatura. Os ícones
   são desenhados no canvas, em `src/hud.ts`.
+- O rosto de cada criatura nas estatísticas (`src/faces.ts`) segue o estilo dos ícones dos chefes do jogo antigo; criatura nova precisa do seu. Não descoberta, aparece apagada.
 - O Safari do iPhone não informa a bateria a PWAs; não recriar esse indicador.
 
 Comandos, controles e estrutura do código: ver `README.md`.

@@ -25,11 +25,14 @@ npm run preview  # serve dist/, com service worker
 | Secundário: um toque guarda a lança nas costas, a traz de volta ou põe na bolsa o item da mão; segurar larga no chão o que está na mão (comida, um toque já larga). De mão livre, junto de um corpo ou bicho, segurar agarra e puxa até soltar | botão da lança com a seta | K / G |
 | Subir em cipós e cordas, entrar em tocas, nadar | direcional para cima ou para baixo | W S |
 | Bolsa: 7 lugares e a mão; tocar num lugar troca com a mão | botão da bolsa, no alto | E, 1 a 7, Q |
+| Pausa: para o jogo, tira o som e mostra as estatísticas | botão da pausa, no alto | P ou Esc |
 
 No computador, `?novo` começa outro mundo e `?mundo=7` abre o mundo de número 7.
 
 O service worker exige HTTPS. Com `dist/` servido por HTTPS, use Compartilhar →
 Adicionar à Tela de Início.
+
+O que cada criatura é e como o mundo funciona está em `ECOSSISTEMA.md`, com aviso de spoiler.
 
 ## Regras
 
@@ -66,12 +69,14 @@ Adicionar à Tela de Início.
   - `species.ts`: as espécies; `drakes.ts`, `pods.ts`, `odds.ts`, `dreams.ts`, `serpents.ts` e vizinhos: os corpos e o desenho
   - `being.ts`: um indivíduo (tamanho, humor, cicatrizes, memória); `actor.ts`: ele de corpo inteiro; `folk.ts`: os pinguins; `hero.ts`: o do jogador
   - `senses.ts` → `society.ts` → `mind.ts`: perceber, conviver, decidir
+  - `beasts.ts`, `wolf-art.ts`, `bear-art.ts`, `skraev-art.ts`: lobos, ursos e Skraev, com os desenhos do jogo antigo (`src/paint/cells.ts`)
   - `variety.ts` (o que é só de cada indivíduo), `hunger.ts`, `grip.ts`, `blows.ts`, `climate.ts`, `elements.ts`: fome, segurar, golpes, clima, raios e pedras
 - `src/chart.ts`: o mapa de pano, aberto na tela; `src/paint/season.ts`: as cores de cada época do ano.
 - `src/world/`: o mapa (`atlas.ts`), as salas (`build.ts`), quem mora onde (`settlers.ts`), o mundo longe do jogador (`ecology.ts`, `field.ts`), céu e estações (`sky.ts`), frutas, peças e lugares
 - `src/items.ts`, `src/materials.ts`, `src/forge.ts`, `src/bag.ts`, `src/souls.ts`: peças, lanças, forja, bolsa e almas
 - `src/input.ts`, `src/hud.ts`, `src/turn.ts`: toque, teclado, botões e a tela do celular em pé
 - `src/sound.ts`, `src/ambience.ts`, `src/sfx/`: efeitos e som de fundo (CC0; fontes em `src/sfx/CREDITOS.md`), montados por `tools/sfx.py`
+- `src/pause.ts`, `src/stats.ts`, `src/faces.ts`: a pausa, as contas do jogador e o rosto de cada criatura
 - `src/mishap.ts`: um erro é registrado uma vez e o jogo segue
 
 Não há imagens de sprites: tudo é desenhado por código. Os ícones em `public/` foram gerados do desenho

@@ -1,0 +1,259 @@
+import { part, put, sheet, spot, stack, type Cells } from '../paint/cells';
+import { FLAME, hash, lerp, noise } from '../paint/noise';
+
+/**
+ * Desenho do urso polar, o aprovado no jogo de chefes, montado com peças arredondadas sobre um esqueleto simples.
+ * Aqui `u` cresce para a frente do urso e `v` para cima; a origem fica no chão, entre os pés.
+ */
+export interface BearPose {
+  /** Pata e direção das garras do braço de perto e do de trás. */
+  near: Paw;
+  far: Paw;
+  /** Quanto o corpo pende para a frente e quanto ele se abaixa. */
+  lean: number;
+  drop: number;
+  /** Cabeça para cima ou para baixo. */
+  nod: number;
+}
+type Paw = readonly [u: number, v: number, angle: number];
+
+export interface BearLook extends BearPose {
+  /** Relógio das labaredas e da respiração, em segundos. */
+  time: number;
+  /** Fase da passada; nula parado. */
+  stride: number | null;
+  open: boolean;
+  rage: boolean;
+  dazed: boolean;
+  shut: boolean;
+  /** O rei tem cristais de gelo nas costas e a cicatriz no olho; os outros, não. */
+  king: boolean;
+  /** Risco do golpe, de 0 a 1, e de qual braço. */
+  swipe: { at: number; far: boolean } | null;
+}
+
+/** Onde cada braço se prende ao corpo. */
+export const SHOULDER = { near: [-2, 41], far: [11, 41] } as const;
+export const REST: BearPose = { near: [8, 21, -0.9], far: [25, 25, -0.5], lean: 0, drop: 0, nod: 0 };
+/** Centro da cabeça, com o corpo reto. */
+const HEAD = [9, 54] as const;
+
+const FUR = ['#7f88ad', '#aab3d0', '#d5dbeb', '#f3f4f8', '#ffffff'];
+const FAR = ['#59618a', '#747da5', '#949dc1', '#b0b8d6', '#c3cae2'];
+const BELLY = ['#aab3d0', '#c3cae0', '#d5dbeb', '#e4e8f2', '#f3f4f8'];
+const CLAW = ['#4a5578', '#aeb9d6', '#ffffff'] as const;
+const OUTLINE = '#262a4a';
+const SOFT = '#5d668f';
+const DARK = '#17162a';
+const SCAR = '#b8405a';
+const ARM = 12;
+const CLAW_LENGTH = 12;
+
+type Point = readonly [number, number];
+type Segment = readonly [number, number, number, number];
+
+/** Quatro garras curvas saindo da pata; devolve as pontas. */
+function claws(cells: Cells, x: number, y: number, angle: number, r: number): Point[] {
+  const ax = Math.cos(angle);
+  const ay = Math.sin(angle);
+  const tips: Point[] = [];
+  for (let i = 0; i < 4; i++) {
+    const off = i - 1.5;
+    const o = off * (r / 2 + 0.35);
+    const long = CLAW_LENGTH * (1 - 0.1 * Math.abs(off));
+    let tip: Point = [x, y];
+    for (let k = 0; k <= long; k += 0.5) {
+      const t = k / long;
+      const side = o - t * t * CLAW_LENGTH * 0.28;
+      const u = x + ax * (r - 1 + k) - ay * side;
+      const v = y + ay * (r - 1 + k) + ax * side;
+      put(cells, u, v, t < 0.25 ? CLAW[0] : t < 0.7 ? CLAW[1] : CLAW[2]);
+      const steep = Math.abs(ay) > 0.7;
+      if (t < 0.45) put(cells, u + (steep ? 1 : 0), v + (steep ? 0 : 1), CLAW[1]);
+      tip = [u, v];
+    }
+    tips.push(tip);
+  }
+  return tips;
+}
+
+function crystal(cells: Cells, [x, y]: Point, [X, Y]: Point, w: number) {
+  const long = Math.hypot(X - x, Y - y);
+  const ax = (X - x) / long;
+  const ay = (Y - y) / long;
+  for (let k = 0; k <= long; k += 0.4) {
+    const t = k / long;
+    const half = t < 0.55 ? w : (w * (1 - t)) / 0.45;
+    for (let o = -half; o <= half; o += 0.4) {
+      put(cells, x + ax * k - ay * o, y + ay * k + ax * o, o > half * 0.35 ? '#4d9be0' : o > -half * 0.3 ? '#a5e2ff' : '#eafaff');
+    }
+  }
+}
+
+/** Aura de fogo azul em volta das garras. Devolve os brilhos que passam na frente delas. */
+function flames(cells: Cells, segments: readonly Segment[], time: number): Cells {
+  const front = sheet();
+  const points: Point[] = [];
+  for (const [x, y, X, Y] of segments) for (let t = 0; t <= 1; t += 0.25) points.push([lerp(x, X, t), lerp(y, Y, t)]);
+  const us = points.map((p) => p[0]);
+  const vs = points.map((p) => p[1]);
+  const top = Math.max(...vs) + 20;
+  const right = Math.max(...us) + 8;
+  for (let v = Math.max(0, Math.floor(Math.min(...vs)) - 4); v < top; v++) {
+    for (let u = Math.floor(Math.min(...us)) - 7; u < right; u++) {
+      let heat = 0;
+      for (const [cx, cy] of points) {
+        const dy = v - cy;
+        const rise = dy > 0 ? dy / 3.6 : -dy * 1.1;
+        if (rise > 4.6) continue;
+        const sway = dy > 0 ? Math.sin(dy * 0.45 - time * Math.PI * 4 + cx * 0.3) * dy * 0.14 : 0;
+        const side = (u - cx - sway) / 1.15;
+        heat = Math.max(heat, 1 - Math.sqrt(side * side + rise * rise) / 4.6);
+      }
+      if (heat <= 0) continue;
+      const n = noise(u / 2.6, v / 3.4 - time * 16);
+      const e = heat * 1.25 - n * 0.72;
+      if (e > 0.04) put(cells, u, v, FLAME[e > 0.66 ? 4 : e > 0.47 ? 3 : e > 0.28 ? 2 : e > 0.14 ? 1 : 0]!);
+      if (e > 0.62 && n < 0.35) put(front, u, v, FLAME[3]!);
+    }
+  }
+  for (let i = 0; i < 9; i++) {
+    const t = (time + hash(i, 3)) % 1;
+    const [x, y] = segments[i % segments.length]!;
+    put(cells, x + (hash(i, 7) - 0.5) * 14 + Math.sin(t * 6 + i) * 2, y + 4 + t * 24, FLAME[t < 0.4 ? 3 : t < 0.75 ? 2 : 1]!);
+  }
+  return front;
+}
+
+function drawHead(cells: Cells, x: number, y: number, { open, rage, dazed, shut, king }: BearLook) {
+  const q = (u: number, v: number, color: string) => put(cells, x + u, y + v, color);
+  part(cells, [[x - 5, y + 7.56, 2.8]], FAR, 0);
+  part(cells, [[x, y, 8.2], [x - 4, y - 4, 7]], FUR, 1.6);
+  if (open) {
+    part(cells, [[x + 5, y - 6.5, 2.6, x + 9.5, y - 8, 2]], FAR, 0);
+    for (let u = 5; u < 12; u++) for (let v = -6; v < -3; v++) q(u, v, v < -4 ? '#a8283e' : '#5b1230');
+  }
+  part(cells, [[x + 5, y - 1.2, 4.64, x + 10, y - 2.2, 3.24]], FUR, 0);
+  part(cells, [[x - 2, y + 8.1, 3]], FUR, 0);
+  q(-2, 7.56, '#8d7fa6');
+  q(-1, 7.56, '#8d7fa6');
+  q(-2, 8.64, '#8d7fa6');
+  // Focinho e boca.
+  const end = 13;
+  for (const [u, v] of [[0, 1], [1, 1], [2, 1], [1, 0], [2, 0], [2, -1]] as const) q(end + u - 1, v - 1, DARK);
+  q(end + 1, 0, '#6d7294');
+  const mouth = open ? -4 : -5;
+  for (let u = 5; u <= end; u++) q(u, mouth + (u < 7 ? 1 : 0), DARK);
+  const teeth = open ? [[7, -5], [8, -5], [11, -5], [11, -6], [8, -7]] : [[11, -6], [11, -7]];
+  for (const [u, v] of teeth) q(u!, v!, '#ffffff');
+  // Sobrancelha, cicatriz atravessando o olho e o olho por cima.
+  for (let u = 0; u < 5; u++) q(3 + u, Math.round(3.6 - u * 0.55), FUR[0]!);
+  if (king) for (const [u, v] of [[3, 6], [3, 5], [4, 4], [4, 3], [5, 2], [6, -1], [7, -2], [7, -3]] as const) q(u, v, SCAR);
+  if (dazed || shut) {
+    for (const [u, v] of [[4, 1], [5, 0], [6, 0], [7, 1]] as const) q(u, v, DARK);
+    return;
+  }
+  q(5, 1, rage ? '#eaffff' : DARK);
+  q(6, 1, rage ? '#4cc8ff' : DARK);
+  q(5, 0, rage ? '#4cc8ff' : DARK);
+  if (rage) {
+    q(4, 1, '#1f78f0');
+    q(6, 0, '#1f78f0');
+  }
+}
+
+const layer = (out: Cells, cells: Cells, soft: boolean) => stack(out, cells, OUTLINE, soft ? SOFT : null);
+
+export function composeBear(look: BearLook): Cells {
+  const { lean, drop, rage, time, stride } = look;
+  const breath = stride === null ? Math.sin(time * Math.PI * 2) * 0.6 : Math.abs(Math.sin(stride)) * 1.2 - 0.6;
+  const up = (u: number, v: number): Point => [u + (lean * v) / 40, v + breath * (v > 30 ? 1 : 0.3) - drop];
+
+  const arm = ([su, sv]: readonly [number, number], [tu, tv, angle]: Paw, tones: readonly string[]) => {
+    const [x, y] = up(su, sv);
+    const dx = tu + lean * 0.5 - x;
+    const dy = tv + breath - y;
+    const long = Math.min(ARM * 2 - 0.1, Math.hypot(dx, dy) || 1);
+    const a = Math.atan2(dy, dx);
+    const bend = Math.acos(long / (ARM * 2));
+    const ex = x + Math.cos(a - bend) * ARM;
+    const ey = y + Math.sin(a - bend) * ARM;
+    const hx = x + Math.cos(a) * long;
+    // A pata nunca entra no chão.
+    const hy = Math.max(5, y + Math.sin(a) * long);
+    const nails = sheet();
+    const tips = claws(nails, hx, hy, angle, 5.6);
+    const limb = sheet();
+    part(limb, [[x, y, 7, ex, ey, 5.6], [ex, ey, 5.6, hx, hy, 4.8], [hx, hy, 5.6]], tones, 1.6);
+    const segments = tips.map(([u, v]): Segment => [hx + Math.cos(angle) * 3, hy + Math.sin(angle) * 3, u, v]);
+    return { nails, limb, segments };
+  };
+  const near = arm(SHOULDER.near, look.near, FUR);
+  const far = arm(SHOULDER.far, look.far, FAR);
+
+  const leg = (cells: Cells, x: number, y: number, r: number, X: number, R: number, tones: readonly string[], phase: number) => {
+    const du = stride === null ? 0 : Math.cos(stride + phase) * 5;
+    const dv = stride === null ? 0 : Math.max(0, -Math.sin(stride + phase)) * 4;
+    const hip = Math.max(r, y - drop);
+    const fx = X + du;
+    // Abaixado, o joelho avança.
+    part(cells, [[x + (lean * y) / 40, hip, r, fx + drop * 0.4, 5 + dv + drop * 0.3, R], [fx, 3.2 + dv, 3.4, fx + 6, 2.4 + dv, 2.9]], tones, 1.2);
+    for (let i = 0; i < 3; i++) {
+      const u = fx + 7 + i * 1.6;
+      put(cells, u, 2 + dv, CLAW[1]);
+      put(cells, u, 1 + dv, CLAW[1]);
+      put(cells, u + 1, dv, CLAW[2]);
+    }
+  };
+  const farLeg = sheet();
+  leg(farLeg, 5, 17, 7.5, 8, 5, FAR, Math.PI);
+  const nearLeg = sheet();
+  leg(nearLeg, -5, 17, 8, -8, 5.3, FUR, 0);
+
+  const body = sheet();
+  if (look.king) for (const [x, y, X, Y, w] of [[-7, 25, -15.5, 28, 1.5], [-8, 32, -18, 36.5, 1.8], [-8, 39, -18.5, 45.5, 2], [-5, 45, -13, 54, 1.9]] as const) {
+    crystal(body, up(x, y), up(X, Y), w);
+  }
+  const hips = up(-1, 20);
+  part(body, [[hips[0] - 11, hips[1] - 3, 3]], FUR);
+  part(body, [[...hips, 10.5], [...up(1, 29), 12], [...up(2, 39), 13.5]], FUR, 2);
+  const belly = sheet();
+  part(belly, [[...up(6, 25), 7], [...up(8, 34), 6]], BELLY, 1.5, false);
+  for (const [k, color] of belly) if (body.has(k)) body.set(k, color);
+
+  const head = sheet();
+  const [hu, hv] = up(HEAD[0], HEAD[1]);
+  drawHead(head, Math.round(hu), Math.round(hv + look.nod), look);
+
+  const out = sheet();
+  if (rage) flames(out, far.segments, time + 0.37);
+  layer(out, far.nails, false);
+  layer(out, far.limb, false);
+  layer(out, farLeg, false);
+  layer(out, body, false);
+  layer(out, nearLeg, true);
+  layer(out, head, true);
+  const glow = rage ? flames(out, near.segments, time) : null;
+  layer(out, near.nails, true);
+  layer(out, near.limb, true);
+  if (glow) for (const [k, color] of glow) out.set(k, color);
+  if (look.swipe) drawSwipe(out, look.swipe, rage, lean, drop);
+  return out;
+}
+
+/** Riscos em arco que acompanham as garras. */
+function drawSwipe(out: Cells, { at, far }: { at: number; far: boolean }, rage: boolean, lean: number, drop: number) {
+  const end = 1.15 - Math.min(1, at / 0.6) * 2.1;
+  const start = 1.15 - Math.max(0, (at - 0.3) / 0.7) * 2.1;
+  const [su, sv] = far ? [SHOULDER.far[0] - 11, SHOULDER.far[1]] : SHOULDER.near;
+  for (let k = 0; k < 3; k++) {
+    const r = ARM * 2 + CLAW_LENGTH + 1 - k * 4;
+    for (let a = start; a > end; a -= 0.015) {
+      const u = su + lean + Math.cos(a) * r;
+      const v = sv - 2 - drop + Math.sin(a) * r;
+      if (v < 0 || out.has(spot(u, v))) continue;
+      const fresh = a - end < 0.8;
+      put(out, u, v, rage ? (fresh ? '#b5f1ff' : '#45b8ff') : fresh ? '#ffffff' : '#dfe6f2');
+    }
+  }
+}

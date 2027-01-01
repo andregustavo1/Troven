@@ -37,10 +37,10 @@ export function suits(kind: Kind, id: string): number {
 /** As salas dos pinguins: os bichos grandes não moram nelas. */
 const FOLKS = new Set(['co1', 'vi1', 'vi2', 'ca1', 'ca2', 'ca3']);
 /** Onde manda cada um dos nove, e onde está enterrado cada um dos cinco. */
-export const THRONES: Record<ApexKind, string> = { alfa: 'ru4', coral: 're4', mato: 'bo5', cebola: 'pa4', fardo: 'ct4', colosso: 'cr2', caveira: 'os2', semrosto: 'ru3', fenix: 'vu4', espiral: 'pi3', leviata: 're2', verme: 'os3', torre: 'va3', eclipse: 'pi5', nocego: 'ct5' };
+export const THRONES: Record<ApexKind, string> = { alfa: 'ru4', coral: 're4', mato: 'bo5', cebola: 'pa4', fardo: 'ct4', colosso: 'cr2', caveira: 'os2', semrosto: 'ru3', fenix: 'vu4', espiral: 'pi3', ursorei: 'va5', skraev: 'pi4', leviata: 're2', verme: 'os3', torre: 'va3', eclipse: 'pi5', nocego: 'ct5' };
 
-/** Os primeiros habitantes. `next` dá os números. */
-export function settlers(random: Dice, next: () => number): Being[] {
+/** Os primeiros habitantes. `next` dá os números. Num mundo de antes, `only` são as espécies que ele ainda não conhecia: chegam uma vez só, longe de `not`. */
+export function settlers(random: Dice, next: () => number, only?: ReadonlySet<Kind>, here: Iterable<Being> = [], not = ''): Being[] {
   const out: Being[] = [];
   const crowd = new Map<string, number>();
   const where = new Map<string, Kind[]>();
@@ -51,13 +51,14 @@ export function settlers(random: Dice, next: () => number): Being[] {
     (where.get(b.room) ?? where.set(b.room, []).get(b.room)!).push(b.kind);
     return b;
   };
+  for (const b of here) crowd.set(b.room, (crowd.get(b.room) ?? 0) + SPECIES[b.kind].mass ** 0.4);
   /** A sala da região que mais serve: com espaço, sem outro igual que more só, e sem ninguém demais. */
   const home = (kind: Kind, rooms: readonly string[]) => {
     const s = SPECIES[kind];
     let best: string | null = null;
     let top = 0.02;
     for (const id of rooms) {
-      if (FOLKS.has(id) && s.mass > 1.2) continue;
+      if (id === not || (FOLKS.has(id) && s.mass > 1.2)) continue;
       const alone = (where.get(id) ?? []).filter((k) => k === kind).length;
       const k = suits(kind, id) * (0.6 + random() * 0.8) / (1 + (crowd.get(id) ?? 0) * 0.32) / (1 + alone * (s.group[1] === 1 ? 6 : 1.5));
       if (k > top) [best, top] = [id, k];
@@ -65,12 +66,12 @@ export function settlers(random: Dice, next: () => number): Being[] {
     return best;
   };
 
-  for (const [kind, room] of Object.entries(THRONES) as [Kind, string][]) add({ kind, room });
+  for (const [kind, room] of Object.entries(THRONES) as [Kind, string][]) if (!only || only.has(kind)) add({ kind, room });
 
   // Dos maiores para os menores: quem é grande escolhe primeiro.
   for (const kind of [...KINDS].sort((a, b) => SPECIES[b].mass - SPECIES[a].mass)) {
     const s = SPECIES[kind];
-    if (isApex(kind) || kind === 'penguin') continue;
+    if (isApex(kind) || kind === 'penguin' || (only && !only.has(kind))) continue;
     for (const region of REGIONS) {
       if (!s.homes[region]) continue;
       const [least, top] = limits(kind, region);
@@ -89,7 +90,7 @@ export function settlers(random: Dice, next: () => number): Being[] {
       }
     }
   }
-  folk(random, next, add);
+  if (!only) folk(random, next, add);
   return out;
 }
 

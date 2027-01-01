@@ -267,6 +267,14 @@ export class Mind extends Society {
     else if (by.weapon !== 'none' || t.bulk > massOf(being)) feel(being, by.badge.id, { fear: 0.04 * (1.2 - being.temper.brave) }, now);
   }
 
+  /** Quer subir agora em quem está ao lado. */
+  climbs = false;
+  private feet = 0;
+  /** Desceu, ou não o deixaram subir: por um tempo, vai a pé. */
+  walked(now: number, rest: number) {
+    this.feet = now + rest * (0.6 + this.random() * 0.8);
+  }
+
   /** O golpe acabou: decide se insiste, recua ou dá a volta. */
   struckOut(landed: boolean, now: number) {
     const { temper } = this.me.being;
@@ -365,6 +373,8 @@ export class Mind extends Society {
         put('struggle', (0.85 + t.threat * 0.8 + t.heat * 0.5) * matters, t);
       }
     }
+    // Leva nas costas quem ele aceitou; só um susto, a fome ou o sono falam mais alto.
+    if (me.rider) { const t = this.touched(me.rider, now); put('carry', 0.95 + max(0, t.like) * 0.25, t); }
     // Ele é que segura: leva a presa, a comida ou o filhote, a não ser que apareça coisa pior.
     if (grip) {
       const t = this.touched(grip, now);
@@ -407,6 +417,9 @@ export class Mind extends Society {
         if (t.like > 0.35 && t.known < 60) put('mourn', t.like * temper.loyal * 0.8 * clamp(1.1 - t.known / 50) * (1 - worst), t);
         continue;
       }
+
+      // Quem ele leva, ou o leva, já está resolvido.
+      if (o === me.steed || o === me.rider) continue;
 
       // Fugir, esconder-se ou só se afastar.
       const shy = 1.4 - temper.brave * 0.85;
@@ -452,13 +465,15 @@ export class Mind extends Society {
       else if (!this.mineHere && now - t.dared < 2.5 && t.odds < 0.5 && t.gap < 200) put('bow', (1.15 - t.odds) * (1.15 - temper.brave) * 0.6 * (1 - max(0, t.heat)), t);
 
       // Caçar: por fome, se a hora for boa e a conta fechar. Quem parece fraco chama mais atenção.
-      const drawn = t.frail * (0.1 + temper.fierce * 0.4) + (t.dozing > 3 ? 0.08 + temper.fierce * 0.14 : 0);
+      const drawn = max(t.frail, t.sore * 0.8) * (0.12 + temper.fierce * 0.4) + (t.dozing > 3 ? 0.08 + temper.fierce * 0.14 : 0);
       if (t.prey > 0.05 && now > this.restUntil && (s.attacks.length || has(being.kind, 'spear')) && drive + drawn > 0.12) {
         food = max(food, t.prey);
         const mood = 0.6 + whim(being, badge.kind.length * 7 + 5, now, 0.03) * 0.7;
         const want = t.prey * (1 + taste(being, badge.kind)) * (1 + t.called * 0.5) * (0.03 + drive * 0.95 + drawn * 0.7) * (0.5 + temper.fierce * 0.5) * (0.3 + awake * 0.7) * energy * mood * smooth(0.3 + max(0, t.bulk / massOf(being) - 1) * 0.09, 0.6 + max(0, t.bulk / massOf(being) - 1) * 0.07, t.odds) * max(0, 1 - max(0, t.like) * 1.7) * (1 - t.bored) * near * max(0, 1 - worn * 1.5);
         const unseen = !watched && !(o.facing * (me.x - o.x) > 0 && t.gap < 90) && t.gap > 30;
-        put(unseen && intent.act !== 'hunt' && !has(being.kind, 'rooted') ? 'stalk' : 'hunt', want * 1.12, t);
+        // Acabou de ver que este está mal: larga a presa boa pela mais fácil.
+        const easier = t.noted && now - t.noted < 3 && intent.who !== t ? 1 + drawn : 1;
+        put(unseen && intent.act !== 'hunt' && !has(being.kind, 'rooted') ? 'stalk' : 'hunt', want * 1.12 * easier, t);
       } else if (t.like < 0.4 && t.unease > 0.12 && !kin) {
         // Avisar antes: ninguém começa uma briga que dá para evitar.
         put('warn', t.unease * (0.5 + temper.brave * 0.6) * (t.odds > 0.3 ? 1 : 0.45), t);
@@ -472,6 +487,15 @@ export class Mind extends Society {
         suitor = max(suitor, heart);
         put('court', heart, t);
       }
+
+      // Viu que o outro está mal: para e encara, antes de decidir o que isso vale para ele.
+      const ill = max(t.frail, t.sore, t.lean);
+      if (t.noted && now - t.noted < 2.4 && t.gap > 20 && t.threat < 0.5 && !this.worry) put('watch', (0.5 + temper.curious * 0.3) * near * (0.4 + awake * 0.6), t);
+      // Um dos seus ficou para trás: espera por ele. Os outros, não.
+      if (t.sore > 0.4 && t.like > 0.4 && t.gap > 70 && t.gap < 420 && !this.asleep && !this.worry) put('follow', temper.loyal * 0.36 * min(1, t.sore * 1.3) * (1 - worst * 0.7) * (1 - min(0.6, drive * 0.5)), t);
+      // Está no fim, e para este aqui vai virar comida: segue de longe, sem pressa, até ele cair.
+      const carrion = ill > 0.55 && max(t.frail, t.sore) > 0.45 && t.like < 0.3 && !this.stuffed ? (s.diet[SPECIES[badge.kind].made] ?? 0) : 0;
+      if (carrion > 0.3 && badge.kind !== being.kind && t.threat < 0.45 && hunts(being) > 0.2) put('follow', carrion * (0.14 + drive * 0.5 + temper.greedy * 0.14) * near * awake * energy, t);
 
       // Conviver.
       const news = exp(-t.known / (14 + temper.curious * 30));
@@ -492,6 +516,8 @@ export class Mind extends Society {
         if (max(t.frail, t.sore) > 0.3 && t.like > 0.35 && t.gap < 260) put('groom', max(t.frail * (t.lean > t.sore ? 0.6 : 1), t.sore * 0.55) * (0.25 + temper.loyal * 0.6) * (1 - worst) * (1 - min(0.7, drive * 0.6)), t);
         else if (kin) put('groom', t.like * 0.3 * whim(being, 11, now, 0.05) * (t.gap < 60 ? 1 : 0.5) * (1 - worst), t);
       }
+      // Há quem viaje nas costas dos grandes que se deixam montar. Se este deixa, só tentando para saber.
+      if (has(being.kind, 'rider') && !me.steed && !me.rider && !grip && !captor && has(badge.kind, 'mount') && !o.rider && !o.young && !o.low && t.like > 0.3 && now > this.feet && being.grown > 0.7 && worst < 0.4) put('mount', (0.3 + temper.curious * 0.25 + (being.errand ? 0.2 : 0)) * near * awake * energy * (1 - min(0.7, drive * 0.6)), t);
       // Ir com o mais velho do bando, ou com quem ele escolheu seguir.
       const leads = kin && this.leader() === t;
       const chosen = !kin && this.chosen(t);
@@ -838,6 +864,16 @@ export class Mind extends Society {
         break;
       }
       case 'haul': if (t) this.lug(scene, t); break;
+      case 'mount': {
+        if (!t || me.steed) break;
+        // Chega devagar, pela lateral, deixa-se cheirar e sobe.
+        if (t.gap > 6) this.go(t.x, t.y, 0.35);
+        else { intent.to = null; pose.stretch = 0.6; if ((this.settled += dt) > 0.7) { this.settled = 0; this.climbs = true; } }
+        if (age > 20) { this.walked(now, 60); intent.since = -99; }
+        break;
+      }
+      // Quem manda nas pernas agora é quem está em cima.
+      case 'carry': intent.to = null; break;
       case 'struggle': {
         if (!t) break;
         // Puxa para o lado de lá, se sacode, e quem tem coragem, ou nada a perder, bate em quem o segura.
@@ -985,7 +1021,9 @@ export class Mind extends Society {
       }
       case 'follow': {
         if (!t) break;
-        const near = 28 + ((being.id * 37) % 40);
+        // Atrás de quem está morrendo, como quem não quer nada: longe, e de olho.
+        const trails = t.like < 0.3 && !this.chosen(t);
+        const near = (trails ? 92 : 28) + ((being.id * 37) % 40);
         if (t.gap > near) this.go(t.x - sign(t.life.vx || t.life.facing) * near, t.y, clamp((t.gap - 60) / 160, 0.1, 1));
         else { intent.to = null; this.rest(scene, dt); }
         break;
