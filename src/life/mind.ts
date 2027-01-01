@@ -488,7 +488,8 @@ export class Mind extends Society {
         if (t.known > 1 && news > 0.8 && t.gap < 130 && !kin) put('greet', 0.3 + t.like * 0.3, t);
         put('play', (t.like * 0.5 + (1 - being.grown) * 0.4) * (0.3 + temper.curious * 0.9) * awake * energy * (1 - min(1, drive) * 0.8) * (1 - min(1, worst * 2)) * whim(being, 9, now, 0.09) ** 2 * 2.1 * (t.gap < 160 ? 1 : 0.3), t);
         // Um dos seus está mal: fica junto dele, se ninguém os ameaça.
-        if (t.frail > 0.3 && t.like > 0.35 && t.gap < 260) put('groom', t.frail * (0.25 + temper.loyal * 0.6) * (1 - worst) * (1 - min(0.7, drive * 0.6)), t);
+        // Cuidar é de quem tem ferida aberta; a quem só tem fome, melhor levar comida.
+        if (max(t.frail, t.sore) > 0.3 && t.like > 0.35 && t.gap < 260) put('groom', max(t.frail * (t.lean > t.sore ? 0.6 : 1), t.sore * 0.55) * (0.25 + temper.loyal * 0.6) * (1 - worst) * (1 - min(0.7, drive * 0.6)), t);
         else if (kin) put('groom', t.like * 0.3 * whim(being, 11, now, 0.05) * (t.gap < 60 ? 1 : 0.5) * (1 - worst), t);
       }
       // Ir com o mais velho do bando, ou com quem ele escolheu seguir.
@@ -1167,7 +1168,7 @@ export class Mind extends Society {
 
   /**
    * Quem precisa de comida, entre os que vê: o que está curvado, mancando ou é filhote. Conta o quanto gosta dele, se é dos
-   * seus, e o jeito de cada um: o manso e leal ajuda até quem não conhece. Não sabe se é fome ou ferida: o corpo só mostra fraqueza.
+   * seus, e o jeito de cada um: o manso e leal ajuda até quem não conhece. Quem está só pele e osso comove mais do que quem só manca.
    */
   private needy(): [Track, number] | null {
     const { being } = this.me;
@@ -1179,7 +1180,7 @@ export class Mind extends Society {
       if (o.dead || o.held || o.striking || t.sure < 0.4 || t.gap > 460 || t.threat > 0.35 || t.heat > 0.2 || t.prey > 0.25) continue;
       const own = o.badge.kind === being.kind;
       const care = max(0, t.like) + (own ? 0.15 : 0) + (being.pack && o.badge.clan === being.pack ? 0.2 : 0) + kindly * (0.4 + temper.loyal * 0.6);
-      const need = max(t.frail > 0.28 ? 0.25 + t.frail * 0.9 : 0, o.young && t.like > 0.4 ? 0.3 : 0);
+      const need = max(t.frail > 0.28 ? 0.25 + t.frail * 0.9 : 0, t.lean > 0.35 ? 0.2 + t.lean * 0.8 : 0, o.young && t.like > 0.4 ? 0.3 : 0);
       const k = min(1, need) * min(1, care) * (0.45 + temper.loyal * 0.6);
       if (care > 0.42 && k > 0.12 && k > (best?.[1] ?? 0)) best = [t, k];
     }

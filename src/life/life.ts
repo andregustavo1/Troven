@@ -50,6 +50,9 @@ export interface Life {
   readonly bulk: number;
   /** Quanto o corpo mostra fraqueza, de 0 a 1: curvado, magro, mancando. Não diz por quê. */
   readonly stoop: number;
+  /** O que se vê com clareza: cortes abertos, e um corpo fino demais. De 0 a 1. */
+  readonly gore: number;
+  readonly gaunt: number;
   /** Tem tamanho de filhote? */
   readonly young: boolean;
   /** Morto: quanto dele ainda há para comer, na medida do peso. */

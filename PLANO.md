@@ -339,3 +339,9 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 - *Decisões nossas:* segurar o botão principal diante de alguém dá a comida; comer ferido ajuda a sarar um pouco; quem é desatento não repara em quem está mal.
 - Bandeiras do rei redesenhadas como pano de verdade. Os cipós que flutuavam viraram plantas que nascem do chão, uma por tipo de lugar (**decidido**).
 - X nos olhos dos mortos: pedido e retirado pelo usuário. Não fazer.
+
+### Sinais de saúde e de fome (do usuário; feita)
+- Sinais claros de vida baixa e de fome, num sistema completo e igual para todas as criaturas e para o jogador.
+- *Decisões nossas:* ferida e fome não se parecem. Ferida: cortes que aumentam, pingos, fisgadas, gemido baixo, mancar, pálpebra pesada. Fome: corpo mais fino, costelas (pedra, planta e luz ressecam), cor sem viço, boca que pinga, barriga que ronca, tremor.
+- Os sinais começam antes de a fraqueza atrapalhar. Piorar e melhorar têm cada um o seu momento no corpo.
+- Os outros leem os mesmos sinais: levam comida a quem está magro, cuidam de quem está ferido, e quem caça fareja sangue fresco.

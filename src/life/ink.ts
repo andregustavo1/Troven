@@ -76,6 +76,10 @@ export interface Stamp {
   /** Some dentro da rocha. */
   hide?: (x: number, y: number) => boolean;
   tint?: { color: number; amount: number };
+  /** Quanto a cor perdeu o viço, de 0 a 1. */
+  dull?: number;
+  /** Cores que não perdem o viço: o que está aberto é fresco. */
+  fresh?: readonly number[];
   /** Quanto o cadáver já se desfez, de 0 a 1. */
   gone?: number;
 }
@@ -270,8 +274,81 @@ export class Ink {
     }
   }
 
+  /**
+   * As marcas de como ele está, por cima de qualquer corpo já desenhado: as caixas dizem onde está cada parte, e só o que é
+   * corpo recebe tinta. Ficam sempre no mesmo lugar dele, e viram com ele.
+   */
+  ail(zones: readonly { part: string; x0: number; x1: number; y0: number; y1: number }[], a: Ailing) {
+    const { px, ox, oy } = this;
+    const { size, facing, seed, gaunt, gore } = a;
+    // Num encouraçado, o casco é o tronco.
+    const trunk = zones.some((z) => z.part === 'body') ? 'body' : 'shell';
+    if (gaunt > 0.3) for (const [n, z] of zones.entries()) {
+      if (z.part !== trunk && !(z.part === 'tail' && !a.ribs)) continue;
+      const [l, r] = [max(this.x0, round(z.x0) - ox), min(this.x1, round(z.x1) - ox)];
+      const gap = max(3, round(2.6 + size * 1.1));
+      // A caixa do peito é só a metade da frente, e o olho fica livre.
+      const cage = (r - l) * 0.62;
+      const clear = (3 + size * 3.4) ** 2;
+      for (let x = l; x < r; x++) {
+        const k = facing > 0 ? x - l : r - 1 - x;
+        let [top, base] = [-1, -1];
+        for (let y = max(this.y0, round(z.y0) - oy - 2); y < min(this.y1, round(z.y1) - oy + 2); y++) if (px[y * W + x]) { if (top < 0) top = y; base = y; }
+        const tall = base - top;
+        if (top < 0 || tall < 4 || (a.ribs && r - l > 14 && (r - l - k > cage || r - l - k < 2))) continue;
+        for (let y = top + 1; y < base; y++) {
+          const i = y * W + x;
+          const c = px[i]!;
+          if (!c || c >>> 24 === GLOW >>> 0 || (x + ox - a.eye.x) ** 2 + (y + oy - a.eye.y) ** 2 < clear) continue;
+          const v = (y - top) / tall;
+          if (!a.ribs) { if (chance((x - l) >> 1, (y - top) >> 1, seed + n) < gaunt * 0.5) px[i] = blend(c, HUSK, 0.5); continue; }
+          // Costelas: riscos fundos e tortos no flanco, cada um com um fio de osso ao lado.
+          if (v < 0.2 || v > 0.3 + gaunt * 0.45) continue;
+          const rib = (k + round(sin1(v * 1.6) * 3)) % gap;
+          if (rib === 0) px[i] = blend(c, OUTLINE, 0.3 + gaunt * 0.4);
+          else if (rib === 1) px[i] = blend(c, RIB, 0.14 + gaunt * 0.36);
+        }
+      }
+    }
+    if (gore > 0.1) {
+      const places = zones.filter((z) => z.part !== 'claw' && z.part !== 'wing');
+      const count = places.length ? round(1 + gore * 5 + min(4, size) * gore * 1.5) : 0;
+      for (let i = 0; i < count; i++) {
+        // O tronco leva a maior parte; o resto se espalha.
+        const body = places.filter((z) => z.part === trunk);
+        const from = body.length && i % 3 ? body : places;
+        const z = from[floor(chance(i, 1, seed) * from.length)]!;
+        const u = 0.15 + chance(i, 2, seed) * 0.7;
+        const x = z.x0 + (z.x1 - z.x0) * (facing > 0 ? u : 1 - u);
+        const y = z.y0 + (z.y1 - z.y0) * (0.2 + chance(i, 3, seed) * 0.5);
+        const long = round((2 + gore * 3) * (0.7 + min(3, size) * 0.3));
+        const slant = (chance(i, 4, seed) < 0.5 ? 1 : -1) * facing;
+        // O corte pode cair num vão entre as pernas: procura corpo logo acima ou abaixo.
+        let dy = 0;
+        for (const d of [0, -3, 3, -6, 6, -10]) if (this.filled(x, y + d)) { dy = d; break; }
+        for (let k = 0; k < long; k++) {
+          this.mark(x + k * slant * 0.7, y + dy + k, a.blood[0]);
+          this.mark(x + k * slant * 0.7 + 1, y + dy + k, a.blood[1]);
+        }
+        // Os fundos escorrem.
+        if (gore > 0.55 && i % 2 === 0) for (let k = 0; k < 2 + gore * 4 * min(2, size); k++) this.mark(x + (long - 1) * slant * 0.7, y + dy + long + k, a.blood[k & 1]!);
+      }
+    }
+    // Sem forças, a pálpebra pesa: o olho aceso perde a linha de cima.
+    if (a.weary > 0.45) {
+      const r = 4 + size * 2;
+      for (let x = floor(a.eye.x - r) - ox; x <= a.eye.x + r - ox; x++) for (let y = floor(a.eye.y - r) - oy; y <= a.eye.y + r - oy; y++) {
+        if (x < 1 || y < 1 || x >= W - 1 || y >= H - 2) continue;
+        const i = y * W + x;
+        if (px[i]! >>> 24 !== GLOW >>> 0) continue;
+        if (px[i + W]! >>> 24 === GLOW >>> 0) px[i] = OUTLINE;
+        break;
+      }
+    }
+  }
+
   /** Passa para a tela, com o contorno em volta. */
-  stamp(put: (x: number, y: number, color: number) => void, { outline = OUTLINE, flash, camo = 0, under, hide, tint, gone = 0 }: Stamp = {}) {
+  stamp(put: (x: number, y: number, color: number) => void, { outline = OUTLINE, flash, camo = 0, under, hide, tint, dull = 0, fresh, gone = 0 }: Stamp = {}) {
     const { px, ox, oy } = this;
     const [x0, y0, x1, y1] = [max(1, this.x0 - 1), max(1, this.y0 - 1), min(W - 1, this.x1 + 1), min(H - 1, this.y1 + 1)];
     const white = WHITE;
@@ -284,7 +361,10 @@ export class Ink {
         if (camo > 0.5) continue;
         c = outline;
       } else if (flash) c = white;
-      else if (tint) c = blend(c, tint.color, tint.amount);
+      else if (!fresh?.includes(c)) {
+        if (dull) c = faded(c, dull);
+        if (tint) c = blend(c, tint.color, tint.amount);
+      }
       const [wx, wy] = [x + ox, y + oy];
       if (hide?.(wx, wy)) continue;
       // O cadáver se desfaz: escurece e vai perdendo pedaços, de fora para dentro.
@@ -328,6 +408,14 @@ function stamped(pattern: Pattern, u: number, v: number, side: number, wide: num
     return abs(a - round(a)) < 0.07 || abs(b - round(b)) < 0.055;
   }
   return false;
+}
+/** O que `ail` precisa saber de um corpo. */
+export interface Ailing { size: number; facing: 1 | -1; seed: number; gaunt: number; gore: number; weary: number; ribs: boolean; blood: readonly [number, number]; eye: Spot }
+const RIB = pack('#e8d8bc'), HUSK = pack('#8a7f6c');
+/** A mesma cor sem viço. */
+function faded(c: number, k: number): number {
+  const g = round((c & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + ((c >> 16) & 255) * 0.11);
+  return blend(c, ((g << 16) | (g << 8) | g) >>> 0, k);
 }
 const WHITE = as(pack('#ffffff'), GLOW);
 

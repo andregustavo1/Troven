@@ -93,6 +93,10 @@ export class Slug {
   gesture: Gesture | null = null;
   /** Quanto o corpo pende, de fome ou de ferida, de 0 a 1. */
   stoop = 0;
+  /** Cortes abertos e magreza, de 0 a 1, e a fisgada de dor ou de fome do momento. */
+  gore = 0;
+  gaunt = 0;
+  ail: 'ache' | 'pang' | null = null;
   /** Um pé tocou o chão neste passo. */
   stepped = false;
   /** Em relação ao ponto entre os pés do jogador, sem o giro do mortal. */
@@ -431,11 +435,15 @@ export class Slug {
       head = at(8.4, -5 - breath * 0.35);
       tail = [at(-0.9, 0.4), at(-0.6, 0.7), at(0.4, 0.4), at(1, 0.1)];
       feet = [at(-7, 0), at(-3, 0)];
-    } else if (calm && stoop > 0.04) {
+    } else if (calm && (stoop > 0.04 || this.ail)) {
       // Sem forças, o tronco pende e a respiração pesa.
       const pant = Math.sin(this.time * 5.2) * stoop;
       chest = at(chest.x + stoop * 2.2, chest.y + stoop * 2.4 - pant * 0.5);
       head = at(head.x + stoop * 4.4, head.y + stoop * 6 - pant * 0.9);
+      // O aperto da fome o dobra sobre a barriga; a fisgada da ferida o encolhe de uma vez.
+      const shiver = Math.sin(this.time * 44) * (this.ail ? 0.5 : 0);
+      if (this.ail === 'pang') { chest = at(chest.x + 1.6, chest.y + 1.8); head = at(head.x + 2.6 + shiver, head.y + 3); }
+      else if (this.ail === 'ache') { chest = at(chest.x - 1 + shiver, chest.y + 1.2); head = at(head.x - 1.4 + shiver, head.y + 1.8); }
     }
     if (calm && gesture) {
       const g = gesture.power;
@@ -677,7 +685,7 @@ export class Slug {
     // As partes do mundo passam para a mesma origem, para não tremerem em relação ao corpo.
     const local = (n: Point) => at(n.x - player.x, n.y - player.y);
     const [hip, chest, head] = [this.hip, this.chest, this.head].map((p) => this.around(p, spin)) as [Point, Point, Point];
-    const wide = 1 - this.squash * 0.55;
+    const wide = (1 - this.squash * 0.55) * (1 - (player.dead ? 0 : this.gaunt) * 0.42);
 
     // Pernas da cor do corpo, pés laranja.
     for (const foot of this.feet) {
@@ -699,6 +707,7 @@ export class Slug {
     blob(put, hip, chest, SIZE.hip * wide * s * (this.look.girth ?? 1), SIZE.chest * wide * s * (0.5 + (this.look.girth ?? 1) * 0.5), COLORS.body);
     blob(put, chest, head, (SIZE.chest - 0.6) * s, (SIZE.head - 0.6) * s, COLORS.body);
     blob(put, head, head, SIZE.head * s, SIZE.head * s, COLORS.body);
+    if (!player.dead) this.drawIlls(put, hip, chest, head, f, false);
     if (this.look.scars) this.drawScars(put, hip, chest, head);
     if (this.look.bag) this.drawBag(put, player, hip, chest, spin);
 
@@ -707,6 +716,26 @@ export class Slug {
     this.drawExtra(put, head, spin);
     if (held && !held.behind) held.draw();
     this.drawArm(put, chest, held, spin);
+    // Os cortes por último: a nadadeira não os esconde.
+    if (!player.dead) this.drawIlls(put, hip, chest, head, f, true);
+  }
+
+  /** Costelas de quem passa fome, e os cortes de quem apanhou: no corpo preto, a única coisa que muda de cor. */
+  private drawIlls(put: Plot, hip: Point, chest: Point, head: Point, f: number, cuts: boolean) {
+    const s = this.size;
+    const [gaunt, gore] = cuts ? [0, this.gore] : [this.gaunt, 0];
+    const on = (from: Point, to: Point, t: number, across: number) => { const d = Math.hypot(to.x - from.x, to.y - from.y) || 1; return at(lerp(from.x, to.x, t) - ((to.y - from.y) / d) * across * f, lerp(from.y, to.y, t) + ((to.x - from.x) / d) * across * f); };
+    if (gaunt > 0.3) for (let i = 0; i < (gaunt > 0.65 ? 4 : 3); i++) for (let k = 0; k < 4; k++) {
+      // Do lado das costas, onde a nadadeira não cobre.
+      const q = on(hip, chest, 0.2 + i * 0.3, (k - 3.4) * s * 0.8);
+      put(Math.round(q.x), Math.round(q.y + (k === 3 ? 1 : 0)), gaunt > 0.65 ? '#8488b0' : '#565a80');
+    }
+    if (gore > 0.1) for (const [i, [t, across, up]] of ([[0.5, -2, 0], [0.85, 1.4, 0], [0.1, 1, 0], [0.45, 2.4, 0], [0.4, -3, 1], [1, -1.6, 0]] as const).entries()) {
+      if (gore < 0.1 + i * 0.15) break;
+      const q = up ? on(chest, head, t, across * s) : on(hip, chest, t, across * s);
+      const long = gore > 0.5 ? 3 : 2;
+      for (let k = 0; k < long; k++) put(Math.round(q.x + (i & 1 ? k : -k) * f * 0.7), Math.round(q.y) + k, k === long - 1 ? '#8a1c30' : '#e0485a');
+    }
   }
 
   private drawFace(put: Plot, head: Point, spin: number, player: Player) {

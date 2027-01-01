@@ -50,6 +50,8 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Na luta, o dano nunca aparece em números: só na pausa, no tranco, nas partículas e no som.
 - Ninguém tem barra de vida (decisão do usuário). Quem está morrendo se reconhece pelo corpo e pelo jeito de agir (`ebb`, em `src/life/being.ts`): curva-se,
   cambaleia, para para respirar, pinga, evita briga. Os outros bichos só têm esses mesmos sinais para saber uns dos outros.
+- Saúde e fome se veem no corpo de todos, em degraus, cada uma do seu jeito (`src/life/signs.ts`): ferida é aberta e molhada (cortes, pingos, fisgada); fome é seca
+  (corpo fino, costelas, cor sem viço, barriga que ronca). `Ink.ail` marca qualquer desenho: bicho novo já ganha os sinais. Sem X nos olhos.
 - Atordoado, o inimigo mostra três estrelas em volta da cabeça.
 - O aviso de todo golpe inimigo é sorteado a cada vez, de 0,45 a 0,7 s reais (`src/pace.ts`), para não dar para decorar o ritmo. A pose aparece inteira logo no começo, e é o único aviso: sem brilho nem outro sinal da hora do golpe.
 - O jogo inteiro anda a 92% (`PACE`), sem mudar a janela do parry nem os avisos, que são em tempo real.

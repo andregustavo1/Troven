@@ -1,5 +1,6 @@
 import { isFood, type Item } from '../items';
 import { BROKEN } from '../living';
+import { gauntOf, goreOf } from '../life/signs';
 import { badgeOf, ebb, feel, fullLife, harmOf, massOf, pocket, type Badge, type Being } from '../life/being';
 import { blowsOf, felt, gait, hurtOf, jawOf, lame, leftovers, parries, slip, stoopOf, suffer } from '../life/blows';
 import { bud, ripe, wed } from '../life/brood';
@@ -159,6 +160,8 @@ export class Ghost implements Peer {
   get foot() { return this.y + this.tall / 2; }
   get stunned() { return this.stun > 0; }
   get bulk() { const { act } = this.mind.intent; return massOf(this.being) * (act === 'warn' || act === 'contest' ? 1.4 : 1); }
+  get gore() { return this.dead ? 0 : goreOf(this.being); }
+  get gaunt() { return this.dead ? 0 : gauntOf(this.being); }
   get stoop() { return this.dead ? 0 : stoopOf(this.being); }
   get young() { return this.being.grown < 0.8; }
   get remains() { return this.dead ? this.being.flesh / HUNGER.flesh : 0; }

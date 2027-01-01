@@ -210,6 +210,7 @@ export class Folk extends Actor {
     skin.stowed = this.weapon === 'back' || this.grip !== null;
     skin.grasp = this.grip && hold(this.grip, skin.shoulder);
     skin.stoop = this.stoop;
+    skin.ill(this.signs, this.pulse.ail);
     skin.carrying = being.carry !== null;
     skin.asleep = !this.dead && !to && (mind.asleep || pose.lie > 0.5);
     const kind: Gesture['kind'] | null = this.dead || this.stun > 0 || skin.asleep ? null

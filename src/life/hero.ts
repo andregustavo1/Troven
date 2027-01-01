@@ -1,3 +1,4 @@
+import { pack } from '../paint/surface';
 import { COMBAT, Combat, handOf, tipOf, type CombatControls, type CombatEvent } from '../combat';
 import { weightOf } from '../damage';
 import { drawItem } from '../goods';
@@ -12,6 +13,7 @@ import { HERO, Slug, type Gesture } from '../slug';
 import { SpearView } from '../spear';
 import { FRUITS, type Fruit } from '../world/fruits';
 import { badgeOf, feel, fullLife, lanceIn, massOf, type Badge, type Being, type Lance } from './being';
+import { Pulse, bloodOf, signsOf, type Signs } from './signs';
 import { felt, gait, jawOf, leftovers, stoopOf, suffer } from './blows';
 import { lanceHurt, lantern, tend } from './folk';
 import { GRIP, burden, hold, loadOf } from './grip';
@@ -217,6 +219,10 @@ export class Hero implements Dweller {
   get glow() { return lantern(this.being.carry) ? 0.8 : 0; }
   get low() { return this.player.ducking || this.says === 'calm'; }
   get bulk() { return this.mass * (this.says === 'threat' ? 1.35 : this.low ? 0.9 : 1); }
+  signs: Signs = { gore: 0, gaunt: 0, ebb: 0, lack: 0 };
+  get gore() { return this.dead ? 0 : this.signs.gore; }
+  get gaunt() { return this.dead ? 0 : this.signs.gaunt; }
+  private pulse = new Pulse();
   get stoop() { return this.dead ? 0 : stoopOf(this.being); }
   readonly young = false;
   readonly courting = false;
@@ -272,6 +278,7 @@ export class Hero implements Dweller {
     const pads = this.wield(dt, this.pad);
     for (const event of player.step(dt, { ...pads, slow: pads.slow || combat.aiming }, stage.land)) this.onBody(event);
     this.toil(dt);
+    this.ailing(dt);
     stage.drip(this, being, dt);
     if (tend(being.carry, dt, player.x, player.y, stage.lit?.lamps ?? [])) { stage.fx.sound('bell', player.x, player.y, 0.5, 1.2); stage.dust.spark(player.x + player.facing * 8, player.y - 12, 5, 40, -PI / 2, 1.2); }
     if (player.dead) { this.die(null); return; }
@@ -286,6 +293,25 @@ export class Hero implements Dweller {
     if (!this.hot) mend(being, this.full, dt, this.still > RESTS ? 160 : 420);
     this.pose(dt);
     this.exits(dt);
+  }
+
+  /** O corpo dele mostra como está do mesmo jeito que o de todos. */
+  private ailing(dt: number) {
+    const { being, stage, player, slug } = this;
+    this.signs = signsOf(being);
+    const beat = this.pulse.step(dt, this.signs, Math.random);
+    // No meio da luta a fisgada não mexe no corpo: só quem joga manda nele.
+    slug.ail = this.hot || combatBusy(this.combat) ? null : this.pulse.ail;
+    slug.gore += (this.signs.gore - slug.gore) * ease(8, dt);
+    slug.gaunt = this.signs.gaunt;
+    const { x, y, facing } = player;
+    if (beat === 'hurt') stage.dust.spark(x, y - 13, 6, 60, -PI / 2, 1.4, bloodOf(being)[0]);
+    else if (beat === 'better') stage.dust.feather(x, y - 16, 3, HERO.arm, 30);
+    else if (beat === 'pang' || beat === 'starve') {
+      stage.fx.sound('purr', x, y, 0.14, 0.68);
+      const at = slug.mouthAt(player);
+      stage.dust.spark(at.x + facing, at.y + 1, 2, 10, PI / 2, 0.5, '#cfe6ee');
+    } else if (beat === 'ache') stage.dust.spark(x, y - 11, 2, 20, PI / 2, 0.8, bloodOf(being)[0]);
   }
 
   private toil(dt: number) {
@@ -1057,7 +1083,9 @@ export class Hero implements Dweller {
     if (this.absent) return;
     const { player, slug, view, combat, being } = this;
     const held = view.held(screen.plot, 0, player, slug, combat);
-    slug.draw(screen.plot, player.x, player.y, player, held);
+    // A cor perde o viço com a vida e com a fome, como a de todos.
+    const dull = this.dead ? 0 : Math.round(min(0.8, max(this.signs.ebb * 0.55, this.signs.gaunt * 0.62)) * 8) / 8;
+    slug.draw(dull ? (x, y, color, alpha) => screen.plot(x, y, color === '#ffffff' || color === '#e0485a' ? color : wan(color, dull), alpha) : screen.plot, player.x, player.y, player, held);
     if (being.carry && !combat.armed && !this.dead) {
       const at = slug.handAt(player);
       drawItem(screen.plot, being.carry, at.x + player.facing, at.y + (being.carry.type === 'lantern' ? 5 : 0), player.facing > 0 ? -0.6 : PI + 0.6, this.stage.time);
@@ -1067,6 +1095,20 @@ export class Hero implements Dweller {
   get leg(): Harm { return (this.being.limbs.leg ?? 0) >= 1 ? 2 : (this.being.limbs.leg ?? 0) >= 0.5 ? 1 : 0; }
 }
 
+const WAN = new Map<string, string>();
+/** A mesma cor sem viço. */
+function wan(color: string, k: number): string {
+  const key = color + k;
+  let out = WAN.get(key);
+  if (!out) {
+    const c = pack(color);
+    const [r, g, b] = [c & 255, (c >> 8) & 255, (c >> 16) & 255];
+    const gray = r * 0.3 + g * 0.59 + b * 0.11;
+    out = `#${[r, g, b].map((v) => Math.round(v + (gray - v) * k).toString(16).padStart(2, '0')).join('')}`;
+    WAN.set(key, out);
+  }
+  return out;
+}
 const combatBusy = (c: Combat) => c.aiming || c.stabbing || c.guarding;
 /** Em que parte do outro a ponta pegou. */
 const partOf = (o: Dweller, x: number, y: number): Part | undefined => o.zones().find((z) => z.part !== 'head' && x >= z.x0 && x <= z.x1 && y >= z.y0 && y <= z.y1)?.part;

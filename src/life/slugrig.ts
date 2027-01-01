@@ -8,6 +8,7 @@ import { Player, SWIM, TUNING, type Lead } from '../player';
 import { Slug, type Gesture, type Look } from '../slug';
 import { SpearView } from '../spear';
 import type { Ink, Spot } from './ink';
+import type { Pulse, Signs } from './signs';
 import type { Puppet, Rig } from './puppet';
 import { ease, type Zone } from './rig';
 
@@ -63,6 +64,13 @@ export class SlugRig implements Rig {
   constructor(look: Look, random: () => number) {
     this.slug = new Slug(look, random);
     this.combat.arm(null);
+  }
+
+  /** As marcas de como ele está. */
+  ill(signs: Signs, ail: Pulse['ail']) {
+    this.slug.gore = signs.gore;
+    this.slug.gaunt = signs.gaunt;
+    this.slug.ail = ail;
   }
 
   /** Outra lança, ou nenhuma. */
