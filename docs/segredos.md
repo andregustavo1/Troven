@@ -11,3 +11,9 @@
 - **Âmbar:** `bo5` e `pi5`. **Materiais únicos:** `vu4`, `cr4`, `ct5`, `ca3`.
 - **Montar** pede que o bicho goste muito de quem sobe (mais de 0,6), seja adulto, esteja bem e seja pesado o bastante
   para carregá-lo.
+
+## Planejado, ainda fora do jogo
+
+- **Versão 5, aura que enfraquece:** é do apex `caveira`, e a alma dele dá a mesma aura ao jogador. Por que ele: é a própria
+  morte, mora no cemitério dos gigantes e luta de perto, sem pressa, contra quem fraquejou. A regra está em
+  `FUTURE_UPDATES.md`, sem o nome.
