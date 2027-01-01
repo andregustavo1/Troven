@@ -248,6 +248,7 @@ export class Mind extends Leisure {
       if (this.random() < 0.35 + temper.loyal * 0.6) { being.errand = { to: by.to, at: now }; being.aim = ''; this.led = true; t.sure = min(t.sure, 0.25); }
       return;
     }
+    if (this.me.crowned && t.like > 0.3) return;
     const follow = act === 'follow' || act === 'play' ? 1 : act === 'trail' ? (this.tempted(who) ? 1 : 0) : act === 'hunt' ? temper.fierce * 0.5 + this.drive * 0.4 + 0.1 : act === 'fight' ? temper.fierce * 0.4 + t.heat * 0.3 : act === 'stalk' ? temper.fierce * 0.3 + this.drive * 0.3 : 0;
     if (aim?.life === who && this.random() < follow * (1 - t.bored)) { being.errand = { to: by.to, at: now }; being.aim = ''; }
   }
@@ -615,7 +616,7 @@ export class Mind extends Leisure {
       const ill = max(t.frail, t.sore, t.lean);
       if (t.noted && now - t.noted < 2.4 && t.gap > 20 && t.threat < 0.5 && !this.worry) put('watch', (0.5 + temper.curious * 0.3) * near * (0.4 + awake * 0.6), t);
       // Um dos seus ficou para trás: espera por ele. Os outros, não.
-      if (t.sore > 0.4 && t.like > 0.4 && t.gap > 70 && t.gap < 420 && !this.asleep && !this.worry) put('follow', temper.loyal * 0.36 * min(1, t.sore * 1.3) * (1 - worst * 0.7) * (1 - min(0.6, drive * 0.5)), t);
+      if (!me.crowned && t.sore > 0.4 && t.like > 0.4 && t.gap > 70 && t.gap < 420 && !this.asleep && !this.worry) put('follow', temper.loyal * 0.36 * min(1, t.sore * 1.3) * (1 - worst * 0.7) * (1 - min(0.6, drive * 0.5)), t);
       // Está no fim, e para este aqui vai virar comida: segue de longe, sem pressa, até ele cair.
       const carrion = ill > 0.55 && max(t.frail, t.sore) > 0.45 && t.like < 0.3 && !this.stuffed ? (s.diet[SPECIES[badge.kind].made] ?? 0) : 0;
       if (carrion > 0.3 && badge.kind !== being.kind && t.threat < 0.45 && hunts(being) > 0.2) put('follow', carrion * (0.14 + drive * 0.5 + temper.greedy * 0.14) * near * awake * energy, t);
@@ -628,7 +629,7 @@ export class Mind extends Leisure {
         // Chamou para perto: quem gosta dele, ou é curioso, vai ver o que é.
         if (t.beckon > 0.12 && t.gap > 30 && t.like > -0.25) put('inspect', (temper.curious * 0.3 + max(0, t.like) * 0.6) * t.beckon * (0.6 + near * 0.4) * awake, t);
       }
-      if (kin && t.beckon > 0.25 && t.gap > 150) put('follow', temper.loyal * 0.45 * t.beckon, t);
+      if (kin && !me.crowned && t.beckon > 0.25 && t.gap > 150) put('follow', temper.loyal * 0.45 * t.beckon, t);
       // Leva um agrado a quem quer bem: ao filhote, ao par, ao amigo.
       if (being.carry && now > this.gave && t.like > 0.45 && !o.held && t.gap < 280 && this.gift(t)) put('give', 0.3 + t.like * 0.25 + (o.young ? 0.15 : 0), t);
       // Filhote brinca até com quem acabou de conhecer, de qualquer espécie.
@@ -650,6 +651,7 @@ export class Mind extends Leisure {
       const chosen = !kin && this.chosen(t);
       if (leads || chosen || badge.id === being.parent) put('follow', temper.loyal * (0.12 + smooth(50, 210, t.gap) * 0.7) + (chosen ? 0.24 + t.like * 0.1 : 0), t);
     }
+    if (!being.errand) this.waited = 0;
     if (this.rethink) { this.rethink = false; this.depart(scene); }
     if (being.errand && being.errand.at < now) put('travel', (being.sated || this.led ? 0.62 : 0.34 + awake * 0.2 + drive * 0.12) * (suitor > 0.12 ? 0.3 : 1));
     // Com fome, quem caça sai procurando; com a presa à vista, para de passear.
@@ -665,7 +667,7 @@ export class Mind extends Leisure {
     if (!being.role && !being.errand && !being.brood && !being.nest && worst < 0.2 && drive < 0.35 && awake > 0.5 && !being.parent && this.random() < (dt / 520) * temper.curious ** 2 * 2) this.depart(scene);
     // Quem é de andar pelo mundo não para muito tempo no mesmo lugar.
     // O rei anda pela terra dos seus, e chama o bando para ir junto.
-    if (being.rank === 'king' && !being.errand && !being.nest && !being.brood && awake > 0.5 && worst < 0.2 && drive < 0.6 && this.friends() > 0 && this.random() < dt / 110 && this.depart(scene)) {
+    if (being.rank === 'king' && !being.errand && !being.nest && !being.brood && awake > 0.5 && worst < 0.2 && drive < 0.6 && (this.friends() > 0 || this.company().length > 0) && this.random() < dt / 80 && this.depart(scene)) {
       being.errand!.at = now + 2.5;
       this.checked = now + 90 + this.random() * 120;
       scene.call({ from: me, kind: 'here', about: null, x: me.x, y: me.y, far: 420 });
@@ -876,6 +878,17 @@ export class Mind extends Leisure {
         }
         const { haunt } = this.spot;
         const d = hypot(haunt.x - me.x, haunt.y - me.y);
+        if (intent.act === 'travel' && me.crowned && this.waited < 9) {
+          // O rei vai na frente, e espera quem ficou para trás: para, olha e chama. Se ninguém vem, segue.
+          const late = this.company().find((o) => o.gap > 120 && hypot(o.x - haunt.x, o.y - haunt.y) > d + 60);
+          if (late) {
+            if (this.waited % 4 < dt) { this.says = 'call'; scene.call({ from: me, kind: 'here', about: null, x: me.x, y: me.y, far: 420 }); }
+            this.waited += dt;
+            intent.to = null;
+            intent.face = { x: late.x, y: late.y };
+            break;
+          }
+        }
         if (intent.act === 'travel') {
           this.trudge(dt, d, now);
           if (!being.errand) { this.spot = null; this.rest(scene, dt); break; }
@@ -1435,9 +1448,18 @@ export class Mind extends Leisure {
     if (isFood(carry)) return craves(badge.kind, carry) > 0 && (mine || pair || (this.drive < 0.3 && t.frail > 0.3));
     return pair && shiny(carry);
   }
+  /** Quanto o rei já esperou pelos que ficaram para trás nesta ida. */
+  private waited = 0;
+  /** Os da sua espécie de quem ele gosta, e que estão por perto: o bando do rei, seja quem for. */
+  private company(): Track[] {
+    const { kind } = this.me.being;
+    return [...this.tracks.values()].filter((t) => !t.life.dead && t.life.badge.kind === kind && t.sure > 0.3 && t.face > 0.35 && t.like > 0.3 && t.gap < 460);
+  }
   /** Alguém com quem ele quer andar, mesmo não sendo do bando. */
   private chosen(t: Track): boolean {
     const { being } = this.me;
+    // Quem tem a coroa guia: não anda atrás de ninguém, por mais que goste.
+    if (this.me.crowned) return false;
     return t.like > 0.6 && this.s.tame > 0.4 && (bondOf(being, t.life.badge.id).like > 0.45 || t.bulk > massOf(being));
   }
   /** O outro aceitou, ou não. */

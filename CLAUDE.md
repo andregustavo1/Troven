@@ -100,7 +100,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Não se diz mais "chefe": é **predador apex**. Só há um de cada no mundo, não renasce, e deixa a alma ao morrer. O mamute não volta.
   O **rei dos pinguins é um apex** (decisão do usuário), com alma própria (`SOULS.penguin`) e sem herdeiro; regra para apex usa `reigns`, não só `isApex`.
 - Ninguém come nem caça os da própria espécie, nem com fome, e isso vale para o jogador; as exceções são os poucos canibais (`cannibal`, em `species.ts`; quais, não contar).
-  Entre iguais, o primeiro golpe passa por engano: vira aviso. O rei guia o bando pela terra dos seus e aparta à força a briga deles (decisões do usuário).
+  Entre iguais, o primeiro golpe passa por engano: vira aviso. O rei guia o bando pela terra dos seus, nunca segue ninguém, e aparta à força a briga deles (decisões do usuário).
 - Briga direta é vida ou morte na cabeça das criaturas (decisão do usuário): a maioria acaba em morte, poucas em fuga ou rendição, sem proporção fixa
   (`duel`, em `src/life/mind.ts`). Aviso e ameaça não são briga. Por isso ninguém começa uma à toa. Mexeu nisso, medir duas semanas de mundo: é fácil extinguir espécies.
 - Bichos comuns (sapo, caranguejo) foram recusados: as criaturas são inventadas, coloridas, cada uma com seu jeito. As exceções são do usuário e vêm do jogo antigo: lobos e

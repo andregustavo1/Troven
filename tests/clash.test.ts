@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fullLife, KING, preyFor } from '../src/life/being';
+import { feel, fullLife, KING, preyFor } from '../src/life/being';
 import { eat, eats, hunts, tear } from '../src/life/hunger';
 import { ripen } from '../src/life/brood';
 import { leftovers } from '../src/life/blows';
@@ -7,7 +7,7 @@ import { has, KINDS, type Kind } from '../src/life/species';
 import { SOULS } from '../src/souls';
 import { World } from '../src/world/ecology';
 import { dice } from '../src/world/random';
-import { arena, corners, hero, put, run, someone } from './arena';
+import { arena, corners, floorOf, hero, put, run, someone } from './arena';
 
 describe('toda briga tem desfecho', () => {
   const calm = new Set(['roam', 'comfort', 'idle', 'graze', 'travel', 'watch', 'sleep', 'preen', 'inspect', 'play', 'eat']);
@@ -142,5 +142,48 @@ describe('a espécie coopera', () => {
     }
     expect(parted).toBeGreaterThanOrEqual(3);
     expect(led).toBeGreaterThanOrEqual(3);
+  }, 30000);
+  it('o rei não segue ninguém, por mais que goste: vai na frente, e espera quem ficou para trás', () => {
+    const acts = (king: boolean) => {
+      const seen = new Set<string>();
+      let errand = false;
+      for (let n = 0; n < 3; n++) {
+        const st = arena({ cols: 160 });
+        st.random = dice(n + 1);
+        st.time = 400;
+        corners(st);
+        const k = put(st, someone('penguin', { seed: 21, role: king ? 'king' : 'explorer', pack: 77, ...(king ? { rank: 'king' as const } : {}) }), 500);
+        const h = hero(st, 560);
+        feel(k.being, h.badge.id, { like: 1 }, st.time);
+        run(st, 1, h);
+        run(st, 8, h, { axis: 1, aimX: 1 }, () => { seen.add(k.mind.intent.act); });
+        k.being.errand = null;
+        k.mind.lost(h, { to: 'bo1' } as never, st.time);
+        errand ||= (k.being as { errand: unknown }).errand !== null;
+      }
+      return { follows: seen.has('follow'), errand };
+    };
+    expect(acts(true)).toEqual({ follows: false, errand: false });
+    expect(acts(false)).toEqual({ follows: true, errand: true });
+    // Com destino, e um amigo parado lá atrás: espera um tempo, e depois vai.
+    const go = (friend: boolean) => {
+      const st = arena({ cols: 160 });
+      st.time = 400;
+      corners(st);
+      st.haunts.push({ kind: 'door', to: 'bo1', wide: 60, x: 1270, y: floorOf(st), lush: 0, roofed: false, wet: false });
+      const k = put(st, someone('penguin', { seed: 21, rank: 'king', role: 'king', pack: 77 }), 700);
+      const h = hero(st, 500);
+      if (friend) feel(k.being, h.badge.id, { like: 1 }, st.time);
+      run(st, 1, h);
+      k.being.errand = { to: 'bo1', at: st.time - 1 };
+      const from = k.x;
+      run(st, 5, h);
+      const early = k.x - from;
+      run(st, 14, h);
+      return { early, late: k.x - from };
+    };
+    const [alone, kept] = [go(false), go(true)];
+    expect(kept.early).toBeLessThan(alone.early - 40);
+    expect(kept.late).toBeGreaterThan(100);
   }, 30000);
 });
