@@ -181,6 +181,7 @@ export class Ghost implements Peer {
   get foot() { return this.y + this.tall / 2; }
   get stunned() { return this.stun > 0; }
   get bulk() { const { act } = this.mind.intent; return massOf(this.being) * (act === 'warn' || act === 'contest' ? 1.4 : 1); }
+  get crowned() { return this.being.rank === 'king'; }
   get gore() { return this.dead ? 0 : goreOf(this.being); }
   get gaunt() { return this.dead ? 0 : gauntOf(this.being); }
   get stoop() { return this.dead ? 0 : stoopOf(this.being); }

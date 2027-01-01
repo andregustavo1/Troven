@@ -1,10 +1,10 @@
 import { BROKEN, HURT, type Harm } from '../living';
 import { material, type Item } from '../items';
-import { ebb, fullLife, harmOf, wound, type Being } from './being';
+import { ebb, fullLife, harmOf, reigns, wound, type Being } from './being';
 import { frailty, lack, strength } from './hunger';
 import type { Blow } from './life';
 import type { Part } from './rig';
-import { SPECIES, has, isApex, type Attack } from './species';
+import { SPECIES, has, type Attack } from './species';
 
 /** As contas de um golpe entre bichos: as mesmas na sala do jogador e longe dele. */
 
@@ -95,8 +95,8 @@ export function leftovers(b: Being, random: () => number): Item[] {
   b.spear = null;
   for (const [i, item] of b.bag.entries()) if (item) { out.push(item); b.bag[i] = null; }
   // Um predador apex deixa a alma: só existe uma de cada.
-  if (isApex(b.kind)) out.push({ type: 'soul', of: b.kind });
-  const n = b.rank === 'apex' ? 3 : b.rank === 'elder' ? 2 : b.grown > 0.6 && random() < 0.75 ? 1 : 0;
+  if (reigns(b)) out.push({ type: 'soul', of: b.kind });
+  const n = reigns(b) ? 3 : b.rank === 'elder' ? 2 : b.grown > 0.6 && random() < 0.75 ? 1 : 0;
   for (let i = 0; i < n && gives.length; i++) out.push({ type: 'raw', of: gives[Math.floor(random() * gives.length)]! });
   return out;
 }

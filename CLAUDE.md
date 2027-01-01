@@ -77,6 +77,9 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Parte ferida ou quebrada se vê no corpo, nunca em barra, ícone ou número, e muda o jeito de lutar. Nenhum golpe sozinho quebra uma parte.
 - Quebrar uma parte troca o perigo, não acaba com ele. O aviso do golpe não muda.
 - Não se diz mais "chefe": é **predador apex**. Só há um de cada no mundo, não renasce, e deixa a alma ao morrer. O mamute não volta.
+  O **rei dos pinguins é um apex** (decisão do usuário), com alma própria (`SOULS.penguin`) e sem herdeiro; regra para apex usa `reigns`, não só `isApex`.
+- Briga direta é vida ou morte na cabeça das criaturas (decisão do usuário): a maioria acaba em morte, poucas em fuga ou rendição, sem proporção fixa
+  (`duel`, em `src/life/mind.ts`). Aviso e ameaça não são briga. Por isso ninguém começa uma à toa. Mexeu nisso, medir duas semanas de mundo: é fácil extinguir espécies.
 - Bichos comuns (sapo, caranguejo) foram recusados: as criaturas são inventadas, coloridas, cada uma com seu jeito. As exceções são do usuário e vêm do jogo antigo: lobos e
   ursos polares, criaturas normais, menores que os chefes de antes; o Urso Rei e o Skraev, apex. O desenho delas é o aprovado de lá (`wolf-art.ts`, `bear-art.ts`, `skraev-art.ts`): não redesenhar.
 - Quais se deixam amansar e quais servem de montaria é segredo: nunca contar. Montaria é rara (decisão do usuário): não aumentar a lista sem pedido.

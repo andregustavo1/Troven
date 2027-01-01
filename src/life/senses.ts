@@ -361,14 +361,14 @@ export class Senses {
       // Sem reconhecer quem é, só conta o que pensa da espécie.
       t.like = t.face > 0.35 ? regard(being, badge) : clamp((this.s.likes[badge.kind] ?? 0) + (being.views[badge.kind] ?? 0), -1, 1);
       if (o.dead) { t.prey = t.threat = 0; continue; }
-      const theirs = looks(badge.kind, t.bulk, armed(o), t.frail) + this.backing(t.x, t.y, (p) => p.like < 0.3 && (p.life.badge.kind === badge.kind || (badge.clan !== 0 && p.life.badge.clan === badge.clan)), t);
+      const theirs = looks(badge.kind, t.bulk, armed(o), t.frail) * (o.crowned ? 4 : 1) + this.backing(t.x, t.y, (p) => p.like < 0.3 && (p.life.badge.kind === badge.kind || (badge.clan !== 0 && p.life.badge.clan === badge.clan)), t);
       t.odds = mine / (mine + theirs);
       // Parecendo fraco, um bicho grande demais também vira presa; em bando, dá para sonhar mais alto.
       const size = t.bulk / (1 + t.frail * 1.1);
       const lone = preyFor(being.kind, mass, badge.kind, size);
       t.prey = pack > 1 && !lone ? preyFor(being.kind, mass, badge.kind, size, 1 + pack * 0.5) * 0.8 : lone;
       const aims = t.eyes > 0.5 && ((o.striking !== null && o.striking !== 'rest') || o.weapon === 'aimed');
-      const apex = isApex(badge.kind) ? 0.9 : 0;
+      const apex = isApex(badge.kind) || o.crowned ? 0.9 : 0;
       const huge = t.bulk > mass * 3 ? 0.14 : 0;
       // Deitado ou comendo, até quem caça assusta menos.
       const calm = o.low && t.eyes < 0.3 ? 0.62 : 1;

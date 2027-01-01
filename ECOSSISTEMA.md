@@ -286,6 +286,9 @@ se medem: corpo erguido, boca aberta, avanço curto. Só depois vem o golpe, e q
 - Rádios contra a Fúria;
 - todos contra um apex que entra onde não devia, às vezes; o normal é fugir.
 
+**Briga é vida ou morte.** Aviso e ameaça podem dar em nada; trocados os golpes, quase sempre um dos dois morre. Poucos correm ou se rendem:
+os medrosos, os feridos, os que não têm como vencer. Como todos sabem disso, a maioria avisa, mede forças ou abre espaço antes de começar.
+
 **Predadores apex entre si.** Ao se esbarrarem, medem-se como os outros: uns se evitam, outros disputam. Dificilmente algum morre disso, mas pode.
 
 ## 11. Corpo, ferida e morte
@@ -329,7 +332,7 @@ Com o jogo fechado, o mundo para. Ele volta de onde estava.
 - O “nutt” chama atenção; segurando, com uma direção, vira gesto: ameaçar, pedir paz, apontar.
 - O botão secundário guarda a lança nas costas e a traz de volta; segurado, larga o que está na mão.
 
-**Na vila** há moradores, filhotes, guardas e o rei, que tem uma lança só dele. Exploradores andam pelo mundo e ajudam em luta. Exilados
+**Na vila** há moradores, filhotes, guardas e o rei, um apex, que tem uma lança só dele e deixa uma alma. Exploradores andam pelo mundo e ajudam em luta. Exilados
 moram nas ruínas e não gostam de ninguém de lá.
 
 **Pausa.** Para o jogo, tira o som e mostra as estatísticas: cada criatura com o seu rosto, apagado enquanto você não a viu, com quantas

@@ -46,6 +46,8 @@ export interface Life {
   readonly glow: number;
   /** Abaixado, deitado ou de costas: não ameaça ninguém. */
   readonly low: boolean;
+  /** Usa a coroa: de longe se vê que é o rei. */
+  readonly crowned: boolean;
   /** O peso que aparenta: quem se ergue parece maior. */
   readonly bulk: number;
   /** Quanto o corpo mostra fraqueza, de 0 a 1: curvado, magro, mancando. Não diz por quê. */

@@ -1,4 +1,5 @@
 import { bondOf, type Being } from './life/being';
+import { SOULS } from './souls';
 import { isApex, KINDS, type Kind } from './life/species';
 import { ROOMS, plan } from './world/atlas';
 
@@ -60,7 +61,7 @@ export function lines(s: Stats, days: number, known: ReadonlySet<string>, friend
   const regions = new Set([...known].map((id) => plan(id).region));
   return [
     { icon: 'time', value: s.time, clock: true }, { icon: 'life', value: s.best, clock: true }, { icon: 'day', value: Math.floor(days) }, { icon: 'death', value: sum(s.fell) + s.lost },
-    { icon: 'eye', value: Object.keys(s.seen).length, of: KINDS.length }, { icon: 'kill', value: sum(s.slain) }, { icon: 'soul', value: s.souls.length, of: KINDS.filter(isApex).length }, { icon: 'heart', value: friends },
+    { icon: 'eye', value: Object.keys(s.seen).length, of: KINDS.length }, { icon: 'kill', value: sum(s.slain) }, { icon: 'soul', value: s.souls.length, of: Object.keys(SOULS).length }, { icon: 'heart', value: friends },
     { icon: 'room', value: known.size, of: ROOMS.length }, { icon: 'region', value: regions.size, of: new Set(ROOMS.map((r) => r.region)).size }, { icon: 'walk', value: Math.round(s.walked / 27) }, { icon: 'ride', value: s.ridden, clock: true },
     { icon: 'stab', value: s.stabs }, { icon: 'throw', value: s.throws }, { icon: 'hit', value: s.hits }, { icon: 'forge', value: s.forged },
     { icon: 'jump', value: s.jumps }, { icon: 'eat', value: s.meals }, { icon: 'gift', value: s.gifts }, { icon: 'voice', value: s.voices },

@@ -2,7 +2,7 @@ import type { Kind } from './life/species';
 import { flame, type Ramp } from './paint/flame';
 import type { Plot } from './penguin';
 
-/** A alma de um predador apex: o rosto dele, escuro, dentro de uma chama que tem a sua cor e espalha uma aura. */
+/** A alma de um apex: o rosto dele, escuro, dentro de uma chama que tem a sua cor e espalha uma aura. */
 interface Soul { ramp: Ramp; face: readonly string[] }
 const { floor, hypot, round, sin } = Math;
 const soul = (colors: string, face: string): Soul => ({ ramp: colors.split(' ') as unknown as Ramp, face: face.split('/') });
@@ -25,6 +25,8 @@ export const SOULS: Readonly<Partial<Record<Kind, Soul>>> = {
   verme: soul('#5a2a1a #b05a2a #f0a860 #ffe8c0', '..#####../.#b#b#b#./##.....##/#b.sss.b#/##.s.s.##/#b.sss.b#/##.....##/.#b#b#b#./..#####..'),
   torre: soul('#3a4a5a #8ab0c8 #fff0a0 #ffffff', '...#.#.../..#####../..##s##../..#eee#../..#ese#../..#eee#../..##s##../..#####../..#.#.#..'),
   eclipse: soul('#2a0a3a #8a2ad0 #ff8a2a #fff0a0', '..bbbbb../.b#####b./b#######b/b#e###e#b/b#ee#ee#b/b###s###b/b#######b/.b#####b./..bbbbb..'),
+  // O rei dos pinguins, de coroa.
+  penguin: soul('#34187a #7a3ad8 #ffce3a #fff6d0', 's...s...s/ss.sss.ss/sssssssss/.#######./#########/##e###e##/##e###e##/.###s###./..#####..'),
   nocego: soul('#0a0a1a #2a2a5a #6a5ad0 #c8b8ff', '.##...##./####.####/##.###.##/.##.#.##./.#e#s#e#./.##.#.##./##.###.##/####.####/.##...##.'),
 };
 

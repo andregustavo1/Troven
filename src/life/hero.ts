@@ -232,6 +232,7 @@ export class Hero implements Dweller {
   }
   get glow() { return lantern(this.being.carry) ? 0.8 : 0; }
   get low() { return this.player.ducking || this.says === 'calm'; }
+  readonly crowned = false;
   get bulk() { return this.mass * (this.says === 'threat' ? 1.35 : this.low ? 0.9 : 1); }
   signs: Signs = { gore: 0, gaunt: 0, ebb: 0, lack: 0 };
   get gore() { return this.dead ? 0 : this.signs.gore; }

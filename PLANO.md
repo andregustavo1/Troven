@@ -419,3 +419,14 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
   regra de ficar nas costas até um toque de mão vazia, feita por engano no patch anterior, foi **desfeita** a pedido dele.
 - **Plantas:** a mesma nas duas salas; todas deixam subir desde o chão; pular já agarra, e de um cipó para outro gruda.
 - **Segundo pulo na parede:** vai para cima, e os outros pinguins e os bichos que pulam também fazem.
+
+### Brigas com desfecho e o rei apex (do usuário; feita)
+- **Conflito:** um golpe certeiro fazia o atacante esfriar e largar a luta. Agora, trocados os golpes, é vida ou morte:
+  a maioria das brigas acaba com um morto, e poucas de outro jeito, sem proporção fixa. Avisos e ameaças podem ou não virar briga (do usuário).
+- *Nosso:* como a briga mata, os bichos pensam mais antes de começar: encurralado por quem só passa, avisa ou abre espaço; só compra a briga de outro por quem vale;
+  quem apanha de alguém muito mais forte corre; iguais e apex entre si se rendem um pouco mais.
+- **Salas cheias e calmas:** parte era o mapa pequeno, e a expansão já espalhou os bichos; parte era esse erro. *Testado e deixado de fora:* fazer quem tem
+  fome caçar muito mais extinguia várias espécies em poucos dias.
+- **Falta lapidar:** a população total se mantém, mas em duas semanas de mundo somem de 5 a 9 das 76 espécies (antes, 0 ou 1), quase todas de poucos indivíduos, e 2 ou 3 apex.
+- *Nosso:* quem quase não vê os seus se reproduz mais depressa, para a espécie rara ter chance. Ninguém nasce por ordem do sistema.
+- **O rei dos pinguins é um apex:** forte como um, não recua por estar ferido, deixa a alma e mais materiais. Mundos já começados também o recebem assim.

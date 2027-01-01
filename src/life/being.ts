@@ -114,6 +114,9 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 /** Sorteio que prefere o meio: a maioria é comum, e os extremos são raros. */
 const bell = (random: () => number) => (random() + random() + random()) / 1.5 - 1;
 
+/** O rei dos pinguins é um apex: aguenta e bate como um, no corpo de um pinguim grande. */
+export const KING = { tough: 20, force: 2, before: { tough: 6, force: 1.5 } };
+
 export interface Origin { id: number; kind: Kind; seed: number; room: string; pack?: number; grown?: number; rank?: Rank; parent?: number; role?: string; look?: number; temper?: Partial<Temper>; size?: number }
 
 export function born({ id, kind, seed, room, pack = 0, grown = 1, rank, parent = 0, role = '', look = 0, temper = {}, size }: Origin): Being {
@@ -128,14 +131,14 @@ export function born({ id, kind, seed, room, pack = 0, grown = 1, rank, parent =
   const base = s.temper;
   const rare = own === 'apex' ? 0.6 : own === 'elder' ? 0.4 : 0.05;
   const trait = random() < rare ? pick(random, TRAITS) : null;
-  const tough = clamp(1 + bell(random) * 0.2, 0.75, 1.3) * (own === 'elder' ? 1.35 : own === 'king' ? 6 : 1);
+  const tough = clamp(1 + bell(random) * 0.2, 0.75, 1.3) * (own === 'elder' ? 1.35 : own === 'king' ? KING.tough : 1);
   const scars = own === 'elder' ? 2 + Math.floor(random() * 3) : own !== 'common' ? 1 + Math.floor(random() * 2) : random() < 0.22 ? 1 : 0;
   const being: Being = {
     id, kind, seed, coat: Math.floor(random() * s.coats), trait, grown,
     prime: full, size: sizeAt(full, grown), heft, build: plain(),
     // Os magros correm mais, os pesados batem mais.
     swift: clamp(1 + bell(random) * 0.12 - (heft - 1) * 0.4 + (1 - grown) * 0.05, 0.78, 1.25),
-    force: clamp(1 + bell(random) * 0.18 + (heft - 1) * 0.5, 0.7, 1.4) * (0.4 + 0.6 * grown) * (own === 'king' ? 1.5 : 1),
+    force: clamp(1 + bell(random) * 0.18 + (heft - 1) * 0.5, 0.7, 1.4) * (0.4 + 0.6 * grown) * (own === 'king' ? KING.force : 1),
     tough, temper: {
       brave: temper.brave ?? own1(base.brave, 0.28), fierce: temper.fierce ?? own1(base.fierce, 0.28), curious: temper.curious ?? own1(base.curious + (1 - grown) * 0.25, 0.28),
       tolerant: temper.tolerant ?? own1(base.tolerant, 0.28), loyal: temper.loyal ?? own1(base.loyal, 0.2), greedy: temper.greedy ?? own1(base.greedy, 0.25),
@@ -154,6 +157,8 @@ export function born({ id, kind, seed, room, pack = 0, grown = 1, rank, parent =
 export const shapeOf = (b: Being): Build => (b.rank === 'apex' || b.role === 'hero' ? plain() : buildOf(b.seed, SPECIES[b.kind].brood?.way !== 'bud', b.swift, b.force / (0.4 + 0.6 * b.grown)));
 
 export const fullLife = (b: Being) => SPECIES[b.kind].life * b.tough * b.size ** 1.4 * (b.kind === 'penguin' && b.rank !== 'king' ? b.size ** -1.4 / b.tough : 1);
+/** Os que mandam no mundo: um só de cada, não recuam por estarem feridos e deixam a alma. O rei dos pinguins é um deles. */
+export const reigns = (b: Being) => b.rank === 'apex' || b.rank === 'king';
 export const massOf = (b: Being) => SPECIES[b.kind].mass * b.size ** 2 * b.heft;
 
 /** Quanto cada parte aguenta, em fração da vida dele. Nenhum golpe sozinho quebra uma. */

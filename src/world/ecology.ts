@@ -2,7 +2,7 @@ import { LAMP_KEYS, LAMPS, coldForge, revive, type ForgeState } from '../items';
 import { mishap } from '../mishap';
 import { Actor } from '../life/actor';
 import { Folk } from '../life/folk';
-import { feel, type Being, type Bond, shapeOf } from '../life/being';
+import { feel, KING, type Being, type Bond, shapeOf } from '../life/being';
 import { adult, hatch, ripe, type Genes } from '../life/brood';
 import type { Ground, Peer, Realm, Tow } from '../life/ground';
 import type { Call, Clutch, Haunt, Life, Mark, Self, Thing } from '../life/life';
@@ -460,6 +460,13 @@ export class World implements Realm {
       const b: Being = { ...rest, habits: rest.habits ?? {}, nook: rest.nook ?? null, bonds: bondsIn(bonds), places: Object.fromEntries(Object.entries(places).map(([id, place]) => [id, Array.isArray(place) ? full(place, 0, PLACE) : place])) };
       // Mundos de antes das variações: cada um ganha o corpo que a semente dele daria.
       b.build ??= shapeOf(b);
+      // O rei de antes de ser apex ganha a força de um, com a mesma parte da vida que tinha.
+      if (b.rank === 'king' && b.tough < KING.tough * 0.7) {
+        const k = KING.tough / KING.before.tough;
+        b.tough *= k;
+        b.life *= k;
+        b.force *= KING.force / KING.before.force;
+      }
       w.beings.set(b.id, b);
     }
     w.widen(new Set(ROOMS.filter((r) => !data.rooms[r.id]).map((r) => r.id)), crossing);

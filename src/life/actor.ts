@@ -169,6 +169,7 @@ export class Actor implements Dweller {
   get tense() { return this.dead ? 0 : this.swing ? 1 : clamp(max(this.p.raise, this.p.open * 1.4, this.grip && this.grip.wriggle > 0 ? 0.7 : 0), 0, 1); }
   get bulk() { return this.mass * (1 + this.p.raise * 0.4) * (1 - this.p.lie * 0.15) * (this.p.heft / this.being.heft); }
   get young() { return this.being.grown < 0.8; }
+  get crowned() { return this.being.rank === 'king'; }
   get remains() { return this.dead ? this.being.flesh / HUNGER.flesh : 0; }
   get striking() { return this.swing?.phase ?? null; }
   get hidden() {

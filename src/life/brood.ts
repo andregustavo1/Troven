@@ -19,7 +19,7 @@ const clamp = (v: number, lo: number, hi: number) => max(lo, min(hi, v));
 
 export const adult = (b: Being) => b.grown >= 0.92;
 /** Está pronto para ter filhotes? Só ele sabe; os outros veem a dança. */
-export const ripe = (b: Being) => adult(b) && !b.brood && SPECIES[b.kind].brood !== null && b.urge >= (b.company < 0.25 ? 0.72 : 1);
+export const ripe = (b: Being) => adult(b) && !b.brood && SPECIES[b.kind].brood !== null && b.urge >= (b.company < 0.25 ? 0.45 : 1);
 
 /**
  * A vontade de ter filhotes cresce com a vida que ele leva: barriga cheia, dias sem susto, um canto abrigado e espaço.
@@ -31,7 +31,7 @@ export function ripen(b: Being, dt: number, calm: number, sheltered: number, sea
   const share = fed(b);
   const rich = clamp((share - 0.28) / 0.36, 0, 1);
   // Onde vê poucos dos seus há comida e canto de sobra; onde vê muitos, falta.
-  const room = clamp(2.4 - b.crowd * 2.6, 0, 2.4);
+  const room = clamp(2.4 - b.crowd * 2.6, 0, 2.4) * (1 + 2.2 * max(0, 1 - b.crowd / 0.18));
   b.urge = clamp(b.urge + (dt / (brood.rest * DAY)) * rich * calm * sheltered * room * season - (share < 0.2 ? dt / DAY : 0), 0, 1.1);
 }
 
