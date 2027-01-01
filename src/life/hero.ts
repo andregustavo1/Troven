@@ -54,8 +54,8 @@ const GRASP = { thing: 19, fruit: 17, corpse: 9, give: 30 };
 const HOLD = 0.2;
 /** Uma mordida, em segundos. */
 const BITE = 0.36;
-/** Na boca de uma toca, empurrar para dentro dela basta; para cima ou para baixo também vale. Tempos em segundos. */
-const ENTER = { push: 0.05, aim: 0.09 };
+/** Encostado na boca de uma toca (`near`), empurrar para dentro dela basta; parado bem nela (`at`), segurar para cima também vale. Tempos em segundos. */
+const ENTER = { push: 0.05, aim: 0.25, near: 8, at: 6 };
 /** Segundos parado até o corpo descansar. */
 const RESTS = 3;
 
@@ -1078,9 +1078,12 @@ export class Hero implements Dweller {
     const { climbing } = player;
     const mouth = stage.haunts.find((h) => h.kind === 'burrow' && abs(h.x - x) < (climbing ? 26 : 16) && y - h.y < (climbing ? 20 : 12) && h.y - y < (climbing ? 36 : 22));
     const side = mouth ? stage.outward(mouth).x : 0;
-    const push = side !== 0 && pad.axis * side > 0.35;
-    const aim = !climbing && abs(pad.aimY) > 0.5;
-    if (!mouth || (!push && (climbing || abs(pad.aimY) < 0.4))) this.fresh = false;
+    // Só vale já encostado na boca. O direcional precisa ir mais para ela do que para cima ou para baixo; para cima, só parado bem
+    // nela e segurando um pouco, para não entrar sem querer. Para baixo é só abaixar.
+    const ahead = mouth ? (mouth.x - x) * side : 0;
+    const push = side !== 0 && pad.axis * side > 0.35 && abs(pad.aimX) >= abs(pad.aimY) && (climbing || ahead < ENTER.near);
+    const aim = !climbing && !!mouth && player.grounded && abs(mouth.x - x) < ENTER.at && pad.aimY < -0.7 && abs(pad.aimX) < 0.35 && abs(player.vx) < 20;
+    if (!mouth || (!(pad.axis * side > 0.35) && (climbing || abs(pad.aimY) < 0.4))) this.fresh = false;
     const hole = (push || aim) && !this.fresh && player.stun <= 0 && !combatBusy(this.combat) ? mouth : null;
     this.entering = hole ? this.entering + dt : 0;
     if (hole && this.entering > (push ? ENTER.push : ENTER.aim)) this.leave(hole);

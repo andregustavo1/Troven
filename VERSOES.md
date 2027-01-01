@@ -5,6 +5,7 @@ na pausa, num canto (`src/version.ts`). Os textos e commits de antes falam em "p
 
 ## Versão 3
 
+- **3.16** · Entrar em túneis só encostado na boca, para não entrar sem querer.
 - **3.15** · As criaturas viram de lado sem parecer 3D, olhos e chapéus dos pinguins consertados, comida guardada na bolsa com um toque, morto na água boia, e o número da versão na pausa.
 - **3.14** · Cadáver não se mexe mais: quem morre voando cai, e quem morre na água vai para o fundo.
 - **3.13** · Menos bichos no mundo, e mais espalhados. Do cipó também se entra no túnel, e planta em cima de planta virou uma só.

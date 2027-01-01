@@ -25,7 +25,7 @@ npm run preview  # serve dist/, com service worker
 | Ação: o desenho do botão diz o que ele faz agora. Com a lança na mão, espetar (toque, 16 direções) ou arremessar (segurar e soltar). Com a mão livre: pegar, arrancar um pedaço do cadáver; com comida na mão, comer (toque) ou dar a quem está na frente (segurar); pôr na forja, dar; sem nada por perto, o "nutt", com meio segundo de intervalo. Segurar com o direcional junta um gesto: para cima, ameaça; para baixo, pede paz; para o lado, aponta | botão do meio | J / F |
 | Secundário: um toque guarda a lança nas costas, a traz de volta ou põe na bolsa o item da mão; segurar larga no chão o que está na mão. | botão da lança com a seta | K / G |
 | Subir em cipós e cordas (pulando perto de um, ele se agarra sozinho), nadar | direcional para cima ou para baixo | W S |
-| Entrar em tocas | direcional contra a boca, ou para cima ou para baixo nela | A D ou W S |
+| Entrar em tocas | direcional contra a boca, já encostado, ou segurar para cima bem nela | A D ou W |
 | Bolsa: 7 lugares e a mão; tocar num lugar troca com a mão | botão da bolsa, no alto | E, 1 a 7, Q |
 | Pausa: para o jogo, tira o som e mostra as estatísticas | botão da pausa, no alto | P ou Esc |
 
