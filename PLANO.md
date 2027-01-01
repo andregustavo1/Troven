@@ -241,7 +241,7 @@ O que está decidido e já foi feito. O que vem pela frente, e o que ficou por r
 ## Em aberto
 - O que falta resolver, lapidar ou decidir está em [`FUTURE_UPDATES.md`](FUTURE_UPDATES.md), junto com as próximas atualizações.
 
-## Desenho das lanças (gostou; falta confirmar o tamanho)
+## Desenho das lanças (aprovado, tamanho também)
 
 `src/materials.ts` tem os cabos e as pontas, prontos para o jogo: `python3 plano/folha.py [pasta]` gera as folhas e a animação.
 
