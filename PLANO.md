@@ -507,10 +507,15 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
   entrega o que ela faz. Exceção, a pedido, à regra de ícones em vez de palavras; em inglês, como todo texto do jogo.
 - **Cada apex deixa dois materiais lendários**, um para o cabo e outro para a ponta da sua lança lendária (o do rei dos pinguins faz a lança dele).
 - Materiais e armas lendários têm um efeito diferente no chão e borda dourada na bolsa. **Almas são materiais lendários.**
+- **As habilidades das almas se somam sem limite:** é assim que o jogador sai de presa para o topo da cadeia alimentar.
+- **Peça lendária só se une a peça lendária**, de qualquer apex, e a lança se desmonta com a **resina especial**. Todo apex tem o seu cabo e a sua ponta.
 - Tudo sai de uma vez, na mesma atualização.
+- **Em aberto:** o que uma arma lendária faz.
 
 **Sugestão nossa, à espera dele:**
 - Mesmo dano nas três pontas, e os outros pinguins de lança também têm o efeito. Material comum continua sem queimar nem congelar.
 - No chão, brilho dourado que sobe devagar. O círculo do item na mão muda de cor, para o dourado significar só lendário.
-- As habilidades somam sem limite, e só "mundo novo" as apaga.
-- O que a lança lendária faz quando cabo e ponta são do mesmo apex, e o que acontece ao misturá-los.
+- Só "mundo novo" apaga as habilidades.
+- Lendária: o cabo muda o que a lança faz na mão e no voo, e a ponta, o que acontece com quem ela acerta; cada apex dá um poder a cada peça, sempre ativo, sem
+  botão. A ponta também tem uma das três utilidades. Peça lendária nunca se destrói, porque só existe uma.
+- O rei passa a deixar as duas peças no lugar da lança pronta que deixa hoje.
