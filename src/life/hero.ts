@@ -54,8 +54,8 @@ const GRASP = { thing: 19, fruit: 17, corpse: 9, give: 30 };
 const HOLD = 0.2;
 /** Uma mordida, em segundos. */
 const BITE = 0.36;
-/** Segurando para cima ou para baixo numa toca, ele entra. */
-const ENTER = 0.18;
+/** Na boca de uma toca, empurrar para dentro dela basta; para cima ou para baixo também vale. Tempos em segundos. */
+const ENTER = { push: 0.05, aim: 0.09 };
 /** Segundos parado até o corpo descansar. */
 const RESTS = 3;
 
@@ -1075,11 +1075,15 @@ export class Hero implements Dweller {
     if (x > land.width + 3) return gone((h) => h.x > land.width - 10, (h) => abs(h.y - y));
     if (y < 2) return gone((h) => h.y < 20, (h) => abs(h.x - x));
     if (y - this.tall > land.height - 6) return gone((h) => h.y > land.height - 10, (h) => abs(h.x - x));
-    // Numa toca, para cima ou para baixo entra nela.
-    if (abs(pad.aimY) < 0.4) this.fresh = false;
-    const hole = !this.fresh && player.stun <= 0 && !player.climbing && abs(pad.aimY) > 0.7 && !combatBusy(this.combat) ? stage.haunts.find((h) => h.kind === 'burrow' && abs(h.x - x) < 11 && abs(h.y - y) < 15) : null;
+    // Numa toca: correndo, pulando ou deslizando contra a boca, ele entra. Quem acaba de sair de uma precisa antes soltar o direcional ou se afastar.
+    const mouth = stage.haunts.find((h) => h.kind === 'burrow' && abs(h.x - x) < 16 && y - h.y < 12 && h.y - y < 22);
+    const side = mouth ? stage.outward(mouth).x : 0;
+    const push = side !== 0 && pad.axis * side > 0.35;
+    const aim = abs(pad.aimY) > 0.5;
+    if (!mouth || (!push && abs(pad.aimY) < 0.4)) this.fresh = false;
+    const hole = (push || aim) && !this.fresh && player.stun <= 0 && !player.climbing && !combatBusy(this.combat) ? mouth : null;
     this.entering = hole ? this.entering + dt : 0;
-    if (hole && this.entering > ENTER) this.leave(hole);
+    if (hole && this.entering > (push ? ENTER.push : ENTER.aim)) this.leave(hole);
   }
   private leave(by: Haunt) {
     this.absent = true;

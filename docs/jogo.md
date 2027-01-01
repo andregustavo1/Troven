@@ -60,7 +60,7 @@ Para o jogo inteiro. Seis botões: voltar, som, estatísticas, diário, nuvem e 
   presentes e "nutts"; quem já o matou; e uma página de rostos, apagados para quem ainda não foi visto. Uma criatura só
   conta como vista de perto, com luz. Sem palavras nem nomes.
 - **Diário do mundo:** o que de fato aconteceu (mortes, nascimentos, tempo, extinções, donos de sala, o que o jogador
-  fez, erros), com "???" no que ele não descobriu e o raro em amarelo (apex ou rei morto, espécie extinta ou de volta,
+  fez, erros), com "???" no que ele não descobriu (menos a espécie extinta no mundo inteiro, sem nem um ovo, que aparece pelo nome) e o raro em amarelo (apex ou rei morto, espécie extinta ou de volta,
   alma, terremoto, eclipse). O botão Copiar leva o diário inteiro num texto (gzip em base64). Nenhum bicho o lê. O
   aparelho guarda os últimos 1500 acontecimentos e 30 dias.
 - **Nuvem:** ver [tecnico.md](tecnico.md). **Mundo novo:** pede confirmação; vale em todos os aparelhos.

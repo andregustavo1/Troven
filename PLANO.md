@@ -456,3 +456,7 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 - **Passar de sala como em Rain World:** quem sai some aos poucos pela porta, pelo buraco ou pela toca, e quem chega entra do mesmo jeito.
 - *Nosso:* vale para todas as criaturas, não só as grandes; os pinguins têm o seu próprio desenho e só ganharam a passagem. Quem ataca termina a volta
   antes, e o aviso do golpe não muda. Quem está saindo já não leva nem dá golpe; quem está chegando só golpeia depois de inteiro. A troca de sala do jogador continua como era.
+
+### Túneis mais práticos (do usuário; feito, patch 89)
+- **Entrar num túnel é ir contra ele**, correndo, pulando ou deslizando. *Nosso:* para cima e para baixo continuam valendo, com mais folga.
+- **No diário, espécie extinta aparece pelo nome** (do usuário), em amarelo, mesmo nunca vista. *Nosso:* só conta como extinta sem nem um ovo no mundo; se voltar, a linha também traz o nome.

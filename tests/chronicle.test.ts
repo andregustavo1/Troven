@@ -42,9 +42,22 @@ describe('o diário do mundo', () => {
   it('não conta o que ainda não se descobriu', () => {
     const t = teller(new World(7));
     const hidden = KINDS.filter((k) => k !== 'penguin');
-    const all = hidden.map((k) => t.text([1, 'morte', k, 'pa4', 'fome', 'common', 2]) + t.text([1, 'extinta', k])).join(' ');
+    const all = hidden.map((k) => t.text([1, 'morte', k, 'pa4', 'fome', 'common', 2])).join(' ');
     for (const k of hidden) expect(all).not.toContain(NAMES[k]);
     expect(all).toContain('somewhere ???');
+  });
+  it('a espécie que se acabou no mundo inteiro aparece pelo nome, e só quando não resta nem um ovo', () => {
+    expect(teller(new World(7)).text([1, 'extinta', 'bule'])).toBe(`${NAMES.bule}: species extinct`);
+    const c = new Chronicle(0);
+    const all = [...w.beings.values()].filter((b) => b.died === null);
+    const left = all.filter((b) => b.kind !== 'bule');
+    const room = (...clutches: { kind: 'bule' }[]) => [{ id: 'vi1', owner: 0, clutches }];
+    const lost = () => c.events.filter((e) => e[1] === 'extinta').map((e) => e[2]);
+    c.look(0, 7, all, room(), w.stats);
+    c.look(DAY, 7, left, room({ kind: 'bule' }), w.stats);
+    expect(lost()).toEqual([]);
+    c.look(2 * DAY, 7, left, room(), w.stats);
+    expect(lost()).toEqual(['bule']);
   });
   it('destaca só o que é raro', () => {
     expect([[1, 'morte', 'alfa', 'vi1', 'eu', 'apex', 9], [1, 'extinta', 'bule'], [1, 'tempo', 'mine', 'quake'], [1, 'tempo', '*', 'eclipse']].every((e) => rare(e as never))).toBe(true);

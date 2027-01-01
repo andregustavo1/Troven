@@ -56,7 +56,7 @@ export class Chronicle {
   days: Day[] = [];
   events: Entry[] = [];
   today: Day;
-  /** Quem vivia em cada região na última conta: `região kind`. */
+  /** Quem vivia em cada região na última conta: `região kind`; `~ kind` é ovo. */
   private had = new Set<string>();
   private weather: Partial<Record<RegionKey, string>> = {};
   private owners = new Map<string, number>();
@@ -90,7 +90,7 @@ export class Chronicle {
   entered(time: number, room: string) { this.today.rooms++; this.note(time, 'eu', 'sala', room); }
 
   /** De minuto em minuto: o que mudou desde a última vez. */
-  look(time: number, seed: number, beings: Iterable<Being>, rooms: Iterable<{ id: string; owner: number }>, stats: Stats) {
+  look(time: number, seed: number, beings: Iterable<Being>, rooms: Iterable<{ id: string; owner: number; clutches?: readonly { kind: Kind }[] }>, stats: Stats) {
     if (this.was) {
       if (stats.forged > this.was.forged) this.note(time, 'eu', 'forjou');
       for (const k of stats.souls.slice(this.was.souls)) this.note(time, 'eu', 'alma', k);
@@ -108,20 +108,24 @@ export class Chronicle {
     }
     const all = [...beings];
     const packs = new Map(all.filter((b) => b.pack && b.died === null).map((b) => [b.pack, b.kind]));
-    for (const { id, owner } of rooms) {
+    const eggs = new Set<Kind>();
+    for (const { id, owner, clutches } of rooms) {
+      for (const c of clutches ?? []) eggs.add(c.kind);
       const old = this.owners.get(id);
       this.owners.set(id, owner);
       if (old !== undefined && owner && owner !== old && packs.has(owner)) this.note(time, 'dono', plan(id).region, id, packs.get(owner)!);
     }
     const day = Math.floor(time / DAY);
-    if (day > this.today.day || !this.had.size) this.close(time, day, all);
+    if (day > this.today.day || !this.had.size) this.close(time, day, all, eggs);
   }
   /** Vira o dia: fecha a conta e compara quem vive onde com a de ontem. */
-  private close(time: number, day: number, all: readonly Being[]) {
+  private close(time: number, day: number, all: readonly Being[], eggs: ReadonlySet<Kind>) {
     const { today } = this;
     const live = all.filter((b) => b.died === null);
     const now = new Set<string>();
     for (const b of live) { const { region } = plan(b.room); add(today.kinds, b.kind); add(today.regions, region); now.add(`${region} ${b.kind}`); }
+    // Com ovo no chão, a espécie ainda não acabou.
+    for (const k of eggs) now.add(`~ ${k}`);
     today.fights = Object.fromEntries(Object.entries(today.fights).sort((a, b) => b[1] - a[1]).slice(0, RIVALS));
     today.alive = live.length;
     today.hungry = Math.round((live.filter((b) => b.fuel < reserveOf(b) * 0.25).length / Math.max(1, live.length)) * 100) / 100;
