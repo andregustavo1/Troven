@@ -1,0 +1,62 @@
+# O mundo
+
+116 salas em 22 regiões, numa grade só: o que está em cima no mapa está mesmo em cima. Uma tela tem 48 × 24 tijolos de 8
+pixels. Sala a sala: [tabelas/salas.md](tabelas/salas.md).
+
+## Regiões
+
+| Região | O que é | Clima |
+|---|---|---|
+| Village (vila e castelo) | casa dos pinguins, onde se começa | frio |
+| Coast (costa gelada) | naufrágio, farol | frio, úmido |
+| Reef (recife afundado) | alagado, sob a costa | água |
+| Valley (vale nevado) | bonecos de neve, lobos, o lago | neve |
+| Peaks (picos) | penhascos, pontes, santuários | muito frio |
+| Forest (bosque) | árvores, bambu | ameno |
+| Swamp (pântano) | água parada | quente e úmido |
+| Ruins (ruínas) | pedra, exilados | seco, areia |
+| Giants' Graveyard (ossos) | costelas gigantes | sob as ruínas |
+| Volcano (vulcão) | lava | muito quente, cinza |
+| Crater (cratera) | o meteoro | cinza |
+| Crystal Caves (cristais) | cavernas | estável |
+| Temple (templo) | a forja | estável |
+| Salt Flats (salinas) | planícies brancas | seco |
+| Abyss (abismo) | o fundo do mar | escuro |
+| Mine (mina) | trilhos, elevador, broca | estável |
+| Mushroom Woods (cogumelos) | brilho e esporos | úmido |
+| Hive (colmeia) | favos, mel | quente |
+| Canopy (copas) | galhos e casas nas árvores | ameno |
+| Plains (planície) | moinho, observatório | ameno |
+| Burnt Woods (mata queimada) | troncos pretos | quente, cinza |
+| Desert (deserto) | dunas, oásis, ampulheta | muito quente, areia |
+
+## Passagens
+
+- **Portas** nas beiras, para os lados, para cima e para baixo. Lado sem passagem é paredão inteiro.
+- **Quedas d'água** ligam salas por onde se nada.
+- **Tocas** cortam caminho entre salas distantes; bichos grandes não cabem.
+- **Ninguém some na beira:** na sala do jogador, quem sai passa o corpo aos poucos pela porta, pelo buraco ou pela toca, e quem chega
+  entra do mesmo jeito. Para as regras a saída é imediata: quem está saindo só se vê, já não leva nem dá golpe; quem está chegando só
+  golpeia depois de inteiro. Não se vê entrar quem chega segurando ou carregando alguém, nem quem só cabe longe da passagem.
+  A troca de sala do jogador é a de sempre.
+- **Esconderijos** (`SHELTERS`) são onde se dorme em segurança.
+- Nada em que se sobe flutua: pende da rocha ou é planta que nasce do chão.
+
+## Estilos de sala
+
+`open`, `forest`, `cave`, `shaft`, `built`, `flood`, `bowl`, `ribs`, `cliff`, `temple`, `dune`, `mine`, `caps`, `comb`, `boughs`.
+Céu aberto (onde chove e o vento alcança): `open`, `forest`, `bowl`, `cliff`, `dune`, `boughs`. Há salas calmas e vazias de
+propósito: o mundo tem mais terra do que bicho.
+
+## Terreno
+
+Rocha, plataformas finas (atravessáveis por baixo), água, lava, cipós e cordas. Cada sala é gerada de forma determinada pelo
+seu plano (`build.ts`) e pintada com o tema da região (`paint/themes.ts`); as cores mudam com a estação (`paint/season.ts`).
+Plantas, panos e algas balançam quando alguém passa. Cada sala tem **lugares** (chão, alto, oco, porta, toca, água, fundo,
+teto, lampião, beira) que os bichos usam para andar, dormir e se esconder; longe do jogador, só esses (`places.ts`,
+refeito com `LUGARES=1 npm test -- places`).
+
+## O que há no mundo
+
+Além dos bichos: materiais, frutas (cada região as suas), lanternas, mapas, lanças esquecidas, resinas, ossos, ninhos com
+ovos, fogueiras e lampiões.

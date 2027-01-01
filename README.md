@@ -33,7 +33,7 @@ No computador, `?novo` começa outro mundo e `?mundo=7` abre o mundo de número 
 O service worker exige HTTPS. Com `dist/` servido por HTTPS, use Compartilhar →
 Adicionar à Tela de Início.
 
-O que cada criatura é e como o mundo funciona está em `ECOSSISTEMA.md`, com aviso de spoiler.
+A documentação completa está em [`docs/`](docs/README.md), e o que cada criatura é, em `ECOSSISTEMA.md`. As duas têm aviso de spoiler.
 
 ## Regras
 
@@ -66,6 +66,7 @@ O que cada criatura é e como o mundo funciona está em `ECOSSISTEMA.md`, com av
 - `src/game.ts`: a sala em que se joga, a câmera, as passagens, morrer e acordar
 - `src/screen.ts`, `src/paint/`: a tela de pixels, a pintura das salas, luz, água, chuva e neve; `wilds.ts`, o que nasce nas regiões de fora; `wonders.ts`, os pontos de referência delas
 - `src/life/clock.ts`: a hora de cada um (do dia, da noite, do entardecer ou híbrido), no sono, na caça e na vista
+- `src/life/spin.ts`: o giro do corpo ao virar de lado
 - `src/life/leisure.ts`: o tempo que sobra (banho, coceira, manias, descansar encostado, seguir de longe)
 - `src/player.ts`, `src/combat.ts`, `src/slug.ts`: física, golpes e corpo mole do pinguim
 - `src/terrain.ts`, `src/nav.ts`: chão, água, cipós, e os caminhos que cada corpo consegue fazer
@@ -83,6 +84,7 @@ O que cada criatura é e como o mundo funciona está em `ECOSSISTEMA.md`, com av
 - `src/pause.ts`, `src/stats.ts`, `src/faces.ts`: a pausa, as contas do jogador e o rosto de cada criatura
 - `src/diary.ts`, `src/world/chronicle.ts`, `src/names.ts`: o diário do mundo (o registro, a página da pausa e os nomes)
 - `src/mishap.ts`: um erro é registrado uma vez e o jogo segue
+- `src/saved.ts`, `src/cloud.ts`, `src/login.ts`: o mundo guardado no aparelho e na nuvem
 
 Não há imagens de sprites: tudo é desenhado por código. Os ícones em `public/` foram gerados do desenho
 que está em `src/trophies.ts` (`penguin`), no commit `301684a`.
