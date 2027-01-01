@@ -53,9 +53,6 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 
 ## Para o usuário decidir
 - [ ] O jeito e a velocidade do sem-rosto curvado, antes de levar aos outros gigantes. **Ele pediu para ser lembrado disto.**
-- [ ] Dá para marcar o renascer dentro de uma estrutura com dono?
-- [ ] O karma continua abrindo o caminho dos dois deuses, agora que existe a barra?
-- [ ] Os dez servos: ele quer aprovar os conceitos ou descobrir jogando?
 - [ ] As sugestões marcadas como **Nosso** nas atualizações acima.
 
 ---
@@ -129,6 +126,7 @@ Tudo sai de uma vez, na mesma versão.
 - Quem consome a alma de um **rei declarado** (o dos pinguins ou o Urso Rei) vira o novo rei para os da mesma espécie. É consequência de ter a alma, além da habilidade dela.
 - Eles o veneram, cumprimentam e **nunca mais o atacam**, nem atacados. Se percebem a intenção de matar, fogem.
 - Não vale para apex sem reino, como o Alpha Dragon: os dragões são várias espécies.
+- Na 4.3, a ideia cresce: herda-se também o terreno e os servos de outros apex.
 
 ## Bote em movimento
 
@@ -180,7 +178,7 @@ Tudo sai de uma vez, na mesma versão.
 **Nosso**
 - "Predador" é fixo por espécie (quem caça outros bichos para viver), definido num lugar só do código, depois de mudar as dietas.
 - Nenhuma cabeça lê o karma.
-- Aparece só ao ganhar, ao morrer, na pausa e, mais tarde, no caminho dos deuses. Sem número nem texto: um símbolo nosso, com estados fáceis de distinguir, sem copiar os de Rain World.
+- Aparece só ao ganhar, ao morrer, na pausa e, na 4.5, nas portas dos deuses. Sem número nem texto: um símbolo nosso, com estados fáceis de distinguir, sem copiar os de Rain World.
 - Ao ganhar, a mesma animação sobe, curta, sem parar a luta; a de um apex é especial.
 - Espectador não tem corpo, ninguém o percebe e ele não mexe em nada. O mundo continua andando. Pode recomeçar pela pausa, sempre com confirmação: o mundo nunca se apaga sozinho.
 - Karma e fim de jogo vão no mundo guardado e na nuvem. Mundo que já existe continua, com karma 3, sem aumentar `ERA`.
@@ -196,6 +194,7 @@ Tudo sai de uma vez, na mesma versão.
 - **Quem nunca marcou abrigo** renasce no território em que começou o jogo.
 - Amigos não avisam do perigo: não precisa.
 - **Abrigo comum não tem dono.** O que tem dono são as **estruturas**, grandes, em que os seus moradores dormem em qualquer ponto de uma área larga: uma **caverna de gelo** nova, onde os ursos dormem onde quiserem, e o **castelo do reizinho** (o sem-rosto).
+- O jogador **pode marcar o renascer dentro de uma estrutura com dono**, por sua conta e risco.
 
 **Nosso**
 - *Por que aqui:* anda junto com o karma. Cada morte custa caro, e escolher onde renascer vira parte da exploração.
@@ -206,7 +205,7 @@ Tudo sai de uma vez, na mesma versão.
 - **Acorda assustado** com golpe, barulho forte ou alguém chegando perto demais. Quem se aproxima com cuidado pode não acordá-lo a tempo. O tempo volta ao normal antes do primeiro golpe ou junto com ele, nunca depois: ninguém morre dentro do timelapse sem poder reagir.
 - **Dormir gasta fome** e cura devagar, como em todos. De barriga vazia, nada sara. Acorda com fome, e com muita fome mal dorme.
 - **Os outros o leem dormindo** como leem qualquer um: presa fácil para o caçador.
-- **Estruturas com dono:** dar morada própria a mais algumas espécies, cada uma com a sua cara. O morador dorme espalhado por ela, e não sempre no mesmo ponto. Falta confirmar se o jogador também pode marcar o renascer dentro de uma; sugerimos que sim, por sua conta e risco.
+- **Estruturas com dono:** dar morada própria a mais algumas espécies, cada uma com a sua cara. O morador dorme espalhado por ela, e não sempre no mesmo ponto. 
 - **O que fica com ele:** dormir não guarda itens. Ao morrer, eles continuam ficando no lugar da morte, e o karma cai igual.
 - Se o abrigo marcado estiver ocupado por algo perigoso na hora de renascer, ele acorda na saída segura mais próxima.
 - **Cuidado com o desempenho:** o timelapse pede muitas contas por segundo no iPhone. Se pesar, ele fica um pouco menos rápido, e não corta o que os bichos fazem.
@@ -272,6 +271,7 @@ Tudo sai de uma vez, na mesma versão.
 # 4.3 Caçadas, apex e gigantes
 
 - [ ] Luta lendária: o cérebro dos apex
+- [ ] Virar o dono: herdar o terreno e os servos de um apex
 - [ ] Hostis que caçam até sem fome, apex e predadores
 - [ ] Um pouco mais de fome para todos
 - [ ] Sistema de perseguição: caçadas e brigas que não acabam à toa
@@ -299,6 +299,21 @@ Tudo sai de uma vez, na mesma versão.
 - Os golpes, o dano e a vida não sobem por causa disso: o que fica mais difícil é a cabeça.
 - Funciona longe também, de forma simples: o apex esperto ganha mais brigas, escapa melhor e morre menos à toa. Medir o efeito no mundo.
 - Testes: repetir o mesmo golpe rende cada vez menos; variar volta a render; ele desvia de parte dos arremessos, nunca de todos; dois apex diferentes agem diferente na mesma situação.
+
+## Virar o dono
+
+**Decidido**
+- Quem **mata o apex e consome a sua alma** herda o que era dele: **se ele tem um terreno ou servos, o jogador vira o dono**. Por exemplo, matar o rei sem rosto e ficar com o castelo.
+- É a mesma ideia do **novo rei**, da 4.1, estendida aos apex que têm terra ou quem os sirva.
+
+**Nosso**
+- **Só ao consumir a alma.** Matar e largar a alma deixa o lugar sem dono, e outro bicho forte pode tomá-lo.
+- **O terreno:** os moradores param de expulsá-lo e o tratam como dono. Ele dorme em qualquer ponto de lá e marca ali o renascer. Não vira lugar seguro: quem é de fora ainda entra, e um rival pode vir disputar.
+- **Os servos:** passam a respeitá-lo, abrem caminho e o defendem dentro do terreno. Não são tropa: têm cabeça própria, ninguém recebe ordens, e quem é maltratado vai embora.
+- Cada apex dá uma coisa ou outra, as duas ou nenhuma, conforme a vida que levava. O que cada um deixa, o jogador descobre.
+- **Ninguém lê o que o outro tem por dentro:** os moradores reconhecem o novo dono por um sinal que se vê ou se cheira, que a alma deixa nele. Vale também para o novo rei. Visto de longe, outros apex podem tomá-lo por rival.
+- O terreno continua dele depois de morrer, e só acaba no mundo novo.
+- Só vale para o jogador, como as almas.
 
 ## Hostis caçam até sem fome
 
@@ -411,15 +426,25 @@ Tudo sai de uma vez, na mesma versão.
 - As duas habilidades precisam ser **muito fortes**, porque **só uma fica ativa por vez**.
 - **A barra não aparece na tela.** O jogador precisa prestar atenção no que está matando.
 - Matar um deus **não** desequilibra o mundo: foi recusado.
-- Decidido antes, e a confirmar com a ideia nova: o **karma** abre o caminho dos dois, cheio para o da luz, baixo para o do oni.
+- **As duas portas pedem o karma cheio, 7.** Abrir uma custa 6, e o jogador fica com 1. Para abrir a outra, precisa encher de novo. Não há mais porta de karma baixo.
+- **Os servos, filhos da luz e das trevas,** também passeiam pelo mapa, e é **raro** encontrá-los. São mais fortes que os predadores comuns e mais fracos que os apex.
+  - Filho da luz e filho das trevas que se encontram travam um **duelo até a morte, sem recuar**.
+  - Eles não atacam as outras criaturas, e elas não mexem com eles: a maioria ignora, alguns curiosos seguem, outros se curvam.
+  - **Menos os apex:** caçam os filhos como caçam qualquer outra criatura.
+- A barra só se mexe quando **o golpe final é do jogador**.
+- **Os conceitos dos dez servos são surpresa:** o agente inventa, e nada se conta ao usuário nem se escreve aqui.
 
 **Nosso**
 - No meio a meio exato, nenhuma das duas funciona. Mudar de lado leva várias mortes, para a escolha ter peso, e os extremos têm limite, para sempre dar para voltar.
-- Conta o golpe final, como no karma. A barra não cai ao morrer, e volta ao meio só no mundo novo.
+- A barra não cai ao morrer, e volta ao meio só no mundo novo.
+- **A porta é um risco de propósito:** quem a atravessa chega ao deus com um ponto só de karma, e morrer lá é o fim. Uma porta aberta fica aberta.
+- Atacado, pelo jogador ou por um apex, o filho se defende com tudo. Para ele, o jogador é só mais um animal, até ser atacado.
+- Ver um filho deve ser um acontecimento: andam sós, devagar, e os bichos em volta mudam de jeito quando um passa.
 - **Sinais sem barra:** a alma do servo entra com a cor do seu lado, e a habilidade dá um sinal curto no corpo ao acordar ou adormecer. Nada diz quanto falta.
 - Alma de servo não vai para o quadrado das almas nem ocupa a bolsa: só pesa na barra. As dos dois deuses vão, e lá se vê qual está adormecida.
-- Os servos são criaturas do mundo como as outras: têm cabeça, vida própria e inimizade com o outro lado, e os dois se caçam. Nenhum deles sabe da barra do jogador.
-- **Cuidado:** ninguém renasce por ordem do sistema. Se um lado inteiro for extinto, a barra não se mexe mais para o outro. Os servos precisam se reproduzir bem ou ter terras em que seja difícil acabar com todos.
+- Os servos têm cabeça e vida própria, como todos. Nenhum deles sabe da barra do jogador.
+- **Cuidado:** ninguém renasce por ordem do sistema. Os filhos são raros, se matam entre si e os apex os caçam: podem acabar sozinhos. A maioria vive e se reproduz na sua região, atrás da porta, e só uns poucos saem para o mapa. Sem nenhum de um lado, a barra não teria mais como pender para o outro.
+- Os que passeiam pelo mapa precisam bastar para mexer na barra antes de a primeira porta se abrir.
 - As habilidades dos deuses são segredo: só nas páginas de segredos.
 
 ---
