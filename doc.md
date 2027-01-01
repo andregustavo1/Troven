@@ -122,6 +122,8 @@ Todos os números exatos estão em tabelas/constantes.md (distâncias em pixels,
   desenho; quem manda é o `Player` (`src/player.ts`).
 - Área que leva golpe: 27 de altura. Corpo sólido, em que se esbarra: 22. Abaixado: 13 sólido, 10 atingível. Meia largura: 8.
 - Massa 1 e 4 de vida, como todo pinguim. Só o rei tem mais.
+- Parado, apoia a lança no chão e descansa, mas nunca no meio de uma luta: só uns segundos depois do último golpe, dado, levado ou armado
+  por perto (`PEACE`, em `src/slug.ts`). A espera entre espetos não conta como descanso. Vale para todo pinguim.
 - Olha o que importa em volta (golpe, projétil, lança caída, bichos), dentro de um círculo, e descansa: a maior parte do
   tempo olha para a frente (`src/gaze.ts`).
 

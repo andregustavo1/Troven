@@ -1183,6 +1183,11 @@ export class Hero implements Dweller {
 
   // ------------------------------------------------------------------ o desenho
 
+  /** Acabou de apanhar, ou há por perto quem golpeie ou se arme para cima dele. Só muda a pose. */
+  private get embattled() {
+    return this.hot > 7.9 || this.stage.lives.some((l) => l !== this && l !== this.steed && !l.dead && abs(l.y - this.y) < 90 && abs(l.x - this.x) < 170
+      && (l.striking !== null || (l.tense > 0.4 && l.facing === sign(this.x - l.x))));
+  }
   private pose(dt: number) {
     const { slug, combat, player, view, stage, being } = this;
     if (slug.act?.kind === 'aim' && !combat.armed) slug.release(slug.act.angle);
@@ -1199,6 +1204,7 @@ export class Hero implements Dweller {
     if (this.gesture) this.gesture.power += (1 - this.gesture.power) * ease(this.gesture.kind === 'voice' ? 24 : 13, dt);
     slug.gesture = this.gesture;
     slug.asleep = this.waking > 0;
+    slug.fighting = this.embattled;
     slug.carrying = being.carry !== null && !combat.armed;
     slug.grasp = this.grip && hold(this.grip, this.arm);
     slug.lamp = being.belt?.type === 'lantern' ? { look: being.belt.look, color: being.belt.color, level: this.wick.level } : null;
