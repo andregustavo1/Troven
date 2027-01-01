@@ -279,6 +279,7 @@ Tudo sai de uma vez, na mesma versão.
 
 - [ ] Luta lendária: o cérebro dos apex
 - [ ] A entrada do apex no primeiro encontro
+- [ ] Aura mais impactante
 - [ ] Virar o dono: herdar o terreno e os servos de um apex
 - [ ] Hostis que caçam até sem fome, apex e predadores
 - [ ] Um pouco mais de fome para todos
@@ -321,6 +322,22 @@ Tudo sai de uma vez, na mesma versão.
 - Só uma vez por apex em cada mundo, guardada com ele. Nos encontros seguintes, resta só o silêncio.
 - Nunca encobre o aviso de um golpe: atacou, a entrada acaba na hora.
 - Os dois deuses têm a deles, maior, na própria sala (4.5).
+
+## Aura mais impactante
+
+**Decidido**
+- A aura dos apex precisa **impressionar**. A de hoje é só um contorno, sem graça. Substitui a decisão anterior, de aura leve.
+
+**Nosso**
+- **Energia viva em volta do corpo**, na cor da alma: línguas que sobem e se desfazem, mais altas nas costas e na cabeça, e um clarão suave que tinge o chão e as paredes perto dele.
+- **Cada apex tem a sua**, conforme o que ele é: brasa que sobe, névoa que escorre, faíscas, cristais de gelo, sombra que goteja. Dá para saber quem é só por ela, antes de vê-lo inteiro.
+- **Mexe com o lugar:** poeira e folhas se agitam por onde ele passa, e no escuro o clarão chega antes dele.
+- **Acompanha a vida dele:** dormindo, baixa e lenta; ferido, falha e treme; incapacitado, quase se apaga; morto, recolhe-se na alma. É mais um sinal do corpo, sem barra.
+- **Continua sem avisar golpe:** não cresce, não pisca e não muda quando ele vai atacar. A pose é o único aviso, e a aura nunca a encobre.
+- A do deus da luz e a do oni são as maiores do jogo (4.5).
+- Em pixel art, na mesma grade, sem borrão. Fica atrás do corpo, para o desenho continuar nítido.
+- Não muda a área de acerto.
+- **Cuidado:** num apex enorme, pode pesar no iPhone. Conferir em aparelho de verdade.
 
 ## Virar o dono
 
