@@ -4,6 +4,7 @@ O que mudou em cada versão publicada, da mais nova para a mais velha. Sem segre
 
 ## Numerados
 
+- **91** · Cadáver não se mexe mais: quem morre voando cai, e quem morre na água vai para o fundo.
 - **90** · Menos bichos no mundo, e mais espalhados. Do cipó também se entra no túnel, e planta em cima de planta virou uma só.
 - **89** · Entrar em túneis ficou fácil: basta correr contra a boca. No diário, a espécie extinta aparece pelo nome, em amarelo.
 - **88** · As criaturas viram de lado girando o corpo, e entram e saem das salas aos poucos.

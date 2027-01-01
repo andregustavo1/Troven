@@ -466,3 +466,6 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 - **Do cipó se entra no túnel** ao lado, apontando para ele. **Planta que começava em cima de outra** virou uma só, a que vem de baixo.
 - *Nosso:* os caçadores caem mais do que as presas, para os apex não passarem fome e brigarem; eles evitam salas que já cheiram a outro caçador; o mundo
   guardado de antes perde o excesso uma vez só, sem mexer em apex, pinguins, amigos nem em quem está perto do jogador.
+
+### Cadáver parado (do usuário; feito, patch 91)
+- **Cadáver não se mexe.** *Nosso:* cai e assenta primeiro; quem morre voando desaba (antes boiava no ar), e quem morre na água desce até o fundo.
