@@ -59,12 +59,13 @@ export const murk = ({ weather, force }: Sky) => (weather === 'fog' ? 0.5 : weat
  */
 export function omen(kind: Kind, sky: Sky): number {
   const { weather, force } = sky;
+  const late = sky.phase === 'night';
   switch (kind) {
     case 'leviata': return sky.rise > 11 ? 0.12 : 0;
-    case 'verme': return sky.tremor > 0.4 ? 0.55 : 0;
+    case 'verme': return sky.tremor > 0.35 ? 0.55 : weather === 'sand' && force > 0.9 && late ? 0.1 : 0;
     case 'torre': return (weather === 'fog' && force > 0.55) || (weather === 'storm' && force > 0.6) ? 0.15 : 0;
     case 'eclipse': return sky.eclipse > 0.35 ? 0.2 : 0;
-    case 'nocego': return sky.phase === 'night' && (sky.moon < 0.15 || (weather !== 'clear' && force > 0.7)) ? 0.06 : 0;
+    case 'nocego': return late && (sky.moon < 0.15 || (weather !== 'clear' && force > 0.7)) ? 0.06 : 0;
     default: return 0;
   }
 }

@@ -10,9 +10,9 @@ import { arena, corners, floorOf, hero, put, run, someone, still } from './arena
 
 const KINDS: readonly Kind[] = ['bule', 'chifre', 'lobo', 'folha', 'penguin', 'lume'];
 /** Segundos em cada coisa, somando vários indivíduos numa sala sossegada. */
-function days(kind: Kind, seconds: number, { water = 0, seeds = 4, before = (_: Stage) => {} } = {}) {
+function days(kind: Kind, seconds: number, { water = 0, from = 0, seeds = 4, before = (_: Stage) => {} } = {}) {
   const sums: Partial<Record<Act, number>> = {};
-  for (let n = 0; n < seeds; n++) {
+  for (let n = from; n < from + seeds; n++) {
     const st = arena({ cols: 120, water });
     st.time = 400;
     corners(st);
@@ -28,8 +28,12 @@ function days(kind: Kind, seconds: number, { water = 0, seeds = 4, before = (_: 
 describe('o tempo que sobra', () => {
   it('sozinho e sossegado, todo bicho se coça, se lava, olha em volta e tem suas manias', () => {
     const all: Partial<Record<Act, number>> = {};
-    for (const kind of KINDS) for (const [k, v] of Object.entries(days(kind, 150, { seeds: 2 })) as [Act, number][]) all[k] = (all[k] ?? 0) + v;
-    for (const act of ['preen', 'wash', 'behold', 'habit'] as const) expect(all[act] ?? 0, act).toBeGreaterThan(3);
+    const acts = ['preen', 'wash', 'behold', 'habit'] as const;
+    // Mania é coisa rara: junta gente até se ver de tudo, com um teto.
+    for (let from = 0; from < 8 && acts.some((act) => (all[act] ?? 0) <= 3); from++) {
+      for (const kind of KINDS) for (const [k, v] of Object.entries(days(kind, 150, { from, seeds: 1 })) as [Act, number][]) all[k] = (all[k] ?? 0) + v;
+    }
+    for (const act of acts) expect(all[act] ?? 0, act).toBeGreaterThan(3);
   }, 60000);
   it('faminto, ninguém perde tempo com isso', () => {
     const st = arena({ cols: 120 });

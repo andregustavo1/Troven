@@ -71,6 +71,10 @@ export const CLIMES: Readonly<Record<RegionKey, Clime>> = {
   forest: { at: 17, heat: 0.1, swing: 0.3, damp: 0.6 }, swamp: { at: 20, heat: 0.28, swing: 0.22, damp: 0.8 }, ruins: { at: 24, heat: 0.45, swing: 0.24, damp: 0.12, dust: 'sand' },
   bones: { at: 25, heat: 0.05, swing: 0.06, damp: 0.35, over: 'ruins' }, volcano: { at: 29, heat: 0.78, swing: 0.06, damp: 0.18, dust: 'ash' }, crater: { at: 33, heat: -0.05, swing: 0.2, damp: 0.1, dust: 'ash' },
   crystal: { at: 11, heat: -0.08, swing: 0.03, damp: 0.55, over: 'valley' }, temple: { at: 16, heat: 0.12, swing: 0.04, damp: 0.25, over: 'forest' },
+  salt: { at: 3, heat: -0.15, swing: 0.2, damp: 0.14, dust: 'sand' }, abyss: { at: 3, heat: -0.2, swing: 0.03, damp: 0.7, over: 'coast' },
+  mine: { at: 13, heat: 0, swing: 0.04, damp: 0.3, over: 'valley' }, fungi: { at: 20, heat: 0.15, swing: 0.05, damp: 0.85, over: 'swamp' }, hive: { at: 26, heat: 0.35, swing: 0.06, damp: 0.3, over: 'ruins' },
+  canopy: { at: 20, heat: 0.12, swing: 0.3, damp: 0.52 }, plains: { at: 26, heat: 0.2, swing: 0.34, damp: 0.44 }, ashwood: { at: 32, heat: 0.25, swing: 0.25, damp: 0.22, dust: 'ash' },
+  dunes: { at: 40, heat: 0.6, swing: 0.3, damp: 0.05, dust: 'sand' },
 };
 
 /** Quanto do dia cada tempo tira. */
@@ -110,8 +114,8 @@ export function eclipseAt(time: number, seed: number): number {
 interface Quake { t: number; at: number; power: number }
 /** Um dia tem ou não o seu tremor. O primeiro do mundo não vem logo. */
 function quakeOf(day: number, seed: number): Quake | null {
-  if (day < 1 || chance(day, 41, seed) > 0.3) return null;
-  return { t: day + (day < 2 ? 0.6 : 0) + chance(day, 42, seed) * (day < 2 ? 0.4 : 1), at: 10 + chance(day, 43, seed) * 24, power: 0.4 + chance(day, 44, seed) * 0.6 };
+  if (day < 1 || chance(day, 41, seed) > 0.36) return null;
+  return { t: day + (day < 2 ? 0.6 : 0) + chance(day, 42, seed) * (day < 2 ? 0.4 : 1), at: 5 + chance(day, 43, seed) * 36, power: 0.4 + chance(day, 44, seed) * 0.6 };
 }
 /** Quanto treme num lugar: o abalo, e depois dele uns menores. */
 export function tremorAt(at: number, time: number, seed: number): number {
@@ -218,7 +222,7 @@ export const FLOOD = 1.5, DROUGHT = -1;
 /** Em pixels, com a maré da lua no mar. */
 function riseAt(region: RegionKey, time: number, seed: number): number {
   const level = levelAt(region, time, seed);
-  const sea = region === 'coast' || region === 'reef' ? cos(time * 4 * PI) * (2 + 3 * abs(cos(moonAge(time, seed) * 2 * PI))) : 0;
+  const sea = region === 'coast' || region === 'reef' || region === 'abyss' ? cos(time * 4 * PI) * (2 + 3 * abs(cos(moonAge(time, seed) * 2 * PI))) : 0;
   return level * 10 + sea;
 }
 

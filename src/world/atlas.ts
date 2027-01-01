@@ -3,8 +3,9 @@
  * está mesmo em cima: há caminho para os lados, para o alto, para o fundo e por tocas que cortam por dentro da terra.
  */
 export type RegionKey =
-  | 'coast' | 'reef' | 'village' | 'valley' | 'peaks' | 'forest' | 'swamp' | 'ruins' | 'bones' | 'volcano' | 'crater' | 'crystal' | 'temple';
-export type Style = 'open' | 'forest' | 'cave' | 'shaft' | 'built' | 'flood' | 'bowl' | 'ribs' | 'cliff' | 'temple';
+  | 'coast' | 'reef' | 'village' | 'valley' | 'peaks' | 'forest' | 'swamp' | 'ruins' | 'bones' | 'volcano' | 'crater' | 'crystal' | 'temple'
+  | 'salt' | 'abyss' | 'mine' | 'fungi' | 'hive' | 'canopy' | 'plains' | 'ashwood' | 'dunes';
+export type Style = 'open' | 'forest' | 'cave' | 'shaft' | 'built' | 'flood' | 'bowl' | 'ribs' | 'cliff' | 'temple' | 'dune' | 'mine' | 'caps' | 'comb' | 'boughs';
 
 export interface RoomPlan {
   id: string;
@@ -22,6 +23,14 @@ export interface RoomPlan {
   /** Linha d'água, em fração da altura da sala. */
   water?: number;
   lava?: number;
+  /** Sem pedras nem patamares no caminho: só a linha do horizonte. */
+  bare?: boolean;
+  /** Lugar de respiro: quase sem enfeites, e quase ninguém mora ali. */
+  quiet?: boolean;
+  /** Quanto o meio da sala afunda entre as saídas dos lados, de 0 a 1. */
+  sink?: number;
+  /** Quantas bolsas de ar há debaixo d'água. */
+  air?: number;
   /** Semente escolhida a dedo, quando a primeira não ficou boa. */
   seed?: number;
 }
@@ -29,7 +38,9 @@ export interface RoomPlan {
 export type Landmark =
   | 'wreck' | 'igloos' | 'market' | 'throne' | 'hearth' | 'tower' | 'totem' | 'torii' | 'giant' | 'ribcage' | 'gate' | 'shrine' | 'arena'
   | 'nest' | 'bigTree' | 'bamboo' | 'statues' | 'spears' | 'graves' | 'mural' | 'forge' | 'geyser' | 'idol' | 'camp' | 'web' | 'crystalHeart'
-  | 'meteor' | 'bridge' | 'lighthouse' | 'clock' | 'lake';
+  | 'meteor' | 'bridge' | 'lighthouse' | 'clock' | 'lake'
+  | 'ark' | 'pier' | 'saltmen' | 'city' | 'vents' | 'whale' | 'bell' | 'rails' | 'lift' | 'drill' | 'cavein' | 'eldercap' | 'ring' | 'queen' | 'honeyfall'
+  | 'bloom' | 'treehouse' | 'windmill' | 'observatory' | 'monoliths' | 'balloon' | 'hamlet' | 'sprout' | 'watch' | 'colossus' | 'hourglass' | 'oasis' | 'fulgur' | 'tomb';
 
 const room = (id: string, region: RegionKey, x: number, y: number, w: number, h: number, style: Style, more: Partial<RoomPlan> = {}): RoomPlan => ({ id, region, x, y, w, h, style, ...more });
 
@@ -109,6 +120,69 @@ export const ROOMS: readonly RoomPlan[] = [
   // O templo do último fogo.
   room('te1', 'temple', 15, 10, 3, 1, 'built', { has: ['mural', 'gate'] }),
   room('te2', 'temple', 15, 11, 2, 1, 'temple', { has: ['forge'] }),
+  // Salinas: o mar que foi embora, em cima da costa.
+  room('sa1', 'salt', 1, 5, 4, 1, 'open', { has: ['pier'], rough: 0.15 }),
+  room('sa2', 'salt', 0, 3, 4, 2, 'open', { has: ['ark'], rough: 0.12, bare: true }),
+  room('sa3', 'salt', 4, 3, 3, 2, 'open', { rough: 0.1, water: 0.86, bare: true, quiet: true }),
+  room('sa4', 'salt', 0, 6, 3, 1, 'cave', { has: ['saltmen'] }),
+  room('sa5', 'salt', 0, 7, 3, 1, 'cave', { quiet: true }),
+  room('sa6', 'salt', 1, 1, 4, 2, 'open', { rough: 0.45, quiet: true }),
+  room('sa7', 'salt', 5, 1, 2, 2, 'cliff', { has: ['nest'] }),
+  // A fossa, embaixo do recife.
+  room('ab1', 'abyss', 0, 13, 2, 2, 'flood', { water: 0.16, air: 2, quiet: true }),
+  room('ab2', 'abyss', 2, 14, 4, 1, 'flood', { water: 0.18, air: 3 }),
+  room('ab3', 'abyss', 0, 15, 3, 2, 'built', { water: 0.1, air: 3, has: ['city'] }),
+  room('ab4', 'abyss', 3, 15, 4, 2, 'flood', { water: 0.12, air: 4, has: ['vents'] }),
+  room('ab5', 'abyss', 6, 13, 3, 2, 'flood', { water: 0.5, air: 1 }),
+  room('ab6', 'abyss', 1, 17, 5, 2, 'flood', { water: 0.1, air: 4, has: ['whale'], quiet: true }),
+  room('ab7', 'abyss', 7, 15, 2, 2, 'flood', { water: 0.4, air: 1, has: ['bell'] }),
+  // A mina, embaixo dos cristais.
+  room('mi1', 'mine', 12, 12, 3, 1, 'mine', { has: ['camp'] }),
+  room('mi2', 'mine', 15, 12, 2, 3, 'shaft', { has: ['lift'] }),
+  room('mi3', 'mine', 9, 13, 3, 2, 'mine', { has: ['rails'] }),
+  room('mi4', 'mine', 12, 13, 3, 2, 'mine', { has: ['rails', 'nest'] }),
+  room('mi5', 'mine', 11, 15, 4, 1, 'mine', { has: ['cavein'], quiet: true }),
+  room('mi6', 'mine', 15, 15, 3, 2, 'cave', { has: ['drill'] }),
+  room('mi7', 'mine', 9, 15, 2, 2, 'flood', { water: 0.6, quiet: true }),
+  // Os cogumelos gigantes, embaixo do pântano.
+  room('fu1', 'fungi', 18, 11, 3, 2, 'caps', { sink: 1 }),
+  room('fu2', 'fungi', 21, 12, 2, 2, 'caps', { sink: 1, has: ['nest'] }),
+  room('fu3', 'fungi', 17, 13, 4, 2, 'caps', { sink: 1, has: ['eldercap'] }),
+  room('fu4', 'fungi', 21, 14, 3, 2, 'caps', { sink: 1, has: ['ring'], water: 0.86 }),
+  room('fu5', 'fungi', 18, 15, 3, 2, 'caps', { sink: 1, has: ['shrine'] }),
+  room('fu6', 'fungi', 21, 16, 4, 1, 'cave', { quiet: true }),
+  // A colmeia vazia, embaixo do cemitério.
+  room('cm1', 'hive', 24, 13, 4, 2, 'comb', { has: ['queen'] }),
+  room('cm2', 'hive', 24, 15, 3, 1, 'comb', { quiet: true }),
+  room('cm3', 'hive', 27, 15, 2, 2, 'comb', { has: ['honeyfall'], water: 0.74 }),
+  room('cm4', 'hive', 25, 16, 2, 1, 'comb', { has: ['nest'] }),
+  // As copas, em cima do bosque.
+  room('cp1', 'canopy', 18, 4, 4, 1, 'boughs', {}),
+  room('cp2', 'canopy', 18, 2, 3, 2, 'boughs', { has: ['treehouse'] }),
+  room('cp3', 'canopy', 21, 2, 2, 2, 'boughs', { has: ['nest'] }),
+  room('cp4', 'canopy', 17, 0, 4, 2, 'boughs', { has: ['bloom'], quiet: true }),
+  room('cp5', 'canopy', 21, 0, 3, 2, 'boughs', { has: ['idol'] }),
+  // O planalto dos ventos, em cima das ruínas.
+  room('pl1', 'plains', 22, 4, 3, 1, 'open', { has: ['windmill'], rough: 0.2 }),
+  room('pl2', 'plains', 25, 4, 3, 1, 'open', { has: ['balloon'], rough: 0.3 }),
+  room('pl3', 'plains', 23, 2, 5, 2, 'dune', { has: ['monoliths'], rough: 0.5, bare: true }),
+  room('pl4', 'plains', 24, 0, 4, 2, 'open', { has: ['windmill'], rough: 0.5, quiet: true }),
+  room('pl5', 'plains', 28, 0, 4, 2, 'open', { has: ['observatory'], rough: 0.4 }),
+  room('pl6', 'plains', 32, 1, 3, 2, 'cliff', { has: ['bridge'], quiet: true }),
+  // O bosque queimado, embaixo da cratera.
+  room('qu1', 'ashwood', 29, 10, 3, 2, 'forest', { has: ['watch'], rough: 0.5 }),
+  room('qu2', 'ashwood', 32, 11, 4, 2, 'forest', { rough: 0.6, sink: 0.85, quiet: true }),
+  room('qu3', 'ashwood', 28, 12, 4, 2, 'forest', { has: ['hamlet'], rough: 0.4 }),
+  room('qu4', 'ashwood', 32, 13, 4, 1, 'forest', { has: ['graves'], rough: 0.3 }),
+  room('qu5', 'ashwood', 29, 14, 4, 2, 'forest', { has: ['sprout', 'lake'], rough: 0.5 }),
+  // As dunas de vidro, a leste da cratera.
+  room('du1', 'dunes', 36, 6, 4, 2, 'dune', { has: ['fulgur'], rough: 0.6 }),
+  room('du2', 'dunes', 40, 5, 4, 2, 'dune', { has: ['colossus'], rough: 0.8, bare: true, quiet: true }),
+  room('du3', 'dunes', 36, 8, 3, 2, 'built', { has: ['tomb', 'mural'] }),
+  room('du4', 'dunes', 39, 8, 3, 2, 'dune', { has: ['oasis'], rough: 0.5, water: 0.84 }),
+  room('du5', 'dunes', 42, 7, 4, 2, 'dune', { has: ['fulgur'], rough: 1, bare: true, quiet: true }),
+  room('du6', 'dunes', 36, 10, 4, 2, 'cave', { has: ['statues'] }),
+  room('du7', 'dunes', 40, 10, 4, 2, 'built', { has: ['hourglass'] }),
 ];
 
 /** Salas vizinhas que se ligam pela beira. O lado sai da posição das duas; `at` escolhe o ponto, de 0 a 1, no trecho em comum. */
@@ -126,21 +200,33 @@ export const DOORS: readonly (readonly [string, string, number?])[] = [
   ['cr1', 'cr2', 0.5], ['cr1', 'cr3', 0.5], ['cr3', 'cr4', 0.6], ['cr2', 'cr4', 0.4],
   ['cr5', 'ct1', 0.4], ['cr5', 'ct3', 0.6], ['ct1', 'ct2', 0.3], ['ct1', 'ct3', 0.7], ['ct1', 'ct4', 0.7], ['ct1', 'ct5', 0.4], ['ct2', 'ct4', 0.6], ['ct2', 'ct6'], ['ct3', 'ct5', 0.5], ['ct4', 'ct5', 0.8],
   ['ct6', 'te1', 0.5], ['ct4', 'te1', 0.3], ['te1', 'te2', 0.3],
+  ['sa1', 'co3', 0.5], ['sa1', 'ca1', 0.7], ['sa1', 'sa2', 0.3], ['sa1', 'sa3', 0.5], ['sa1', 'sa4', 0.3], ['sa2', 'sa3', 0.85], ['sa2', 'sa6', 0.25], ['sa3', 'ca3', 0.8], ['sa3', 'sa7', 0.6], ['sa4', 'sa5', 0.7], ['sa5', 'co1', 0.2], ['sa5', 'co3', 0.5], ['sa6', 'sa7', 0.8], ['sa7', 'ca3', 0.6],
+  ['ab1', 're2', 0.6], ['ab1', 'ab2', 0.5], ['ab1', 'ab3', 0.3], ['ab2', 're4', 0.5], ['ab2', 'ab4', 0.4], ['ab2', 'ab5', 0.4], ['ab3', 'ab4', 0.7], ['ab3', 'ab6', 0.6], ['ab4', 'ab6', 0.7], ['ab4', 'ab7', 0.3], ['ab5', 'ct3', 0.4], ['ab5', 'mi3', 0.75], ['ab5', 'ab7', 0.6], ['ab7', 'mi7', 0.75],
+  ['mi1', 'ct4', 0.6], ['mi1', 'ct5', 0.5], ['mi1', 'mi2', 0.5], ['mi1', 'mi4', 0.3], ['mi2', 'mi4', 0.7], ['mi2', 'mi6', 0.5], ['mi2', 'fu3', 0.8], ['mi3', 'ct5', 0.7], ['mi3', 'mi4', 0.4], ['mi3', 'mi7', 0.4], ['mi4', 'mi5', 0.7], ['mi5', 'mi6', 0.5], ['mi5', 'mi7', 0.5], ['mi6', 'fu5', 0.7],
+  ['fu1', 'pa3', 0.3], ['fu1', 'pa4', 0.5], ['fu1', 'fu3', 0.6], ['fu2', 'pa4', 0.6], ['fu2', 'os3', 0.5], ['fu2', 'fu3', 0.5], ['fu2', 'fu4', 0.4], ['fu3', 'fu4', 0.6], ['fu3', 'fu5', 0.5], ['fu4', 'fu6', 0.3], ['fu4', 'cm1', 0.5], ['fu5', 'fu6', 0.5],
+  ['cm1', 'os3', 0.4], ['cm1', 'os4', 0.6], ['cm1', 'cm2', 0.3], ['cm1', 'cm3', 0.5], ['cm1', 'qu3', 0.6], ['cm2', 'cm3', 0.5], ['cm2', 'cm4', 0.6], ['cm3', 'qu5', 0.5], ['cm4', 'fu6', 0.5],
+  ['cp1', 'bo2', 0.5], ['cp1', 'bo5', 0.6], ['cp1', 'pi5', 0.5], ['cp1', 'pl1', 0.5], ['cp1', 'cp2', 0.3], ['cp1', 'cp3', 0.5], ['cp2', 'cp3', 0.7], ['cp2', 'cp4', 0.4], ['cp3', 'cp5', 0.5], ['cp3', 'pl3', 0.8], ['cp4', 'pi4', 0.6], ['cp4', 'cp5', 0.75],
+  ['pl1', 'ru2', 0.5], ['pl1', 'pl2', 0.5], ['pl1', 'pl3', 0.6], ['pl2', 'ru3', 0.3], ['pl2', 'vu2', 0.5], ['pl3', 'pl4', 0.3], ['pl3', 'vu4', 0.8], ['pl4', 'cp5', 0.8], ['pl4', 'pl5', 0.7], ['pl5', 'vu4', 0.3], ['pl5', 'pl6', 0.6],
+  ['qu1', 'vu5', 0.5], ['qu1', 'os2', 0.7], ['qu1', 'cr4', 0.5], ['qu1', 'qu2', 0.5], ['qu1', 'qu3', 0.4], ['qu2', 'qu4', 0.4], ['qu2', 'du6', 0.5], ['qu3', 'qu4', 0.6], ['qu3', 'qu5', 0.6], ['qu4', 'qu5', 0.5],
+  ['du1', 'cr2', 0.6], ['du1', 'du2', 0.5], ['du1', 'du3', 0.4], ['du1', 'du4', 0.5], ['du2', 'du5', 0.6], ['du3', 'du4', 0.8], ['du3', 'du6', 0.6], ['du4', 'du5', 0.5], ['du4', 'du7', 0.6], ['du6', 'du7', 0.7],
 ];
 
 /** Passagens por onde a água de cima cai na sala de baixo: quem nada sobe e desce por elas. */
-export const FALLS: readonly string[] = ['co1-co4', 'co4-re1', 're1-re2', 're3-re5', 're3-re4', 'pa1-pa3', 'pa2-pa4'];
+export const FALLS: readonly string[] = ['co1-co4', 'co4-re1', 're1-re2', 're3-re5', 're3-re4', 'pa1-pa3', 'pa2-pa4', 'ab1-re2', 'ab2-re4', 'ab1-ab3', 'ab2-ab4', 'ab3-ab6', 'ab4-ab6', 'ab5-ct3', 'ab5-ab7'];
 
 /** Tocas que cortam caminho por dentro da terra, entre duas salas quaisquer. */
 export const BURROWS: readonly (readonly [string, string])[] = [
   ['co1', 'vi1'], ['co2', 're3'], ['vi1', 'cr5'], ['ca1', 'co3'], ['ca2', 'vi2'], ['va1', 'pi6'], ['va2', 'va3'], ['va4', 'ct3'], ['va5', 'pi4'], ['bo1', 'ct2'], ['bo2', 'pi4'], ['bo4', 'pa3'],
   ['bo5', 'pa1'], ['pa2', 'os3'], ['ru1', 'os1'], ['ru2', 'bo3'], ['ru3', 'ru5'], ['ru4', 'vu2'], ['os2', 'cr3'], ['os4', 'cr4'], ['vu1', 'vu3'], ['vu4', 'cr2'], ['cr1', 'vu5'], ['ct5', 're5'], ['ct6', 'os1'],
   ['re4', 'ct3'], ['re2', 'co5'], ['pi3', 'pi5'], ['te1', 'va2'], ['pi2', 'va1'],
+  ['sa2', 'sa4'], ['sa6', 'pi6'], ['sa7', 'ca1'], ['ab3', 'co4'], ['ab6', 'mi7'], ['mi1', 'va4'], ['mi5', 'ct6'], ['mi6', 'bo4'], ['fu3', 'ct6'], ['fu6', 'os1'], ['cm2', 'pa4'], ['cm4', 'vu5'],
+  ['cp4', 'pi3'], ['cp3', 'bo3'], ['pl3', 'ru1'], ['pl4', 'cp2'], ['pl6', 'vu3'], ['pl5', 'cr1'], ['qu2', 'cr3'], ['qu5', 'os2'], ['qu4', 'fu2'], ['du3', 'cr4'], ['du2', 'du4'], ['du5', 'du7'], ['du6', 'qu1'],
 ];
 
 /** Salas com um esconderijo onde dá para dormir. */
 export const SHELTERS: readonly string[] = [
   'co1', 'co2', 'co5', 'vi2', 'va1', 'va3', 'va4', 'pi1', 'pi3', 'pi5', 'bo1', 'bo4', 'pa1', 'pa3', 'ru1', 'ru4', 'os1', 'os4', 'vu1', 'vu3', 'vu5', 'cr1', 'cr3', 'cr5', 'ct1', 'ct2', 'ct4', 'ct6',
+  'sa1', 'sa4', 'sa6', 'ab5', 'mi1', 'mi4', 'mi6', 'fu1', 'fu3', 'fu5', 'cm2', 'cm4', 'cp2', 'cp5', 'pl1', 'pl4', 'pl6', 'qu1', 'qu3', 'qu5', 'du1', 'du4', 'du6',
 ];
 
 /** Uma tela, em tijolos. */
@@ -167,7 +253,7 @@ export interface Door {
   fall?: boolean;
 }
 
-const OUTDOOR: readonly Style[] = ['open', 'forest', 'bowl', 'cliff'];
+const OUTDOOR: readonly Style[] = ['open', 'forest', 'bowl', 'cliff', 'dune', 'boughs'];
 export const outdoor = (r: RoomPlan) => OUTDOOR.includes(r.style);
 
 /** As saídas de uma sala. A altura do chão de cada passagem sai das duas salas juntas, para as duas concordarem. */

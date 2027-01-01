@@ -43,7 +43,7 @@ const BELOW = 26;
 /** Onde o do jogador começa. */
 export const START = 'vi1';
 /** Salas em que os pinguins vivem ou acampam. */
-const havens = (id: string) => { const { region, has } = plan(id); return id === START || region === 'village' || has?.includes('camp') || false; };
+const havens = (id: string) => { const { region, has } = plan(id); return id === START || region === 'village' || has?.some((h) => h === 'camp' || h === 'treehouse' || h === 'oasis' || h === 'balloon') || false; };
 
 const { abs, cos, exp, hypot, max, min, round, sin } = Math;
 const clamp = (v: number, lo: number, hi: number) => max(lo, min(hi, v));
@@ -484,7 +484,7 @@ export class Game implements Fx {
     const storm = wild * sky.force * (0.25 + air * 0.75);
     const mix: Mix = { tempestade: storm, vento: 0.25 * air + abs(sky.wind) * 0.5 * air };
     const night = clamp(1 - sky.day * 1.6, 0, 1) * air * (1 - storm);
-    if (region === 'village' || region === 'valley' || region === 'forest' || region === 'swamp') mix.noite = night * 0.9;
+    if (CRICKETS.includes(region)) mix.noite = night * 0.9;
     const calm = 1 - storm * 0.6;
     const base = PLACES[region];
     if (base) mix[base[0]] = max(mix[base[0]] ?? 0, base[1] * calm * (base[0] === 'mata' ? 1 - night * 0.6 : 1));
@@ -507,9 +507,12 @@ export class Game implements Fx {
   }
 }
 /** O som de fundo de cada região, e o quanto dele. */
+/** Onde há quem cante à noite. */
+const CRICKETS: readonly RegionKey[] = ['village', 'valley', 'forest', 'swamp', 'canopy', 'plains'];
 const PLACES: Partial<Record<RegionKey, [Bed, number]>> = {
   coast: ['mar', 1], reef: ['mar', 0.8], village: ['mar', 0.4], valley: ['vento', 0.8], peaks: ['vento', 1], forest: ['mata', 1], swamp: ['brejo', 1],
   bones: ['brejo', 0.55], ruins: ['vento', 0.7], crystal: ['gruta', 1], crater: ['vulcao', 0.4], volcano: ['vulcao', 1], temple: ['templo', 1],
+  salt: ['vento', 0.75], abyss: ['mar', 0.5], mine: ['gruta', 1], fungi: ['brejo', 0.7], hive: ['brejo', 0.35], canopy: ['mata', 1], plains: ['vento', 0.55], ashwood: ['vento', 0.5], dunes: ['vento', 1],
 };
 const screenX = (s: Screen, k: number) => s.x + ((k * 137) % Math.max(1, s.width));
 const GLOWS: Partial<Record<string, [number, number, number]>> = {};

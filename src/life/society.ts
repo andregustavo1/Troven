@@ -406,7 +406,9 @@ export abstract class Society extends Senses {
     for (const { to } of scene.haunts) if (to && to !== best && inside(to) && (open.includes(to) || scene.way(being, to) === to)) {
       const kindly: number = range ? 1 : bound(being) ? (plan(to).region === plan(being.home).region ? 1 : 0.12) : being.role ? 1 : this.s.homes[plan(to).region] ? 1 : 0.3;
       const lure: number = being.places[to] ? max(0.05, 0.9 + worthOf(being, to, hunger) * 1.4) : 0.55 + temper.curious;
-      const k: number = kindly * lure * (being.trail.includes(to) ? 0.3 : 1) * (0.25 + this.random());
+      // Há lugares por onde quase ninguém passa.
+      const empty: number = plan(to).quiet && !being.places[to] ? 0.4 : 1;
+      const k: number = kindly * empty * lure * (being.trail.includes(to) ? 0.3 : 1) * (0.25 + this.random());
       if (k > top) [best, top] = [to, k];
     }
     if (!best) return false;

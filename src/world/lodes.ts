@@ -26,6 +26,15 @@ const LODES: Readonly<Record<RegionKey, readonly Lode[]>> = {
   volcano: [['obsidiana', 2], ['pyro', 2]],
   crater: [['pedra', 1.4], ['meteorito', 0.8, 'hard'], ['ferro', 0.6]],
   temple: [['pedra', 1.6], ['ouro', 0.5, 'hard']],
+  salt: [['pedra', 1.6], ['concha', 1.2], ['madeira', 1], ['osso', 0.6]],
+  abyss: [['coral', 2, 'sea'], ['concha', 1, 'sea'], ['obsidiana', 0.5, 'sea'], ['meteorito', 0.12, 'sea']],
+  mine: [['ferro', 3], ['pedra', 2], ['madeira', 1.2], ['ouro', 0.4, 'hard'], ['diamante', 0.18, 'hard']],
+  fungi: [['resin', 1.6], ['bambu', 1.2], ['madeira', 1]],
+  hive: [['resin', 3], ['pedra', 0.8], ['madeira', 0.5]],
+  canopy: [['bambu', 2.6], ['madeira', 2.4], ['resin', 1.6]],
+  plains: [['madeira', 2], ['pedra', 1.6], ['bambu', 1]],
+  ashwood: [['madeira', 1.6], ['pyro', 1], ['obsidiana', 0.6], ['osso', 0.8]],
+  dunes: [['pedra', 2], ['osso', 1.4], ['ferro', 0.7], ['ouro', 0.22, 'hard'], ['meteorito', 0.16, 'hard']],
 };
 /** Só há destes nestas salas, desde o começo do mundo. */
 const TREASURES: readonly (readonly [room: string, item: Item])[] = [

@@ -10,6 +10,10 @@ import { between, chance, dice, hills, noise, seedOf, wave, type Dice } from './
 
 /** Um lugar plano: meio do chão, largura e altura livres, em pixels. */
 export interface Place { x: number; y: number; wide: number; tall: number }
+/** Chapéu de cogumelo gigante em que se pisa: meio, alto, meia largura e o chão de onde sobe; sem `base`, é uma orelha presa ao pé, para o lado `side`. */
+export interface Cap { x: number; y: number; r: number; base: number; side: 1 | -1; hue: number }
+/** Bolsa de ar debaixo d'água: meio, a linha da água nela e a largura. */
+export interface Bubble { x: number; y: number; wide: number }
 /** Boca de um túnel; entra-se empurrando para o lado `side`. */
 export interface Burrow { key: string; to: string; x: number; y: number; side: 1 | -1 }
 
@@ -21,13 +25,20 @@ export interface Site {
   burrows: readonly Burrow[];
   /** 1 onde há parede no fundo; 0 onde se vê o céu. */
   back: Uint8Array;
-  /** Lugares planos, do mais largo ao mais estreito. */
+  /** Lugares planos, do mais largo ao mais estreito; e os do fundo d'água. */
   floors: readonly Place[];
+  beds: readonly Place[];
   /** Esconderijos: buracos com uma entrada só. */
   hollows: readonly Place[];
   marks: ReadonlyMap<Landmark, Place>;
   /** Troncos de árvore: meio, alto, pé e largura. */
   trunks: readonly { x: number; y0: number; y1: number; r: number }[];
+  caps: readonly Cap[];
+  air: readonly Bubble[];
+  /** Onde a rocha é madeira, nas copas: 1 é galho, 2 é tronco. */
+  wood: Uint8Array | null;
+  /** Escoras das minas: meio, teto e chão. */
+  props: readonly { x: number; y0: number; y1: number; r: number }[];
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -37,7 +48,15 @@ const SOFT = [RISE, FALL, RISE_LOW, RISE_HIGH, FALL_HIGH, FALL_LOW];
 /** Largura de chão plano, em tijolos, que cada marco pede. */
 const NEEDS: Partial<Record<Landmark, number>> = {
   wreck: 20, igloos: 26, market: 14, throne: 16, giant: 24, ribcage: 18, gate: 8, arena: 28, bigTree: 10, forge: 40, meteor: 14, hearth: 8, tower: 6, camp: 8, nest: 8, statues: 12,
+  ark: 34, pier: 18, saltmen: 16, city: 30, vents: 16, whale: 36, bell: 9, rails: 18, lift: 12, drill: 20, cavein: 14, eldercap: 20, ring: 14, queen: 18, honeyfall: 10,
+  bloom: 14, treehouse: 16, windmill: 13, observatory: 20, monoliths: 26, balloon: 18, hamlet: 28, sprout: 9, watch: 9, colossus: 36, hourglass: 15, oasis: 20, fulgur: 10, tomb: 18,
 };
+/** As regiões do mapa de fora, feitas depois: nelas o marco procura o canto mais alto do salão. */
+const OUTER: readonly string[] = ['salt', 'abyss', 'mine', 'fungi', 'hive', 'canopy', 'plains', 'ashwood', 'dunes'];
+/** Regiões em que o chão se alisa embaixo dos marcos, para eles não ficarem com um lado no ar. */
+const LEVEL = ['salt', 'plains', 'ashwood', 'dunes'];
+/** Onde o chão fica debaixo d'água, os marcos também ficam. */
+const SUNK = ['reef', 'abyss'];
 
 export function build(id: string): Site {
   const plan = planOf(id);
@@ -52,7 +71,7 @@ export function build(id: string): Site {
 
 interface Spot { c: number; r: number }
 
-class Maker {
+export class Maker {
   readonly land: Terrain;
   readonly back: Uint8Array;
   readonly doors: Door[];
@@ -62,6 +81,12 @@ class Maker {
   private hollows: Place[] = [];
   private burrows: Burrow[] = [];
   private trunks: { x: number; y0: number; y1: number; r: number }[] = [];
+  private caps: Cap[] = [];
+  private air: Bubble[] = [];
+  private wood: Uint8Array | null = null;
+  private props: { x: number; y0: number; y1: number; r: number }[] = [];
+  /** Onde se pisa para usar as saídas de cima e de baixo: o pé do cipó e a boca do poço. */
+  private feet = new Map<string, Spot>();
   /** Colunas em que não se mexe mais: saídas e poços. */
   private kept: Uint8Array;
 
@@ -78,7 +103,8 @@ class Maker {
   make(): Site | null {
     const { plan } = this;
     ({ open: () => this.open(), forest: () => this.open(), bowl: () => this.open(), cave: () => this.cave(), flood: () => this.cave(), ribs: () => this.ribs(),
-      built: () => this.built(), cliff: () => this.cliff(), shaft: () => this.shaft(), temple: () => this.temple() })[plan.style]();
+      built: () => this.built(), cliff: () => this.cliff(), shaft: () => this.shaft(), temple: () => this.temple(),
+      dune: () => this.open(), boughs: () => this.open(), mine: () => this.mine(), caps: () => this.grove(), comb: () => this.comb() })[plan.style]();
     this.digMouths();
     this.shelter();
     this.exits();
@@ -89,9 +115,11 @@ class Maker {
     if (!nav) return null;
     this.plant(false);
     // O que o conserto abriu abaixo da linha d'água também se enche.
-    if (plan.water !== undefined) { this.land.fill(Math.round(plan.water * this.rows)); nav.soak(); }
+    if (plan.water !== undefined) { this.land.fill(Math.round(plan.water * this.rows)); this.bubbles(); nav.soak(); }
     const floors = this.level();
-    return { plan, land: this.land, nav, doors: this.doors, burrows: this.burrows, back: this.back, floors, hollows: this.hollows, marks: this.landmarks(floors), trunks: this.trunks };
+    const beds = this.level(true);
+    const marks = this.landmarks(SUNK.includes(plan.region) ? [...floors, ...beds] : floors);
+    return { plan, land: this.land, nav, doors: this.doors, burrows: this.burrows, back: this.back, floors, beds, hollows: this.hollows, marks, trunks: this.trunks, caps: this.caps, air: this.air, wood: this.wood, props: this.props };
   }
 
   // ------------------------------------------------------------------ ferramentas
@@ -104,6 +132,11 @@ class Maker {
   }
 
   /** Abre um vão dentro da terra: fica com parede no fundo. */
+  /** Uma tábua de ponta a ponta do vão: não entra na rocha. */
+  private plank(c0: number, r: number, c1: number) {
+    for (let c = Math.max(0, c0); c <= Math.min(this.cols - 1, c1); c++) if (this.at(c, r) === AIR) this.land.set(c, r, LEDGE);
+  }
+
   private dig(c0: number, r0: number, c1: number, r1: number) {
     for (let r = Math.max(0, r0); r <= Math.min(this.rows - 1, r1); r++) for (let c = Math.max(0, c0); c <= Math.min(this.cols - 1, c1); c++) {
       if (this.at(c, r) === ROCK) this.back[r * this.cols + c] = 1;
@@ -194,12 +227,14 @@ class Maker {
     const a = left?.at ?? (wet ? rows - 4 : clamp((right?.at ?? usual) + Math.round(between(random, -3, 3)), 10, rows - 6));
     const b = right?.at ?? (wet ? rows - 4 : clamp((left?.at ?? usual) + Math.round(between(random, -3, 3)), 10, rows - 6));
     const rough = plan.rough ?? 0.5;
-    const amp = 1.5 + rough * (plan.h > 1 && plan.style !== 'bowl' ? 17 : 6);
+    const amp = plan.bare ? rough * 9 : 1.5 + rough * (plan.h > 1 && plan.style !== 'bowl' ? 17 : 6);
     const line: number[] = [];
     for (let c = 0; c < cols; c++) {
       const near = smooth(Math.min(c - 3, cols - 4 - c) / 16);
       let y = a + (b - a) * smooth(c / (cols - 1)) + (hills(c / 30, seed % 9973) - 0.5) * 2 * amp * near;
       if (plan.style === 'bowl') y += near ** 1.3 * Math.sin((Math.PI * c) / cols) ** 2 * (rows - 5 - Math.max(a, b));
+      // O meio afunda: um vale, ou a altura de que os chapéus precisam.
+      if (plan.sink) y += near ** 1.3 * plan.sink * Math.max(0, rows - 6 - Math.max(a, b)) * (0.55 + 0.45 * Math.sin((Math.PI * c) / cols) ** 2);
       // Em parte do caminho o morro vira degraus.
       const step = 3 + Math.floor(wave(c / 37, seed % 7919) * 2.5);
       const hard = rough > 0.25 ? smooth((wave(c / 21, seed % 6133) - 0.42) * 6) * near : 0;
@@ -217,6 +252,46 @@ class Maker {
         hold = line[c - way]! - line[c]! > 2 ? 4 : hold - 1;
       }
     }
+    // Um lago raso, com ilhas secas aqui e ali: o céu inteiro cabe nele.
+    if (plan.bare && wet) for (let c = 0; c < cols; c++) {
+      const near = smooth(Math.min(c - 8, cols - 9 - c) / 22);
+      line[c] = Math.round(line[c]! + (Math.round(plan.water! * rows) + 1 - (hills(c / 26, seed % 4001) > 0.63 ? 2 : 0) - line[c]!) * near);
+    }
+    this.clear(line);
+    this.plateaus(line);
+    if (plan.sink || LEVEL.includes(plan.region)) this.even(line);
+    return line;
+  }
+
+  /** Um trecho plano para cada marco da sala, na altura do ponto mais alto dele. */
+  private plateaus(line: number[]) {
+    const { cols, plan } = this;
+    if (!LEVEL.includes(plan.region)) return;
+    for (const mark of plan.has ?? []) {
+      if (mark === 'oasis') continue;
+      const half = Math.ceil((NEEDS[mark] ?? 5) / 2) + 1;
+      let [at, top] = [-1, Infinity];
+      for (let c = half + 12; c < cols - half - 12; c++) {
+        if (this.busy(c - half - 2, c + half + 2)) continue;
+        const span = line.slice(c - half, c + half + 1);
+        const d = Math.max(...span) - Math.min(...span) + Math.abs(c / cols - 0.5) * 9;
+        if (d < top) [at, top] = [c, d];
+      }
+      if (at < 0) continue;
+      line.fill(Math.min(...line.slice(at - half, at + half + 1)), at - half, at + half + 1);
+      for (let c = at - half; c <= at + half; c++) this.kept[c] = 1;
+    }
+  }
+
+  /** Nenhum degrau: só ladeiras. */
+  private even(line: number[]) {
+    for (let c = 1; c < line.length; c++) line[c] = Math.min(line[c]!, line[c - 1]! + 1);
+    for (let c = line.length - 2; c >= 0; c--) line[c] = Math.min(line[c]!, line[c + 1]! + 1);
+  }
+
+  /** Deixa livre e plano o que fica perto das saídas de cima e de baixo. */
+  private clear(line: number[]) {
+    const { cols } = this;
     // Embaixo do cipó que sobe para outra sala, nada no caminho.
     for (const d of this.doors) if (d.side === 'up') for (let c = d.at - 4; c <= d.at + 4; c++) if (c >= 0 && c < cols) this.kept[c] = 1;
     // Em volta de um poço, chão plano.
@@ -224,12 +299,41 @@ class Maker {
       line[c] = line[clamp(d.at, 0, cols - 1)]!;
       this.kept[c] = 1;
     }
+  }
+
+  /** Dunas: subida mansa do lado do vento, descida mais curta do outro, sem degrau nenhum; no mais fundo delas, o oásis. */
+  private ridges(): number[] {
+    const { cols, rows, plan, seed, random } = this;
+    const [left, right] = [this.side('left')[0], this.side('right')[0]];
+    const usual = rows - 8 - (plan.h - 1) * 6;
+    const a = left?.at ?? clamp((right?.at ?? usual) + Math.round(between(random, -4, 4)), 12, rows - 6);
+    const b = right?.at ?? clamp((left?.at ?? usual) + Math.round(between(random, -4, 4)), 12, rows - 6);
+    const amp = 3 + (plan.rough ?? 0.5) * (plan.h > 1 ? 16 : 6);
+    const line = Array.from({ length: cols }, (_, c) => {
+      const near = smooth(Math.min(c - 3, cols - 4 - c) / 18);
+      const u = c / 41 + wave(c / 60, seed % 991) * 0.9;
+      const t = u - Math.floor(u);
+      const crest = (t < 0.66 ? smooth(t / 0.66) : smooth((1 - t) / 0.34)) * (0.4 + chance(Math.floor(u), 4, seed % 9973) * 0.6);
+      return clamp(Math.round(a + (b - a) * smooth(c / (cols - 1)) - (crest - 0.3) * amp * near), 9, rows - 4);
+    });
+    this.clear(line);
+    this.plateaus(line);
+    this.even(line);
+    if (plan.water !== undefined) {
+      const wet = Math.round(plan.water * rows);
+      let [at, top] = [cols >> 1, Infinity];
+      for (let c = 30; c < cols - 30; c++) { const d = Math.abs(line[c]! - wet) + Math.abs(c - cols / 2) * 0.04; if (d < top && !this.busy(c - 24, c + 24)) [at, top] = [c, d]; }
+      // A bacia, as margens planas de cada lado, e daí em diante as dunas de volta.
+      for (let c = 0; c < cols; c++) { const d = Math.abs(c - at); line[c] = d < 17 ? wet + Math.round(5 * (1 - (d / 17) ** 2)) : d < 38 ? wet - 1 : Math.min(wet - 1, Math.max(line[c]!, wet + 37 - d)); }
+      this.even(line);
+      for (let c = at - 24; c <= at + 24; c++) if (c >= 0 && c < cols) this.kept[c] = 1;
+    }
     return line;
   }
 
   private open() {
-    const { cols, rows, plan, random } = this;
-    const line = this.skyline();
+    const { cols, rows, plan } = this;
+    const line = plan.style === 'dune' ? this.ridges() : this.skyline();
     for (let c = 0; c < cols; c++) this.fill(c, line[c]!, c, rows - 1);
     // Do lado sem saída, um paredão.
     for (const side of [-1, 1] as const) {
@@ -241,8 +345,16 @@ class Maker {
       }
     }
     if (plan.style === 'forest') this.trees(line);
-    else if (plan.h > 1) this.shelves(line);
-    if (plan.h === 1 && plan.region !== 'village') this.boulders(line);
+    else if (plan.style === 'boughs') this.crowns(line);
+    else if (plan.region === 'plains' && !plan.bare) this.stools(line, Math.round(plan.w * 2.1), (c) => (c < 9 || c > cols - 10 ? line[c]! : 4));
+    else if (plan.h > 1 && !plan.bare && plan.style !== 'dune') this.shelves(line);
+    if (plan.h === 1 && plan.region !== 'village' && plan.region !== 'plains' && !plan.bare && plan.style !== 'boughs') this.boulders(line);
+    this.cellars(line);
+  }
+
+  /** O que há debaixo do chão: bolsões com entrada pela superfície e os corredores das outras saídas dos lados. */
+  private cellars(line: number[]) {
+    const { cols, rows, plan, random } = this;
     const under = [...this.side('left').slice(1), ...this.side('right').slice(1)];
     // Bolsões debaixo do chão, com entrada pela superfície: abrigo para quem foge.
     const pockets = under.length ? 0 : plan.style === 'bowl' ? 2 : plan.w > 1 ? Math.round(plan.w * 0.6) : 0;
@@ -305,7 +417,7 @@ class Maker {
         for (let x = c; x < c + wide; x++) {
           const u = Math.min(x - c, c + wide - 1 - x);
           this.fill(x, r + (u < 1 ? 1 : 0), x, r + Math.min(u, 1 + Math.round(wave(x / 3, s) * 2.6)));
-          const trunk = 3 + Math.round(wave(x / 4, s + 1) * 3);
+          const trunk = Math.min((wide >> 1) - 1, 3 + Math.round(wave(x / 4, s + 1) * 3));
           if (u >= trunk) for (let y = r; y < (n ? top + 1 : line[x]!); y++) this.back[y * cols + x] = 1;
         }
         const hang = random() < 0.5 ? c - 1 : c + wide;
@@ -395,6 +507,211 @@ class Maker {
     for (const a of spots) for (const b of spots) if (a !== b && a.c < b.c && cost(a, b) < 62 && random() < 0.3) this.tunnel(a, b, 5);
     for (const d of this.doors) this.lead(d, spots);
     this.stones();
+  }
+
+  /** Mina: galerias deitadas e escoradas, poços de escada entre elas, salões onde se cavou mais e túneis que não deram em nada. */
+  private mine() {
+    const { cols, rows, plan, random } = this;
+    this.fill(0, 0, cols - 1, rows - 1);
+    const sides = [...this.side('left'), ...this.side('right')];
+    const levels: number[] = [];
+    const apart = (r: number) => levels.every((q) => Math.abs(q - r) >= 11);
+    for (const d of sides) if (apart(d.at)) levels.push(d.at);
+    for (let r = rows - 5; r > 9; r -= 13) if (apart(r)) levels.push(r);
+    levels.sort((p, q) => p - q);
+    const spots: Spot[] = [];
+    const halls = levels.map((at) => {
+      const reaches = (side: 'left' | 'right') => this.side(side).some((d) => d.at === at);
+      const [x0, x1] = [reaches('left') ? 0 : Math.round(between(random, 4, cols * 0.14)), reaches('right') ? cols - 1 : Math.round(cols - between(random, 5, cols * 0.14))];
+      const s = Math.floor(random() * 9999);
+      const floor: number[] = [];
+      for (let c = 0; c < cols; c++) {
+        const near = smooth(Math.min(c - 5, cols - 6 - c) / 14);
+        floor.push(clamp(at + Math.round((hills(c / 46, s) - 0.5) * 7 * near), 9, rows - 4));
+        if (c >= x0 && c <= x1) this.dig(c, floor[c]! - 6 - Math.round(wave(c / 9, s + 1) * 1.3), c, floor[c]! - 1);
+      }
+      const n = Math.max(1, Math.round((x1 - x0) / 52));
+      for (let k = 0; k < n; k++) {
+        const c = Math.round(x0 + ((k + between(random, 0.3, 0.7)) / n) * (x1 - x0));
+        const rx = Math.min(between(random, 10, 15), c - 4, cols - 5 - c);
+        if (rx > 6) this.chamber(c, floor[c]!, rx, between(random, 5, 6.5));
+        spots.push({ c, r: floor[c]! });
+      }
+      return { x0, x1, floor };
+    });
+    halls.forEach((a, k) => {
+      const b = halls[k + 1];
+      if (b) for (let q = 0, n = Math.max(1, Math.round(plan.w * 0.7)); q < n; q++) {
+        const [lo, hi] = [Math.max(a.x0, b.x0) + 5, Math.min(a.x1, b.x1) - 5];
+        const c = Math.round(lo + ((q + between(random, 0.2, 0.8)) / n) * (hi - lo));
+        if (this.busy(c - 4, c + 4)) continue;
+        this.well(c, a.floor[c]!, b.floor[c]!, 5);
+        this.cover(c, a.floor[c]!);
+        for (let x = c - 4; x <= c + 4; x++) this.kept[x] = 1;
+      }
+      // Um veio que alguém seguiu até acabar.
+      if (random() < 0.8) {
+        const way = random() < 0.5 ? 1 : -1;
+        const c = Math.round(between(random, cols * 0.25, cols * 0.75));
+        const end = { c: clamp(c + way * Math.round(between(random, 15, 22)), 8, cols - 9), r: clamp(a.floor[c]! + Math.round(between(random, 4, 8)) * (k === halls.length - 1 || a.floor[c]! > rows - 12 ? -1 : 1), 9, rows - 4) };
+        if (a.x0 < c && c < a.x1) { this.tunnel({ c, r: a.floor[c]! }, end, 4); this.chamber(end.c, end.r, 6, 3.5); }
+      }
+    });
+    for (const d of this.doors) if (!levels.includes(d.at) || d.side === 'up' || d.side === 'down') this.lead(d, spots);
+    // As escoras, de passo em passo.
+    for (const h of halls) for (let c = h.x0 + 5; c < h.x1 - 4; c += 5 + Math.floor(random() * 3)) {
+      let top = h.floor[c]! - 1;
+      while (top > 1 && this.at(c, top) === AIR) top--;
+      if (h.floor[c]! - top < 9 && random() < 0.82) this.props.push({ x: (c + 0.5) * T, y0: (top + 1) * T, y1: h.floor[c]! * T, r: Math.round(between(random, 12, 15)) });
+    }
+  }
+
+  /** O bosque de cogumelos: um salão só, e chapéus enormes em que se sobe, uns mais altos que os outros. */
+  private grove() {
+    const { cols, rows, plan, seed } = this;
+    const line = this.skyline();
+    this.fill(0, 0, cols - 1, rows - 1);
+    for (let c = 0; c < cols; c++) {
+      const shut = Math.min(this.side('left').length ? 99 : c, this.side('right').length ? 99 : cols - 1 - c);
+      if (shut < 4 + noise(c, 3, seed % 99) * 3) continue;
+      const roof = 3 + Math.round(hills(c / 15, seed % 777) * 7 + (1 - smooth(Math.min(c, cols - 1 - c) / 10)) * 5);
+      this.dig(c, Math.min(roof, line[c]! - 8), c, line[c]! - 1);
+    }
+    for (const d of this.doors) if (d.side === 'up') this.dig(d.at - 2, 0, d.at + 2, line[clamp(d.at, 0, cols - 1)]! - 1);
+    this.stools(line, Math.round(plan.w * 2.4), (c) => { let roof = 0; while (roof < line[c]! && this.at(c, roof) === ROCK) roof++; return roof; });
+    this.cellars(line);
+  }
+
+  /** Plantas enormes, de chapéu largo, em que se sobe: cogumelos no fundo da terra, flores nas planícies. */
+  private stools(line: number[], count: number, roofOf: (c: number) => number) {
+    const { cols, random } = this;
+    const flower = this.plan.region === 'plains';
+    let high = random() < 0.5;
+    for (let k = 0; k < count; k++) {
+      const c = Math.round(((k + between(random, 0.25, 0.75)) / count) * cols);
+      if (c < 9 || c > cols - 10 || this.busy(c - 3, c + 3)) continue;
+      const base = line[c]!;
+      const roof = roofOf(c);
+      const tall = clamp(Math.round((base - roof) * (high ? between(random, 0.58, 0.74) : between(random, 0.26, 0.42))), 5, 26);
+      high = !high;
+      if (base - roof - tall < 5) continue;
+      const [r, half, hue] = [base - tall, flower ? Math.round(between(random, 3, 4.6)) : Math.round(clamp(tall * between(random, 0.34, 0.52), 4, 9)), Math.floor(random() * 3)];
+      for (let x = c - half; x <= c + half; x++) if (this.at(x, r) === AIR) this.land.set(x, r, LEDGE);
+      // Orelhas ou folhas presas ao pé, de um lado e do outro, para subir.
+      let side: 1 | -1 = random() < 0.5 ? 1 : -1;
+      for (let y = base - Math.round(between(random, 4, 5)); y > r + 2; y -= Math.round(between(random, 4, 5))) {
+        for (let x = 0; x < 4; x++) if (this.at(c + side * x, y) === AIR) this.land.set(c + side * x, y, LEDGE);
+        this.caps.push({ x: (c + 0.5 + side * 1.5) * T, y: y * T, r: 17, base: 0, side, hue });
+        side = -side as 1 | -1;
+      }
+      this.caps.push({ x: (c + 0.5) * T, y: r * T, r: (half + 0.5) * T, base: base * T + 4, side, hue });
+      if (!flower && tall > 9 && random() < 0.45) this.vine(c + side * (half - 1), r + 1, Math.min(base - 3, r + Math.round(between(random, 8, 16))));
+      for (let x = c - 2; x <= c + 2; x++) this.kept[x] = 1;
+    }
+  }
+
+  /** Colmeia: favos de seis lados, grandes como salões, abertos uns para os outros; alguns nunca foram abertos. */
+  private comb() {
+    const { cols, rows, plan, random } = this;
+    this.fill(0, 0, cols - 1, rows - 1);
+    const low = plan.h === 1;
+    const [half, tall] = [10, low ? 7 : 7.5];
+    const nx = Math.floor((cols - 6) / 17);
+    const from = (cols - (nx - 1) * 17) / 2;
+    const cells: (Spot & { i: number })[] = [];
+    for (let i = 0; i < nx; i++) for (let j = 0; j < plan.h * 2; j++) {
+      const r = low ? 19 - (i & 1) * 2 : 18 + j * 16 + (i & 1) * 8 - 2;
+      if ((low && j) || r > rows - 4) continue;
+      cells.push({ c: Math.round(from + i * 17), r, i });
+    }
+    const shut = new Set(cells.filter((_, k) => k > 1 && k < cells.length - 2 && random() < 0.13));
+    const open = cells.filter((q) => !shut.has(q));
+    for (const { c, r } of open) for (let x = -half; x <= half; x++) {
+      const k = Math.abs(x) <= half / 2 ? 1 : (half + 0.6 - Math.abs(x)) / (half / 2);
+      this.dig(c + x, Math.round(r - tall - tall * k), c + x, Math.round(r - tall + tall * k) - 1);
+    }
+    // Cada favo se abre para os do lado; os que ficariam sozinhos, para o mais perto.
+    const joined = new Set([open[0]!]);
+    const near = (a: Spot & { i: number }, b: Spot & { i: number }) => (Math.abs(a.i - b.i) === 1 && Math.abs(a.r - b.r) < 10) || (a.i === b.i && Math.abs(a.r - b.r) < 18);
+    for (const a of open) for (const b of open) if (a.i < b.i && near(a, b) && random() < 0.7) this.tunnel(a, b, 5);
+    while (joined.size < open.length) {
+      let best: [Spot & { i: number }, Spot & { i: number }, number] | null = null;
+      for (const a of joined) for (const b of open) { const d = Math.abs(a.c - b.c) + Math.abs(a.r - b.r) * 1.5; if (!joined.has(b) && (!best || d < best[2])) best = [a, b, d]; }
+      this.tunnel(best![0], best![1], 5);
+      joined.add(best![1]);
+    }
+    for (const d of this.doors) this.lead(d, open);
+  }
+
+  /** As copas: troncos que vêm de baixo, galhos grossos como estradas, um de cada lado, e cipós entre eles. */
+  private crowns(line: number[]) {
+    const { cols, rows, plan, random } = this;
+    const wood = (this.wood = new Uint8Array(cols * rows));
+    const put = (c: number, r: number) => { if (c >= 0 && c < cols && this.at(c, r) === AIR) { this.land.set(c, r, ROCK); wood[r * cols + c] = 1; } };
+    const count = Math.round(plan.w * 1.25);
+    for (let k = 0; k < count; k++) {
+      const c = Math.round(((k + between(random, 0.3, 0.7)) / count) * cols);
+      if (this.busy(c - 4, c + 4)) continue;
+      this.trunks.push({ x: (c + 0.5) * T, y0: 0, y1: line[c]! * T + 5, r: between(random, 15, 24) });
+      let side: 1 | -1 = random() < 0.5 ? 1 : -1;
+      // O primeiro galho fica a um pulo do ponto mais alto do chão em volta; passa-se por baixo de todos.
+      for (let r = Math.min(...line.slice(Math.max(0, c - 18), c + 19)) - 5; r > 7; r -= 4 + Math.round(random())) {
+        const long = Math.round(between(random, 12, 24));
+        const s = Math.floor(random() * 999);
+        const rise = between(random, -0.5, 3);
+        const at = (u: number) => Math.round(r - Math.sin((Math.max(0, u) / long) * 1.9) * rise);
+        side = -side as 1 | -1;
+        let reach = 0;
+        for (let u = -2; u <= long; u++) {
+          const x = c + side * u;
+          if (x < 2 || x > cols - 3 || this.busy(x, x) || (u > 2 && [-4, -3, -2, -1, 0, 1, 2, 3, 4, 5].some((v) => this.at(x, at(u) + v) !== AIR))) break;
+          reach = u;
+        }
+        if (reach < 8) continue;
+        // Madeira até perto do fim; a ponta é de folhas, que ainda aguentam quem pisa.
+        const solid = reach - 5 - Math.floor(random() * 3);
+        for (let u = -2; u <= reach; u++) {
+          if (u > solid) { if (this.at(c + side * u, at(solid)) === AIR) this.land.set(c + side * u, at(solid), LEDGE); continue; }
+          for (let v = 0, thick = 2 + Math.round((1 - u / solid) * 1.2 + wave(u / 5, s) * 0.3); v < thick; v++) put(c + side * u, at(u) + v);
+        }
+        if (random() < 0.5) this.vine(c + side * (solid - 1 - Math.floor(random() * 3)), at(solid) + 2, Math.min(line[c]! - 2, r + Math.round(between(random, 7, 15))));
+      }
+    }
+  }
+
+  /** Bolsas de ar presas no teto: dá para atravessar o fundo de fôlego em fôlego. */
+  private bubbles() {
+    const { cols, rows, plan, land, random } = this;
+    if (!plan.air) return;
+    const line = Math.round(plan.water! * rows);
+    const free = (c: number, r: number) => this.at(c, r) !== ROCK;
+    interface Trapped { cells: number[]; c: number; r: number; wide: number }
+    const found: Trapped[] = [];
+    for (let c = 6; c < cols - 6; c += 2) for (let r = line + 7; r < rows - 6; r++) {
+      if (!free(c, r) || free(c, r - 1)) continue;
+      // O ar enche de cima para baixo enquanto a pedra o segura dos lados.
+      for (const deep of [5, 4, 3]) {
+        const seen = new Set([r * cols + c]);
+        const list = [r * cols + c];
+        let [lo, hi, ok] = [c, c, true];
+        for (const i of list) {
+          const [x, y] = [i % cols, Math.floor(i / cols)];
+          [lo, hi] = [Math.min(lo, x), Math.max(hi, x)];
+          if (hi - lo > 30 || x < 3 || x > cols - 4 || y < line + 6) { ok = false; break; }
+          for (const [p, q] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]] as const) { const j = q * cols + p; if (q < r + deep && free(p, q) && !seen.has(j)) { seen.add(j); list.push(j); } }
+        }
+        if (!ok || hi - lo < 6 || list.length < 16) continue;
+        found.push({ cells: list, c: (lo + hi) / 2, r: r + deep, wide: hi - lo + 1 });
+        break;
+      }
+    }
+    const rest = found.map((f) => ({ f, score: random() + f.wide / 90 })).sort((a, b) => b.score - a.score);
+    for (const { f } of rest) {
+      if (this.air.length >= plan.air) break;
+      if (this.air.some((o) => Math.hypot(o.x - f.c * T, o.y - f.r * T) < 300)) continue;
+      for (const i of f.cells) land.flood[i] = 0;
+      this.air.push({ x: (f.c + 0.5) * T, y: f.r * T, wide: f.wide * T });
+    }
   }
 
   /** Da saída até a câmara mais perto. */
@@ -597,7 +914,7 @@ class Maker {
       const to = side < 0 ? wall + long : cols - 1;
       const s = Math.floor(random() * 9999);
       const bridge = random() < 0.2;
-      if (bridge) this.fill(Math.max(4, from - 12), r, Math.min(cols - 5, to + 12), r, LEDGE);
+      if (bridge) this.plank(Math.max(4, from - 12), r, Math.min(cols - 5, to + 12));
       else for (let c = from; c <= to; c++) {
         const tip = side < 0 ? to - c : c - from;
         this.fill(c, r + (tip < 1 ? 1 : 0), c, r + Math.min(1 + tip, 2 + Math.round(wave(c / 4, s) * 2.5)));
@@ -638,8 +955,9 @@ class Maker {
       const mid = Math.round(cols / 2);
       const long = Math.round(between(random, 6, 11));
       const solid = random() < 0.45;
-      if (side < 0) this.fill(0, r, mid - 12 + long, r + (solid ? 1 : 0), solid ? ROCK : LEDGE);
-      else this.fill(mid + 12 - long, r, cols - 1, r + (solid ? 1 : 0), solid ? ROCK : LEDGE);
+      const [from, to] = side < 0 ? [0, mid - 12 + long] : [mid + 12 - long, cols - 1];
+      if (solid) this.fill(from, r, to, r + 1);
+      else this.plank(from, r, to);
       side = -side as 1 | -1;
     }
     for (let k = 0; k < 3; k++) {
@@ -695,6 +1013,7 @@ class Maker {
         for (let k = -3; k <= 3; k++) for (let r = top - 1; r > top - 5; r--) if (this.at(d.at + k, r) === ROCK) this.dig(d.at + k, r, d.at + k, r);
         for (const k of [-3, 3]) this.fill(d.at + k, top, d.at + k, rows - 1);
         for (let k = -2; k <= 2; k++) this.land.set(d.at + k, top, LEDGE);
+        this.feet.set(d.key, { c: d.at, r: top });
         this.land.vines.push({ x: (d.at + 0.5) * T, y0: top * T, y1: rows * T });
       } else {
         const open = outdoor(plan);
@@ -712,11 +1031,13 @@ class Maker {
             for (let k = 3; k < 3 + w; k++) {
               const [x, t] = [d.at + side * k, this.at(d.at + side * k, r)];
               if (x < 0 || x >= cols || (t !== AIR && t !== LEDGE)) continue;
-              if (r < base - 8 - (k & 1)) this.land.set(x, r, ROCK);
-              else this.back[r * cols + x] = 1;
+              if (r < base - 8 - (k & 1)) { this.land.set(x, r, ROCK); if (this.wood) this.wood[r * cols + x] = 2; }
+              // Nas copas, quem chega ao chão é o tronco, pintado por trás.
+              else if (!this.wood) this.back[r * cols + x] = 1;
             }
           }
         }
+        this.feet.set(d.key, { c: d.at, r: base });
         this.land.vines.push({ x: (d.at + 0.5) * T, y0: 0, y1: Math.max(T * 6, base * T - 9) });
       }
     }
@@ -863,7 +1184,9 @@ class Maker {
       if (this.at(c, r) !== AIR || this.at(c, r + 1) !== ROCK || this.at(c, r - 1) !== AIR || this.at(c, r - 2) === ROCK) continue;
       for (const s of [1, -1]) {
         // Degrau de um tijolo para o lado `s`.
-        if (this.at(c + s, r) !== ROCK || this.at(c + s, r - 1) !== AIR || this.at(c - s, r) === ROCK || SOFT.includes(this.at(c - s, r))) continue;
+        // Numa ladeira comprida, a rampa de cima continua na de baixo.
+        const above = this.at(c + s, r - 1);
+        if (this.at(c + s, r) !== ROCK || (above !== AIR && above !== (s > 0 ? RISE : FALL) && above !== (s > 0 ? RISE_LOW : FALL_LOW)) || this.at(c - s, r) === ROCK || SOFT.includes(this.at(c - s, r))) continue;
         const long = this.at(c - s, r) === AIR && this.at(c - s, r + 1) === ROCK && this.at(c - 2 * s, r) === AIR && this.at(c - 2 * s, r + 1) === ROCK && chance(c, r, 3) < 0.7;
         if (long) {
           this.land.set(c, r, s > 0 ? RISE_HIGH : FALL_HIGH);
@@ -937,7 +1260,7 @@ class Maker {
     for (let round = 0; round < 14; round++) {
       const nav = new Nav(this.land);
       const list = this.anchors();
-      let broken: [{ x: number; y: number }, { x: number; y: number }] | null = null;
+      let broken: [typeof list[0], typeof list[0]] | null = null;
       const first = list[0]!;
       const ahead = nav.spread(first, PENGUIN_LEGS);
       for (const other of list.slice(1)) {
@@ -952,11 +1275,13 @@ class Maker {
   }
 
   /** Do ponto alcançado mais perto do destino até ele: um cipó, se for em cima; um corredor, se houver rocha no meio. */
-  private bridge(nav: Nav, from: { x: number; y: number }, to: { x: number; y: number }, round: number) {
+  private bridge(nav: Nav, from: { x: number; y: number }, to: { name: string; x: number; y: number }, round: number) {
     const cost = nav.spread(from, PENGUIN_LEGS);
     let best: Spot | null = null;
     let far = Infinity;
-    const goal = { c: Math.floor(to.x / T), r: Math.round(to.y / T) };
+    const goal = this.feet.get(to.name) ?? { c: Math.floor(to.x / T), r: Math.round(to.y / T) };
+    // Longe das bordas, para não cortar o chão de uma saída.
+    const inside = (c: number) => clamp(c, 6, this.cols - 7);
     for (let i = 0; i < cost.length; i++) {
       if (!Number.isFinite(cost[i]!) || !nav.feet[i]) continue;
       const s = { c: i % this.cols, r: Math.round(nav.feet[i]! / T) };
@@ -969,7 +1294,7 @@ class Maker {
     const up = goal.r < best.r;
     if (Math.abs(c1 - c0) <= 3 + round) {
       // Quase na vertical: cipó no meio, com o caminho aberto.
-      const c = clamp(up ? c0 : c1, 3, this.cols - 4);
+      const c = inside(up ? c0 : c1);
       const [top, base] = [Math.min(best.r, goal.r), Math.max(best.r, goal.r)];
       this.dig(c - 1, Math.max(0, top - 4), c + 1, base - 1);
       this.dig(Math.min(c, c1, c0), Math.max(0, top - 4), Math.max(c, c1, c0), top - 1);
@@ -979,7 +1304,7 @@ class Maker {
     const steps = Math.abs(c1 - c0);
     const dr = goal.r - best.r;
     if (Math.abs(dr) > steps * 0.9) {
-      const at = c0 + way * 3;
+      const at = inside(c0 + way * 3);
       const [top, base] = [Math.min(best.r, goal.r), Math.max(best.r, goal.r)];
       this.dig(Math.min(c0, at), best.r - 4, Math.max(c0, at), best.r - 1);
       this.dig(at - 1, Math.max(0, top - 4), at + 1, base - 1);
@@ -996,15 +1321,15 @@ class Maker {
     }
   }
 
-  /** Os trechos planos da sala. */
-  private level(): Place[] {
+  /** Os trechos planos da sala, no seco ou no fundo d'água. */
+  private level(sunk = false): Place[] {
     const { cols, rows, land } = this;
     const out: Place[] = [];
     for (let r = 4; r < rows; r++) {
       let run = 0;
       let tall = 99;
       for (let c = 0; c <= cols; c++) {
-        const ok = c < cols && land.at(c, r) === ROCK && land.at(c, r - 1) === AIR && land.at(c, r - 2) !== ROCK && land.at(c, r - 3) !== ROCK && !land.flood[(r - 1) * cols + c];
+        const ok = c < cols && land.at(c, r) === ROCK && land.at(c, r - 1) === AIR && land.at(c, r - 2) !== ROCK && land.at(c, r - 3) !== ROCK && (land.flood[(r - 1) * cols + c] === WATER) === sunk && land.flood[(r - 1) * cols + c] !== LAVA;
         if (ok) {
           run++;
           let h = 3;
@@ -1021,10 +1346,18 @@ class Maker {
   }
 
   /** Cada marco no melhor lugar plano que ainda estiver livre. */
+  /** O vão livre em cima de um trecho de chão, até 18 blocos. */
+  private headroom(x: number, y: number, wide: number) {
+    const r0 = Math.round(y / T);
+    let most = 18;
+    for (let c = Math.floor((x - wide * 0.4) / T); c <= (x + wide * 0.4) / T; c++) { let k = 0; while (k < most && r0 - 1 - k >= 0 && this.at(c, r0 - 1 - k) !== ROCK) k++; most = k; }
+    return most * T;
+  }
   private landmarks(floors: Place[]): Map<Landmark, Place> {
     const marks = new Map<Landmark, Place>();
     const used: { x0: number; x1: number; y: number }[] = this.anchors().map((a) => ({ x0: a.x - 28, x1: a.x + 28, y: a.y }));
     const [w, h] = [this.cols * T, this.rows * T];
+    const outer = OUTER.includes(this.plan.region);
     const list = [...(this.plan.has ?? [])].sort((a, b) => (NEEDS[b] ?? 5) - (NEEDS[a] ?? 5));
     for (const mark of list) {
       const need = (NEEDS[mark] ?? 5) * T;
@@ -1034,11 +1367,13 @@ class Maker {
         const wide = Math.min(need, f.wide);
         if (used.some((u) => Math.abs(u.y - f.y) < 60 && u.x1 > x - wide / 2 && u.x0 < x + wide / 2)) continue;
         // Longe das beiras, com espaço em cima; ninhos, no alto ou no fundo.
-        let score = wide / need * 3 + Math.min(1, f.tall / 90) - Math.abs(x / w - 0.5) * (mark === 'arena' ? 1.5 : 0.4);
+        const tall = outer ? this.headroom(x, f.y, wide) : f.tall;
+        let score = wide / need * 3 + Math.min(1, tall / 90) * (outer ? 2 : 1) - Math.abs(x / w - 0.5) * (mark === 'arena' ? 1.5 : 0.4);
         if (mark === 'nest' || mark === 'shrine') score += (outdoor(this.plan) ? 1 - f.y / h : f.y / h) * 1.6;
         if (mark === 'throne') score += x / w * 3;
         if (mark === 'gate') score += (1 - x / w) * 2;
-        if (score > top) [best, top] = [{ x, y: f.y, wide, tall: f.tall }, score];
+        if (mark === 'oasis') score -= Math.abs(f.y / T - this.plan.water! * this.rows) * 0.3;
+        if (score > top) [best, top] = [{ x, y: f.y, wide, tall }, score];
       }
       if (!best) continue;
       marks.set(mark, best);

@@ -12,8 +12,8 @@ import { plan } from '../src/world/atlas';
 import type { Site } from '../src/world/build';
 import { dice } from '../src/world/random';
 
-/** Uma sala vazia para os testes: chão plano, paredes dos lados e, se pedir, água ou mais rocha. */
-export function arena({ cols = 90, rows = 24, water = 0, rock = [] as readonly (readonly [number, number, number, number])[] } = {}): Stage {
+/** Uma sala vazia para os testes: chão plano, paredes dos lados e, se pedir, água ou mais rocha. O clima é o de `room`. */
+export function arena({ cols = 90, rows = 24, water = 0, rock = [] as readonly (readonly [number, number, number, number])[], room = 'co1' } = {}): Stage {
   const land = new Terrain(cols, rows);
   const low = rows - 3;
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
@@ -21,7 +21,7 @@ export function arena({ cols = 90, rows = 24, water = 0, rock = [] as readonly (
     else if (r >= low - water) land.flood[r * cols + c] = WATER;
   }
   for (const [c0, r0, c1, r1] of rock) for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) land.tiles[r * cols + c] = ROCK;
-  const site: Site = { plan: plan('co1'), land, nav: new Nav(land), doors: [], burrows: [], back: new Uint8Array(cols * rows), floors: [], hollows: [], marks: new Map(), trunks: [] };
+  const site: Site = { plan: plan(room), land, nav: new Nav(land), doors: [], burrows: [], back: new Uint8Array(cols * rows), floors: [], beds: [], hollows: [], marks: new Map(), trunks: [], caps: [], air: [], wood: null, props: [] };
   const stage = new Stage(site, 200, 7, MUTE);
   stage.random = dice(5);
   stage.fruits = [];

@@ -103,7 +103,7 @@ export class Actor implements Dweller {
     const land = stage.land;
     const wet = land.water(x, y) !== null;
     this.body.place(x, y, s.legs.swim === 'only' || (wet && s.legs.swim !== 'no') ? 'swim' : s.rest === 'fly' && land.floor(x, 4, y - 12, y + 40) === null ? 'fly' : 'ground');
-    if (this.body.mode === 'fly') this.body.y -= 20;
+    if (this.body.mode === 'fly' && !land.solid(x, y - 24 - s.tall)) this.body.y -= 20;
     this.body.facing = chance(being.seed, 4) < 0.5 ? -1 : 1;
     this.think = stage.random() * 0.2;
     this.p = {

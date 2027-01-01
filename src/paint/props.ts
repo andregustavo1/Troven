@@ -3,7 +3,7 @@ import { chance, wave } from '../world/random';
 import { FLAME, GOLD, IRON, WOOD } from './brush';
 import type { Lamp, Prop } from './room';
 import { GLOW, as, blend, dither, pack, ramp, type Ramp } from './surface';
-import type { Theme, VineStyle } from './themes';
+import type { Theme, PlantStyle, VineStyle } from './themes';
 
 /** O que se mexe sozinho: chamas, bandeiras, cipós, algas, fumaça, pingos. Cada um é desenhado a cada quadro. */
 
@@ -167,10 +167,11 @@ export function floater(x: number, y: number, r: number, colors: Ramp, seed: num
 const VINES: Record<VineStyle, Ramp> = {
   ivy: ramp('#1f3d22 #35662f #5d9a40 #a5d45e'), rope: ramp('#4a3427 #7c5a3c #b08a58 #dcc08a'), chain: ramp('#1c1a24 #3d3a4a #6c6a78 #a9aab4'), ice: ramp('#5d86ba #93c0e2 #cbe8f6 #ffffff'),
   root: ramp('#1d1a12 #3a3322 #5e5236 #8a7a50'), kelp: ramp('#123f3c #1f6b54 #3fa070 #93dc92'), sinew: ramp('#5a2c34 #8f4a48 #c07a68 #e6b494'), crystal: ramp('#176a58 #35b890 #8ff0c4 #e8fff4'),
+  honey: ramp('#a8600c #e89c1c #ffd04c #fff4b0'), hypha: ramp('#4a5a8c #8ca4cc #d0dcf0 #ffb0d8'),
 };
 
 /** As plantas que se escalam, uma por lugar: o talo, as folhas e o broto da ponta. */
-const PLANTS: Record<VineStyle, { stem: Ramp; leaf: Ramp; bud: Ramp; shape: 'broad' | 'thorn' | 'frond' | 'shard' }> = {
+const PLANTS: Record<PlantStyle, { stem: Ramp; leaf: Ramp; bud: Ramp; shape: 'broad' | 'thorn' | 'frond' | 'shard' }> = {
   rope: { stem: ramp('#223a34 #3a6450 #649a74 #a4d0a0'), leaf: ramp('#264e42 #468064 #84bc90 #f4f9ff'), bud: ramp('#8a2f4c #e8607a #ffc0c8'), shape: 'broad' },
   ice: { stem: ramp('#234a68 #3f7c9e #78b8ce #cdeef6'), leaf: ramp('#2f6890 #5fa6cc #aee0ee #ffffff'), bud: ramp('#4a3a9a #8a7ae8 #dcd4ff'), shape: 'broad' },
   ivy: { stem: ramp('#26361a #456226 #74963a #b4cc64'), leaf: ramp('#1b4222 #32702e #5ea23e #b0e060'), bud: ramp('#a8501c #f09a3a #ffe08a'), shape: 'broad' },
@@ -179,11 +180,16 @@ const PLANTS: Record<VineStyle, { stem: Ramp; leaf: Ramp; bud: Ramp; shape: 'bro
   chain: { stem: ramp('#2c1a24 #523440 #84584e #bc8a68'), leaf: ramp('#4a2028 #8c3a30 #d0703a #ffc070'), bud: ramp('#a8281c #ff8a2a #ffe08a'), shape: 'thorn' },
   sinew: { stem: ramp('#4a2430 #844442 #b87262 #e2b090'), leaf: ramp('#24484e #3f8c86 #7accb4 #d8fff0'), bud: ramp('#8a6a2a #e0b04a #fff0b0'), shape: 'thorn' },
   crystal: { stem: ramp('#14584c #2a9a7c #6ce0b4 #d8fff0'), leaf: ramp('#1a7a68 #3cc89c #94f4cc #f0fff8'), bud: ramp('#6a3a9c #c080f0 #f8e0ff'), shape: 'shard' },
+  honey: { stem: ramp('#4a3a14 #7c6420 #b09434 #e0cc68'), leaf: ramp('#4c5a1c #7c8c2c #b4bc48 #ecec98'), bud: ramp('#a8501c #f0a030 #fff4b0'), shape: 'broad' },
+  glasswort: { stem: ramp('#5a2034 #9c3c4c #d86c64 #f8b494'), leaf: ramp('#6c2840 #b44854 #ec8474 #ffd4b0'), bud: ramp('#a87c94 #ecd0d4 #ffffff'), shape: 'thorn' },
+  aloe: { stem: ramp('#35462c #64783c #a0ac5c #e0e494'), leaf: ramp('#28544a #448468 #84c08c #d4f4b8'), bud: ramp('#b03048 #ff7c54 #ffe0a0'), shape: 'thorn' },
+  pale: { stem: ramp('#4a4234 #7c7054 #b0a47c #e4dcb4'), leaf: ramp('#465240 #76865c #b0bc88 #ecf4c8'), bud: ramp('#2c6a6a #5fc0b0 #d0fff0'), shape: 'frond' },
+  hypha: { stem: ramp('#3c3468 #6c60a0 #a49cd0 #e0dcf4'), leaf: ramp('#1c4658 #2c7480 #54aeaa #b0f0d0'), bud: ramp('#8a2a6c #e860a0 #ffc0d8'), shape: 'frond' },
 };
 
 /** A planta nasce do chão e sobe: talo grosso de gomos, folhas firmes dos dois lados, que servem de degrau, e a ponta enrolada. */
 function stalk(v: Vine, theme: Theme, seed: number): Prop {
-  const { stem, leaf, bud, shape } = PLANTS[theme.vine];
+  const { stem, leaf, bud, shape } = PLANTS[theme.plant ?? theme.vine];
   const x = floor(v.x);
   const top = round(v.y0);
   const base = round(v.root!);
@@ -250,6 +256,8 @@ export function vine(v: Vine, theme: Theme, seed: number): Prop {
     else if (style === 'chain') { const k = y % 6; if (k < 4) { put(-1, y, k === 0 ? 3 : 2); put(1, y, 1); if (k === 0 || k === 3) put(0, y, 2); } else { put(0, y, 3); } }
     else if (style === 'ice') { put(0, y, y % 13 < 5 ? 3 : 2); put(1, y, 1); if (y % 9 < 6) put(-1, y, 2); if (y % 13 === 6) { put(2, y, 1); put(2, y + 1, 2); put(-2, y, 3); } }
     else if (style === 'crystal') { put(0, y, y % 7 < 3 ? 3 : 2); put(y % 14 < 7 ? 1 : -1, y, 1); if (y % 11 === 4) { put(2, y, 2); put(3, y - 1, 3); } if (y % 11 === 9) { put(-2, y, 2); put(-3, y - 1, 3); } }
+    else if (style === 'honey') { const k = wave(y / 9, seed); put(0, y, k > 0.6 ? 3 : 2); put(1, y, 1); if (k > 0.4) put(-1, y, 2); if (k > 0.72) { put(2, y, 1); put(-2, y, 1); } }
+    else if (style === 'hypha') { put(curl, y, 2); if (y % 3) put(-curl, y, 1); if (y % 19 === 9) for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) put(curl + i, y + j, 3); }
     else if (style === 'sinew') { put(0, y, 2); put(1, y, y % 5 < 2 ? 0 : 1); if (y % 17 < 2) { put(-1, y, 3); put(2, y, 1); } }
     else {
       put(curl, y, 1);
@@ -260,6 +268,7 @@ export function vine(v: Vine, theme: Theme, seed: number): Prop {
   }
   const x = floor(v.x) - (style === 'rope' ? 1 : 0);
   if (style === 'crystal') for (const cell of cells) cell[2] = as(cell[2], GLOW);
+  if (style === 'hypha') for (const cell of cells) if (cell[2] === c[3]) cell[2] = as(cell[2], GLOW);
   return {
     x: x - 6, y: v.y0, w: 12, h: long,
     draw(put2, time, wind) {

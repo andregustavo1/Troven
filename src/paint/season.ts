@@ -27,9 +27,9 @@ function shifts(region: RegionKey, turn: number): Shift[] {
   const { cover, floor } = THEMES[region];
   const out: Shift[] = [];
   const add = (from: readonly Ramp[], to: Ramp, share: number, seed: number, open = 0.3) => { if (share > 0.03) out.push({ from, to, share, seed, open }); };
-  if (region === 'forest' || region === 'swamp') {
+  if (region === 'forest' || region === 'swamp' || region === 'canopy' || region === 'plains') {
     const green = [cover.colors, floor.colors, ...LEAVES];
-    const k = region === 'forest' ? 1 : 0.55;
+    const k = region === 'swamp' ? 0.55 : region === 'plains' ? 0.7 : 1;
     add(green, FROST, winter * 0.8 * k, 31, 0.5);
     add(green, RUST, fall * 0.5 * k, 32);
     add(green, GOLD, fall * 1.1 * k, 33);
@@ -38,6 +38,8 @@ function shifts(region: RegionKey, turn: number): Shift[] {
     const k = region === 'peaks' ? 0.3 : region === 'coast' ? 0.6 : 0.7;
     add([cover.colors, ...SNOWS], summer > 0.2 ? TUNDRA : THAWED, Math.max(0, summer * 0.85 + spring * 0.25) * k, 35, 0.5);
   } else if (region === 'ruins') add([cover.colors], FROST, winter * 0.32, 36, 0.6);
+  // Depois do fogo, o verde volta na primavera e no verão.
+  else if (region === 'ashwood') add([cover.colors], FRESH, (spring * 0.6 + Math.max(0, summer) * 0.5) * 0.6, 37, 0.5);
   return out;
 }
 

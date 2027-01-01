@@ -328,7 +328,30 @@ passou, só com ícones. O jogo não para, e andar, lutar ou apanhar o fecha. Co
 - Lobos e ursos polares menores como criaturas normais, e o urso polar rei e o Skraev como apex. *Nosso:* os lobos vivem em alcateia no vale e nos picos; os ursos, sozinhos
   na costa e nos picos; o rei, à beira do lago do vale; o Skraev dorme de dia num santuário dos picos e caça à noite. Mundos já começados os recebem uma vez só.
 - O mamute é o único chefe antigo que não volta.
-- **Adiado pelo usuário:** mais salas e regiões, bem criativas, para espalhar as criaturas sem aumentar o número delas; hoje há muitas juntas.
+
+## Versão 3.0 (do usuário), em partes
+
+Cada parte sai publicada sozinha. O que ele pediu está em **negrito**; o resto é entendimento ou decisão nossa.
+
+**A. Mapa maior (feito).** **Mais salas e mais regiões, bem criativas, de 50% a 100% a mais, para distribuir as criaturas sem necessariamente aumentar
+o número delas; deixar espaço em branco; qualidade antes de quantidade.**
+- *Nosso:* nove regiões novas em volta das antigas (salinas, abismo, mina, bosque de cogumelos, colmeia, copas, planície, mata queimada e deserto), quase
+  nenhuma de neve, cada uma com clima, som, fruta, material e pontos de referência seus.
+- *Nosso:* o número de criaturas do começo é o mesmo; elas foram espalhadas. Há salas quase sempre vazias, de propósito (`quiet`, `bare`).
+- *Nosso:* cada espécie tem agora um limite no mundo inteiro, além do de cada região, para a terra nova não se encher de filhotes.
+- *Nosso:* mundos já começados ganham as terras novas sem recomeçar: parte dos bichos se muda para elas, com a sua família.
+
+**B. Cenário que reage (a seguir).** **Pegadas na neve, na lama e na areia; marcas de garra, sangue, lança, fogo e laser nas paredes e no chão depois das
+lutas; plantas que se fecham quando alguém se aproxima; vegetação que balança quando alguém passa; áreas que mudam com o clima e a passagem do tempo.**
+
+**C. Exploração (a seguir).** **Um update na exploração; criaturas curiosas investigando estruturas abandonadas; ruínas que guardam vestígios de acontecimentos
+antigos; mais detalhes que dão personalidade ao mundo.**
+
+**D. Equilíbrio (a seguir).** **O ecossistema deve se autorregular; regiões que ficam um tempo sem recursos depois de grandes eventos; espécies invasoras que
+podem prejudicar as populações locais.**
+
+**Outro patch (decidido pelo usuário: há prioridades antes).** **Coisas que caem e rolam: árvores que caem, pedras que rolam, estruturas que desabam.**
+*Entendimento nosso, dito a ele:* vão junto os objetos de empurrar, derrubar ou usar de cobertura e a destruição do cenário em combate, por serem a mesma mecânica.
 
 ## Planos futuros
 

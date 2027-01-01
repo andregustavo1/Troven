@@ -7,9 +7,9 @@ import { beam, cloth, drip, fire, floater, kelp, lantern, smoke, vine } from './
 import { branch, type Painter } from './room';
 import { GLOW, as, blend, pack, ramp, tone, type Ramp } from './surface';
 
-type Draw = (p: Painter, x: number, y: number, r: Dice) => void;
+export type Draw = (p: Painter, x: number, y: number, r: Dice) => void;
 /** Um enfeite de chão: largura que pede, altura livre que pede, e com que frequência aparece. */
-interface Item { wide: number; tall: number; often: number; draw: Draw; inside?: boolean }
+export interface Item { wide: number; tall: number; often: number; draw: Draw; inside?: boolean }
 
 const { PI, round, floor } = Math;
 const SNOW = ramp('#8fa6d0 #c3d3ec #eaf1fb #ffffff');
@@ -39,7 +39,7 @@ function snowy(p: Painter, x0: number, x1: number, top: number, base: number, dr
   capped(p, x0, x1, top, base, p.theme.cover.kind === 'snow' ? p.theme.cover.colors : SNOW, deep);
 }
 
-const rock = (min: number, max: number): Draw => (p, x, y, r) => {
+export const rock = (min: number, max: number): Draw => (p, x, y, r) => {
   const w = between(r, min, max);
   const h = w * between(r, 0.45, 0.8);
   const seed = floor(r() * 9999);
@@ -56,7 +56,7 @@ const rock = (min: number, max: number): Draw => (p, x, y, r) => {
 
 const firs = (min: number, max: number): Draw => (p, x, y, r) => fir(p, x, y + 1, round(between(r, min, max)), PINE, SNOW, floor(r() * 9999));
 
-const dead: Draw = (p, x, y, r) => {
+export const dead: Draw = (p, x, y, r) => {
   const c = p.theme.cover.kind === 'snow' ? ramp('#1d1a28 #3a3346 #6a5f70') : p.theme.cover.kind === 'ash' ? CHAR : ramp('#1a1712 #37301f #6a5c3a');
   const seed = floor(r() * 9999);
   const tall = between(r, 14, 26);
@@ -69,7 +69,7 @@ const dead: Draw = (p, x, y, r) => {
   }
 };
 
-const stump: Draw = (p, x, y, r) => {
+export const stump: Draw = (p, x, y, r) => {
   const w = between(r, 9, 14);
   const h = between(r, 7, 12);
   pole(p, x, y, x + 1, y - h, w + 3, w, WOOD.slice(0, 4), 5, 0.4);
@@ -77,7 +77,7 @@ const stump: Draw = (p, x, y, r) => {
   for (const s of [-1, 1]) pole(p, x + s * w * 0.4, y - 4, x + s * (w * 0.5 + 6), y, 4, 2, WOOD, 6);
 };
 
-const log: Draw = (p, x, y, r) => {
+export const log: Draw = (p, x, y, r) => {
   const long = between(r, 24, 38);
   pole(p, x - long / 2, y - 5, x + long / 2, y - 5, 10, 9, WOOD.slice(0, 4), floor(r() * 99), 0.45);
   p.oval(x + long / 2, y - 5, 2.4, 4.6, (dx, dy, far) => (far > 0.8 ? WOOD[1]! : round(Math.hypot(dx * 2, dy)) % 2 ? WOOD[4]! : WOOD[3]!));
@@ -86,7 +86,7 @@ const log: Draw = (p, x, y, r) => {
   if (r() < 0.5) mushroom(p, x - long * 0.2, y - 10, 5, CLAY.slice(1), PALE);
 };
 
-const fern: Draw = (p, x, y, r) => {
+export const fern: Draw = (p, x, y, r) => {
   const n = 5 + floor(r() * 4);
   const seed = floor(r() * 999);
   for (let k = 0; k < n; k++) {
@@ -104,14 +104,14 @@ const fern: Draw = (p, x, y, r) => {
   }
 };
 
-const bush: Draw = (p, x, y, r) => {
+export const bush: Draw = (p, x, y, r) => {
   const w = between(r, 12, 22);
   const c = p.theme.cover.kind === 'snow' ? PINE : FROND;
   leaves(p, x, y - w * 0.3, w, w * 0.5, c, floor(r() * 999), 6);
   if (c === FROND && r() < 0.6) for (let k = 0; k < 6; k++) p.set(x + between(r, -w, w) * 0.8, y - between(r, 2, w * 0.7), p.theme.accent[r() < 0.5 ? 1 : 2]!);
 };
 
-const flowers: Draw = (p, x, y, r) => {
+export const flowers: Draw = (p, x, y, r) => {
   const c = pick(r, [ramp('#c84a3a #ffb45a'), ramp('#7a5ac8 #d8b4ff'), ramp('#e8e4d0 #ffe08a')]);
   for (let k = 0; k < 6; k++) {
     const a = x + between(r, -9, 9);
@@ -122,7 +122,7 @@ const flowers: Draw = (p, x, y, r) => {
   }
 };
 
-const shrooms = (size: number, glow: boolean, cap?: Ramp): Draw => (p, x, y, r) => {
+export const shrooms = (size: number, glow: boolean, cap?: Ramp): Draw => (p, x, y, r) => {
   const c = cap ?? pick(r, [ramp('#6a1f28 #b83a34 #ee7a4a #ffd8a0'), ramp('#6a4a24 #a8783a #dcb060 #fff0b0'), ramp('#3a2a5a #6a4a9a #a87ad0 #e8c8ff')]);
   const n = 2 + floor(r() * 3);
   for (let k = 0; k < n; k++) mushroom(p, x + (k - (n - 1) / 2) * size * between(r, 0.9, 1.4), y, size * between(r, 0.5, 1.1), c, PALE, glow);
@@ -136,14 +136,14 @@ export function tint(color: number): readonly [number, number, number] {
   return [0.5 + (r / top) * 0.62, 0.5 + (g / top) * 0.62, 0.5 + (b / top) * 0.62];
 }
 
-const barrel: Draw = (p, x, y) => {
+export const barrel: Draw = (p, x, y) => {
   for (let j = 0; j < 13; j++) {
     const half = 5 + Math.sin((j / 12) * PI) * 1.4;
     for (let i = -round(half); i <= half; i++) p.set(x + i, y - 1 - j, j === 3 || j === 9 ? IRON[i < 0 ? 3 : 1]! : tone(WOOD, 0.72 - ((i + half) / half) * 0.3 - (i % 3 === 0 ? 0.18 : 0), x + i, y - j));
   }
   for (let i = -4; i <= 4; i++) p.set(x + i, y - 14, WOOD[3]!);
 };
-const crate: Draw = (p, x, y, r) => {
+export const crate: Draw = (p, x, y, r) => {
   const box = (cx: number, base: number, s: number) => {
     for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) {
       const rim = i < 2 || j < 2 || i > s - 3 || j > s - 3 || Math.abs(i - j) < 1.5;
@@ -155,7 +155,7 @@ const crate: Draw = (p, x, y, r) => {
   if (r() < 0.4) box(x + 5, y - 13, 9);
   if (p.theme.cover.kind === 'snow') for (let i = -6; i <= 6; i++) if (p.get(x + i, y - 14) !== WOOD[4]) p.set(x + i, y - 14, SNOW[3]!);
 };
-const fence: Draw = (p, x, y, r) => {
+export const fence: Draw = (p, x, y, r) => {
   const n = 3 + floor(r() * 3);
   for (let k = 0; k < n; k++) {
     const a = x + (k - (n - 1) / 2) * 9;
@@ -165,7 +165,7 @@ const fence: Draw = (p, x, y, r) => {
   const long = (n - 1) * 9;
   for (const h of [4, 9]) pole(p, x - long / 2 - 3, y - h, x + long / 2 + 3, y - h + between(r, -1, 1), 2, 2, WOOD, h);
 };
-const post: Draw = (p, x, y) => {
+export const post: Draw = (p, x, y) => {
   pole(p, x, y, x, y - 34, 3, 3, WOOD, 2);
   pole(p, x, y - 32, x + 9, y - 32, 2, 2, WOOD, 3);
   p.rect(x - 1, y - 35, 4, 1, SNOW[3]!);
@@ -223,7 +223,7 @@ const prayers: Draw = (p, x, y, r) => {
 };
 
 const ice: Draw = (p, x, y, r) => cluster(p, x, y, between(r, 10, 22), ramp('#4f7fb4 #86b8de #c4e6f6 #ffffff'), r);
-const stake: Draw = (p, x, y, r) => {
+export const stake: Draw = (p, x, y, r) => {
   const a = -PI / 2 + between(r, -0.45, 0.45);
   const long = between(r, 18, 26);
   const [tx, ty] = [x + Math.cos(a) * long, y + Math.sin(a) * long];
@@ -232,7 +232,7 @@ const stake: Draw = (p, x, y, r) => {
   else for (let v = 0; v < 7; v++) p.set(tx + v * 0.9, ty + 3 + v * 0.5, CLOTH[v < 3 ? 2 : 1]!);
 };
 
-const cattails: Draw = (p, x, y, r) => {
+export const cattails: Draw = (p, x, y, r) => {
   blades(p, x, y, 7, 20, MOSSY, floor(r() * 999));
   for (let k = 0; k < 3; k++) { const a = x + between(r, -7, 7); const h = between(r, 15, 24); for (let v = 0; v < h; v++) p.set(a, y - v, MOSSY[1]!); p.rect(a - 1, y - h - 5, 3, 6, WOOD[2]!); p.rect(a - 1, y - h - 5, 1, 6, WOOD[3]!); }
 };
@@ -249,22 +249,22 @@ export function skull(p: Painter, x: number, y: number, size: number, c: Ramp, f
   for (let k = 0; k < 3; k++) p.set(x + s * (size * 0.7 + k * 1.6), y + size * 0.72, c[0]!);
 }
 
-const ribs: Draw = (p, x, y, r) => {
+export const ribs: Draw = (p, x, y, r) => {
   const n = 3 + floor(r() * 3);
   const h = between(r, 14, 30);
   for (let k = 0; k < n; k++) curve(p, arch(x + (k - n / 2) * h * 0.4, y + 2, h * 0.62, h * (1 - Math.abs(k - n / 2) * 0.1), -PI * 0.98, -PI * 0.42, 7), h * 0.16, 1.4, BONE, k);
 };
-const heap: Draw = (p, x, y, r) => {
+export const heap: Draw = (p, x, y, r) => {
   for (let k = 0; k < 7; k++) { const a = between(r, -0.5, 0.5) + (r() < 0.5 ? PI : 0); const [cx, cy] = [x + between(r, -11, 11), y - 2 - r() * 6]; bone(p, cx, cy, cx + Math.cos(a) * 9, cy + Math.sin(a) * 9, 2, BONE, k); }
   if (r() < 0.6) skull(p, x + between(r, -5, 5), y - 6, 4.6, BONE, r() < 0.5);
 };
-const candle: Draw = (p, x, y, r) => {
+export const candle: Draw = (p, x, y, r) => {
   skull(p, x, y - 4, 5, BONE, r() < 0.5);
   p.rect(x - 1, y - 13, 3, 5, PALE[3]!);
   p.set(x + 1, y - 11, PALE[1]!);
   p.props.push(fire(x, y - 14, 4, p.lamps, [pack('#2c7a6a'), pack('#4fd0a8'), pack('#b0ffd8'), pack('#ffffff')].map((c) => as(c, GLOW)), [0.72, 1.12, 1]));
 };
-const fungi: Draw = (p, x, y, r) => shrooms(between(r, 5, 9), true, ramp('#1f5a5c #35a090 #7ce8c8 #dcfff0'))(p, x, y, r);
+export const fungi: Draw = (p, x, y, r) => shrooms(between(r, 5, 9), true, ramp('#1f5a5c #35a090 #7ce8c8 #dcfff0'))(p, x, y, r);
 
 const basalt: Draw = (p, x, y, r) => {
   const n = 3 + floor(r() * 4);
@@ -274,7 +274,7 @@ function column6(p: Painter, x: number, y: number, h: number, w: number, seed: n
   const c = p.theme.rock;
   for (let i = 0; i < w; i++) p.column(x + i, y - h, y, (v) => tone(c, (i < 2 ? 0.78 : i > w - 3 ? 0.22 : 0.5) + (v < y - h + 2 ? 0.25 : 0) + ((v + seed * 5) % 13 < 1 ? -0.3 : 0), x + i, v));
 }
-const crack: Draw = (p, x, y, r) => {
+export const crack: Draw = (p, x, y, r) => {
   let [a, b] = [x - 12, y];
   const c = p.theme.accent;
   for (let k = 0; k < 26; k++) {
@@ -287,7 +287,7 @@ const crack: Draw = (p, x, y, r) => {
   halo(p, x, y + 3, 15, c[1]!, 0.7);
   p.lamps.push({ x, y, r: 52, power: 0.5, color: [1.16, 0.74, 0.5], kind: 'pulse' });
 };
-const vent: Draw = (p, x, y, r) => {
+export const vent: Draw = (p, x, y, r) => {
   boulder(p, x, y, 20, 8, p.theme.rock, floor(r() * 99));
   p.oval(x, y - 7, 5, 1.6, as(p.theme.accent[1]!, GLOW));
   p.lamps.push({ x, y: y - 8, r: 40, power: 0.45, color: [1.16, 0.74, 0.5], kind: 'pulse' });
@@ -295,7 +295,7 @@ const vent: Draw = (p, x, y, r) => {
 };
 const obsidian: Draw = (p, x, y, r) => cluster(p, x, y, between(r, 10, 20), ramp('#0d0a16 #2a2040 #5c4a86 #e4d4ff'), r);
 
-const gems = (c: Ramp, big: number): Draw => (p, x, y, r) => {
+export const gems = (c: Ramp, big: number): Draw => (p, x, y, r) => {
   const size = between(r, big * 0.55, big);
   cluster(p, x, y + 1, size, c, r, true);
   halo(p, x, y - size * 0.4, round(size * 1.4), c[1]!, 0.5);
@@ -327,7 +327,7 @@ const brain: Draw = (p, x, y, r) => {
   const c = ramp('#6a3a5c #a85a78 #e08a8a #ffc8a8');
   p.oval(x, y, w, w * 0.8, (dx, dy, far) => (dy > 0 ? null : tone(c, 0.75 - dx / w * 0.3 - far * 0.3 + (Math.sin(dx * 0.9 + Math.sin(dy * 0.8) * 2) > 0.3 ? 0.16 : -0.2), x + dx, y + dy)));
 };
-const anemone: Draw = (p, x, y, r) => {
+export const anemone: Draw = (p, x, y, r) => {
   const c = pick(r, [ramp('#5a2a7a #b05ad0 #f4b0ff'), ramp('#1f6a7a #35c0c0 #c0fff0'), ramp('#8a3a24 #f0803a #ffe08a')]).map((k) => as(k, GLOW));
   const n = 9;
   const seed = r() * 9;
@@ -340,17 +340,17 @@ const anemone: Draw = (p, x, y, r) => {
     }
   } });
 };
-const weeds: Draw = (p, x, y, r) => { for (let k = 0; k < 3; k++) p.props.push(kelp(x + (k - 1) * 6, y, round(between(r, 22, 58)), ramp('#123f3c #1f6b54 #3fa070 #93dc92'), r() * 9)); };
-const amphora: Draw = (p, x, y, r) => {
+export const weeds: Draw = (p, x, y, r) => { for (let k = 0; k < 3; k++) p.props.push(kelp(x + (k - 1) * 6, y, round(between(r, 22, 58)), ramp('#123f3c #1f6b54 #3fa070 #93dc92'), r() * 9)); };
+export const amphora: Draw = (p, x, y, r) => {
   const c = r() < 0.5 ? CLAY : ramp('#24343c #3f5a5c #7a9a8c #c0d0b0');
   const h = 15;
   for (let j = 0; j < h; j++) { const t = j / h; const half = t < 0.62 ? 1.6 + Math.sin((t / 0.62) * PI * 0.62) * 4.6 : t < 0.86 ? 2.4 : 3.4; for (let i = -round(half); i <= half; i++) p.set(x + i, y - 1 - j, tone(c, 0.7 - (i / half) * 0.36 - (j === 7 || j === 4 ? 0.3 : 0), x + i, y - j)); }
   for (const s of [-1, 1]) p.line([[x + s * 3, y - 13], [x + s * 5, y - 12], [x + s * 5, y - 9]], c[1]!);
 };
 
-const pillar = (min: number, max: number, broken: number): Draw => (p, x, y, r) => column(p, x, y, between(r, min, max), 10, p.theme.rock.slice(1), floor(r() * 999), r() < broken);
-const rubble: Draw = (p, x, y, r) => { for (let k = 0; k < 6; k++) { const w = between(r, 4, 9); block(p, x + between(r, -14, 14) - w / 2, y - w * 0.7 - (k > 3 ? 5 : 0), w, w * 0.7, p.theme.rock.slice(1), k, 0.2); } };
-const brazier: Draw = (p, x, y) => {
+export const pillar = (min: number, max: number, broken: number): Draw => (p, x, y, r) => column(p, x, y, between(r, min, max), 10, p.theme.rock.slice(1), floor(r() * 999), r() < broken);
+export const rubble: Draw = (p, x, y, r) => { for (let k = 0; k < 6; k++) { const w = between(r, 4, 9); block(p, x + between(r, -14, 14) - w / 2, y - w * 0.7 - (k > 3 ? 5 : 0), w, w * 0.7, p.theme.rock.slice(1), k, 0.2); } };
+export const brazier: Draw = (p, x, y) => {
   for (const s of [-1, 1]) pole(p, x + s * 5, y, x + s * 1.5, y - 9, 2, 2, IRON, 3);
   for (let j = 0; j < 5; j++) for (let i = -7 + j; i <= 7 - j; i++) p.set(x + i, y - 13 + j, IRON[j === 0 ? 3 : i < 0 ? 2 : 1]!);
   p.props.push(fire(x, y - 13, 9, p.lamps));
@@ -360,11 +360,11 @@ const weapons: Draw = (p, x, y, r) => {
   for (const s of [-1, 1]) pole(p, x + s * 11, y, x + s * 11, y - 16, 3, 3, WOOD, 4);
   for (let k = -2; k <= 2; k++) { if (r() < 0.25) continue; pole(p, x + k * 4.4, y, x + k * 4.4 + 2, y - 26, 2, 2, WOOD.slice(1), k + 5); shard(p, x + k * 4.4 + 2, y - 26, 7, 4, -PI / 2 + 0.08, k % 2 ? IRON : ramp('#6f5a4a #a89478 #e0d0b0')); }
 };
-const urn: Draw = (p, x, y, r) => { amphora(p, x, y, r); if (r() < 0.6) amphora(p, x + 11, y, r); };
+export const urn: Draw = (p, x, y, r) => { amphora(p, x, y, r); if (r() < 0.6) amphora(p, x + 11, y, r); };
 
-const items = (list: [number, number, number, Draw, boolean?][]): Item[] => list.map(([wide, tall, often, draw, inside]) => ({ wide, tall, often, draw, inside }));
-/** Largura, altura livre, frequência, e se só cabe debaixo da terra. */
-const DECOR: Record<RegionKey, Item[]> = {
+export const items = (list: [number, number, number, Draw, boolean?][]): Item[] => list.map(([wide, tall, often, draw, inside]) => ({ wide, tall, often, draw, inside }));
+/** Largura, altura livre, frequência, e se só nasce coberto (`true`) ou só a céu aberto (`false`). */
+export const DECOR: Partial<Record<RegionKey, Item[]>> = {
   coast: items([[18, 20, 4, rock(8, 20)], [30, 30, 2, ice], [16, 18, 1, barrel], [42, 16, 1.2, log], [34, 40, 1.4, firs(26, 44)], [26, 30, 0.8, stake], [22, 14, 0.6, (p, x, y, r) => { bone(p, x - 8, y - 3, x + 6, y - 2, 2, BONE); skull(p, x + 10, y - 4, 4, BONE, r() < 0.5); }]]),
   reef: items([[26, 34, 3, coral(ramp('#7a2a4c #d0506a #ff9a8a #ffe0c0'))], [24, 34, 2, coral(ramp('#8a4a1a #e08a30 #ffd070 #fff6c8'))], [26, 14, 2, brain], [22, 20, 2.4, anemone], [22, 60, 3.4, weeds], [16, 20, 1, amphora], [18, 16, 1.4, rock(8, 18)]]),
   village: items([[24, 40, 2.2, post], [40, 16, 2, fence], [30, 28, 1.4, crate], [16, 18, 1.4, barrel], [34, 30, 1.6, rack], [22, 20, 1.6, snowLamp], [28, 46, 1, pennant], [30, 50, 2, firs(30, 58)], [18, 16, 1, rock(8, 14)]]),
@@ -387,9 +387,10 @@ function sapling(p: Painter, x: number, y: number, r: Dice) {
 }
 
 /** Árvore grande: o tronco vai ao fundo, com raízes, galhos e copa. */
-function tree(p: Painter, t: { x: number; y0: number; y1: number; r: number }, r: Dice) {
+export function tree(p: Painter, t: { x: number; y0: number; y1: number; r: number }, r: Dice) {
   const swamp = p.site.plan.region === 'swamp';
-  const bark = swamp ? ramp('#12140f #23271a #3c3f28 #5e5c3a #7d7a4e') : ramp('#1f1614 #38281f #5a4130 #7f6044 #a8875c');
+  const burnt = p.site.plan.region === 'ashwood';
+  const bark = swamp ? ramp('#12140f #23271a #3c3f28 #5e5c3a #7d7a4e') : burnt ? ramp('#0a080a #171315 #2a2324 #43383a #665656') : ramp('#1f1614 #38281f #5a4130 #7f6044 #a8875c');
   const seed = floor(r() * 9999);
   for (let y = round(t.y0); y < t.y1; y++) {
     const low = Math.max(0, 1 - (t.y1 - y) / (t.r * 2.4));
@@ -408,6 +409,12 @@ function tree(p: Painter, t: { x: number; y0: number; y1: number; r: number }, r
     const y = between(r, t.y0 + 20, t.y1 - 20);
     if (r() < 0.4) p.oval(t.x + between(r, -0.3, 0.3) * t.r, y, t.r * 0.3, t.r * 0.38, (_, __, far) => bark[far > 0.72 ? 3 : 0]!);
     else for (let q = 0; q < 26; q++) { const a = t.x - t.r * between(r, 0.2, 0.95); const b = y + between(r, -8, 8); if (p.get(a, b)) p.set(a, b, p.theme.cover.colors[r() < 0.5 ? 1 : 2]!); }
+  }
+  if (burnt) {
+    // Queimada: brasas nas fendas, nenhuma folha, e a ponta partida.
+    for (let k = 0; k < t.r * 1.4; k++) { const [a, b] = [t.x + between(r, -0.6, 0.6) * t.r, between(r, t.y0 + 10, t.y1 - 4)]; for (let v = 0; v < between(r, 2, 6); v++) p.set(a, b + v, as(p.theme.accent[v % 3 ? 0 : 1]!, GLOW)); }
+    for (let k = 0; k < 4; k++) branch((a, b) => p.set(a, b, bark[2]!), t.x + between(r, -0.5, 0.5) * t.r, t.y0 + 8 + k * 9, -PI / 2 + (k % 2 ? 1 : -1) * between(r, 0.3, 1.1), between(r, 10, 20), t.r * 0.5, 2, seed + k);
+    return;
   }
   // A copa, acima de tudo.
   const crown = swamp ? MOSSY : FROND;
@@ -437,7 +444,7 @@ function den(p: Painter, h: Place, r: Dice) {
 }
 
 /** Fachos, pingos, luzes e o que se prende às paredes. */
-function interior(p: Painter, r: Dice, taken: (x: number, y: number, w: number) => boolean) {
+function interior(p: Painter, r: Dice, taken: (x: number, y: number, w: number) => boolean, light?: Draw) {
   const { site, theme } = p;
   const { land, plan } = site;
   const region = plan.region;
@@ -467,10 +474,11 @@ function interior(p: Painter, r: Dice, taken: (x: number, y: number, w: number) 
   }
   // Uma fonte de luz a cada tanto, para nada ficar num breu só.
   const source: Partial<Record<RegionKey, Draw>> = { coast: ice, reef: anemone, village: brazier, valley: (g, x, y) => glowMoss(g, x, y, r), peaks: snowLamp, forest: shrooms(8, true, ramp('#2a5a3a #4a9a50 #a0e070 #f4ffc8')), swamp: shrooms(9, true, ramp('#3a2a5c #7a4aa0 #c48ae0 #ffe0ff')), ruins: brazier, bones: candle, volcano: crack, crater: gems(JADE, 18), crystal: gems(r() < 0.5 ? LILAC : AZURE, 20), temple: brazier };
+  const own = light ?? source[region];
   const lit = (x: number, y: number) => p.lamps.some((l) => Math.hypot(l.x - x, (l.y - y) * 1.3) < l.r * 1.3) || p.open[floor((y - 6) / T) * land.cols + floor(x / T)]! > 0.6;
-  for (const f of site.floors) for (let x = f.x - f.wide / 2 + 16; x < f.x + f.wide / 2 - 14; x += 26) {
+  for (const f of [...site.floors, ...(WET.includes(region) ? site.beds : [])]) for (let x = f.x - f.wide / 2 + 16; x < f.x + f.wide / 2 - 14; x += 26) {
     if (f.tall < 26 || lit(x, f.y) || taken(x, f.y, 20)) continue;
-    source[region]?.(p, x, f.y, r);
+    own?.(p, x, f.y, r);
     if (region === 'coast') p.lamps.push({ x, y: f.y - 8, r: 66, power: 0.44, color: [0.7, 0.96, 1.16], kind: 'pulse' });
   }
 }
@@ -498,7 +506,7 @@ function ember(u: number, v: number): number | null {
 /** Janelas altas nos salões do castelo: luz de fora caindo no chão. */
 function windows(p: Painter, r: Dice) {
   const { site, theme } = p;
-  if (site.plan.style !== 'built' || site.plan.region === 'temple') return;
+  if (site.plan.style !== 'built' || ['temple', 'dunes', 'abyss'].includes(site.plan.region)) return;
   const glass = site.plan.region === 'ruins' ? theme.sky.slice(1, 5) : ramp('#3a5a9c #6a90cc #a8c8ec #f0f6ff');
   for (const f of site.floors) {
     if (f.tall < 70 || f.wide < 90) continue;
@@ -506,6 +514,8 @@ function windows(p: Painter, r: Dice) {
       const y = f.y - 34;
       const h = Math.min(44, f.tall - 34);
       if ([-10, 0, 10].some((d) => p.solid(x + d, y) || p.solid(x + d, y - h) || p.solid(x + d, y - h / 2))) continue;
+      // Nada de janela atrás do que já ocupa a parede: um mural, uma torre, um trono.
+      if (site.plan.region !== 'village' && [...site.marks.values()].some((m) => Math.abs(m.x - x) < m.wide / 2 + 14 && y < m.y + 8 && y > m.y - 130)) continue;
       for (let v = 0; v < h + 7; v++) {
         const half = v < 8 ? Math.sqrt(1 - ((8 - v) / 8.5) ** 2) * 8 : 8;
         for (let i = -round(half) - 2; i <= half + 2; i++) {
@@ -520,13 +530,17 @@ function windows(p: Painter, r: Dice) {
   }
 }
 
+/** Regiões de mar: o que vive no chão vive também no fundo. */
+const WET: readonly RegionKey[] = ['reef', 'abyss'];
+
 /** Os trechos de chão de rocha em que se anda sem pular, com as rampas: altura do chão e espaço livre em cada coluna. */
-function grounds(p: Painter) {
+export function grounds(p: Painter) {
   const { land, nav } = p.site;
   const { cols, rows } = land;
   const seen = new Uint8Array(cols * rows);
   const out: { c0: number; ys: number[]; free: number[] }[] = [];
-  const good = (i: number) => nav.feet[i]! > 0 && !land.flood[i] && land.tiles[i + cols] !== 2;
+  const wet = WET.includes(p.site.plan.region);
+  const good = (i: number) => nav.feet[i]! > 0 && (!land.flood[i] || wet) && land.tiles[i + cols] !== 2;
   for (let c = 0; c < cols; c++) for (let q = 2; q < rows - 1; q++) {
     let i = q * cols + c;
     if (seen[i] || !good(i)) continue;
@@ -546,11 +560,12 @@ function grounds(p: Painter) {
   return out;
 }
 
-export function decorate(p: Painter) {
+/** Enfeita a sala. `own` e `light` são o que nasce no chão da região e o que a alumia por dentro, quando não vêm daqui. */
+export function decorate(p: Painter, own?: readonly Item[], light?: Draw) {
   const { site, theme } = p;
   const r = p.random;
   const { land, plan } = site;
-  for (const t of site.trunks) tree(p, t, r);
+  if (!site.wood && plan.region !== 'ashwood') for (const t of site.trunks) tree(p, t, r);
   if (theme.vine === 'ivy' || theme.vine === 'root') boughs(p, r);
   windows(p, r);
 
@@ -563,8 +578,8 @@ export function decorate(p: Painter) {
   for (const v of land.vines) used.push({ x0: v.x - 5, x1: v.x + 5, y: v.y1 });
   const taken = (x: number, y: number, w: number) => used.some((u) => (u.y < 0 || Math.abs(u.y - y) < 40) && u.x1 > x - w / 2 && u.x0 < x + w / 2);
 
-  if (!p.outside || p.bricked) interior(p, r, taken);
-  const list = DECOR[plan.region];
+  if (!p.outside || p.bricked) interior(p, r, taken, light);
+  const list = own ?? DECOR[plan.region]!;
   const total = list.reduce((s, i) => s + i.often, 0);
   for (const g of grounds(p)) {
     const end = (g.c0 + g.ys.length) * T;
@@ -575,11 +590,12 @@ export function decorate(p: Painter) {
       const span = g.ys.slice(a, b + 1);
       const at = x + item.wide / 2;
       const y = Math.max(...span);
-      if (b < g.ys.length && y - Math.min(...span) <= 8 && item.tall < Math.min(...g.free.slice(a, b + 1)) && !taken(at, y, item.wide)) {
+      const sky = p.outside && !p.bricked && !site.back[Math.max(0, (y >> 3) - 2) * land.cols + (at >> 3)];
+      if ((item.inside === undefined || item.inside !== sky) && b < g.ys.length && y - Math.min(...span) <= 8 && item.tall < Math.min(...g.free.slice(a, b + 1)) && !taken(at, y, item.wide)) {
         item.draw(p, round(at), round((g.ys[floor(at / T) - g.c0] ?? y) + (y - Math.min(...span) > 3 ? 2 : 0)), r);
         x += item.wide;
       }
-      x += between(r, 4, p.bricked ? 60 : 30);
+      x += between(r, 4, plan.quiet ? 120 : p.bricked ? 60 : 30);
     }
   }
   for (const h of site.hollows) den(p, h, r);

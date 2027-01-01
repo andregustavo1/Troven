@@ -3,15 +3,21 @@ import { SCREEN, outdoor, plan as planOf } from '../world/atlas';
 import type { Site } from '../world/build';
 import { chance, dice, hills, seedOf, wave, type Dice } from '../world/random';
 import { decorate } from './decor';
+import { leaves } from './brush';
 import { TILE, grain } from './grain';
 import { landmark } from './marks';
-import { FAR, LIT, SKY, Surface, as, blend, dither, pack, tone, type Ramp } from './surface';
+import { FAR, GLOW, LIT, SKY, Surface, as, blend, dither, pack, ramp, tone, type Ramp } from './surface';
+import { LIGHTS, WILDS, backdrop, fittings } from './wilds';
 import { THEMES, type Cover, type Far, type Theme } from './themes';
 
 /** Luz fixa ou viva: raio, força e cor (multiplicadores), e como ela tremula. */
 export interface Lamp { x: number; y: number; r: number; power: number; color: readonly [number, number, number]; kind: 'steady' | 'fire' | 'pulse' }
 /** O que se mexe sozinho no cenário, desenhado a cada quadro. */
-export interface Prop { x: number; y: number; w: number; h: number; front?: boolean; draw(put: (x: number, y: number, color: number) => void, time: number, wind: number): void }
+export interface Prop {
+  x: number; y: number; w: number; h: number; front?: boolean;
+  /** `near` vai de 0 a 1 com alguém chegando perto: há plantas que se fecham. */
+  draw(put: (x: number, y: number, color: number) => void, time: number, wind: number, near?: number): void;
+}
 
 export interface Picture {
   width: number;
@@ -31,6 +37,8 @@ export interface Picture {
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const BRICKED = ['built', 'temple'];
+const BARK = ramp('#1a100c #301f16 #4e3424 #735038 #9c7450 #c8a070');
+const WAX = ramp('#8a4a0c #d08c20 #f4c444 #fff2b0');
 
 /** Ruído macio que se repete, para o que não precisa de mais. */
 let soft: Uint8Array | null = null;
@@ -92,13 +100,18 @@ export class Painter extends Surface {
     yield* this.mask();
     yield* this.sky();
     yield* this.walls();
+    backdrop(this);
+    yield;
     yield* this.ground();
     this.ledges();
+    yield;
+    fittings(this);
     yield;
     this.hanging();
     yield;
     for (const [mark, place] of this.site.marks) { landmark(this, mark, place); yield; }
-    decorate(this);
+    const { region } = this.site.plan;
+    decorate(this, WILDS[region], LIGHTS[region]);
     yield;
     this.mouths();
     const { theme } = this;
@@ -286,6 +299,43 @@ export class Painter extends Surface {
           return as(d / (base - y0) > dither(x, y) * 0.9 + 0.35 ? blend(tone, haze, 0.32) : tone, FAR);
         });
       }
+    } else if (f.kind === 'dunes') {
+      // Cristas mansas de um lado e cortadas do outro, com a sombra no lado cortado.
+      const top = (x: number) => {
+        const u = x / f.size + wave(x / (f.size * 2.3), seed) * 1.4;
+        const t = u - Math.floor(u);
+        const s = (v: number) => v * v * (3 - 2 * v);
+        return base - f.low - f.tall * (t < 0.68 ? s(t / 0.68) : s((1 - t) / 0.32)) * (0.5 + chance(Math.floor(u), 3, seed) * 0.5);
+      };
+      for (let x = 0; x < w; x++) {
+        const y0 = top(x + wx);
+        const shade = top(x + wx + 2) - y0 > 0.35;
+        this.column(x, y0, base, (y) => as(y - y0 < 1 ? c : shade && (y - y0) / 26 < 0.5 + dither(x, y) * 0.6 ? a : (y - y0 + Math.sin((x + wx) / 9) * 2) % 9 < 1 && !shade ? a : b, FAR));
+      }
+    } else if (f.kind === 'masts' || f.kind === 'mills') {
+      const ground = (x: number) => base - f.low - (f.kind === 'mills' ? hills(x / f.size, seed) * f.tall : 0);
+      for (let x = 0; x < w; x++) this.column(x, ground(x + wx), base, (y) => as(y - ground(x + wx) < 1.5 ? c : (y - ground(x + wx)) / 24 > dither(x, y) ? a : b, FAR));
+      for (let k = Math.floor((wx - 90) / f.size); k <= (wx + w + 90) / f.size; k++) {
+        if (chance(k, 5, seed) < 0.3) continue;
+        const gx = k * f.size + chance(k, 6, seed) * f.size * 0.6;
+        const [x, y] = [Math.round(gx - wx), Math.round(ground(gx)) + 2];
+        if (f.kind === 'mills') {
+          // Moinho parado ao longe: a torre e quatro pás.
+          for (let v = 0; v < 17; v++) for (let u = -2 - (v >> 3); u <= 2 + (v >> 3); u++) put(x + u, y - 17 + v, u < 0 ? b : a);
+          const turn = chance(k, 7, seed) * 1.5;
+          for (let q = 0; q < 4; q++) for (let d = 1; d < 13; d++) for (let o = 0; o < (d > 4 ? 3 : 1); o++) put(x + Math.cos(turn + q * Math.PI / 2) * d - Math.sin(turn + q * Math.PI / 2) * o, y - 17 + Math.sin(turn + q * Math.PI / 2) * d + Math.cos(turn + q * Math.PI / 2) * o, o ? c : a);
+        } else {
+          // Um casco tombado no horizonte, com os mastros para o lado.
+          const lean = (chance(k, 7, seed) - 0.5) * 0.5;
+          const long = 26 + chance(k, 8, seed) * 22;
+          for (let u = -long; u <= long; u++) for (let v = 0; v < 11 - (Math.abs(u) / long) ** 3 * 9 + lean * u * 0.16; v++) put(x + u, y - v, v > 8 ? b : a);
+          for (let m = -1; m <= 1; m++) {
+            const tall = f.tall * (1 - Math.abs(m) * 0.25);
+            for (let v = 0; v < tall; v++) put(x + m * long * 0.45 + lean * v, y - 9 - v, a);
+            for (let u = -7; u <= 7; u++) put(x + m * long * 0.45 + lean * tall * 0.72 + u, y - 9 - tall * 0.72 + u * lean, a);
+          }
+        }
+      }
     } else if (f.kind === 'mound' || f.kind === 'clouds') {
       const cloud = f.kind === 'clouds';
       const top = (x: number) => base - f.low - (cloud ? Math.abs(Math.sin(x / 13 + wave(x / 31, seed) * 9)) * f.tall * 0.24 + hills(x / f.size, seed) * f.tall : hills(x / f.size, seed) * f.tall);
@@ -408,10 +458,22 @@ export class Painter extends Surface {
     const tex = grain(this.bricked ? 'brick' : theme.grain);
     const n = softNoise();
     const { rock: colors } = theme;
+    const { wood } = this.site;
+    const bark = wood ? grain('bark') : tex;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       if (!x && y % 24 === 23) yield;
       const i = y * w + x;
       if (!rock[i]) continue;
+      const limb = wood ? wood[Math.floor(y / T) * cols + Math.floor(x / T)]! : 0;
+      if (limb) {
+        // Galho: as fibras correm deitadas; tronco, em pé. O musgo mora em cima.
+        const fibre = (limb > 1 ? bark[(y % TILE) * TILE + (x % TILE)]! : bark[(x % TILE) * TILE + ((y * 2) % TILE)]!) / 255 - 0.45;
+        const above = up[i]!;
+        const moss = limb === 1 && above <= (n[((x >> 1) % TILE) + TILE * 9]! > 120 ? 3 : 1);
+        const round = limb > 1 ? (x && rock[i - 1] ? 0 : 0.24) - (x < w - 1 && rock[i + 1] ? 0 : 0.24) : above === 1 ? 0.3 : y < h - 1 && !rock[i + w] ? -0.34 : 0.1 - Math.min(0.34, above * 0.02);
+        px[i] = moss ? tone(theme.cover.colors, above === 1 ? 0.9 : 0.4, x, y) : tone(BARK, 0.44 + fibre * 0.62 + round, x, y);
+        continue;
+      }
       const d = inn[i]! / 3;
       const v = tex[(y % TILE) * TILE + (x % TILE)]! / 255 - 0.43;
       const e = Math.max(0, 1 - d / 24);
@@ -493,7 +555,7 @@ export class Painter extends Surface {
       if (land.at(c, r) !== LEDGE || (c && land.at(c - 1, r) === LEDGE)) continue;
       let end = c;
       while (end + 1 < land.cols && land.at(end + 1, r) === LEDGE) end++;
-      this.ledge(c * T, (end + 1) * T, r * T);
+      if (!this.site.caps.some((k) => k.y === r * T && k.x > c * T && k.x < (end + 1) * T)) this.ledge(c * T, (end + 1) * T, r * T);
       c = end;
     }
   }
@@ -516,8 +578,20 @@ export class Painter extends Surface {
         this.rect(x, y + 4, 2, 3, dark);
         this.set(x, y + 1, light);
       }
+    } else if (style === 'wax' || style === 'shelf') {
+      // Cera que escorre, ou orelhas de cogumelo encostadas umas nas outras.
+      const c = style === 'wax' ? WAX : ramp('#2c2450 #6a5aa0 #b8a8e0 #f4ecff');
+      for (let x = x0; x < x1; x++) {
+        const u = Math.min(x - x0, x1 - 1 - x);
+        const lobe = Math.abs(Math.sin((x - x0) / (wide / Math.max(1, Math.round(wide / 15))) * Math.PI));
+        const thick = Math.min(3 + u, style === 'wax' ? 4 + wave(x / 4, seed) * 3 : 3 + lobe * 4);
+        for (let v = 0; v < thick; v++) this.set(x, y + v, v === 0 ? c[3]! : v > thick - 2 ? c[0]! : v === 1 ? c[2]! : c[1]!);
+        if (style === 'wax' && chance(x, 6, seed) > 0.84 && u > 1) for (let v = 0, drop = 3 + chance(x, 7, seed) * 11; v < drop; v++) this.set(x, y + thick + v, v > drop - 3 ? as(c[3]!, GLOW) : c[1]!);
+        if (style === 'shelf' && lobe > 0.5 && (x & 1)) this.set(x, y + thick, as(theme.cover.colors[2]!, GLOW));
+      }
     } else if (style === 'branch' || style === 'root') {
-      const [dark, mid, light] = style === 'branch' ? [pack('#33241a'), pack('#5f4530'), pack('#93714a')] : [pack('#1f2016'), pack('#3f3d28'), pack('#6c6540')];
+      const burnt = this.site.plan.region === 'ashwood';
+      const [dark, mid, light] = burnt ? [pack('#0e0b0d'), pack('#2a2325'), pack('#544748')] : style === 'branch' ? [pack('#33241a'), pack('#5f4530'), pack('#93714a')] : [pack('#1f2016'), pack('#3f3d28'), pack('#6c6540')];
       for (let x = x0 - 2; x < x1 + 2; x++) {
         const u = Math.min(x - x0 + 3, x1 + 2 - x);
         const thick = clamp(2 + u * 0.22 + wave(x / 7, seed) * 2, 2, 5);
@@ -527,8 +601,10 @@ export class Painter extends Surface {
       for (let x = x0; x < x1; x++) {
         const k = chance(x, 5, seed);
         if (k > 0.55) this.set(x, y, leaf[k > 0.8 ? 3 : 2]!);
-        if (k > 0.72) for (let v = 1; v < 2 + (k - 0.72) * 22; v++) this.set(x, y + 3 + v, leaf[v % 3 === 0 ? 2 : 1]!);
+        if (k > 0.72 && !burnt) for (let v = 1; v < 2 + (k - 0.72) * 22; v++) this.set(x, y + 3 + v, leaf[v % 3 === 0 ? 2 : 1]!);
       }
+      // Nas copas, a ponta do galho é um tufo.
+      if (this.site.wood && wide < 90) leaves(this, (x0 + x1) / 2, y + 5, wide * 0.62, 7, theme.rock.slice(1), seed, 7);
     } else if (style === 'bone') {
       const c = theme.cover.colors;
       for (let x = x0; x < x1; x++) {

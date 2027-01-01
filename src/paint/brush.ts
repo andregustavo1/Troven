@@ -207,6 +207,18 @@ export function halo(p: P, x: number, y: number, radius: number, color: number, 
   }
 }
 
+/** Tábuas curvas: preenche entre duas curvas, de cima e de baixo, com juntas e cravos. */
+export function planks(p: P, x0: number, x1: number, top: (x: number) => number, low: (x: number) => number, c: Ramp, seed: number, hole?: (x: number, y: number) => boolean) {
+  for (let x = Math.round(x0); x <= x1; x++) p.column(x, top(x), low(x) + 1, (y) => {
+    if (hole?.(x, y)) return null;
+    const v = (y - top(x)) / Math.max(1, low(x) - top(x));
+    const row = Math.floor((y - top(x)) / 6);
+    const seam = (y - Math.round(top(x))) % 6 === 0;
+    const joint = (x + row * 17) % 37 === 0;
+    return tone(c, seam || joint ? 0.12 : 0.74 - v * 0.42 + (chance(row, Math.floor((x + row * 17) / 37), seed) - 0.5) * 0.24 + (noise(x / 9, y / 2, seed) - 0.5) * 0.2, x, y);
+  });
+}
+
 export const WOOD = ramp('#2f1f1c #4a3128 #6f4a35 #986a48 #c4935f');
 export const PALE = ramp('#5b4a42 #83705f #ab9880 #d0c0a2 #f0e6c8');
 export const BONE = ramp('#5d5560 #8f8478 #bfb396 #e2d8b8 #fbf6e2');

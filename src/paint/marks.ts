@@ -1,12 +1,13 @@
 import type { Landmark } from '../world/atlas';
 import type { Place } from '../world/build';
 import { between, chance, noise, wave, type Dice } from '../world/random';
-import { BONE, CLOTH, GOLD, IRON, PALE, WOOD, arch, blades, block, bone, boulder, cluster, column, curve, halo, leaves, lump, mushroom, pole, shard } from './brush';
+import { BONE, CLOTH, GOLD, IRON, PALE, WOOD, arch, blades, block, bone, boulder, cluster, column, curve, halo, leaves, lump, mushroom, planks, pole, shard } from './brush';
 import { skull, tint } from './decor';
 import { cloth, fire, lantern, smoke } from './props';
 import type { Painter } from './room';
 import { GLOW, as, blend, dither, pack, ramp, tone, type Ramp } from './surface';
 import { forge } from './forge';
+import { WONDERS } from './wonders';
 
 /** Os marcos: cada um conta um pedaço da história do lugar. */
 type Draw = (p: Painter, m: Place, r: Dice) => void;
@@ -20,18 +21,6 @@ const LILAC = ramp('#5a2a8c #9a4fd0 #dc94f4 #fff0ff');
 const FROND = ramp('#1f4a2c #35752f #62a83c #b4dc62');
 const HULL = ramp('#1c1418 #33232a #553a34 #7e5842 #a67c56');
 const glow = (r: Ramp): Ramp => r.map((c) => as(c, GLOW));
-
-/** Tábuas curvas: preenche entre duas curvas, de cima e de baixo, com juntas e cravos. */
-function planks(p: Painter, x0: number, x1: number, top: (x: number) => number, low: (x: number) => number, c: Ramp, seed: number, hole?: (x: number, y: number) => boolean) {
-  for (let x = round(x0); x <= x1; x++) p.column(x, top(x), low(x) + 1, (y) => {
-    if (hole?.(x, y)) return null;
-    const v = (y - top(x)) / max(1, low(x) - top(x));
-    const row = floor((y - top(x)) / 6);
-    const seam = (y - round(top(x))) % 6 === 0;
-    const joint = (x + row * 17) % 37 === 0;
-    return tone(c, seam || joint ? 0.12 : 0.74 - v * 0.42 + (chance(row, floor((x + row * 17) / 37), seed) - 0.5) * 0.24 + (noise(x / 9, y / 2, seed) - 0.5) * 0.2, x, y);
-  });
-}
 
 /** Neve pousada no alto de tudo o que se acabou de pintar entre `x0` e `x1`. */
 function dust(p: Painter, x0: number, x1: number, y0: number, y1: number, before: Uint32Array, c = SNOW, deep = 3) {
@@ -465,7 +454,7 @@ const lake: Draw = (p, { x, y, wide }, r) => {
   blades(p, x + w + 3, y, 6, 12, WOOD.slice(2), 6);
 };
 
-const MARKS: Record<Landmark, Draw> = { wreck, igloos, market, throne, hearth, tower, totem, torii, giant, ribcage, gate, shrine, arena, nest, bigTree, bamboo, statues, spears, graves, mural, forge, geyser, idol, camp, web, crystalHeart, meteor, bridge, lighthouse, clock, lake };
+const MARKS: Record<Landmark, Draw> = { ...WONDERS, wreck, igloos, market, throne, hearth, tower, totem, torii, giant, ribcage, gate, shrine, arena, nest, bigTree, bamboo, statues, spears, graves, mural, forge, geyser, idol, camp, web, crystalHeart, meteor, bridge, lighthouse, clock, lake };
 
 export function landmark(p: Painter, mark: Landmark, place: Place) {
   MARKS[mark](p, place, p.random);

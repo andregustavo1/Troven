@@ -1,6 +1,6 @@
 import type { Lamp, Picture } from './paint/room';
 import { FAR, GLOW, LIT, SKY, as, blend, dither, pack } from './paint/surface';
-import { LAVA, T, type Terrain } from './terrain';
+import { LAVA, ROCK, T, type Terrain } from './terrain';
 import type { Site } from './world/build';
 import { chance, wave } from './world/random';
 import type { Rgb, Sky } from './world/sky';
@@ -254,6 +254,8 @@ export class Screen {
       if (!kind) continue;
       const top = r === 0 || !land.flood[(r - 1) * land.cols + c];
       const depth = land.water(c * T + 4, r * T + T - 1)!;
+      // Encostada num teto de pedra a água não tem superfície: nem linha, nem marola.
+      const open = depth > 0 && land.at(c, Math.floor((depth - 1) / T)) !== ROCK;
       for (let u = 0; u < T; u++) {
         const x = c * T + u;
         const sx = x - this.x;
@@ -264,7 +266,7 @@ export class Screen {
           const sy = y - this.y;
           if (sy < 0 || sy >= height) continue;
           const i = sy * width + sx;
-          const line = depth + (depth > 0 ? Math.round(swell) : 0);
+          const line = depth + (open ? Math.round(swell) : 0);
           const d = y - line;
           if (d < 0 && top) continue;
           const old = px[i]!;
@@ -286,14 +288,14 @@ export class Screen {
             px[i] = as(blend(old, n > 0.74 ? WHITE : n > 0.4 ? w[4]! : w[3]!, n > 0.74 ? 0.78 : n > 0.4 ? 0.6 : 0.5), LIT);
             continue;
           }
-          if (d < 1 && depth > 0) {
+          if (d < 1 && open) {
             px[i] = as(blend(old, w[4]!, 0.85), LIT);
             continue;
           }
           // Mais fundo, mais fechada; faixas de luz descem ondulando.
           const ray = d < 60 && dither(x, y) < 0.5 && wave((x + d * 0.5) / 11 + time * 0.35, 31) > 0.72 ? 0.14 : 0;
           const thick = 0.34 + Math.min(0.24, d / 260) - ray;
-          px[i] = as(blend(old, d < 3 && depth > 0 ? w[3]! : w[2 - (d > 46 + dither(x, y) * 14 ? 1 : 0)]!, thick), old >>> 24 === GLOW ? GLOW : LIT);
+          px[i] = as(blend(old, d < 3 && open ? w[3]! : w[2 - (d > 46 + dither(x, y) * 14 ? 1 : 0)]!, thick), old >>> 24 === GLOW ? GLOW : LIT);
         }
       }
     }

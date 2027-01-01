@@ -1,13 +1,15 @@
 import type { RegionKey } from '../world/atlas';
 import { pack, ramp, type Ramp } from './surface';
 
-export type Grain = 'stone' | 'slab' | 'brick' | 'earth' | 'column' | 'coral' | 'ice' | 'crystal';
+export type Grain = 'stone' | 'slab' | 'brick' | 'earth' | 'column' | 'coral' | 'ice' | 'crystal' | 'salt' | 'leaf' | 'comb' | 'bark';
 /** O que cobre o alto do chão. */
 export interface Cover { kind: 'snow' | 'grass' | 'moss' | 'sand' | 'ash' | 'tile' | 'none'; colors: Ramp; deep: number }
-export type LedgeStyle = 'plank' | 'branch' | 'ice' | 'slab' | 'bone' | 'iron' | 'coral' | 'crystal' | 'root';
-export type VineStyle = 'ivy' | 'rope' | 'chain' | 'ice' | 'root' | 'kelp' | 'sinew' | 'crystal';
+export type LedgeStyle = 'plank' | 'branch' | 'ice' | 'slab' | 'bone' | 'iron' | 'coral' | 'crystal' | 'root' | 'wax' | 'shelf';
+export type VineStyle = 'ivy' | 'rope' | 'chain' | 'ice' | 'root' | 'kelp' | 'sinew' | 'crystal' | 'honey' | 'hypha';
+/** A planta que se escala é a do cipó do lugar, ou uma destas: erva-do-sal, babosa e o mato pálido de quem nasce no escuro. */
+export type PlantStyle = VineStyle | 'glasswort' | 'aloe' | 'pale';
 /** Silhueta ao longe: serra, mata, ruínas… `low` e `tall` em pixels acima da base da sala. */
-export interface Far { kind: 'range' | 'pines' | 'trunks' | 'mound' | 'ruins' | 'cone' | 'dead' | 'spires' | 'clouds'; low: number; tall: number; size: number; colors: Ramp; snow?: Ramp }
+export interface Far { kind: 'range' | 'pines' | 'trunks' | 'mound' | 'ruins' | 'cone' | 'dead' | 'spires' | 'clouds' | 'dunes' | 'masts' | 'mills'; low: number; tall: number; size: number; colors: Ramp; snow?: Ramp }
 
 export interface Theme {
   /** Da rocha funda à beira iluminada. */
@@ -24,6 +26,7 @@ export interface Theme {
   far: readonly Far[];
   ledge: LedgeStyle;
   vine: VineStyle;
+  plant?: PlantStyle;
   /** O que pende do teto. */
   hang: 'icicle' | 'root' | 'moss' | 'stone' | 'crystal' | 'none';
   hangColors: Ramp;
@@ -138,5 +141,73 @@ export const THEMES: Record<RegionKey, Theme> = {
     sky: ramp('#241f42 #38304f #5a4868'), cloud: pack('#5a4868'), far: [],
     ledge: 'slab', vine: 'chain', hang: 'none', hangColors: ramp('#2e1b28 #4a2c36 #7d4c44'), accent: ramp('#7a4c2c #c98a3c #ffe08c'), water: ramp('#1c2838 #2f4658 #54788a #a0c4c0 #f0fff0'),
     dark: [0.36, 0.32, 0.52], lit: [0.96, 0.9, 1], ambient: 0.32, motes: 'dust', moteColors: [pack('#ffd8a0'), pack('#c89878')],
+  },
+  salt: {
+    rock: ramp('#2e2034 #4c3549 #7a5a6c #ae8a94 #dcc0c0 #fbf0ea'), grain: 'salt', wall: ramp('#2a1c30 #3f2b42 #5a4058 #7a5a70'), wallGrain: 'slab',
+    cover: { kind: 'sand', colors: ramp('#b48a98 #dcbcc0 #f6e6e2 #ffffff'), deep: 5 }, floor: { kind: 'sand', colors: ramp('#a07c8c #c8a6ae #ecd8d4 #fff8f2'), deep: 3 },
+    sky: ramp('#4c4484 #7c62a4 #b680ac #e8a0a4 #fbc8a4 #ffeccc'), cloud: pack('#ffd8c4'),
+    far: [{ kind: 'range', low: 30, tall: 26, size: 120, colors: ramp('#a87aa8 #bc8cb0'), snow: ramp('#dcaec0 #f4ccc8') }, { kind: 'masts', low: 17, tall: 40, size: 150, colors: ramp('#8c5c8c #a06c94 #f0c4c0') }],
+    ledge: 'plank', vine: 'rope', plant: 'glasswort', hang: 'crystal', hangColors: ramp('#b07a90 #e6b4b8 #fff4ee'), accent: ramp('#a83c5c #f0826c #ffd49a'), water: ramp('#5a2444 #94486c #cc8098 #f2bcc0 #fff2ec'),
+    dark: [0.36, 0.3, 0.5], lit: [1.06, 1, 0.98], ambient: 0.22, motes: 'dust', moteColors: [pack('#ffffff'), pack('#ffd8cc')],
+  },
+  abyss: {
+    rock: ramp('#060a16 #0c1628 #15273c #203f52 #33626c #6aa69c'), grain: 'coral', wall: ramp('#050914 #0a1222 #101d32 #182a42'), wallGrain: 'stone',
+    cover: { kind: 'sand', colors: ramp('#22364a #38566a #5a8088 #93b8b0'), deep: 4 }, floor: { kind: 'sand', colors: ramp('#1c2e42 #304c60 #4e727c #82a8a4'), deep: 4 },
+    sky: ramp('#0a1a34 #12304c #1f4c64 #34707c'), cloud: pack('#34707c'), far: [],
+    ledge: 'slab', vine: 'kelp', hang: 'stone', hangColors: ramp('#0c1628 #15273c #203f52'), accent: ramp('#7a1c4c #ec4c84 #ffb8cc'), water: ramp('#050c20 #0a1c3a #123a5a #3f9aa4 #b8fff0'),
+    dark: [0.22, 0.33, 0.56], lit: [0.96, 1.04, 1.06], ambient: 0.27, motes: 'bubble', moteColors: [pack('#7fe8e0'), pack('#4a9ab8')],
+  },
+  mine: {
+    rock: ramp('#14100f #241b17 #3c2d23 #5c4632 #846748 #b89668'), grain: 'stone', wall: ramp('#130f0f #1f1815 #2e241d #423428'), wallGrain: 'earth',
+    cover: { kind: 'moss', colors: ramp('#3c2f24 #5a4630 #7c6242 #a8865a'), deep: 3 }, floor: { kind: 'moss', colors: ramp('#34281f #4e3c2a #6e563a #96774e'), deep: 3 },
+    sky: ramp('#3a2e30 #5c4640 #8c6a50 #c09464'), cloud: pack('#c09464'), far: [],
+    ledge: 'plank', vine: 'rope', plant: 'pale', hang: 'stone', hangColors: ramp('#241b17 #3c2d23 #5c4632'), accent: ramp('#8a3c14 #e8842c #ffd878'), water: ramp('#10201c #1c3c34 #346454 #70a084 #d0ecc0'),
+    dark: [0.3, 0.29, 0.42], lit: [1.1, 1, 0.84], ambient: 0.25, motes: 'dust', moteColors: [pack('#e8c48a'), pack('#a8845a')],
+  },
+  fungi: {
+    rock: ramp('#100c1c #1e1630 #322448 #4c3868 #6e5894 #a48cc4'), grain: 'earth', wall: ramp('#0e0b1b #181230 #241c44 #342a5a'), wallGrain: 'earth',
+    cover: { kind: 'moss', colors: ramp('#1c4658 #2c7480 #54aeaa #b0f0d0'), deep: 5 }, floor: { kind: 'moss', colors: ramp('#1c4658 #2c7480 #54aeaa #b0f0d0'), deep: 5 },
+    sky: ramp('#241a44 #3c2e68 #64509a #9c80c0'), cloud: pack('#9c80c0'), far: [],
+    ledge: 'shelf', vine: 'hypha', hang: 'moss', hangColors: ramp('#2a3c6c #4c74a4 #98d4dc'), accent: ramp('#8a2a6c #e860a0 #ffc0d8'), water: ramp('#0e1c38 #1a3c5c #2c7480 #6cd0b8 #e0fff0'),
+    dark: [0.3, 0.28, 0.5], lit: [1, 1.02, 1.06], ambient: 0.24, motes: 'spore', moteColors: [pack('#b0f0d0'), pack('#ffa0cc')],
+  },
+  hive: {
+    rock: ramp('#241006 #44220a #74410e #ac6a16 #dca032 #ffe08a'), grain: 'comb', wall: ramp('#1e0d06 #341a08 #50290a #70400e'), wallGrain: 'comb',
+    cover: { kind: 'moss', colors: ramp('#8a5010 #c0821c #ecb83c #fff0a8'), deep: 2 }, floor: { kind: 'moss', colors: ramp('#8a5010 #c0821c #ecb83c #fff0a8'), deep: 2 },
+    sky: ramp('#5a2c0c #94560e #d09028 #f8d070'), cloud: pack('#f8d070'), far: [],
+    ledge: 'wax', vine: 'honey', hang: 'none', hangColors: ramp('#a86414 #e8a82c #fff0a0'), accent: ramp('#a8501c #f0a030 #fff4b0'), water: ramp('#6a3008 #b0640c #e89c1c #ffd24c #fffad0'),
+    dark: [0.36, 0.26, 0.28], lit: [1.1, 1, 0.82], ambient: 0.26, motes: 'pollen', moteColors: [pack('#ffe88a'), pack('#ffc040')],
+  },
+  canopy: {
+    rock: ramp('#0c2418 #153a24 #22582e #3a7e38 #62a844 #acd868'), grain: 'leaf', wall: ramp('#0c1f1a #143024 #1f4630 #2e5e3c'), wallGrain: 'leaf',
+    cover: { kind: 'grass', colors: ramp('#3a7e38 #62a844 #9ccc58 #e4f890'), deep: 4 }, floor: { kind: 'moss', colors: ramp('#2c6a34 #4c943c #86bc50 #cce878'), deep: 3 },
+    sky: ramp('#3c9cc4 #6cbcd0 #a4dad0 #d8f0cc #fbf8d4'), cloud: pack('#ffffff'),
+    far: [{ kind: 'clouds', low: 50, tall: 40, size: 90, colors: ramp('#c4e6d8 #dcf2dc #ffffff') }, { kind: 'mound', low: 34, tall: 34, size: 60, colors: ramp('#5cae84 #74c08c #a8dc98') }, { kind: 'mound', low: 14, tall: 22, size: 34, colors: ramp('#348a5c #489c64 #7cc470') }],
+    ledge: 'branch', vine: 'ivy', hang: 'moss', hangColors: ramp('#1f5a34 #3c8a44 #8cc858'), accent: ramp('#b03c74 #f480a8 #ffe0c8'), water: ramp('#124048 #20706c #44a890 #98e0b0 #f0ffe4'),
+    dark: [0.24, 0.34, 0.4], lit: [1.05, 1.05, 0.94], ambient: 0.2, motes: 'pollen', moteColors: [pack('#fffcc0'), pack('#d0f48a')],
+  },
+  plains: {
+    rock: ramp('#20140f #38231a #5a3c28 #84603c #b08a54 #dcbc80'), grain: 'earth', wall: ramp('#1c1311 #2c1f18 #403024 #584432'), wallGrain: 'earth',
+    cover: { kind: 'grass', colors: ramp('#8a6a20 #c49a30 #ecc850 #fff4a8'), deep: 6 }, floor: { kind: 'moss', colors: ramp('#6a5424 #94783c #bea050 #e4d080'), deep: 3 },
+    sky: ramp('#3484c0 #60a8d0 #98ccd8 #d0e6cc #f8ecb0 #ffe09c'), cloud: pack('#ffffff'),
+    far: [{ kind: 'range', low: 44, tall: 30, size: 130, colors: ramp('#94b4c0 #a8c4c4'), snow: ramp('#e4ecd8 #fbf8e4') }, { kind: 'mills', low: 30, tall: 16, size: 130, colors: ramp('#a0a860 #b8bc6c #dcd88c') }, { kind: 'mound', low: 12, tall: 20, size: 70, colors: ramp('#c09c48 #d4b258 #f4dc88') }],
+    ledge: 'plank', vine: 'ivy', hang: 'root', hangColors: ramp('#38231a #5a3c28 #84603c'), accent: ramp('#b0301c #f0642c #ffc85c'), water: ramp('#163c50 #2a6c80 #509ca0 #a4dcc8 #f8fff0'),
+    dark: [0.28, 0.3, 0.42], lit: [1.08, 1.03, 0.9], ambient: 0.18, motes: 'pollen', moteColors: [pack('#fff8c8'), pack('#ffe080')],
+  },
+  ashwood: {
+    rock: ramp('#0d0b0e #1a1619 #2e2629 #48393a #6c5552 #a08a80'), grain: 'earth', wall: ramp('#0e0c0f #181417 #262022 #383032'), wallGrain: 'stone',
+    cover: { kind: 'ash', colors: ramp('#3a3438 #5a5256 #867c7e #bcb2ae'), deep: 4 }, floor: { kind: 'ash', colors: ramp('#302a2e #4a4246 #6e6466 #988e8c'), deep: 3 },
+    sky: ramp('#2c2430 #4c3a42 #7a5a54 #ac8068 #d8ac84 #f0d0a4'), cloud: pack('#8c7470'),
+    far: [{ kind: 'dead', low: 26, tall: 64, size: 40, colors: ramp('#7c625c #8c7066') }, { kind: 'dead', low: 10, tall: 84, size: 62, colors: ramp('#4c3c3e #5a4846') }],
+    ledge: 'branch', vine: 'root', hang: 'root', hangColors: ramp('#1a1619 #2e2629 #48393a'), accent: ramp('#8a2410 #f0601c #ffc858'), water: ramp('#1a1c24 #303844 #546470 #98aca8 #f0f4e4'),
+    dark: [0.3, 0.27, 0.36], lit: [1.06, 1, 0.92], ambient: 0.18, motes: 'ash', moteColors: [pack('#b0a8a4'), pack('#6c6264')],
+  },
+  dunes: {
+    rock: ramp('#321a1a #542c24 #824830 #b26e42 #da9c60 #f8d498'), grain: 'slab', wall: ramp('#2a1719 #422521 #5e362a #7c4c36'), wallGrain: 'slab',
+    cover: { kind: 'sand', colors: ramp('#b46c38 #dc9c50 #f4c878 #fff0b4'), deep: 6 }, floor: { kind: 'sand', colors: ramp('#96582e #c08444 #e0ac62 #f8d898'), deep: 4 },
+    sky: ramp('#2474b0 #529ec8 #90c8cc #d4dcb4 #f8d894 #fcbc70'), cloud: pack('#fbeac0'),
+    far: [{ kind: 'dunes', low: 40, tall: 34, size: 150, colors: ramp('#d89c6c #ecb880 #f8d09c') }, { kind: 'dunes', low: 16, tall: 30, size: 92, colors: ramp('#b87044 #d8905c #f4c080') }],
+    ledge: 'slab', vine: 'rope', plant: 'aloe', hang: 'stone', hangColors: ramp('#542c24 #824830 #b26e42'), accent: ramp('#14606c #30b0a8 #b4f4dc'), water: ramp('#0c4450 #187880 #34b0a4 #94e8cc #f0fff0'),
+    dark: [0.32, 0.27, 0.42], lit: [1.1, 1.02, 0.88], ambient: 0.2, motes: 'dust', moteColors: [pack('#ffe0a0'), pack('#e8ac68')],
   },
 };

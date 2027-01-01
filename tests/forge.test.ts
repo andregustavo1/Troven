@@ -104,8 +104,9 @@ describe('os materiais', () => {
       expect(pieces(ROOMS.filter((r) => r.region === 'coast' || r.region === 'village').map((r) => r.id)).length, `semente ${seed}`).toBeGreaterThan(3);
       expect(pieces(ROOMS.map((r) => r.id)).length).toBeGreaterThan(75);
       const where = (of: string) => new Set(ROOMS.filter((r) => w.field(r.id).things.some((t) => t.item.type === 'raw' && t.item.of === of)).map((r) => r.region));
-      expect([...where('coral')]).toEqual(['reef']);
-      expect([...where('obsidiana')]).toEqual(['volcano']);
+      const lives = (of: string, regions: string[]) => { const found = [...where(of)]; expect(found, of).toContain(regions[0]); for (const r of found) expect(regions, `${of} em ${r}`).toContain(r); };
+      lives('coral', ['reef', 'abyss']);
+      lives('obsidiana', ['volcano', 'abyss', 'ashwood']);
       for (const of of ['chifre', 'espinha']) expect(where(of).size, of).toBe(0);
     }
   });

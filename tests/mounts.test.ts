@@ -60,7 +60,8 @@ describe('montar', () => {
   it('há bichos que montam sozinhos, e vão aonde o de cima quer', () => {
     let rode = 0, far = 0;
     for (let n = 0; n < 4; n++) {
-      const st = arena({ cols: 200, rows: 34 });
+      // Num lugar seco e quente: com frio ou chuva, os dois só pensariam em se abrigar.
+      const st = arena({ cols: 200, rows: 34, room: 'du1' });
       st.time = 400;
       corners(st);
       const a = put(st, calm('estirao'), 700);

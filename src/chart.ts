@@ -1,3 +1,4 @@
+import { pack } from './paint/surface';
 import type { View } from './input';
 import { THEMES } from './paint/themes';
 import { BURROWS, DOORS, ROOMS, plan, type Landmark, type RoomPlan } from './world/atlas';
@@ -6,7 +7,7 @@ import { BURROWS, DOORS, ROOMS, plan, type Landmark, type RoomPlan } from './wor
  * O mapa de pano: aberto na tela, mostra só as salas por onde quem o segura já passou, com a cor de cada região, as
  * passagens que dão no desconhecido e onde ele está agora. Sem palavras e sem números; o jogo não para.
  */
-const CELL = { w: 8, h: 9 };
+const CELL = { w: 7, h: 8 };
 const ACROSS = Math.max(...ROOMS.map((r) => r.x + r.w)), DOWN = Math.max(...ROOMS.map((r) => r.y + r.h));
 const PAPER = { ink: '#4a2f22', old: '#c9a878', page: '#e6cfa0', light: '#f2e2bb', worn: '#b18d60' };
 
@@ -22,14 +23,35 @@ const SIGNS: Partial<Record<Landmark, string[]>> = {
   wreck: ['..#..', '..##.', '#.#.#', '.###.'],
   crystalHeart: ['..#..', '.###.', '.###.', '..#..'],
   ribcage: ['#.#.#', '#.#.#', '.###.'],
+  ark: ['.#.#.', '.#.#.', '#####', '.###.'],
+  pier: ['#####', '#.#.#', '#.#.#'],
+  city: ['.#.#.', '#####', '#.#.#'],
+  vents: ['..#..', '.#.#.', '.###.', '#####'],
+  whale: ['##...', '####.', '#.###', '....#'],
+  rails: ['.###.', '#####', '.#.#.'],
+  eldercap: ['.###.', '#####', '..#..', '..#..'],
+  queen: ['#.#.#', '.###.', '#####', '.###.'],
+  bloom: ['.#.#.', '##.##', '.#.#.', '..#..'],
+  treehouse: ['..#..', '.###.', '##.##', '.#.#.'],
+  windmill: ['#...#', '.#.#.', '..#..', '.###.', '.###.'],
+  observatory: ['....#', '.###.', '#####', '#####'],
+  monoliths: ['#####', '#.#.#', '#.#.#'],
+  hamlet: ['#...#', '#.#.#', '#####'],
+  sprout: ['.#.#.', '..#..', '..#..'],
+  colossus: ['#.#..', '####.', '######', '####.'],
+  hourglass: ['#####', '.###.', '..#..', '.###.', '#####'],
+  oasis: ['##.##', '..#..', '..#..', '.###.'],
+  tomb: ['..#..', '.###.', '#####'],
 };
+/** Regiões que se reconhecem mais pela cor do que brilha nelas que pela do chão. */
+const BY_ACCENT: readonly string[] = ['crystal', 'temple', 'volcano', 'fungi', 'hive'];
 const hex = (n: number, k: number) => `rgb(${[n & 255, (n >> 8) & 255, (n >> 16) & 255].map((v) => Math.round(Math.min(255, v * k))).join()})`;
 const INKS = new Map<string, { fill: string; edge: string; low: string }>();
 function inkOf({ region }: RoomPlan) {
   let c = INKS.get(region);
   if (!c) {
     const { rock, cover, accent } = THEMES[region];
-    const tone = region === 'crystal' || region === 'temple' || region === 'volcano' ? accent[1]! : region === 'reef' ? THEMES[region].sky[1]! : region === 'ruins' || region === 'bones' ? rock[4]! : cover.colors[1]!;
+    const tone = BY_ACCENT.includes(region) ? accent[1]! : region === 'reef' || region === 'abyss' ? THEMES[region].sky[2]! : region === 'ruins' || region === 'bones' || region === 'mine' ? rock[4]! : region === 'ashwood' ? pack('#8c7c84') : region === 'salt' ? cover.colors[0]! : cover.colors[1]!;
     INKS.set(region, (c = { fill: hex(tone, 1), edge: hex(rock[1]!, 1), low: hex(tone, 0.82) }));
   }
   return c;

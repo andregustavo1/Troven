@@ -127,6 +127,61 @@ function make(kind: Grain): Uint8Array {
       return 84 + chance(col, Math.floor((y + Math.floor(id * 60)) / 48) % 4, 93) * 50 + (u < 3.4 ? 60 : u > w - 3 ? -34 : 0) + (cut < 3 ? 46 : 0) + (chance(x, y >> 1, 94) - 0.5) * 16;
     });
   }
+  if (kind === 'bark') {
+    // Casca: fibras em pé, com fendas compridas e nós.
+    return each((x, y) => {
+      const u = x + (loop(x, y, 48, 101) - 0.5) * 12;
+      const line = loop(u * 3, y, 24, 102) * 0.6 + loop(u * 6, y, 48, 103) * 0.4;
+      const knot = loop(x, y, 32, 104);
+      return 40 + line * 170 + (line < 0.36 ? -44 : line > 0.62 ? 26 : 0) + (knot > 0.82 ? -40 : 0) + (chance(x, y >> 1, 105) - 0.5) * 18;
+    });
+  }
+  if (kind === 'leaf') {
+    // Folhagem: tufos redondos, com luz em cima e sombra embaixo.
+    const [cw, ch] = [12, 8];
+    return each((x, y) => {
+      let [best, up, id] = [-9, 0, 0];
+      const [i, j] = [Math.floor(x / cw), Math.floor(y / ch)];
+      for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) {
+        const [a, b] = [wrap(i + p, TILE / cw), wrap(j + q, TILE / ch)];
+        const [px, py] = [(i + p + 0.2 + chance(a, b, 111) * 0.6) * cw, (j + q + 0.2 + chance(a, b, 112) * 0.6) * ch];
+        const d = 8 - Math.hypot(x - px, (y - py) * 1.3) + chance(a, b, 113) * 3;
+        if (d > best) [best, up, id] = [d, (py - y) * 0.9 + (px - x) * 0.35, chance(a, b, 114)];
+      }
+      return best < 1.4 ? 24 : 112 + up * 17 + (id - 0.5) * 56 + (chance(x, y, 115) - 0.5) * 34;
+    });
+  }
+  if (kind === 'comb') {
+    // Favo: alvéolos de seis lados, de parede clara; uns cheios, uns tampados.
+    const [w, h] = [12, TILE / 14];
+    return each((x, y) => {
+      let [a, b, id, dx, dy] = [1e9, 1e9, 0, 0, 0];
+      const i = Math.floor(x / w);
+      for (let p = -1; p <= 2; p++) for (let q = -1; q <= 2; q++) {
+        const col = i + p;
+        const row = Math.floor(y / h) + q;
+        const [cx, cy] = [col * w, (row + (col & 1 ? 0.5 : 0)) * h];
+        const [ex, ey] = [x - cx, y - cy];
+        // Distância em seis lados.
+        const d = Math.max(Math.abs(ey), Math.abs(ex) * 0.87 + Math.abs(ey) * 0.5);
+        if (d < a) [b, a, id, dx, dy] = [a, d, chance(wrap(col, 16), wrap(row, 14), 121), ex, ey];
+        else if (d < b) b = d;
+      }
+      const edge = b - a;
+      if (edge < 1.3) return 208 + (chance(x, y, 122) - 0.5) * 30;
+      if (edge < 2.6) return dy < 0 ? 40 : 150;
+      if (id > 0.62) return 150 + (id - 0.62) * 90 - dy * 6 - dx * 3;
+      return 58 + id * 60 - dy * 7 + (dx < -1 && dy > 1 ? 40 : 0);
+    });
+  }
+  if (kind === 'salt') {
+    // Crosta de sal: placas claras, de borda levantada.
+    const plates = stones(21, 13, 131, 0.05, 20, 50);
+    return each((x, y) => {
+      const v = plates[y * TILE + x]!;
+      return v < 40 ? 226 : v * 0.8 + 18 + (loop(x, y, 24, 132) - 0.5) * 60 + (chance(x, y, 133) > 0.965 ? 60 : 0);
+    });
+  }
   // Cristal: facetas grandes, chapadas, com um fio de luz na aresta.
   const cells = stones(24, 26, 97, 0.028, 14, 130);
   return each((x, y) => {

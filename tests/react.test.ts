@@ -20,6 +20,8 @@ function facing(kind: Kind, other: Kind, ill: 'well' | 'hurt' | 'thin', { gap = 
     if (ill === 'thin') b.fuel = 0;
     const [me, o] = [put(st, a, 400), put(st, b, 400 + gap)];
     still(o);
+    // Começa olhando para o outro: o que se mede é o que faz quem viu.
+    me.body.facing = 1;
     run(st, seconds, undefined, {}, () => { const { act } = me.mind.intent; const k = (me.mind.intent.who?.life === o ? '' : '-') + act as Act; sums[k] = (sums[k] ?? 0) + 1 / 600; });
     close += Math.abs(me.x - o.x) / 5;
   }
