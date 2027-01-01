@@ -16,8 +16,18 @@ const { abs, atan2, cos, floor, hypot, max, min, round, sin, PI } = Math;
 /** Leva uma pose até outra, número por número. */
 function toward<V>(a: V, b: V, t: number): V {
   if (typeof b === 'number') return ((a as number) + (b - (a as number)) * t) as V;
-  if (Array.isArray(b)) return b.map((v, i) => toward((a as unknown[])[i], v, t)) as V;
-  if (b && typeof b === 'object') return Object.fromEntries(Object.entries(b).map(([k, v]) => [k, toward((a as Record<string, unknown>)[k], v, t)])) as V;
+  // Nada a andar: a maioria dos gestos está parada quase sempre.
+  if (t === 0) return a;
+  if (Array.isArray(b)) {
+    const out: unknown[] = [];
+    for (let i = 0; i < b.length; i++) out.push(toward((a as unknown[])[i], b[i], t));
+    return out as V;
+  }
+  if (b && typeof b === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const k in b) out[k] = toward((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], t);
+    return out as V;
+  }
   return b;
 }
 const colors = new Map<string, number>();

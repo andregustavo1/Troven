@@ -22,7 +22,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Nada é roteirizado, e ninguém renasce por ordem do sistema: a população só muda pelo que os bichos vivem.
 - O mundo tem mais terra do que bicho, com espaço em branco (decisão do usuário): região nova espalha quem já existe, sem aumentar a população. Há um limite
   por espécie na região (`most`) e no mundo inteiro (`whole`, em `src/world/settlers.ts`).
-- Mudou `legs` de uma espécie ou o terreno: refazer `src/world/places.ts` com `LUGARES=1 npx vitest run tests/places.test.ts`.
+- Mudou `legs` de uma espécie ou o terreno: refazer `src/world/places.ts` com `LUGARES=1 npm test -- places`.
 
 ## Como falar com o usuário
 
@@ -50,6 +50,9 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
   branches nem pull requests, mesmo que a sessão sugira uma branch própria.
 - A `main` é publicada na Vercel e é onde o jogo é testado, no PWA. Antes de cada
   push, `npm test` e `npm run build` precisam passar.
+- Tempo de teste é tempo do usuário: enquanto se trabalha, `npm run test:rapido` (só o que mudou); `npm test` inteiro, uma vez, antes do push.
+  Um de cada vez: dois ao mesmo tempo disputam os núcleos. Teste novo para assim que o desfecho está decidido (`'chega'`, em `tests/arena.ts`),
+  e quem só olha uma sala usa `room(id)`. Medir o mundo: 3 ou 4 dias com sementes em paralelo; duas semanas, só quando mexer em briga, fome ou nascimento.
 - Nunca use force-push na `main`. Se o push for recusado, faça `git pull --rebase`.
 
 ## Dificuldade

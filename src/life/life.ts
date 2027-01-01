@@ -1,3 +1,4 @@
+import { hypot } from '../fast';
 import type { Item } from '../items';
 import type { Legs } from '../nav';
 import type { Terrain } from '../terrain';
@@ -197,5 +198,5 @@ export interface Scene {
 export function gapOf(a: Life, b: Life): number {
   const dx = Math.max(0, Math.abs(a.x - b.x) - a.half - b.half);
   const dy = Math.max(0, Math.abs(a.y - b.y) - (a.tall + b.tall) / 2);
-  return Math.hypot(dx, dy);
+  return hypot(dx, dy);
 }

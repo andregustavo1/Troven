@@ -5,6 +5,14 @@ import { World } from '../src/world/ecology';
 import { DAY } from '../src/world/sky';
 import { someone } from './arena';
 
+/** Um mundo novo que começa a esta hora. */
+function at(hour: number) {
+  const w = new World(3);
+  const late = hour * DAY - w.time;
+  w.time += late;
+  for (const f of w.fields.values()) { f.time += late; f.last += late; f.next += late; }
+  return w;
+}
 const of = (h: Hours) => KINDS.filter((k) => SPECIES[k].hours === h);
 
 describe('a hora de cada um', () => {
@@ -31,11 +39,12 @@ describe('a hora de cada um', () => {
   });
 
   it('no mundo: os da noite dormem de dia, os do dia dormem de noite, e os híbridos cochilam nas duas', () => {
-    const w = new World(3);
     const seen: Record<string, [number, number]> = {};
-    for (let i = 0; i < 130; i++) {
+    // Um mundo no meio do dia e outro no meio da noite: as horas entre os dois não entram na conta.
+    for (const hour of [0.4, 0.84]) for (let i = 0, w = at(hour); i < 15; i++) {
       w.skip(DAY / 130);
-      for (const f of w.fields.values()) for (const l of f.lives) {
+      // Um instante para cada um achar o que fazer.
+      if (i > 1) for (const f of w.fields.values()) for (const l of f.lives) {
         if (l.dead || l.being.sated || (f.sky.phase !== 'day' && f.sky.phase !== 'night')) continue;
         const r = (seen[`${SPECIES[l.being.kind].hours} ${f.sky.phase}`] ??= [0, 0]);
         r[0]++;

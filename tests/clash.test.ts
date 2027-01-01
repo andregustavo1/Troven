@@ -29,7 +29,9 @@ describe('toda briga tem desfecho', () => {
       run(st, 25, undefined, {}, () => {
         const acts = two.map((o) => o.mind.intent.act);
         if (two.some((o) => o.dead || !st.lives.includes(o)) || Math.abs(two[0].x - two[1].x) > 170 || acts.some((x) => x === 'flee' || x === 'bow')) done = true;
-        if (!done && acts.every((x) => calm.has(x))) idle += 1 / 120;
+        if (done) return 'chega';
+        if (acts.every((x) => calm.has(x))) idle += 1 / 120;
+        return null;
       });
       if (done) over++;
       if (idle > 4) flat++;

@@ -156,7 +156,7 @@ export function born({ id, kind, seed, room, pack = 0, grown = 1, rank, parent =
 /** O corpo de quem nasce sem pais. Os apex são únicos e o desenho deles é um só; o do pinguim do jogador também. */
 export const shapeOf = (b: Being): Build => (b.rank === 'apex' || b.role === 'hero' ? plain() : buildOf(b.seed, SPECIES[b.kind].brood?.way !== 'bud', b.swift, b.force / (0.4 + 0.6 * b.grown)));
 
-export const fullLife = (b: Being) => SPECIES[b.kind].life * b.tough * b.size ** 1.4 * (b.kind === 'penguin' && b.rank !== 'king' ? b.size ** -1.4 / b.tough : 1);
+export const fullLife = (b: Being) => (b.kind === 'penguin' && b.rank !== 'king' ? SPECIES.penguin.life : SPECIES[b.kind].life * b.tough * b.size ** 1.4);
 /** Os que mandam no mundo: um só de cada, não recuam por estarem feridos e deixam a alma. O rei dos pinguins é um deles. */
 export const reigns = (b: Being) => b.rank === 'apex' || b.rank === 'king';
 export const massOf = (b: Being) => SPECIES[b.kind].mass * b.size ** 2 * b.heft;

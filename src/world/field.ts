@@ -1,3 +1,4 @@
+import { hypot } from '../fast';
 import { isFood, type Item } from '../items';
 import { BROKEN } from '../living';
 import { gauntOf, goreOf } from '../life/signs';
@@ -22,7 +23,7 @@ import { orchardOf, placesOf, type Places } from './spots';
  * mesmas regras de quem está perto; só o corpo é simples: vai em linha reta de um lugar a outro e pensa menos vezes.
  */
 
-const { abs, hypot, max, min, PI } = Math;
+const { abs, max, min, PI } = Math;
 const clamp = (v: number, lo = 0, hi = 1) => max(lo, min(hi, v));
 const NONE: readonly Zone[] = [];
 /** O que se mexer custa em cada jeito de andar. */
@@ -91,14 +92,18 @@ export class Field extends Ground<Ghost> {
     this.last = this.time = now;
     for (const t of this.things) t.age += dt;
     if (now - this.seen > 6) { this.seen = now; this.sky = skyAt(this.plan.region, now / DAY, this.seed); this.tide(); this.quake(); }
-    while (this.calls.length && this.calls[0]!.at < now - max(3, dt * 1.6)) this.calls.shift();
+    while (this.calls.length && this.calls[0]!.at < now - max(6, dt * 1.6)) this.calls.shift();
     let busy = false;
-    let alive = 0;
+    let alive = 0, awake = 0;
     for (const g of [...this.lives]) {
-      if (!this.lives.includes(g)) continue;
-      g.turn(dt);
+      // Alguém de antes dele na lista pode tê-lo tirado daqui.
+      if (g.field !== this || !this.lives.includes(g)) continue;
+      // Cada um no seu ritmo: quem dorme ou está calmo não pensa mais depressa só porque há uma briga na sala.
+      g.owed += dt;
+      if (g.owed >= g.rhythm) { const own = g.owed; g.owed = 0; g.turn(own); }
       if (g.dead) continue;
       alive++;
+      if (!g.mind.asleep) awake++;
       const { act } = g.mind.intent;
       busy ||= pressing(act) || (act === 'travel' && g.being.errand !== null);
     }
@@ -106,7 +111,7 @@ export class Field extends Ground<Ghost> {
     this.astride();
     this.incubate();
     if ((this.counted += dt) > 10) { this.census(this.counted); this.sprout(this.counted); this.counted = 0; }
-    this.next = now + (busy ? 0.9 : alive ? 2.6 + this.random() * 1.2 : 9);
+    this.next = now + (busy ? 0.9 : awake ? 2.6 + this.random() * 1.2 : alive ? 4.5 : 9);
   }
   /** Sem corpos de verdade, basta que não se afastem: o mais pesado é quem decide onde os dois ficam. */
   private haul() {
@@ -160,6 +165,16 @@ export class Ghost implements Peer {
     const on = mind.intent.who?.life as Ghost | undefined;
     if (!on || gapOf(this, on) > 14 || !field.lives.includes(on)) return;
     mind.walked(field.time, field.mount(this, on) ? 0 : 90);
+  }
+  /** Segundos que passaram desde a última vez em que pensou. */
+  owed = 0;
+  /** De quanto em quanto tempo ele precisa pensar agora. */
+  get rhythm() {
+    const { mind } = this;
+    const { act } = mind.intent;
+    if (this.dead) return 2.4;
+    if (this.stun > 0 || this.hot > 0 || this.grip || this.captor || this.steed || this.rider || mind.uneasy || pressing(act)) return 0;
+    return mind.asleep ? 5.5 : act === 'travel' || act === 'hide' ? 1.6 : 2.6;
   }
   private stun = 0;
   private hot = 0;
@@ -255,7 +270,7 @@ export class Ghost implements Peer {
     this.stun = max(0, this.stun - dt);
     this.hot = max(0, this.hot - dt);
     this.noise = 0;
-    mind.think(field.view(SPECIES[being.kind].legs), dt);
+    field.think(mind, SPECIES[being.kind].legs, dt);
     mind.says = null;
     if (this.badge.clan !== being.pack) this.badge = badgeOf(being);
     burn(being, dt, mind.asleep, mind.chill);

@@ -314,7 +314,8 @@ export class Nav {
     for (let t = dt; t < time - dt / 2; t += dt) {
       const x = ax + vx * t;
       const y = ay - v0 * t + (LEAP_G * t * t) / 2;
-      for (const dx of [-5, 5]) for (const dy of [-2, -10, -19]) if (land.solid(x + dx, y + dy)) return false;
+      // Por extenso, sem listas: é a conta mais repetida de quem monta uma sala.
+      if (land.solid(x - 5, y - 2) || land.solid(x - 5, y - 10) || land.solid(x - 5, y - 19) || land.solid(x + 5, y - 2) || land.solid(x + 5, y - 10) || land.solid(x + 5, y - 19)) return false;
       if (y > last && Math.abs(x - bx) > 10 && land.floor(x, 0, last, y) !== null) return false;
       last = y;
     }
@@ -430,7 +431,7 @@ export class Nav {
         if ((!dx && !dy) || c + dx < 0 || c + dx >= cols || r + dy < 0 || r + dy >= land.rows) continue;
         const j = i + dx + dy * cols;
         if (land.tiles[j] === ROCK || land.flood[j] !== WATER) continue;
-        if (dx && dy && (land.at(c + dx, r) === ROCK || land.at(c, r + dy) === ROCK)) continue;
+        if (dx && dy && (land.tiles[i + dx] === ROCK || land.tiles[i + dy * cols] === ROCK)) continue;
         // No raso ele anda, não nada: um bicho alto não passa por baixo de um teto baixo.
         if (legs.tall > 3 && legs.swim !== 'only') {
           let low = j;
@@ -440,7 +441,7 @@ export class Nav {
         const surface = this.deep[j] === 1;
         if (legs.swim === 'float' && !surface) continue;
         if (legs.swim === 'only' && surface) continue;
-        go(WET * n + j, T * Math.hypot(dx, dy) * (legs.swim === 'float' ? 2 : 1.1), null);
+        go(WET * n + j, T * (dx && dy ? Math.SQRT2 : 1) * (legs.swim === 'float' ? 2 : 1.1), null);
       }
       if (legs.swim !== 'only' && this.deep[i]! <= 2) {
         if (this.feet[i] && fit[i]) go(i, 6, null);
@@ -454,14 +455,16 @@ export class Nav {
       }
       if (legs.swim === 'dive' && legs.vines && this.vineAt.has(i)) go(VINE * n + i, 8, null);
     } else {
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-        if ((!dx && !dy) || c + dx < 0 || c + dx >= cols || r + dy < 0 || r + dy >= land.rows) continue;
+      const { tiles, flood, rows } = land;
+      for (let dy = -1; dy <= 1; dy++) if (r + dy >= 0 && r + dy < rows) for (let dx = -1; dx <= 1; dx++) {
+        if ((!dx && !dy) || c + dx < 0 || c + dx >= cols) continue;
         const j = i + dx + dy * cols;
-        if (land.tiles[j] === ROCK || (land.flood[j] && !(legs.lava && land.flood[j] === LAVA)) || (dx && dy && (land.at(c + dx, r) === ROCK || land.at(c, r + dy) === ROCK))) continue;
+        if (tiles[j] === ROCK || (flood[j] && !(legs.lava && flood[j] === LAVA)) || (dx && dy && (tiles[i + dx] === ROCK || tiles[i + dy * cols] === ROCK))) continue;
         // Rente às paredes custa mais: voa pelo meio.
-        go(SKY * n + j, T * Math.hypot(dx, dy) * (fit[j] ? 1 : 1.8), null);
+        go(SKY * n + j, T * (dx && dy ? Math.SQRT2 : 1) * (fit[j] ? 1 : 1.8), null);
       }
     }
+    if (mode === SKY && !this.mouths.length) return;
     const links = mode === GROUND || (mode === VINE && legs.vines) ? this.links.get(node) : undefined;
     // Em água funda não se pula nem se cai: nada-se.
     const sunk = (j: number) => legs.swim !== 'no' && this.deep[j]! > legs.tall;
@@ -524,6 +527,24 @@ export class Nav {
       const i = node % this.n;
       if (cost < out[i]!) out[i] = cost;
     });
+    return out;
+  }
+
+  /** Só até onde ele chega, sem custos: o mesmo que `spread` finito, e bem mais barato. */
+  reach(from: { x: number; y: number }, legs: Legs): Uint8Array {
+    const out = new Uint8Array(this.n);
+    const start = this.place(from.x, from.y, legs);
+    if (start === null) return out;
+    const { seen } = this;
+    const round = (this.round += 2);
+    const open = [start];
+    seen[start] = round;
+    const go = (to: number) => { if (seen[to] !== round) { seen[to] = round; open.push(to); } };
+    while (open.length) {
+      const node = open.pop()!;
+      out[node % this.n] = 1;
+      this.expand(node, legs, go);
+    }
     return out;
   }
 

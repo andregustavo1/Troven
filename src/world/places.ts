@@ -1,4 +1,4 @@
-/** Feito por `LUGARES=1 npx vitest run tests/places.test.ts`, a partir do terreno de verdade. Não editar à mão. */
+/** Feito por `LUGARES=1 npm test -- places`, a partir do terreno de verdade. Não editar à mão. */
 export const BODIES: readonly string[] = [
   '0/0/000f12/260',
   '0/0/000n03/60',

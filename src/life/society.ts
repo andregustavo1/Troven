@@ -1,3 +1,4 @@
+import { hypot } from '../fast';
 import { plan } from '../world/atlas';
 import { chance } from '../world/random';
 import { DAY } from '../world/sky';
@@ -16,7 +17,7 @@ import { SPECIES, has, rangeOf, snug, vassal } from './species';
 export type Dispute = 'land' | 'rank' | 'mate' | 'food';
 interface Feud { id: number; about: Dispute; since: number; nerve: number; met: number }
 
-const { abs, hypot, max, min, sign, sin } = Math;
+const { abs, max, min, sign, sin } = Math;
 /** Quem tem lugar certo no mundo: não se muda, e volta para casa quando pode. */
 export const bound = (b: { role: string }) => b.role === 'villager' || b.role === 'guard' || b.role === 'king';
 
@@ -39,6 +40,8 @@ export abstract class Society extends Senses {
   protected clock = 0;
   /** O maior perigo à vista. */
   protected worst = 0;
+  /** Há alguém por perto que o preocupa. */
+  get uneasy() { return this.worst > 0.3; }
 
   constructor(me: Self, protected readonly random: () => number) {
     super(me);

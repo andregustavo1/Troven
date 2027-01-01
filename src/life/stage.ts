@@ -1,3 +1,4 @@
+import { hypot } from '../fast';
 import { Elements } from './elements';
 import { mishap } from '../mishap';
 import { Debris } from '../debris';
@@ -46,7 +47,7 @@ export interface Threat { state: 'held' | 'aiming' | 'stabbing' | 'flying' | 'aw
 
 export interface Lit { open: Float32Array; lamps: readonly Lamp[] }
 
-const { abs, floor, hypot, max, min } = Math;
+const { abs, floor, max, min } = Math;
 
 export class Stage extends Ground<Dweller> {
   readonly land: Terrain;

@@ -33,10 +33,10 @@ export function survey(id: string): string {
     haunts.forEach((e, k) => {
       // Uma saída apertada, que só chega a ela mesma, não conta: a sala de verdade está do outro lado.
       if (!usable[k] || done.has(k) || (!e.to && inside > 2)) return;
-      const cost = nav.spread({ x: e.x, y: e.y }, legs);
+      const got = nav.reach({ x: e.x, y: e.y }, legs);
       const near = (x: number, y: number) => {
         const [c, r] = [Math.floor(x / T), Math.floor(y / T)];
-        for (let j = Math.max(0, r - 2); j <= Math.min(land.rows - 1, r + 2); j++) for (let i = Math.max(0, c - 2); i <= Math.min(land.cols - 1, c + 2); i++) if (Number.isFinite(cost[j * land.cols + i]!)) return true;
+        for (let j = Math.max(0, r - 2); j <= Math.min(land.rows - 1, r + 2); j++) for (let i = Math.max(0, c - 2); i <= Math.min(land.cols - 1, c + 2); i++) if (got[j * land.cols + i]) return true;
         return false;
       };
       const reach = haunts.map((h, j) => usable[j]! && near(h.x, h.y));
@@ -68,5 +68,5 @@ function pack(set: readonly boolean[], n: number): string {
 /** O arquivo inteiro. */
 export function write(rows: ReadonlyMap<string, string>): string {
   const lines = ROOMS.map((r) => `  ${r.id}: '${rows.get(r.id)!}',`).join('\n');
-  return `/** Feito por \`LUGARES=1 npx vitest run tests/places.test.ts\`, a partir do terreno de verdade. Não editar à mão. */\nexport const BODIES: readonly string[] = [\n${LEGS.map(([k]) => `  '${k}',`).join('\n')}\n];\nexport const PLACES: Readonly<Record<string, string>> = {\n${lines}\n};\n`;
+  return `/** Feito por \`LUGARES=1 npm test -- places\`, a partir do terreno de verdade. Não editar à mão. */\nexport const BODIES: readonly string[] = [\n${LEGS.map(([k]) => `  '${k}',`).join('\n')}\n];\nexport const PLACES: Readonly<Record<string, string>> = {\n${lines}\n};\n`;
 }

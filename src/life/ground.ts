@@ -1,3 +1,4 @@
+import { hypot } from '../fast';
 import { isFood, type Item } from '../items';
 import type { Legs } from '../nav';
 import type { Terrain } from '../terrain';
@@ -114,7 +115,8 @@ export abstract class Ground<P extends Peer = Peer> implements Scene {
   line = -1;
   private wells: { y: number; wet: boolean }[] | null = null;
   private aims = new Map<Life, { at: number; who: Life | null }>();
-  private readonly views = new Map<string, Scene>();
+  private readonly views = new Map<Legs, Haunt[]>();
+  private whole: Haunt[] | null = null;
 
   constructor(public time: number, readonly realm: Realm | null) {}
 
@@ -127,7 +129,7 @@ export abstract class Ground<P extends Peer = Peer> implements Scene {
     const { sky } = this;
     let heat = this.roofed(x, y) ? sky.earth * 0.7 + sky.heat * 0.3 : sky.heat;
     if (this.line >= 0 && y > this.line) heat -= 0.12;
-    for (const h of this.haunts) if (h.hot) heat = Math.max(heat, heat + (0.35 - heat) * Math.max(0, 1 - Math.hypot(h.x - x, h.y - y) / 120));
+    for (const h of this.haunts) if (h.hot) heat = Math.max(heat, heat + (0.35 - heat) * Math.max(0, 1 - hypot(h.x - x, h.y - y) / 120));
     return heat;
   }
   /** Quanto o calor ou o frio daqui castiga alguém. */
@@ -161,14 +163,22 @@ export abstract class Ground<P extends Peer = Peer> implements Scene {
   }
 
   /** A sala, para quem anda deste jeito: só com os lugares a que ele chega. */
-  view(legs: Legs): Scene {
-    const key = legsKey(legs);
-    let v = this.views.get(key);
+  reachable(legs: Legs): Haunt[] {
+    // Os lugares são sempre os da sala inteira, mesmo perguntado no meio de uma vista.
+    const all = this.whole ?? this.haunts;
+    let v = this.views.get(legs);
     if (!v) {
       const reach = placesOf(this.id).reach(legs);
-      this.views.set(key, (v = Object.create(this, { haunts: { value: this.haunts.filter((_, i) => reach[i] ?? true) } }) as Scene));
+      this.views.set(legs, (v = all.filter((_, i) => reach[i] ?? true)));
     }
     return v;
+  }
+  /** Pensa vendo só os lugares aonde estas pernas chegam. É a própria cena, e não uma cópia dela: isto roda o tempo todo. */
+  think(mind: { think(scene: Scene, dt: number): void }, legs: Legs, dt: number) {
+    const seen = this.reachable(legs);
+    this.whole = this.haunts;
+    this.haunts = seen;
+    try { mind.think(this as unknown as Scene, dt); } finally { this.haunts = this.whole; this.whole = null; }
   }
 
   /** Todos veem a mesma cena de fora, então basta fazer a conta uma vez a cada instante. */
@@ -330,9 +340,9 @@ export abstract class Ground<P extends Peer = Peer> implements Scene {
   landing(x: number, y: number) {
     let best = { x, y };
     let top = Infinity;
-    for (const h of this.view(SPECIES.penguin.legs).haunts) {
+    for (const h of this.reachable(SPECIES.penguin.legs)) {
       if (h.to || h.kind === 'deep' || h.kind === 'water') continue;
-      const d = Math.hypot(h.x - x, (h.y - y) * 1.3) + (h.wet ? 160 : 0);
+      const d = hypot(h.x - x, (h.y - y) * 1.3) + (h.wet ? 160 : 0);
       if (d < top) [best, top] = [{ x: h.x, y: h.y }, d];
     }
     return best;
@@ -352,7 +362,7 @@ export abstract class Ground<P extends Peer = Peer> implements Scene {
     const owner = by && thing.by && thing.by !== by.being.id ? this.lives.find((l) => l.being.id === thing.by && !l.dead) : null;
     if (!owner || !by) return true;
     const { den, home } = owner.being;
-    if (owner.mind && home === this.id && den && Math.hypot(den.x - thing.x, den.y - thing.y) < 110) { if ((owner.mind.tracks.get(by.being.id)?.sure ?? 0) > 0.35) owner.mind.wronged(by, 0.55, this.time); }
+    if (owner.mind && home === this.id && den && hypot(den.x - thing.x, den.y - thing.y) < 110) { if ((owner.mind.tracks.get(by.being.id)?.sure ?? 0) > 0.35) owner.mind.wronged(by, 0.55, this.time); }
     else if (by.mind && thing.age < 40 && (by.mind.tracks.get(owner.being.id)?.sure ?? 0) > 0.4) by.mind.pleased(owner, 0.12 + by.being.temper.greedy * 0.14, this.time);
     return true;
   }
@@ -416,7 +426,7 @@ export abstract class Ground<P extends Peer = Peer> implements Scene {
   /** Um corpo se desfazendo alimenta o chão em volta. */
   protected feed(who: Life, amount: number) {
     let [near, best] = [70, null as Haunt | null];
-    for (const h of this.haunts) if (!h.to) { const d = Math.hypot(h.x - who.x, h.y - who.foot); if (d < near) [near, best] = [d, h]; }
+    for (const h of this.haunts) if (!h.to) { const d = hypot(h.x - who.x, h.y - who.foot); if (d < near) [near, best] = [d, h]; }
     if (best) best.rich = Math.min(1.5, (best.rich ?? 0) + amount);
   }
 

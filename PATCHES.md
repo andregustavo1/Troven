@@ -4,6 +4,7 @@ O que mudou em cada versão publicada, da mais nova para a mais velha. Sem segre
 
 ## Numerados
 
+- **82** · Mundo mais leve: longe de você, ele gasta quase a metade do que gastava. E testes bem mais rápidos.
 - **81** · Cooperação na espécie, canibais, rei que guia o bando e aparta brigas, golpe por engano que vira aviso, e esta lista.
 - **80** · Briga direta é vida ou morte, e o rei dos pinguins é um apex com alma.
 - **79** · Planta igual nas duas salas, cipó que agarra no pulo, impulso na parede para cima e a lança das costas corrigida.

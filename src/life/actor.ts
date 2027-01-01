@@ -1,3 +1,4 @@
+import { hypot } from '../fast';
 import { pack } from '../paint/surface';
 import { drawItem } from '../goods';
 import { isFood, type Item } from '../items';
@@ -28,7 +29,7 @@ import type { Dweller, Stage, Threat } from './stage';
 /** Um golpe em andamento. */
 export interface Swing { attack: Attack; phase: Strike['phase']; age: number; time: number; angle: number; at: Life; done: Set<Life>; shots: number; landed: boolean; x: number; y: number }
 
-const { abs, cos, hypot, max, min, sign, sin, sqrt, PI } = Math;
+const { abs, cos, max, min, sign, sin, sqrt, PI } = Math;
 const POSES: readonly (keyof Pose)[] = ['crouch', 'raise', 'fear', 'open', 'lie', 'rear', 'stretch', 'shake', 'scratch', 'preen', 'beat'];
 /** O que se mexer custa, em cada jeito de andar; caindo, nada. */
 const EFFORT: Partial<Record<Mode, Effort>> = { ground: 'run', climb: 'climb', cling: 'crawl', swim: 'swim', fly: 'fly', burrow: 'dig' };
@@ -273,7 +274,7 @@ export class Actor implements Dweller {
 
     this.lapse += dt;
     if (this.lapse >= this.think) {
-      mind.think(stage.view(s.legs), this.lapse);
+      stage.think(mind, s.legs, this.lapse);
       this.lapse = 0;
       this.think = 0.16 + stage.random() * 0.09;
       if (mind.says) { this.say(mind.says); mind.says = null; }

@@ -1,3 +1,4 @@
+import { hypot } from '../fast';
 import { isFood, shiny, worth, type Food, type Item } from '../items';
 import type { Fruit } from '../world/fruits';
 import { chance } from '../world/random';
@@ -32,7 +33,7 @@ type Fidget = 'none' | 'gaze' | 'preen' | 'stretch' | 'scratch' | 'lie' | 'rear'
 /** Do que se abriga, e onde: do que cai do céu, da água que sobe ou da terra que treme. */
 type Refuge = 'roof' | 'high' | 'open';
 
-const { abs, exp, hypot, max, min, sign, sin } = Math;
+const { abs, exp, max, min, sign, sin } = Math;
 /** Quanto a ideia de agora vale a mais: sem isto, ele viveria mudando de ideia. */
 const STICKY = 1.28;
 

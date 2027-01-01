@@ -15,7 +15,14 @@ const KIND = Object.fromEntries(Object.entries(LETTERS).map(([k, v]) => [v, k]))
 export const FRUITY = 'abcdefghi', STEMS: readonly Stem[] = ['floor', 'roof', 'branch', 'vine', 'deep'];
 
 /** O que distingue um jeito de corpo de outro. */
-export const legsKey = (l: Legs) => `${l.jump}/${l.leap}/${+l.vines}${+l.walls}${+l.fly}${l.swim[0]}${l.wide}${l.tall}/${l.drop}${l.lava ? 'l' : ''}`;
+const KEYS = new Map<Legs, string>();
+/** As pernas de cada espécie são sempre o mesmo objeto: o texto se monta uma vez só. */
+export function legsKey(l: Legs): string {
+  let k = KEYS.get(l);
+  if (k === undefined) KEYS.set(l, (k = spell(l)));
+  return k;
+}
+const spell = (l: Legs) => `${l.jump}/${l.leap}/${+l.vines}${+l.walls}${+l.fly}${l.swim[0]}${l.wide}${l.tall}/${l.drop}${l.lava ? 'l' : ''}`;
 const ROW = new Map(BODIES.map((k, i) => [k, i]));
 const rows = new WeakMap<Legs, number>();
 const rowOf = (l: Legs) => {

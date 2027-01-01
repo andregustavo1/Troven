@@ -135,17 +135,17 @@ export function fade(b: Being, dt: number, now: number) {
 
 // ------------------------------------------------------------------ quem disputa com quem
 
-const RIVALS = new Map<string, boolean>();
+const RIVALS: Partial<Record<Kind, Partial<Record<Kind, boolean>>>> = {};
 /** Duas espécies que vivem da mesma coisa brigam por ela. */
 export function rivals(a: Kind, b: Kind): boolean {
   if (a === b) return true;
-  const key = `${a} ${b}`;
-  let v = RIVALS.get(key);
+  const row = (RIVALS[a] ??= {});
+  let v = row[b];
   if (v === undefined) {
     const [p, q] = [SPECIES[a].diet, SPECIES[b].diet];
     let shared = 0;
     for (const k of Object.keys(p) as (keyof typeof p)[]) if (k !== 'light') shared = max(shared, min(p[k] ?? 0, q[k] ?? 0));
-    RIVALS.set(key, (v = shared >= 0.6 && (SPECIES[a].legs.swim === 'only') === (SPECIES[b].legs.swim === 'only')));
+    row[b] = v = shared >= 0.6 && (SPECIES[a].legs.swim === 'only') === (SPECIES[b].legs.swim === 'only');
   }
   return v;
 }

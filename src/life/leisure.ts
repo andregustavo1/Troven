@@ -1,3 +1,4 @@
+import { hypot } from '../fast';
 import { chance } from '../world/random';
 import { DAY } from '../world/sky';
 import type { Act } from './acts';
@@ -19,7 +20,7 @@ export type Habit = (typeof HABITS)[number];
 type Pastime = Extract<Act, 'wash' | 'preen' | 'behold' | 'trail' | 'habit' | 'nestle' | 'frolic'>;
 type Put = (act: Act, score: number, who?: Track | null) => void;
 
-const { abs, floor, hypot, max, min, sign, sin } = Math;
+const { abs, floor, max, min, sign, sin } = Math;
 const clamp = (v: number, lo = 0, hi = 1) => max(lo, min(hi, v));
 
 export abstract class Leisure extends Society {

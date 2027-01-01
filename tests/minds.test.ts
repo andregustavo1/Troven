@@ -10,7 +10,7 @@ import { arena, floorOf, hero, put, run, someone, still } from './arena';
 describe('para os bichos, o jogador é só mais um animal', () => {
   it('nenhuma cabeça tem como saber quem é o jogador', () => {
     for (const file of ['life/mind', 'life/senses', 'life/society', 'life/memory', 'life/acts', 'life/ground', 'life/hunger', 'world/field', 'world/settlers']) {
-      const code = readFileSync(new URL(`../src/${file}.ts`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+      const code = readFileSync(`src/${file}.ts`, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
       expect(code, file).not.toMatch(/\bhero\b|\bplayer\b|\bjogador\b/i);
     }
   });

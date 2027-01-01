@@ -1281,9 +1281,9 @@ export class Maker {
       const list = this.anchors();
       let broken: [typeof list[0], typeof list[0]] | null = null;
       const first = list[0]!;
-      const ahead = nav.spread(first, PENGUIN_LEGS);
+      const ahead = nav.reach(first, PENGUIN_LEGS);
       for (const other of list.slice(1)) {
-        if (!Number.isFinite(ahead[nav.tile(other.x, other.y)]!)) broken = [first, other];
+        if (!ahead[nav.tile(other.x, other.y)]) broken = [first, other];
         else if (!nav.path(other, first, PENGUIN_LEGS, 60000)?.whole) broken = [other, first];
         if (broken) break;
       }

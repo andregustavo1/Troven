@@ -9,7 +9,7 @@ import { MUTE, Stage, type Dweller } from '../src/life/stage';
 import { Nav } from '../src/nav';
 import { ROCK, T, Terrain, WATER } from '../src/terrain';
 import { plan } from '../src/world/atlas';
-import type { Site } from '../src/world/build';
+import { build, type Site } from '../src/world/build';
 import { dice } from '../src/world/random';
 
 /** Uma sala vazia para os testes: chão plano, paredes dos lados e, se pedir, água ou mais rocha. O clima é o de `room`. */
@@ -26,6 +26,13 @@ export function arena({ cols = 90, rows = 24, water = 0, rock = [] as readonly (
   stage.random = dice(5);
   stage.fruits = [];
   return stage;
+}
+const rooms = new Map<string, Site>();
+/** A sala de verdade, montada uma vez só por arquivo: apenas para olhar, nunca para mexer. */
+export function room(id: string): Site {
+  let site = rooms.get(id);
+  if (!site) rooms.set(id, (site = build(id)));
+  return site;
 }
 export const floorOf = (s: Stage) => s.land.height - 3 * T;
 
@@ -59,8 +66,8 @@ export function hero(stage: Stage, x: number, y = floorOf(stage), armed = false)
   h.enter(stage, x, y);
   return h;
 }
-/** Anda tantos segundos com estes botões; os apertos valem só no primeiro passo. */
-export function run(stage: Stage, seconds: number, h?: Hero, pad: Partial<Pad> = {}, each?: () => void) {
+/** Anda tantos segundos com estes botões; os apertos valem só no primeiro passo. Quem olha para antes devolvendo `'chega'`, quando o desfecho já não muda. */
+export function run(stage: Stage, seconds: number, h?: Hero, pad: Partial<Pad> = {}, each?: () => unknown) {
   const dt = 1 / 120;
   for (let i = 0; i < Math.round(seconds / dt); i++) {
     if (h) {
@@ -68,7 +75,7 @@ export function run(stage: Stage, seconds: number, h?: Hero, pad: Partial<Pad> =
       if (i) h.pad.jumpPressed = h.pad.attackPressed = h.pad.attackReleased = h.pad.parryPressed = false;
     }
     stage.step(dt);
-    each?.();
+    if (each?.() === 'chega') return;
   }
 }
 /** Cantos para a cabeça ter aonde ir: a sala vazia não tem nenhum. */

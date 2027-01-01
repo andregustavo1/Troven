@@ -108,7 +108,8 @@ export class Terrain implements Land {
   }
 
   solid(x: number, y: number): boolean {
-    const [c, r] = [Math.floor(x / T), Math.floor(y / T)];
+    const c = Math.floor(x / T);
+    const r = Math.floor(y / T);
     const tile = this.at(c, r);
     if (tile === AIR || tile === LEDGE) return false;
     return tile === ROCK || (r + 1) * T - y <= height(tile, x - c * T);

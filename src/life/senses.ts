@@ -1,3 +1,4 @@
+import { hypot } from '../fast';
 import { owl } from './clock';
 import { chance } from '../world/random';
 import { bondOf, claimOf, feel, fullLife, looks, massOf, might, preyFor, regard } from './being';
@@ -76,7 +77,7 @@ export interface Track {
   settled: number;
 }
 
-const { abs, atan2, exp, hypot, max, min, sqrt } = Math;
+const { abs, atan2, exp, max, min, sqrt } = Math;
 export const clamp = (v: number, lo = 0, hi = 1) => max(lo, min(hi, v));
 export const smooth = (lo: number, hi: number, v: number) => { const t = clamp((v - lo) / (hi - lo)); return t * t * (3 - 2 * t); };
 

@@ -10,7 +10,8 @@ O protótipo de combate que veio antes está no commit `6c60c47`; o jogo de chef
 ```sh
 npm install
 npm run dev      # servidor local, acessível na rede (--host)
-npm test         # testes da física, do combate e do desenho
+npm test         # todos os testes (ou só alguns: npm test -- clash minds)
+npm run test:rapido  # só os testes que a mudança pode ter afetado; para usar enquanto se trabalha
 npm run build    # checa os tipos e gera dist/
 npm run preview  # serve dist/, com service worker
 ```

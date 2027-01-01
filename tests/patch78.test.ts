@@ -10,13 +10,13 @@ import { ROOMS } from '../src/world/atlas';
 import { build } from '../src/world/build';
 import { dice } from '../src/world/random';
 import { exitsOf } from '../src/world/spots';
-import { arena, corners, hero, put, run, someone, still } from './arena';
+import { arena, corners, hero, put, room, run, someone, still } from './arena';
 
 describe('o mundo tem fim', () => {
   it('no lado sem passagem há um paredão inteiro, sem vão', () => {
     const open: string[] = [];
     for (const { id } of ROOMS) {
-      const { land, doors } = build(id);
+      const { land, doors } = room(id);
       for (const side of ['left', 'right'] as const) {
         if (doors.some((d) => d.side === side)) continue;
         const c = side === 'left' ? 0 : land.cols - 1;
@@ -176,7 +176,7 @@ describe('cipós e plantas', () => {
   it('toda planta do mundo deixa subir do chão, e de ponta a ponta', () => {
     const bad: string[] = [];
     for (const { id } of ROOMS) {
-      const { land } = build(id);
+      const { land } = room(id);
       for (const v of land.vines) {
         if (v.root === undefined || v.kin) continue;
         if (land.water(v.x, v.root - 4) !== null || land.fluid(v.x, v.root - 4)) continue;
@@ -187,7 +187,7 @@ describe('cipós e plantas', () => {
   }, 60000);
   it('a planta que sobe por uma saída é a mesma na sala de cima', () => {
     for (const { id } of ROOMS) {
-      const { land, doors } = build(id);
+      const { land, doors } = room(id);
       for (const d of doors) if (d.side === 'down') expect(land.vines.find((v) => v.y1 >= land.height && Math.abs(v.x - (d.at + 0.5) * 8) < 1)?.kin, `${id} → ${d.to}`).toBe(d.to);
     }
   }, 60000);

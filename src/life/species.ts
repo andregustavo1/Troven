@@ -488,8 +488,9 @@ export const isApex = (kind: Kind): kind is ApexKind => kind in APEXES;
 export const rangeOf = (kind: Kind): Range | null => (isApex(kind) ? APEXES[kind] : null);
 /** Dragão se curva ao Alfa, e urso ao seu rei. */
 export const vassal = (kind: Kind, to: Kind) => (to === 'ursorei' && kind === 'urso') || (to === 'alfa' && kind !== 'alfa' && kind in DRAKES);
-const GIFTED = Object.fromEntries(KINDS.map((k) => [k, new Set(SPECIES[k].gifts)])) as unknown as Readonly<Record<Kind, ReadonlySet<Gift>>>;
-export const has = (kind: Kind, gift: Gift) => GIFTED[kind].has(gift);
+// Perguntado milhares de vezes por segundo: um objeto simples responde bem mais depressa que um Set.
+const GIFTED = Object.fromEntries(KINDS.map((k) => [k, Object.fromEntries(SPECIES[k].gifts.map((g) => [g, true]))])) as unknown as Readonly<Record<Kind, Partial<Record<Gift, true>>>>;
+export const has = (kind: Kind, gift: Gift) => GIFTED[kind][gift] === true;
 
 /** Não cabe num buraco dos pequenos. */
 export const snug = (kind: Kind) => { const { tall, wide } = SPECIES[kind].legs; return tall > 4 || wide > 0; };

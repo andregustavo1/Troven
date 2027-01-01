@@ -28,10 +28,17 @@ function play(steps: number, input: (n: number) => Input, see: (f: { n: number; 
     penguin.act = act;
     penguin.update(DT, player);
     spear.update(DT, player, combat, penguin);
-    const cells: [number, number][] = [];
-    const held = spear.held(() => {}, GROUND, player, penguin, combat);
-    penguin.draw((x, y) => cells.push([x, y]), player.x, GROUND + player.y, player, held);
-    see({ n, spear, cells, player, combat, hand: held && held.hand });
+    // O desenho é a parte cara: só sai para quem olha para ele.
+    let drawn: [number, number][] | null = null;
+    const held = () => spear.held(() => {}, GROUND, player, penguin, combat);
+    see({
+      n, spear, player, combat,
+      get cells() {
+        if (!drawn) { const out: [number, number][] = (drawn = []); penguin.draw((x, y) => out.push([x, y]), player.x, GROUND + player.y, player, held()); }
+        return drawn;
+      },
+      get hand() { return held()?.hand ?? null; },
+    });
   }
 }
 
