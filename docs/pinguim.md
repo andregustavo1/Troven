@@ -47,7 +47,8 @@ Mirando o arremesso, anda mais devagar.
 
 - Pulando perto de um cipó ou corda ele se agarra sozinho (menos apontando para baixo); de um para outro, gruda.
   Sobe a 92 e desce a 112. A planta que passa de uma sala a outra é a mesma nas duas.
-- Tocas: direcional para cima ou para baixo na entrada. Cortam caminho por dentro da terra. Grandes não cabem.
+- Tocas: basta correr, pular ou deslizar contra a boca; para cima ou para baixo na entrada também vale. Ao sair de uma, só se volta
+  soltando o direcional ou se afastando. Cortam caminho por dentro da terra. Grandes não cabem.
 - **Nadar:** fôlego de 17 s; debaixo d'água o direcional manda em todas as direções, com braçadas; acabado o ar, afoga.
   A uva-d'água devolve o fôlego.
 

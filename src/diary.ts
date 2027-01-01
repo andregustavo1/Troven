@@ -29,6 +29,8 @@ export function teller(world: World) {
   const seen = (k: string): k is Kind => k === 'penguin' || !!world.stats.seen[k as Kind] || !!world.stats.fell[k as Kind];
   const regions = new Set([...world.known].map((id) => plan(id).region));
   const who = (k: string) => (!KINDS.includes(k as Kind) ? k : seen(k) ? NAMES[k] : isApex(k as Kind) ? 'apex ???' : '???');
+  // O que se acabou no mundo inteiro já não há como descobrir: aparece pelo nome.
+  const gone = (k: string) => NAMES[k as Kind] ?? k;
   const land = (r: string) => (r === '*' ? 'the whole world' : regions.has(r as RegionKey) ? PLACES[r as RegionKey] : 'somewhere ???');
   const at = (room: string) => (ROOMS.some((q) => q.id === room) ? land(plan(room).region) : 'somewhere ???');
   const cause = (c: string) => (c === 'eu' ? 'you' : CAUSES[c] ?? who(c));
@@ -38,8 +40,8 @@ export function teller(world: World) {
       case 'morte': return `${who(a!)}${d === 'apex' && seen(a!) ? ' (apex)' : d === 'king' ? ' (king)' : d === 'elder' ? ' (elder)' : ''} died: ${cause(c!)} · ${at(b!)} · ${f} ${f === '1' ? 'day' : 'days'} old`;
       case 'sumiu': return `${who(a!)}: none left · ${land(b!)}`;
       case 'chegou': return `${who(a!)}: now lives here too · ${land(b!)}`;
-      case 'extinta': return `${who(a!)}: species extinct`;
-      case 'voltou': return `${who(a!)}: returned to the world`;
+      case 'extinta': return `${gone(a!)}: species extinct`;
+      case 'voltou': return `${gone(a!)}: returned to the world`;
       case 'tempo': return `${WEATHER[b!] ?? b} began · ${land(a!)}`;
       case 'dono': return `a pack claimed territory: ${who(c!)} · ${land(a!)}`;
       case 'erro': return a!;

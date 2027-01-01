@@ -94,7 +94,7 @@ Para o jogo inteiro. Seis botões: voltar, som, estatísticas, diário, nuvem e 
   presentes e "nutts"; quem já o matou; e uma página de rostos, apagados para quem ainda não foi visto. Uma criatura só
   conta como vista de perto, com luz. Sem palavras nem nomes.
 - **Diário do mundo:** o que de fato aconteceu (mortes, nascimentos, tempo, extinções, donos de sala, o que o jogador
-  fez, erros), com "???" no que ele não descobriu e o raro em amarelo (apex ou rei morto, espécie extinta ou de volta,
+  fez, erros), com "???" no que ele não descobriu (menos a espécie extinta no mundo inteiro, sem nem um ovo, que aparece pelo nome) e o raro em amarelo (apex ou rei morto, espécie extinta ou de volta,
   alma, terremoto, eclipse). O botão Copiar leva o diário inteiro num texto (gzip em base64). Nenhum bicho o lê. O
   aparelho guarda os últimos 1500 acontecimentos e 30 dias.
 - **Nuvem:** ver tecnico.md. **Mundo novo:** pede confirmação; vale em todos os aparelhos.
@@ -156,7 +156,8 @@ Mirando o arremesso, anda mais devagar.
 
 - Pulando perto de um cipó ou corda ele se agarra sozinho (menos apontando para baixo); de um para outro, gruda.
   Sobe a 92 e desce a 112. A planta que passa de uma sala a outra é a mesma nas duas.
-- Tocas: direcional para cima ou para baixo na entrada. Cortam caminho por dentro da terra. Grandes não cabem.
+- Tocas: basta correr, pular ou deslizar contra a boca; para cima ou para baixo na entrada também vale. Ao sair de uma, só se volta
+  soltando o direcional ou se afastando. Cortam caminho por dentro da terra. Grandes não cabem.
 - **Nadar:** fôlego de 17 s; debaixo d'água o direcional manda em todas as direções, com braçadas; acabado o ar, afoga.
   A uva-d'água devolve o fôlego.
 
