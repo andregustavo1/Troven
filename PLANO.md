@@ -445,3 +445,4 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
   com "???" no que ainda não foi descoberto; o botão de copiar leva tudo, em código, e com conta ele vai para a tabela `logs`, no Supabase.
 - **Recomeço geral do mundo**, uma vez só, a pedido dele (`ERA`, em `src/saved.ts`).
 - **No diário, o raro em amarelo** (do usuário; patch 86): morte de apex ou de rei, espécie extinta ou de volta, alma, terremoto e eclipse (`rare`, em `chronicle.ts`).
+- **Todo texto do jogo em inglês** (do usuário; patch 87). *Interpretação nossa:* vale para o que se lê no jogo; documentos e conversa seguem em português.

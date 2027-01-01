@@ -11,7 +11,7 @@ export function openLogin(cloud: Cloud, entered: () => void) {
   if (document.querySelector('.entrar')) return;
   const box = document.createElement('div');
   box.className = 'entrar';
-  box.innerHTML = `<form novalidate><label>${MAIL}<input type="email" name="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="E-mail"></label><label>${LOCK}<input type="password" name="password" autocomplete="current-password" aria-label="Senha"></label><button aria-label="Entrar">${GO}</button><output aria-live="polite"></output></form>`;
+  box.innerHTML = `<form novalidate><label>${MAIL}<input type="email" name="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Email"></label><label>${LOCK}<input type="password" name="password" autocomplete="current-password" aria-label="Password"></label><button aria-label="Sign in">${GO}</button><output aria-live="polite"></output></form>`;
   const form = box.querySelector('form')!;
   const [email, password] = [...form.querySelectorAll('input')] as [HTMLInputElement, HTMLInputElement];
   const button = form.querySelector('button')!;

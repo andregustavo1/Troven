@@ -13,8 +13,8 @@ export default defineConfig({
       manifest: {
         name: 'Troven',
         short_name: 'Troven',
-        description: 'Um pinguim num mundo vivo',
-        lang: 'pt-BR',
+        description: 'A penguin in a living world',
+        lang: 'en',
         start_url: '/',
         display: 'fullscreen',
         orientation: 'landscape',

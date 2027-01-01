@@ -44,7 +44,7 @@ describe('o diário do mundo', () => {
     const hidden = KINDS.filter((k) => k !== 'penguin');
     const all = hidden.map((k) => t.text([1, 'morte', k, 'pa4', 'fome', 'common', 2]) + t.text([1, 'extinta', k])).join(' ');
     for (const k of hidden) expect(all).not.toContain(NAMES[k]);
-    expect(all).toContain('lugar ???');
+    expect(all).toContain('somewhere ???');
   });
   it('destaca só o que é raro', () => {
     expect([[1, 'morte', 'alfa', 'vi1', 'eu', 'apex', 9], [1, 'extinta', 'bule'], [1, 'tempo', 'mine', 'quake'], [1, 'tempo', '*', 'eclipse']].every((e) => rare(e as never))).toBe(true);

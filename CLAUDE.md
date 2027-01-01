@@ -140,6 +140,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Nem todo cenário vai ser de neve: o que sai do chão e das paredes é poeira da cor do cenário; neve, só do que é feito de neve.
 - Interface discreta, pensada para toque e para a área segura do iPhone.
 - O mapa é só um item: na mão, pelo botão de ação, e só com os lugares já visitados. Como achá-lo é segredo: nunca contar.
+- Todo texto que aparece no jogo é em **inglês** (decisão do usuário): diário, nomes (`src/names.ts`), materiais, rótulos. A conversa e os documentos seguem em português.
 - Na tela, ícones em vez de palavras, e nenhum número. As exceções são o lugar de examinar a lança, dentro do templo, e as contas da pausa (`src/pause.ts`), sempre sem palavras nem nome de criatura. Os ícones
   são desenhados no canvas, em `src/hud.ts`.
 - O rosto de cada criatura nas estatísticas (`src/faces.ts`) segue o estilo dos ícones dos chefes do jogo antigo; criatura nova precisa do seu. Não descoberta, aparece apagada.

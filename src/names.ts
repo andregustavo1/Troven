@@ -3,17 +3,17 @@ import type { RegionKey } from './world/atlas';
 
 /** O nome de cada um, só para o diário: no jogo ninguém tem nome. */
 export const NAMES: Readonly<Record<Kind, string>> = {
-  magma: 'Magma', raio: 'Raio', geodo: 'Geodo', folha: 'Folha', brejo: 'Brejo', cego: 'Cego', radio: 'Rádio', furia: 'Fúria', pulso: 'Pulso', camaleao: 'Camaleão', sombra: 'Sombra', areia: 'Areia',
-  mandibula: 'Mandíbula', costela: 'Costela', chifre: 'Chifre', ovo: 'Ovo', jardim: 'Jardim', gelo: 'Gelo', varal: 'Varal', libelula: 'Libélula', navalha: 'Navalha', pipa: 'Pipa', tempestade: 'Tempestade', mariposa: 'Mariposa',
-  salamandra: 'Salamandra', fita: 'Fita', abissal: 'Abissal', coralino: 'Coralino', martelo: 'Martelo', agulha: 'Agulha', lume: 'Lume', bule: 'Bule', corneta: 'Corneta', fole: 'Fole', elo: 'Elo', cilio: 'Cílio',
-  estirao: 'Estirão', sifao: 'Sifão', tripe: 'Tripé', guardachuva: 'Guarda-chuva', empilhado: 'Empilhado', arco: 'Arco', casario: 'Casario', mao: 'Mão', bocarra: 'Bocarra', espia: 'Espia',
-  tesoura: 'Tesoura', livro: 'Livro', boia: 'Boia', roda: 'Roda', colar: 'Colar', cardume: 'Cardume', ilhota: 'Ilhota', veu: 'Véu', capote: 'Capote',
-  guelra: 'Guelra', saltim: 'Saltim', candeeiro: 'Candeeiro', veleiro: 'Veleiro',
-  penguin: 'Slugpenguin', snowman: 'Boneco de neve', lobo: 'Lobo', urso: 'Urso polar', ursorei: 'Urso Rei', skraev: 'Skraev',
-  coral: 'Rainha do coral', cebola: 'Cebola', semrosto: 'Sem-rosto', espiral: 'Espiral', caveira: 'Caveira', mato: 'Guardião do mato', fardo: 'Fardo', colosso: 'Colosso', fenix: 'Fênix', alfa: 'Alpha Dragon',
-  leviata: 'Leviatã', verme: 'Verme', torre: 'Torre', eclipse: 'Eclipse', nocego: 'Nó-cego', zagaia: 'Zagaia',
+  magma: 'Magma', raio: 'Bolt', geodo: 'Geode', folha: 'Leaf', brejo: 'Mire', cego: 'Blind', radio: 'Radio', furia: 'Fury', pulso: 'Pulse', camaleao: 'Chameleon', sombra: 'Shadow', areia: 'Sand',
+  mandibula: 'Jawbone', costela: 'Ribs', chifre: 'Horn', ovo: 'Egg', jardim: 'Garden', gelo: 'Frost', varal: 'Clothesline', libelula: 'Dragonfly', navalha: 'Razor', pipa: 'Kite', tempestade: 'Tempest', mariposa: 'Moth',
+  salamandra: 'Salamander', fita: 'Ribbon', abissal: 'Abyssal', coralino: 'Coralline', martelo: 'Hammer', agulha: 'Needle', lume: 'Glimmer', bule: 'Teapot', corneta: 'Bugle', fole: 'Bellows', elo: 'Link', cilio: 'Lash',
+  estirao: 'Strider', sifao: 'Siphon', tripe: 'Tripod', guardachuva: 'Umbrella', empilhado: 'Cairn', arco: 'Arch', casario: 'Hamlet', mao: 'Hand', bocarra: 'Maw', espia: 'Peeper',
+  tesoura: 'Scissors', livro: 'Book', boia: 'Buoy', roda: 'Wheel', colar: 'Necklace', cardume: 'Shoal', ilhota: 'Islet', veu: 'Veil', capote: 'Cloak',
+  guelra: 'Gill', saltim: 'Skipper', candeeiro: 'Lanternkeeper', veleiro: 'Sailback',
+  penguin: 'Slugpenguin', snowman: 'Snowman', lobo: 'Wolf', urso: 'Polar bear', ursorei: 'Bear King', skraev: 'Skraev',
+  coral: 'Coral Queen', cebola: 'Onion', semrosto: 'Faceless', espiral: 'Spiral', caveira: 'Skull', mato: 'Wildwood Guardian', fardo: 'Burden', colosso: 'Colossus', fenix: 'Phoenix', alfa: 'Alpha Dragon',
+  leviata: 'Leviathan', verme: 'Worm', torre: 'Tower', eclipse: 'Eclipse', nocego: 'Blind Knot', zagaia: 'Spearkin',
 };
 export const PLACES: Readonly<Record<RegionKey, string>> = {
-  coast: 'Costa', reef: 'Recife', village: 'Vila', valley: 'Vale', peaks: 'Picos', forest: 'Bosque', swamp: 'Pântano', ruins: 'Ruínas', bones: 'Cemitério dos gigantes', volcano: 'Vulcão', crater: 'Cratera', crystal: 'Cavernas de cristal',
-  temple: 'Templo', salt: 'Salinas', abyss: 'Abismo', mine: 'Mina', fungi: 'Bosque de cogumelos', hive: 'Colmeia', canopy: 'Copas', plains: 'Planície', ashwood: 'Mata queimada', dunes: 'Deserto',
+  coast: 'Coast', reef: 'Reef', village: 'Village', valley: 'Valley', peaks: 'Peaks', forest: 'Forest', swamp: 'Swamp', ruins: 'Ruins', bones: "Giants' Graveyard", volcano: 'Volcano', crater: 'Crater', crystal: 'Crystal Caves',
+  temple: 'Temple', salt: 'Salt Flats', abyss: 'Abyss', mine: 'Mine', fungi: 'Mushroom Woods', hive: 'Hive', canopy: 'Canopy', plains: 'Plains', ashwood: 'Burnt Woods', dunes: 'Desert',
 };

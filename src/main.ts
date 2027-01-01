@@ -58,7 +58,7 @@ const pause: Pause = new Pause(view, world, () => {
   open: () => { if (cloud.inside) { keep(); send(); } else openLogin(cloud, () => { keep(); send(); }); },
 }, () => openDiary(world));
 onMishap((text) => world.log.note(world.time, 'erro', text));
-world.log.note(world.time, 'eu', 'abriu', new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }));
+world.log.note(world.time, 'eu', 'abriu', new Date().toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }));
 let ended = false;
 input.menu = pause;
 const hush = () => sound.hush(upright || pause.on || pause.muted);
