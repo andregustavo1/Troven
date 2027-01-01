@@ -34,12 +34,13 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 
 - O parry saiu do jogo por enquanto, a pedido do usuário, para todos os pinguins; o código continua em `src/combat.ts`. As regras do parry abaixo só valem se
   ele voltar. No lugar dele há o botão secundário: um toque guarda a lança nas costas (ou a traz de volta), segurar larga no chão o que está na mão.
-  Com comida na mão, um toque já larga. Pegou algo, a lança vai para as costas e só volta com um toque de mão vazia (`Being.slung`).
+  Com comida na mão, um toque já larga. Pegou algo, a lança vai para as costas; guardou o item na bolsa, ela volta para a mão.
 - Agarrar cadáver ou criatura está arquivado para todos (decisão do usuário): `HOLDING.on`, em `src/life/grip.ts`. O código e os testes ficam.
 - Mundo novo: último botão da pausa, com confirmação. Nunca apagar o mundo do usuário sozinho.
 - Fim do mundo (decisão do usuário): lado sem passagem é paredão inteiro (`seal`, em `src/world/build.ts`), e a câmera passa um pouco da beira (`RIM`).
 - Comida é item (decisão do usuário): o botão principal pega a fruta ou arranca um pedaço do cadáver, e outro toque come; segurar diante de alguém dá. Apodrece.
   Ninguém come de barriga cheia. Nada em que se sobe flutua: ou pende da rocha, ou é planta que nasce do chão (`Vine.root`).
+  A planta que passa de uma sala para outra é a mesma nas duas (`Vine.kin`). No ar, o pinguim se agarra sozinho ao cipó por que passa, menos apontando para baixo (decisões do usuário).
 
 ## Git: sempre direto na `main`
 
@@ -95,7 +96,8 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 
 - É o protagonista (`src/slug.ts`), com desenho aprovado: mancha preta com cauda curta que afina, como a do slugcat (no deslize, apontada de leve para cima), sem barriga branca, cachecol vermelho, patas laranja, nadadeira azul-escura. Não redesenhar sem pedido.
 - O corpo é mole e sem quadros prontos: duas bolas presas a uma distância fixa, puxadas por molas para a pose do momento; o rabo é firme na base e mole na ponta. É tudo desenho: quem manda no jogo é o `Player`.
-- O pulo é um só, sempre na mesma altura (44), sem impulso para os lados e sem altura pelo tempo do botão; velocidade se conquista no deslize, no bote (abaixado, segurar e soltar para um lado) e na queda. Abaixar e deslizar continuam como estavam.
+- O pulo é um só, sempre na mesma altura (44), sem impulso para os lados e sem altura pelo tempo do botão; velocidade se conquista no deslize, no bote (abaixado, segurar e soltar para um lado) e na queda. Encostado numa parede, no ar, um segundo pulo sobe rente a ela
+  (decisão do usuário; para longe, só apontando para o outro lado), e todo bicho que pula faz igual (`kicks`, em `src/nav.ts`). As passagens nunca dependem dele. Abaixar e deslizar continuam como estavam.
 - O bote precisa dar mais dano que o deslize, por ser mais rápido, sem ir mais longe.
 - Todo pulo dá o mortal, sempre para a frente, parado ou correndo; não há cambalhota para trás. O bote não gira.
 - Ele acompanha com os olhos e a cabeça o que importa em volta: projéteis, o golpe do inimigo, a lança caída (`src/gaze.ts`), só num círculo em volta dele, e descansa: na maior parte do tempo olha para a frente. É só desenho. Bichos, tiros e coisas do chão já entram sozinhos (`src/life/hero.ts`). Os olhos ficam sempre inteiros e em pé, brancos e sem pupila.

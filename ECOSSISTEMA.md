@@ -153,6 +153,8 @@ Pedra, neve e luz não alimentam ninguém ao morrer.
 **Fruta** cresce, amadurece, cai e apodrece. O pé esvaziado leva dias para dar outra. Há uma do fundo d’água que devolve o ar a quem
 a morde, e duas que brilham no escuro.
 
+**Parede.** Quem pula alto toma impulso numa parede no meio do pulo e chega aonde um pulo só não leva.
+
 **Planta comida volta** conforme luz, chuva e calor. Onde passam os que carregam jardim nas costas, volta mais depressa.
 
 ## 5. O que cada criatura percebe

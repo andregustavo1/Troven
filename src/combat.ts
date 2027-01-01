@@ -176,7 +176,8 @@ export class Combat {
     if (input.aimX || input.aimY) this.pointed = { aimX: input.aimX, aimY: input.aimY };
     const stunned = player.stun > 0 || player.dead;
 
-    if (stunned) {
+    // Sem ela na mão, não sobra golpe armado: das costas não se arremessa.
+    if (stunned || !this.armed) {
       this.hold = -1;
       this.stabQueued = 0;
     }

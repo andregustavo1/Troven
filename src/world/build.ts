@@ -207,6 +207,9 @@ export class Maker {
     const { rows, land } = this;
     for (const v of land.vines) {
       const c = Math.floor(v.x / T);
+      // Pela saída de baixo sobe a planta que nasce na outra sala.
+      const mouth = v.y1 >= rows * T && this.doors.find((d) => d.side === 'down' && d.at === c);
+      if (mouth) { [v.root, v.kin] = [rows * T, mouth.to]; continue; }
       const held = (y: number) => y > 0 && this.at(c, Math.floor(y / T)) !== AIR;
       if (v.y0 > 0 && (held(v.y0 - 3) || held(v.y0 - 11) || held(v.y0 + 1))) { v.root = undefined; continue; }
       let r = Math.floor(v.y1 / T);
@@ -1272,6 +1275,8 @@ export class Maker {
     for (let round = 0; round < 14; round++) {
       this.seal();
       this.unstack();
+      // O conserto muda o chão: as plantas descem até ele, para não haver talo em que não se sobe.
+      this.plant(true);
       const nav = new Nav(this.land);
       const list = this.anchors();
       let broken: [typeof list[0], typeof list[0]] | null = null;

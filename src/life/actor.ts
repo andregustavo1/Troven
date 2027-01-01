@@ -90,6 +90,7 @@ export class Actor implements Dweller {
   protected pant = 0;
   private wind = 4;
   private leapt = false;
+  private kicked = 0;
   protected chew = 0;
 
   /** `mind`: a cabeça que ele já tinha longe daqui, com tudo de que se lembra. */
@@ -321,6 +322,7 @@ export class Actor implements Dweller {
     if (effort && hard > 0.08) spend(being, effort, hard ** 1.4 * dt);
     if (body.jumping && !this.leapt) spend(being, 'jump');
     this.leapt = body.jumping;
+    if (body.kicks !== this.kicked) { this.kicked = body.kicks; spend(being, 'jump'); }
     const load = loadOf(this.grip, this.captor) + (this.rider ? this.rider.mass * 0.4 : 0);
     if (load && body.speed > 6) spend(being, 'push', min(1.4, load / this.mass) * dt);
     body.grit = this.wriggle > 0 ? 1.35 : 1;

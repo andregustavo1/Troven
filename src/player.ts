@@ -55,10 +55,10 @@ export const TUNING = {
   slideJumpHeight: 32,
   carryBrake: 130,
   /**
-   * Segundo pulo, no ar, tomando impulso na parede: altura, velocidade para longe dela e por quanto
-   * tempo o direcional não manda. Só um até voltar ao chão.
+   * Segundo pulo, no ar, tomando impulso na parede: sobe rente a ela, para alcançar lugares mais altos. Apontando para o
+   * outro lado, sai para longe, a esta velocidade, e por este tempo o direcional não manda. Só um até voltar ao chão.
    */
-  wallJumpHeight: 32,
+  wallJumpHeight: 44,
   wallSpeed: 170,
   wallTime: 0.14,
   /** Ainda vale por este tempo depois de desencostar. */
@@ -85,11 +85,14 @@ export const TUNING = {
   /** Segurar para baixo por este tempo numa plataforma fina desce por ela. */
   sink: 0.16,
   /** Cipó: subir, descer, e o pulo que sai dele. */
-  climbUp: 74,
+  climbUp: 92,
   climbDown: 112,
   climbJump: 34,
   climbLeap: 128,
   climbAgain: 0.28,
+  /** A que distância ele alcança um cipó: pedindo para cima, e passando por ele no ar. */
+  climbReach: 12,
+  climbCatch: 10,
 };
 
 /** Na água ele é outro bicho: rápido, em qualquer direção. */
@@ -200,7 +203,8 @@ export class Player {
   /** Leva o embalo do deslize: no ar quase não freia, até voltar à velocidade normal. */
   private carrying = false;
   /** Parede em que encostou no ar (-1 esquerda, 1 direita) e tempo restante em que ela ainda serve. */
-  private wall: -1 | 0 | 1 = 0;
+  /** A parede em que se encostou por último. */
+  wall: -1 | 0 | 1 = 0;
   private wallLeft = 0;
   /** Já usou o pulo da parede desde que saiu do chão. */
   private kicked = false;
@@ -267,7 +271,8 @@ export class Player {
 
   /** Lado da parede em que está agarrado no ar, tenha ou não o segundo pulo. */
   get leaning(): -1 | 0 | 1 {
-    return !this.grounded && !this.vine && !this.swimming && this.wallLeft === TUNING.wallGrace && this.stun <= 0 && !this.dead ? this.wall : 0;
+    // No segundo pulo ele sobe solto, girando.
+    return !this.grounded && !this.vine && !this.swimming && !(this.kicked && this.vy < 0) && this.wallLeft === TUNING.wallGrace && this.stun <= 0 && !this.dead ? this.wall : 0;
   }
 
   /** O que o botão de pulo faria agora: no meio do deslize, a não ser para trás, é o salto embalado; armado, o bote. */
@@ -409,6 +414,11 @@ export class Player {
     this.vine = to.mode === 'climb' ? this.vine ?? land.vine(to.x, to.y, TUNING.solidHeight) ?? { x: to.x, y0: to.y - 40, y1: to.y + 40 } : null;
     this.duck = to.low && this.grounded ? Math.max(0, this.duck) + dt : -1;
     this.floorY = land.floor(this.x, TUNING.foot, this.y - 6, this.y + 90) ?? this.y + 90;
+    // Subiu de novo no meio do ar: foi o impulso na parede.
+    if (was === 'air' && to.mode === 'air' && to.vy < -110 && to.vy < fall - 110) {
+      this.aloft = (-2 * to.vy) / 900;
+      events.push('wallJump');
+    }
     if (was === to.mode) return events;
     if (to.mode === 'ground' && was === 'air') {
       this.impact = Math.max(0, fall);
@@ -658,9 +668,10 @@ export class Player {
       this.buffer = 0;
       this.kicked = true;
       this.vy = -Math.sqrt(2 * t.gravity * t.wallJumpHeight * this.pace);
-      this.facing = this.wall > 0 ? -1 : 1;
-      this.vx = this.facing * t.wallSpeed;
-      this.kick = t.wallTime;
+      const away = input.axis * this.wall < 0;
+      this.facing = this.wall > 0 === away ? -1 : 1;
+      this.vx = away ? this.facing * t.wallSpeed : 0;
+      this.kick = away ? t.wallTime : 0;
       this.launch = this.wallLeft = 0;
       this.carrying = false;
       this.leap = null;
@@ -743,13 +754,18 @@ export class Player {
     this.vx = slope > 0 ? approach(this.vx, way * t.pounceSpeed, 420 * slope * dt) : approach(this.vx, 0, t.slideBrake * (1 - slope * 1.4) * dt);
   }
 
-  /** Direcional para cima agarra o cipó que estiver ao alcance; para baixo, o que desce de onde ele pisa. */
+  /** Direcional para cima agarra o cipó que estiver ao alcance; para baixo, o que desce de onde ele pisa. No ar, ele se agarra sozinho, a não ser que aponte para baixo. */
   private reach(input: Controls, land: Land): boolean {
     const [aimX, aimY] = [input.aimX ?? 0, input.aimY ?? 0];
-    if (input.slow || this.stun > 0 || this.dead || this.ducking || Math.abs(aimX) > Math.abs(aimY) * 1.4) return false;
-    const below = aimY > 0.6 && this.grounded;
-    if (!below && aimY > -0.45) return false;
-    const vine = land.vine(this.x, below ? this.y + 8 : this.y, this.solid);
+    if (input.slow || this.stun > 0 || this.dead || this.ducking) return false;
+    const upright = Math.abs(aimX) <= Math.abs(aimY) * 1.4;
+    const below = upright && aimY > 0.6 && this.grounded;
+    const asks = upright && aimY <= -0.45;
+    const passing = !this.grounded && !this.leaping && aimY < 0.5;
+    if (!below && !asks && !passing) return false;
+    let vine = land.vine(this.x, below ? this.y + 8 : this.y, this.solid, asks ? TUNING.climbReach : below ? 8 : TUNING.climbCatch);
+    // De pé no alto de um, com outro subindo dali: quer o de cima.
+    if (vine && !below && this.grounded && vine.y0 > this.y - 12) vine = land.vine(this.x, this.y - 12, this.solid, TUNING.climbReach);
     if (!vine || (this.let?.vine === vine && !below) || (below && vine.y1 < this.y + 12)) return false;
     // De pé no alto dele, não há mais para onde subir.
     if (!below && this.grounded && vine.y0 > this.y - 12) return false;
@@ -774,8 +790,11 @@ export class Player {
     if (input.jumpPressed) {
       this.release();
       this.grounded = false;
-      if (aimY > 0.6 && !input.axis) this.vy = 30;
-      else {
+      if (aimY > 0.6 && !input.axis) {
+        // Largou porque quis: não volta a ele na queda.
+        this.vy = 30;
+        this.let!.left = 1.2;
+      } else {
         this.vy = -Math.sqrt(2 * t.gravity * t.climbJump * this.pace);
         this.vx = input.axis * t.climbLeap * m;
         this.carrying = true;
@@ -787,7 +806,7 @@ export class Player {
     const from = this.y;
     let to = from + this.vy * dt;
     if (this.vy < 0) {
-      const roof = land.ceiling(this.x, 4, from - this.solid, to - this.solid);
+      const roof = land.ceiling(this.x, 3, from - this.solid, to - this.solid);
       if (roof !== null) to = roof + this.solid;
       if (to <= vine.y0) {
         // No alto: de pé, se houver onde pisar.

@@ -1,4 +1,4 @@
-import { LEAP_G, leapTime, type Leg, type Legs } from '../nav';
+import { KICK, LEAP_G, leapTime, type Leg, type Legs } from '../nav';
 import { LAVA, LEDGE, ROCK, T, WATER, type Terrain, type Vine } from '../terrain';
 import type { Mode } from './puppet';
 import { clamp, ease, lerp, wrap } from './rig';
@@ -57,7 +57,9 @@ export class Body {
   private goal: Goal | null = null;
   private wait = 0;
   private stuck = 0;
-  private leap: { x0: number; y0: number; vx: number; vy: number; t: number; time: number; to: Leg } | null = null;
+  private leap: { x0: number; y0: number; vx: number; vy: number; t: number; time: number; to: Leg; kick?: boolean; /** Quando os pés passam da beira. */ over?: number } | null = null;
+  /** Quantos impulsos já tomou na parede. */
+  kicks = 0;
   private windup = 0;
   private through = 0;
   /** O ponto livre que ele segue rente à parede. */
@@ -416,8 +418,22 @@ export class Body {
     this.splashed = max(this.splashed, abs(this.vy) + 20);
   }
 
+  /** O impulso na parede: o primeiro pulo sobe rente a ela; o segundo, já do alto dele, chega em cima. */
+  private hop(leg: Leg, kick: boolean) {
+    const [x0, y0] = [this.x, kick ? this.foot : this.y];
+    const h = kick ? y0 - leg.y + 9 : (y0 - leg.y) * KICK;
+    const time = kick ? leapTime(h, leg.y - y0) : Math.sqrt((2 * h) / LEAP_G);
+    const near = leg.x - leg.wall! * (T / 2 + min(this.half, 6));
+    if (!kick) this.fall();
+    this.leap = { x0, y0, vx: kick ? 0 : (near - x0) / time, vy: -Math.sqrt(2 * LEAP_G * h), t: 0, time, to: leg, kick, over: Math.sqrt((2 * h) / LEAP_G) - Math.sqrt(16 / LEAP_G) };
+    this.windup = this.coil = 0;
+    this.facing = leg.wall!;
+    if (kick) this.kicks++;
+  }
+
   private launch(leg: Leg) {
-    const [x0, y0] = [this.x, this.mode === 'climb' ? this.y : this.y];
+    if (leg.wall && leg.y < this.y - 12) { this.hop(leg, false); return; }
+    const [x0, y0] = [this.x, this.y];
     const h = max(leg.h, 2);
     const time = leapTime(h, leg.y - y0);
     this.fall();
@@ -434,9 +450,16 @@ export class Body {
       leap.t += dt;
       this.vx = leap.vx;
       this.vy = leap.vy + LEAP_G * leap.t;
-      const x = leap.x0 + leap.vx * leap.t;
       feet = leap.y0 + leap.vy * leap.t + (LEAP_G * leap.t * leap.t) / 2;
-      if (land.solid(x + sign(leap.vx) * 3, feet - 6) && leap.t < leap.time * 0.9) {
+      // Depois do impulso, só vai para o lado quando os pés passam da beira.
+      const x = leap.x0 + (leap.kick ? clamp((leap.t - leap.over!) / (leap.time - leap.over!), 0, 1) * (leap.to.x - leap.x0) : leap.vx * leap.t);
+      if (leap.to.wall && !leap.kick && leap.t >= leap.time) {
+        this.y = feet - this.tall / 2;
+        this.x = x;
+        this.hop(leap.to, true);
+        return;
+      }
+      if (!leap.to.wall && land.solid(x + sign(leap.vx) * 3, feet - 6) && leap.t < leap.time * 0.9) {
         this.leap = null;
         this.vx *= -0.15;
         feet = from;
@@ -699,7 +722,7 @@ export class Body {
           const time = leapTime(h, y - y0);
           this.splashed = 60;
           this.mode = 'air';
-          this.leap = { x0, y0, vx: (leg.x - x0) / time, vy: -Math.sqrt(2 * LEAP_G * h), t: 0, time, to: { ...leg, y, vine: undefined } };
+          this.leap = { x0, y0, vx: (leg.x - x0) / time, vy: -Math.sqrt(2 * LEAP_G * h), t: 0, time, to: { ...leg, y, vine: undefined, wall: undefined } };
           return;
         }
       }
@@ -728,6 +751,9 @@ export class Body {
   }
   private leaveWater() {
     if (this.land.solid(this.x, this.y + 2)) return;
+    // A água é tão rasa que ele já raspa no fundo: fica de pé.
+    const bed = this.land.floor(this.x, FOOT, this.y, this.foot);
+    if (bed !== null) { this.touch(bed); return; }
     this.mode = 'air';
     this.leap = null;
   }

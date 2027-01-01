@@ -61,7 +61,7 @@ export class Forge implements Bench {
     for (const part of ['shaft', 'tip'] as const) {
       if (abs(dx - (part === 'shaft' ? -FORGE.stand : FORGE.stand)) > 15 || state.done) continue;
       if (carry?.type === 'raw' && !state[part]) return () => { state[part] = carry.of; state.blows = 0; being.carry = null; this.spark(part === 'shaft' ? -FORGE.stand : FORGE.stand, carry.of); };
-      if (!carry && state[part]) return () => { being.carry = { type: 'raw', of: state[part]! }; state[part] = null; state.blows = 0; this.sound('stash'); };
+      if (!carry && state[part]) return () => { being.carry = { type: 'raw', of: state[part]! }; if (combat.owned) combat.stowed = true; state[part] = null; state.blows = 0; this.sound('stash'); };
     }
     if (abs(dx) > 22) return null;
     if (state.done) {

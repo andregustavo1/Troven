@@ -403,7 +403,7 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
   e a ponta finca no chão. A lança dos outros pinguins fere pelo comprimento todo, como a do jogador: antes, só a ponta.
 
 ### Lista de bugs e correções (do usuário; feita)
-- Sons próprios para fruta e para guardar na bolsa; a lança que foi para as costas fica lá até um toque de mão vazia.
+- Sons próprios para fruta e para guardar na bolsa.
 - Menos gore: nada pinga nem espirra; as feridas ficam como marcas no corpo.
 - Segurar foi arquivado para todos, não só para o jogador. *Interpretação nossa, dita a ele.*
 - Neblina em véus lisos, da cor do céu da hora, no lugar do pontilhado que virava uma rede na tela.
@@ -413,3 +413,9 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 - Antes do golpe, vê quem está na frente (`crowds` e `spares`) e dá a volta; rixa entre iguais espera enquanto há um inimigo de fora (`battle`).
 - Fim do mundo com paredão, e a câmera vai até ele.
 - Mundo novo pela pausa, com confirmação. *Interpretação nossa, dita a ele.*
+
+### Plantas, parede e lança (do usuário; feita)
+- **Lança:** a que voltava de longe direto para as costas estragava a pose de guardada, e parecia na mão até reiniciar (`settle`, em `src/spear.ts`). A
+  regra de ficar nas costas até um toque de mão vazia, feita por engano no patch anterior, foi **desfeita** a pedido dele.
+- **Plantas:** a mesma nas duas salas; todas deixam subir desde o chão; pular já agarra, e de um cipó para outro gruda.
+- **Segundo pulo na parede:** vai para cima, e os outros pinguins e os bichos que pulam também fazem.

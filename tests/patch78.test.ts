@@ -125,21 +125,109 @@ describe('em combate', () => {
   });
 });
 
-describe('a lança vai para as costas e fica', () => {
-  it('o que se pega na mão vai para a bolsa, e a lança não volta sozinha', () => {
+describe('a lança nas costas e na mão', () => {
+  const tap = (st: Stage, h: ReturnType<typeof hero>) => { run(st, 0.1, h, { parryPressed: true, parryHeld: true }); run(st, 0.1, h); };
+  const pose = (h: ReturnType<typeof hero>) => (h.view as unknown as { carry: { x: number; y: number } }).carry;
+  it('guardar o que está na mão traz a lança de volta', () => {
     const st = arena();
     const h = hero(st, 300, undefined, true);
-    const tap = () => { run(st, 0.1, h, { parryPressed: true, parryHeld: true }); run(st, 0.1, h); };
     h.being.carry = { type: 'raw', of: 'madeira' };
     h.rearm();
     expect(h.combat.stowed).toBe(true);
-    h.being.slung = true;
-    tap();
-    expect([h.being.carry, h.combat.stowed]).toEqual([null, true]);
-    run(st, 2, h);
-    h.rearm();
-    expect(h.combat.stowed).toBe(true);
-    tap();
-    expect(h.combat.stowed).toBe(false);
+    tap(st, h);
+    expect([h.being.carry, h.combat.stowed]).toEqual([null, false]);
+  });
+  it('voltar de longe direto para as costas não estraga o lugar dela ali', () => {
+    const st = arena();
+    const h = hero(st, 300, undefined, true);
+    h.view.fetch(500, 0, 0);
+    h.combat.stowed = true;
+    run(st, 0.5, h);
+    h.combat.stowed = false;
+    run(st, 3, h);
+    h.combat.stowed = true;
+    run(st, 1, h);
+    expect(pose(h).x).toBeCloseTo(-4, 0);
+    expect(pose(h).y).toBeCloseTo(-14, 0);
+  });
+  it('guardada no meio do golpe, ela não é arremessada das costas', () => {
+    const st = arena();
+    const h = hero(st, 300, undefined, true);
+    run(st, 0.05, h, { attackPressed: true, attackHeld: true });
+    h.combat.stowed = true;
+    run(st, 1, h, { attackHeld: true });
+    expect(h.combat.aiming).toBe(false);
+    run(st, 0.1, h, { attackReleased: true });
+    expect(h.combat.owned).toBe(true);
+  });
+  it('pegar outra enquanto a sua voa não faz a primeira sumir', () => {
+    const st = arena({ cols: 200 });
+    const h = hero(st, 300, undefined, true);
+    run(st, 0.7, h, { attackPressed: true, attackHeld: true });
+    run(st, 0.05, h, { attackReleased: true });
+    expect(h.combat.loose).toBe(true);
+    h.equip({ shaft: 'osso', tip: 'ferro' }, h.x, h.y, 0);
+    expect(st.things.filter((t) => t.item.type === 'spear').length).toBe(1);
+  });
+});
+
+describe('cipós e plantas', () => {
+  const grove = (...vines: { x: number; y0: number; y1: number }[]) => { const st = arena({ rows: 40 }); st.land.vines.push(...vines); return st; };
+  it('toda planta do mundo deixa subir do chão, e de ponta a ponta', () => {
+    const bad: string[] = [];
+    for (const { id } of ROOMS) {
+      const { land } = build(id);
+      for (const v of land.vines) {
+        if (v.root === undefined || v.kin) continue;
+        if (land.water(v.x, v.root - 4) !== null || land.fluid(v.x, v.root - 4)) continue;
+        if (v.root - v.y1 > 14) bad.push(`${id} ${v.x}: desenhada até ${v.root}, sobe-se de ${v.y1}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  }, 60000);
+  it('a planta que sobe por uma saída é a mesma na sala de cima', () => {
+    for (const { id } of ROOMS) {
+      const { land, doors } = build(id);
+      for (const d of doors) if (d.side === 'down') expect(land.vines.find((v) => v.y1 >= land.height && Math.abs(v.x - (d.at + 0.5) * 8) < 1)?.kin, `${id} → ${d.to}`).toBe(d.to);
+    }
+  }, 60000);
+  it('pulando junto de um, ele se agarra; para baixo, não', () => {
+    for (const [aimY, holds] of [[0, true], [1, false]] as const) {
+      const st = grove({ x: 300, y0: 60, y1: 290 });
+      const h = hero(st, 294);
+      run(st, 0.02, h, { jumpPressed: true });
+      run(st, 0.25, h, { aimY });
+      expect(h.player.climbing).toBe(holds);
+    }
+  });
+  it('salta de um para o outro e gruda', () => {
+    const st = grove({ x: 300, y0: 60, y1: 290 }, { x: 350, y0: 60, y1: 290 });
+    const h = hero(st, 300);
+    run(st, 1, h, { aimY: -1 });
+    expect(h.player.climbing).toBe(true);
+    run(st, 0.02, h, { jumpPressed: true, axis: 1, aimX: 1 });
+    run(st, 0.7, h, { axis: 1, aimX: 1 });
+    expect([h.player.climbing, Math.round(h.player.x)]).toEqual([true, 350]);
+  });
+});
+
+describe('impulso na parede', () => {
+  it('pinguins e todos os que pulam sobem, no segundo pulo, aonde um só não chega', () => {
+    const bad: unknown[] = [];
+    const who = (Object.keys(SPECIES) as Kind[]).filter((k) => { const l = SPECIES[k].legs; return l.jump >= 30 && !l.fly && !l.walls && l.swim !== 'only'; });
+    expect(who).toContain('penguin');
+    expect(who.length).toBeGreaterThan(5);
+    for (const kind of who) for (const d of [1, -1]) {
+      const jump = SPECIES[kind].legs.jump;
+      const tall = Math.ceil((jump + 14) / 8);
+      const c = 50 + d * 14;
+      const st = arena({ cols: 100, rows: 60, rock: [[Math.min(c, c + d * 14), 57 - tall, Math.max(c, c + d * 14), 56]] });
+      const { body } = put(st, someone(kind, { seed: 12 }), 404);
+      const y = (57 - tall) * 8;
+      body.go(c * 8 + 4 + d * 48, y);
+      for (let i = 0; i < 1800 && !(body.mode === 'ground' && Math.abs(body.y - y) < 2); i++) body.update(1 / 120, 0.6);
+      if (body.kicks < 1 || Math.abs(body.y - y) > 2) bad.push([kind, d, body.kicks, body.mode, body.x, body.y, y]);
+    }
+    expect(bad).toEqual([]);
   });
 });

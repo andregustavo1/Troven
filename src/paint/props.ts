@@ -215,14 +215,14 @@ function stalk(v: Vine, theme: Theme, seed: number): Prop {
   for (let up = 0; up < long; up++) {
     const b = bend(up);
     const left = long - up;
-    const half = up < 5 ? 3 - (up >> 1) * 0.5 : left < 12 ? 0.5 : up < long * 0.55 ? 1.5 : 1;
+    const half = up < 5 && !v.kin ? 3 - (up >> 1) * 0.5 : left < 12 ? 0.5 : up < long * 0.55 ? 1.5 : 1;
     const knot = (up + seed) % 11;
     const [l, r] = [-Math.ceil(half), floor(half)];
     for (let i = l; i <= r; i++) put(b + i, up, stem[i === r && r > l ? 0 : knot === 0 ? 0 : knot === 1 ? 3 : i === l ? 2 : 1]!);
     if (knot === 1 && left > 14) { put(b + l - 1, up, stem[1]!); put(b + r + 1, up, stem[0]!); }
   }
-  // As raízes agarradas ao chão.
-  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { put(s * (2 + i), max(0, 2 - (i >> 1)), stem[s < 0 ? 2 : 1]!); if (i < 5) put(s * (2 + i), max(0, 1 - (i >> 1)), stem[0]!); }
+  // As raízes agarradas ao chão. A que vem da sala de baixo as tem lá.
+  if (!v.kin) for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { put(s * (2 + i), max(0, 2 - (i >> 1)), stem[s < 0 ? 2 : 1]!); if (i < 5) put(s * (2 + i), max(0, 1 - (i >> 1)), stem[0]!); }
   if (top > 0) {
     // A ponta se enrola, com um broto.
     const b = bend(long - 1);

@@ -15,7 +15,7 @@ const SURFACE = 2;
 const EPS = 0.01;
 
 /** Algo em que se sobe: cipó, corda, corrente, escada, haste de gelo. */
-export interface Vine { x: number; y0: number; y1: number; /** Sem nada em cima que o segure, é uma planta: o chão de onde ela nasce. */ root?: number }
+export interface Vine { x: number; y0: number; y1: number; /** Sem nada em cima que o segure, é uma planta: o chão de onde ela nasce. */ root?: number; /** A sala de baixo, de onde ela vem subindo: é a mesma planta nas duas. */ kin?: string }
 
 /** O que um corpo precisa saber do lugar em que está. */
 export interface Land {
@@ -29,7 +29,8 @@ export interface Land {
   wall(x: number, half: number, y: number, tall: number, side: 1 | -1): boolean;
   /** Só há uma plataforma fina debaixo dos pés? */
   thin(x: number, half: number, y: number): boolean;
-  vine(x: number, y: number, tall: number): Vine | null;
+  /** O cipó ou a planta ao alcance, a até `reach` pixels para o lado. */
+  vine(x: number, y: number, tall: number, reach?: number): Vine | null;
   /** Linha da água por cima deste ponto, se ele estiver dentro dela. */
   water(x: number, y: number): number | null;
   /** O ponto está dentro da rocha? */
@@ -182,9 +183,9 @@ export class Terrain implements Land {
     return this.at(c, Math.floor((y - 5) / T)) === ROCK && this.at(c, Math.floor((y - tall + 5) / T)) === ROCK;
   }
 
-  vine(x: number, y: number, tall: number): Vine | null {
+  vine(x: number, y: number, tall: number, reach = 8): Vine | null {
     let best: Vine | null = null;
-    let near = 8;
+    let near = reach;
     for (const v of this.vines) {
       const d = Math.abs(v.x - x);
       if (d < near && y - tall * 0.6 < v.y1 && y > v.y0 + 2) [best, near] = [v, d];

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { stickAxis } from '../src/input';
 import { jumpKind, Player, TUNING, type Controls, type JumpKind } from '../src/player';
-import { flat } from '../src/terrain';
+import { flat, ROCK, Terrain } from '../src/terrain';
 
 const DT = 1 / 120;
 const idle: Controls = { axis: 0, jumpPressed: false };
@@ -323,14 +323,15 @@ describe('carregando o arremesso', () => {
 describe('pulo na parede', () => {
   const WIDTH = 363;
   /** Pula alto encostado na parede direita e repete o botão nos passos dados. */
-  const climb = (presses: number[], x = WIDTH - TUNING.halfWidth, axis = 1) => {
+  const climb = (presses: number[], x = WIDTH - TUNING.halfWidth, axis = 1, after = axis) => {
     const p = new Player();
     p.x = x;
     const events: string[] = [];
     let top = 0;
-    for (let i = 0; i < 240; i++) {
+    for (let i = 0; i < 320; i++) {
       const jumpPressed = i === 0 || presses.includes(i);
-      events.push(...p.step(DT, { axis, jumpPressed, jumpHeld: true, aimX: i ? axis : 0, aimY: i ? 0 : -1 }, flat(0, WIDTH)));
+      const way = presses.length && i >= presses[0]! ? after : axis;
+      events.push(...p.step(DT, { axis: way, jumpPressed, jumpHeld: true, aimX: i ? way : 0, aimY: i ? 0 : -1 }, flat(0, WIDTH)));
       top = Math.max(top, -p.y);
       if (events.includes('land')) break;
     }
@@ -338,8 +339,24 @@ describe('pulo na parede', () => {
   };
   const kicks = (events: string[]) => events.filter((e) => e === 'wallJump').length;
 
-  it('dá um segundo pulo, para longe da parede', () => {
-    const { p, events, top } = climb([35]);
+  it('o segundo pulo sobe rente à parede, e leva para cima de onde um só não chega', () => {
+    const { p, events, top } = climb([30]);
+    expect(kicks(events)).toBe(1);
+    expect(top).toBeGreaterThan(TUNING.jumpHeight + 35);
+    expect(p.x).toBeCloseTo(WIDTH - TUNING.halfWidth, 0);
+    expect(p.facing).toBe(1);
+    for (const [rise, gets] of [[64, true], [104, false]] as const) {
+      const land = new Terrain(60, 40);
+      for (let c = 0; c < 60; c++) for (let r = c < 30 ? 30 : 30 - rise / 8; r < 40; r++) land.set(c, r, ROCK);
+      const q = new Player();
+      q.revive(232, 1, 240);
+      for (let i = 0; i < 360; i++) q.step(DT, { axis: 1, jumpPressed: i === 0 || i === 40, jumpHeld: true, aimX: 1, aimY: 0 }, land);
+      expect(q.grounded && q.y < 240 - rise + 2, String(rise)).toBe(gets);
+    }
+  });
+
+  it('apontando para o outro lado, sai para longe dela', () => {
+    const { p, events, top } = climb([35], undefined, 1, -1);
     expect(kicks(events)).toBe(1);
     expect(top).toBeGreaterThan(TUNING.jumpHeight + 25);
     expect(p.x).toBeLessThan(WIDTH - TUNING.halfWidth);
@@ -359,7 +376,7 @@ describe('pulo na parede', () => {
     q.step(DT, { axis: -1, jumpPressed: true, jumpHeld: true, aimX: 0, aimY: -1 }, flat(0, WIDTH));
     for (let i = 0; i < 80; i++) q.step(DT, { axis: -1, jumpPressed: false, jumpHeld: true }, flat(0, WIDTH));
     expect(q.step(DT, { axis: -1, jumpPressed: true, aimX: -1 }, flat(0, WIDTH))).toContain('wallJump');
-    expect(q.facing).toBe(1);
+    expect(q.facing).toBe(-1);
   });
 
   it('agarrado na parede, desce devagar, mesmo sem o segundo pulo', () => {

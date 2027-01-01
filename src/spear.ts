@@ -19,7 +19,7 @@ const WHITE = '#ffffff';
 const DOT_GAP = 9;
 export const HALF = COMBAT.spearLength / 2;
 /** Presa nas costas, porque a mão está ocupada. */
-const BACK: Carry = { x: -4, y: -14, angle: -1.05, ahead: 1, under: true };
+const BACK: Readonly<Carry> = { x: -4, y: -14, angle: -1.05, ahead: 1, under: true };
 /**
  * Parry: a lança gira como uma hélice em volta do punho, em radianos por segundo. Ela nunca para de repente: aparado o
  * golpe, segue girando, embalada, e no fim freia até a ponta voltar para a frente. Sem aparar nada, para com a janela.
@@ -108,7 +108,7 @@ export class SpearView {
       // Do chão ou do ar para a mão; de longe demais, já aparece nela.
       const x = (this.away.x - player.x) * f;
       const y = this.away.y - player.y;
-      this.carry = Math.hypot(x, y + 9) < 36 ? { x, y, angle: wrap(facingAngle(this.away.angle, f)), ahead: 0 } : target;
+      this.carry = Math.hypot(x, y + 9) < 36 ? { x, y, angle: wrap(facingAngle(this.away.angle, f)), ahead: 0 } : { ...target };
       this.swing = 0;
       this.away = null;
     }

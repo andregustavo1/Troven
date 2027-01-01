@@ -19,6 +19,8 @@ export interface Legs {
   tall: number;
   /** Queda que aceita, em pixels. */
   drop: number;
+  /** Não conta com o impulso na parede: é assim que se conferem as passagens, que nunca dependem dele. */
+  plain?: boolean;
   /** Não se queima. */
   lava?: boolean;
 }
@@ -33,6 +35,8 @@ export interface Leg {
   h: number;
   /** Tijolo em que chega. */
   tile: number;
+  /** Toma impulso na parede deste lado, no meio do pulo, para subir mais. */
+  wall?: -1 | 1;
   /** Chega agarrado num cipó. */
   vine?: Vine;
 }
@@ -43,7 +47,10 @@ export interface Mouth { x: number; y: number; to: number | null }
 export const LEAP_G = 900;
 const GROUND = 0, VINE = 1, CLING = 2, WET = 3, SKY = 4;
 
-interface Link { to: number; mode: number; way: Way; h: number; v: number; cost: number }
+interface Link { to: number; mode: number; way: Way; h: number; v: number; cost: number; wall?: -1 | 1; gap?: number }
+
+/** No pulo com impulso na parede: a parte da subida que o primeiro pulo faz. */
+export const KICK = 0.56;
 
 /** Tempo e velocidade de um pulo que sobe `h` e termina `dy` abaixo de onde saiu. */
 export function leapTime(h: number, dy: number) {
@@ -235,6 +242,29 @@ export class Nav {
       }
     };
 
+    /** Rente a uma parede alta demais para um pulo só: sobe, toma impulso nela e chega em cima. */
+    const kicks = (a: number) => {
+      const c = a % cols;
+      const r = Math.floor(a / cols);
+      for (const d of [-1, 1] as const) for (let gap = 1; gap <= 4; gap++) {
+        const w = c + d * gap;
+        if (w < 0 || w >= cols) break;
+        if (land.at(w, r) !== ROCK) continue;
+        let top = r;
+        while (top >= 0 && land.at(w, top) === ROCK) top--;
+        const b = top * cols + w;
+        const rise = top > 0 && feet[b] ? feet[a]! - feet[b]! : 0;
+        // Acima da beira ainda precisa de ar, para passar o corpo.
+        if (rise >= 24 && rise <= 128) {
+          let open = true;
+          for (let k = c; k !== w && open; k += d) for (let y = r; y >= Math.max(0, top - 2) && open; y--) open = land.at(k, y) !== ROCK;
+          if (open) add(a, GROUND, { to: b, mode: GROUND, way: 'jump', h: rise, v: 0, cost: rise * 1.7 + 40, wall: d, gap });
+        }
+        break;
+      }
+    };
+
+    for (let i = 0; i < this.n; i++) if (feet[i]) kicks(i);
     for (const a of spots) {
       const [ax, ay] = [this.x(a), feet[a]!];
       leaps(a, GROUND, ax, ay, group[a]!);
@@ -435,9 +465,10 @@ export class Nav {
     const links = mode === GROUND || (mode === VINE && legs.vines) ? this.links.get(node) : undefined;
     // Em água funda não se pula nem se cai: nada-se.
     const sunk = (j: number) => legs.swim !== 'no' && this.deep[j]! > legs.tall;
-    if (links && !(mode === GROUND && sunk(i))) for (const link of links) {
+    if (links && !(mode === GROUND ? sunk(i) : land.flood[i] && legs.swim !== 'no')) for (const link of links) {
       if (link.mode === GROUND && link.way !== 'jump' && sunk(link.to)) continue;
-      if (link.way === 'jump' && (link.h > legs.jump || link.v > legs.leap || (link.mode === VINE && !legs.vines))) continue;
+      if (link.wall) { if (legs.plain || legs.walls || this.deep[i] || legs.jump < link.h * KICK || link.gap !== legs.wide + 1 || this.room[i]! < link.h / T + Math.min(3, legs.tall)) continue; }
+      else if (link.way === 'jump' && (link.h > legs.jump || link.v > legs.leap || (link.mode === VINE && !legs.vines))) continue;
       if ((link.way === 'drop' || link.way === 'sink') && link.h > legs.drop) continue;
       if (link.way === 'drop' && !clear(link.to % cols)) continue;
       if (link.mode === GROUND && (!fit[link.to] || !dry(link.to) || (legs.swim === 'no' && this.deep[link.to]! > legs.tall))) continue;
@@ -478,7 +509,7 @@ export class Nav {
       const i = node % n;
       const way: Way = link?.way ?? (mode === VINE ? 'climb' : mode === CLING ? 'crawl' : mode === WET ? 'swim' : mode === SKY ? 'fly' : Math.floor(before / n) === VINE ? 'climb' : 'walk');
       const vine = mode === VINE ? this.vineAt.get(i) : undefined;
-      out.push({ way, x: vine ? vine.x : this.x(i), y: mode === SKY || mode === WET || mode === CLING ? (Math.floor(i / this.land.cols) + 0.5) * T : this.y(i), h: link?.h ?? 0, tile: i, vine });
+      out.push({ way, x: vine ? vine.x : this.x(i), y: mode === SKY || mode === WET || mode === CLING ? (Math.floor(i / this.land.cols) + 0.5) * T : this.y(i), h: link?.h ?? 0, tile: i, vine, wall: link?.wall });
       before = node;
     }
     return { legs: out, whole };
@@ -583,4 +614,4 @@ class Heap {
 }
 
 /** O que o pinguim alcança com o próprio corpo, com folga: é a régua que confere se dá para passar por todas as salas. */
-export const PENGUIN_LEGS: Legs = { jump: 43, leap: 104, vines: true, walls: false, swim: 'dive', fly: false, wide: 0, tall: 3, drop: 2000 };
+export const PENGUIN_LEGS: Legs = { jump: 43, leap: 104, vines: true, walls: false, swim: 'dive', fly: false, wide: 0, tall: 3, drop: 2000, plain: true };

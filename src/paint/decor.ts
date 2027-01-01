@@ -1,10 +1,11 @@
 import { T } from '../terrain';
-import type { RegionKey } from '../world/atlas';
+import { plan as roomPlan, type RegionKey } from '../world/atlas';
 import type { Place } from '../world/build';
 import { between, chance, pick, wave, type Dice } from '../world/random';
 import { BONE, CLOTH, GOLD, IRON, PALE, WOOD, arch, blades, block, bone, boulder, cluster, column, curve, fir, halo, leaves, lump, mushroom, pole, shard } from './brush';
 import { beam, cloth, drip, fire, floater, kelp, lantern, smoke, vine } from './props';
 import { branch, type Painter } from './room';
+import { THEMES } from './themes';
 import { GLOW, as, blend, pack, ramp, tone, type Ramp } from './surface';
 
 export type Draw = (p: Painter, x: number, y: number, r: Dice) => void;
@@ -599,7 +600,7 @@ export function decorate(p: Painter, own?: readonly Item[], light?: Draw) {
     }
   }
   for (const h of site.hollows) den(p, h, r);
-  for (const v of land.vines) p.props.push(vine(v, theme, round(v.x)));
+  for (const v of land.vines) p.props.push(vine(v, v.kin ? THEMES[roomPlan(v.kin).region] : theme, round(v.x)));
   if (plan.lava !== undefined) for (let x = 20; x < p.width; x += 56) {
     const y = round(plan.lava * land.rows) * T;
     if (!p.solid(x, y + 4)) p.lamps.push({ x, y: y - 4, r: 104, power: 0.62, color: [1.2, 0.72, 0.44], kind: 'pulse' });

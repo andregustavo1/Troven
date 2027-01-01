@@ -131,22 +131,24 @@ export class Hero implements Dweller {
 
   /** A lança do indivíduo vai para a mão, ou para as costas se ela estiver ocupada. */
   rearm() {
+    this.stray();
     const lance = lanceOf(this.being.spear);
     this.view.lance = lance;
     this.combat.arm(lance ? lance.shaft.density : null);
-    this.combat.stowed = !!lance && (this.being.carry !== null || this.being.slung === true);
+    this.combat.stowed = !!lance && this.being.carry !== null;
   }
-  /** Nas costas ou na mão: a escolha é dele, e vale até ele mudar, mesmo em outra sala ou com o jogo reaberto. */
-  private sling(on: boolean) {
-    this.being.slung = on || undefined;
-    this.combat.stowed = this.combat.owned && on;
+  /** A que ainda voava, se ele fica com outra ou sai da sala, cai onde está. */
+  private stray() {
+    const { away, being, combat, stage } = this;
+    if (!away || !combat.loose) return;
+    stage.drop({ type: 'spear', ...away }, clamp(combat.spear.x, 8, stage.land.width - 8), clamp(combat.spear.y, 8, stage.land.height - 8), 0, 0, being.id).kept = this.dead;
+    this.away = null;
   }
 
   /** Pega uma lança que estava em (x, y); devolve a que ele tinha. */
   equip(lance: Lance, x: number, y: number, angle: number): Lance | null {
     const old = this.being.spear;
     this.being.spear = lance;
-    this.being.slung = undefined;
     this.rearm();
     this.view.fetch(x, y, angle);
     return old;
@@ -517,11 +519,11 @@ export class Hero implements Dweller {
     if (being.carry) {
       // Sem espaço na bolsa, um toque não joga nada fora.
       if (!being.bag.includes(null)) return;
-      // Guardar outra coisa não traz a lança: só um toque de mão vazia a tira das costas.
       this.putAway();
+      if (combat.owned) combat.stowed = false;
       stage.fx.sound('stash', player.x, player.y, 0.8);
     } else if (combat.owned) {
-      this.sling(!combat.stowed);
+      combat.stowed = !combat.stowed;
       stage.fx.sound(combat.stowed ? 'duck' : 'pickup', player.x, player.y, 0.65, 1.2);
     }
   }
@@ -543,13 +545,13 @@ export class Hero implements Dweller {
     if (!item && !being.carry) return;
     being.bag[slot] = being.carry;
     being.carry = item;
-    if (combat.owned && item) this.sling(true);
+    if (combat.owned) combat.stowed = item !== null;
     stage.fx.sound('stash', player.x, player.y, 0.8, item ? 1.1 : 0.95);
   }
   /** Devolve à bolsa o que está na mão, e a lança volta para ela. */
   clearHand() {
     this.putAway();
-    if (this.combat.owned) this.sling(false);
+    if (this.combat.owned) this.combat.stowed = false;
   }
 
   /** O que o botão de ação faria agora. Com a lança na mão, é sempre ela. */
@@ -706,7 +708,6 @@ export class Hero implements Dweller {
     if (item.type === 'spear') {
       const old = being.spear;
       being.spear = lanceIn(item);
-      being.slung = undefined;
       const [x, y, angle] = [thing!.x, thing!.y, thing!.angle];
       this.rearm();
       this.view.fetch(x, y, angle);
@@ -720,7 +721,7 @@ export class Hero implements Dweller {
     this.putAway();
     being.carry = item;
     if (item.type === 'soul') won(this.stats, item.of);
-    if (combat.owned) this.sling(true);
+    if (combat.owned) combat.stowed = true;
     if (!who) stage.fx.sound(item.type === 'fruit' ? 'pluck' : 'stash', player.x, player.y, 0.9);
     if (isFood(item)) stage.dust.spark(at.x, at.y, 5, 50, -PI / 2, 1.4, crumbs(item));
     if (who) stage.fx.sound('chew', at.x, at.y, 0.35, 0.9);
@@ -819,8 +820,8 @@ export class Hero implements Dweller {
       spend(being, 'jump');
       this.noise = max(this.noise, 0.35);
     } else if (event === 'wallJump') {
-      const wall = x - player.facing * 8;
-      dust.spark(wall, y - 6, 14, 130, player.facing > 0 ? 0 : PI, 1.3);
+      const wall = x + player.wall * 8;
+      dust.spark(wall, y - 6, 14, 130, player.wall < 0 ? 0 : PI, 1.3);
       fx.sound('flip', x, y, 1, 1.15);
       fx.sound('land', x, y, 0.7);
       spend(being, 'jump');
@@ -895,7 +896,7 @@ export class Hero implements Dweller {
     if (event.type === 'pickup') {
       being.spear = this.away;
       this.away = null;
-      this.sling(being.carry !== null);
+      combat.stowed = being.carry !== null;
       dust.spark(hand.x, hand.y, 6, 50);
       fx.sound('pickup', player.x, player.y);
     }
@@ -1077,7 +1078,7 @@ export class Hero implements Dweller {
   receive(item: Item, by: Life): boolean {
     const { being, stage, player, combat } = this;
     if (this.dead) return false;
-    if (item.type === 'spear' && !combat.owned) { being.spear = lanceIn(item); being.slung = undefined; this.rearm(); }
+    if (item.type === 'spear' && !combat.owned) { being.spear = lanceIn(item); this.rearm(); }
     else {
       const free = being.bag.indexOf(null);
       if (!being.carry && !combat.armed) being.carry = item;
@@ -1096,15 +1097,11 @@ export class Hero implements Dweller {
     return away && { item: { type: 'spear' as const, ...away }, x, y };
   }
   close() {
-    const { being, away, combat, stage } = this;
+    const { away, combat } = this;
     this.mark();
     this.absent = true;
     // A lança que ainda voava fica por ali.
-    if (away && combat.loose) {
-      stage.drop({ type: 'spear', ...away }, clamp(combat.spear.x, 8, stage.land.width - 8), clamp(combat.spear.y, 8, stage.land.height - 8), 0, 0, being.id).kept = this.dead;
-      this.away = null;
-      combat.arm(null);
-    }
+    if (away && combat.loose) { this.stray(); combat.arm(null); }
   }
 
   // ------------------------------------------------------------------ o desenho

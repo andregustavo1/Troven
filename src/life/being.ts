@@ -97,8 +97,6 @@ export interface Being {
   carry: Item | null;
   /** A lança dele, na mão ou nas costas. */
   spear: Lance | null;
-  /** Ele a pôs nas costas, e ali ela fica até ele a tirar. */
-  slung?: boolean;
   /** Os sete espaços da bolsa de um pinguim. */
   bag: (Item | null)[];
   /** Vila, posto e ofício dos pinguins; quem não tem, vazio. */

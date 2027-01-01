@@ -23,7 +23,7 @@ npm run preview  # serve dist/, com service worker
 | Pular, sempre com mortal e na mesma altura, em qualquer direção. Com o direcional para baixo, abaixa (segure para continuar abaixado); na diagonal para baixo, deslize rasteiro. Bote: abaixado, segurar 0,35 s e soltar apontando para um lado. Pular no meio do deslize dá o salto mais longo | botão da seta | espaço |
 | Ação: o desenho do botão diz o que ele faz agora. Com a lança na mão, espetar (toque, 16 direções) ou arremessar (segurar e soltar). Com a mão livre: pegar, arrancar um pedaço do cadáver; com comida na mão, comer (toque) ou dar a quem está na frente (segurar); pôr na forja, dar; sem nada por perto, o "nutt", com meio segundo de intervalo. Segurar com o direcional junta um gesto: para cima, ameaça; para baixo, pede paz; para o lado, aponta | botão do meio | J / F |
 | Secundário: um toque guarda a lança nas costas, a traz de volta ou põe na bolsa o item da mão; segurar larga no chão o que está na mão (comida, um toque já larga). | botão da lança com a seta | K / G |
-| Subir em cipós e cordas, entrar em tocas, nadar | direcional para cima ou para baixo | W S |
+| Subir em cipós e cordas (pulando perto de um, ele se agarra sozinho), entrar em tocas, nadar | direcional para cima ou para baixo | W S |
 | Bolsa: 7 lugares e a mão; tocar num lugar troca com a mão | botão da bolsa, no alto | E, 1 a 7, Q |
 | Pausa: para o jogo, tira o som e mostra as estatísticas | botão da pausa, no alto | P ou Esc |
 
@@ -56,7 +56,7 @@ O que cada criatura é e como o mundo funciona está em `ECOSSISTEMA.md`, com av
 - Os corpos têm peso: a trombada divide o embalo entre os dois, e quem segura e puxa mede forças. Nada disso tira vida nem interrompe o ataque.
 - Todo pulo dá o mortal para a frente, também na parede e saindo do deslize; o bote não. O pulo comum atravessa o corpo do inimigo; o bote e o salto do deslize esbarram. Por cima, o pinguim escorrega.
 - Na parede, o pinguim se agarra e desce devagar.
-- Escorado na parede no ar, o botão de pulo dá um segundo pulo, para longe dela, uma vez até voltar ao chão.
+- Escorado na parede no ar, o botão de pulo dá um segundo pulo, para cima, rente a ela, uma vez até voltar ao chão. Apontando para o outro lado, sai para longe dela.
 - Lança: dois materiais na forja do templo; o da esquerda vira cabo e o da direita, ponta; três batidas a terminam. Entre um espeto e outro, 0,7 s × a densidade do cabo.
 
 ## Estrutura
