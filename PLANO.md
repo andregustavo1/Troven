@@ -548,3 +548,7 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 
 ### Versão 4.1 (do usuário)
 - **A pose de descanso só entra vários segundos depois da luta**, nunca na espera entre espetos. *Nosso:* vale para todos os pinguins.
+
+### Versão 4.2: o bote de volta (do usuário)
+- **Segurar o botão de pulo dá o bote**, em todos os slugpenguins. Não pode se confundir com a linguagem de submissão: bote é, às claras, atacar ou fugir.
+- *Nosso:* só parado, para o pulo de quem corre continuar saindo na hora; a pose é de cabeça alta, lança à frente e rabo erguido; os outros pinguins o usam para atacar e fugir.

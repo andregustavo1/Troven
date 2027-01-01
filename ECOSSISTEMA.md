@@ -168,7 +168,7 @@ Com isso ela monta uma ideia do outro: o tamanho, se está armado, se vem na dir
 A ideia pode estar velha ou errada.
 Quem corre de passagem assusta menos que quem vem direto. Para ler uma arma ou um gesto o bicho precisa olhar.
 O alvo da mira ou da mordida no ar se sente mais ameaçado que uma testemunha. Um golpe para cima também intimida.
-Abaixar o corpo, guardar a arma ou recuar pode evitar a luta. Quem insiste em blefar vai perdendo o efeito naquele encontro.
+Pinguim encolhido para o bote não está pedindo paz: virado para alguém, vai atacar; de costas, vai fugir, e todos leem assim. Abaixar o corpo, guardar a arma ou recuar pode evitar a luta. Quem insiste em blefar vai perdendo o efeito naquele encontro.
 
 Ao investigar ou espreitar, encurta o passo perto do outro. Pode recuar de frente e acompanhar o ritmo de um amigo. Vale também para as salas distantes.
 

@@ -151,7 +151,7 @@ function draw() {
   drawHud(ctx, input, {
     jump,
     jumpSide: aimX ? (aimX < 0 ? -1 : 1) : player.facing,
-    fill: { jump: 1, attack: verb === 'stab' ? combat.power : 1, parry: 1 },
+    fill: { jump: player.coiling ? player.charge : 1, attack: verb === 'stab' ? combat.power : 1, parry: 1 },
     ready: {
       jump: player.canJump(jump),
       attack: verb === 'stab' ? (combat.armed ? combat.stabReady : combat.canPick) : verb !== 'voice' || hero.quiet <= 0,

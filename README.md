@@ -54,6 +54,7 @@ A documentação completa está em [`docs/`](docs/README.md), e o que cada criat
 - Os pulos não têm espera: tocou o chão, já pode pular de novo (apertar até 0,12 s antes também vale). Só o deslize espera 0,95 s para se repetir, e precisa correr 0,18 s antes de virar pulo. O botão de pulo só fica aceso quando dá para pular.
 - O pulo só leva a velocidade que o pinguim já tinha, sem impulso extra. A velocidade se conquista no deslize e na queda.
 - Pular no meio do deslize leva o embalo dele: é o salto mais longo, mais baixo que o pulo comum, e quase não freia no ar. Virar para trás corta o embalo e dá um pulo comum.
+- Parado, segurar o botão de pulo arma o bote, e soltar o dispara rasteiro para o lado apontado. Um toque é o pulo.
 - Abaixar não arma golpe nenhum: é gesto de paz, e soltar o botão só o levanta.
 - Os corpos têm peso: a trombada divide o embalo entre os dois, e quem segura e puxa mede forças. Nada disso tira vida nem interrompe o ataque.
 - Todo pulo dá o mortal para a frente, também na parede e saindo do deslize. O pulo comum atravessa o corpo do inimigo; o salto do deslize esbarra. Por cima, o pinguim escorrega.

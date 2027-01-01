@@ -27,7 +27,19 @@ export const TUNING = {
   jumpHeight: 44,
   /** Direcional para baixo: abaixa enquanto o botão estiver apertado, no mínimo por este tempo. */
   duckTime: 0.3,
-  /** No começo do salto do deslize a velocidade não muda. */
+  /**
+   * Bote: parado no chão, segurar o botão de pulo além de um toque (`pounceTap`) o arma; cheio, depois de `pounceCharge`, soltar o dispara
+   * rasteiro para o lado apontado ou, sem apontar, para a frente. Solto antes da hora, é o pulo de sempre.
+   */
+  pounceTap: 0.13,
+  pounceCharge: 0.35,
+  pounceSpeed: 360,
+  /** Baixo, para a lança não passar por cima do alvo. */
+  pounceHeight: 12,
+  pounceTime: 0.16,
+  /** Freada depois do arranque, forte: é rápido, mas não vai mais longe. */
+  pounceBrake: 2400,
+  /** No começo do salto do deslize a velocidade não muda; no bote, por `pounceTime`. */
   launchTime: 0.12,
   /** Acima da velocidade de corrida, no ar, sem embalo guardado: freada até ela. */
   overBrake: 900,
@@ -122,7 +134,7 @@ export interface Mass {
 /** Trombada: acima desta velocidade os dois quicam um pouco; abaixo, seguem juntos. */
 const BUMP = { speed: 100, bounce: 0.25 };
 /** Um pinguim que não é guiado pelos botões: onde o corpo dele está, e como se segura. */
-export interface Lead { x: number; y: number; vx: number; vy: number; facing: 1 | -1; mode: 'ground' | 'air' | 'climb' | 'swim'; low: boolean; stun: number; dead: boolean }
+export interface Lead { x: number; y: number; vx: number; vy: number; facing: 1 | -1; mode: 'ground' | 'air' | 'climb' | 'swim'; low: boolean; /** Armando o bote, de 0 a 1, e no meio dele. */ coil: number; pounce: boolean; stun: number; dead: boolean }
 /** Segundos sem encostar até ele deixar a pose de empurrar. */
 const PUSH_GRACE = 0.1;
 /** O ponto está no alvo? */
@@ -135,7 +147,7 @@ export interface Controls {
   axis: number;
   /** Verdadeiro só no passo em que o botão foi apertado. */
   jumpPressed: boolean;
-  /** Seguro, ele continua abaixado. */
+  /** Seguro, ele continua abaixado; de pé e parado, arma o bote. */
   jumpHeld?: boolean;
   /** Direcional completo, de -1 a 1 (y para baixo). */
   aimX?: number;
@@ -146,8 +158,8 @@ export interface Controls {
   slow?: boolean;
 }
 
-export type JumpKind = 'jump' | 'duck' | 'slide' | 'slideJump';
-export type PlayerEvent = JumpKind | 'wallJump' | 'land' | 'turn' | 'grab' | 'splash' | 'stroke' | 'bubble' | 'gasp' | 'drown';
+export type JumpKind = 'jump' | 'duck' | 'slide' | 'slideJump' | 'pounce';
+export type PlayerEvent = JumpKind | 'coil' | 'wallJump' | 'land' | 'turn' | 'grab' | 'splash' | 'stroke' | 'bubble' | 'gasp' | 'drown';
 
 /** Inclinação na divisa entre uma direção reta e a diagonal vizinha. */
 const SECTOR = Math.tan(Math.PI / 8);
@@ -188,7 +200,9 @@ export class Player {
   private queuedSide: 1 | -1 = 1;
   /** Tempo restante do arranque do salto do deslize. */
   private launch = 0;
-  private leap: 'slideJump' | null = null;
+  private leap: 'slideJump' | 'pounce' | null = null;
+  /** Segundos parado com o botão de pulo seguro; negativo quando não está. */
+  private poise = -1;
   /** Tempo restante do deslize. */
   private slide = 0;
   private slideWait = 0;
@@ -275,7 +289,25 @@ export class Player {
   nextJump(aimX = 0, aimY = 0): JumpKind {
     const side = sideways(aimX, aimY);
     if (this.sliding) return side && aimX * this.facing < 0 ? 'jump' : 'slideJump';
-    return jumpKind(aimX, aimY);
+    const kind = jumpKind(aimX, aimY);
+    // Armado, só apontar bem para cima ainda dá o pulo comum.
+    return kind === 'jump' && this.charge === 1 && (side || aimY > -0.5) ? 'pounce' : kind;
+  }
+
+  /** Armando o bote: de pé, encolhido para a frente. Nada a ver com abaixar, que é pedir paz. */
+  get coiling() {
+    return this.poise > TUNING.pounceTap && this.grounded;
+  }
+  /** Quanto o bote está armado, de 0 a 1. */
+  get charge() {
+    return this.coiling ? Math.min(1, (this.poise - TUNING.pounceTap) / (TUNING.pounceCharge * this.weight)) : 0;
+  }
+  /** No ar, no meio do bote. */
+  get pouncing() {
+    return this.leap === 'pounce' && !this.grounded;
+  }
+  uncoil() {
+    this.poise = -1;
   }
 
   /** O botão de pulo faria alguma coisa agora? */
@@ -319,7 +351,7 @@ export class Player {
     return { ...this.body, y0: this.y - (this.swimming ? SWIM.tall : this.ducking ? TUNING.duckHurtHeight : TUNING.height) };
   }
 
-  /** Esticado no ar, no salto do deslize. */
+  /** Esticado no ar, no bote ou no salto do deslize. */
   get leaping() {
     return this.leap !== null && !this.grounded;
   }
@@ -338,7 +370,7 @@ export class Player {
     this.kicked = this.carrying = this.swimming = false;
     this.vine = this.let = null;
     this.leap = null;
-    this.duck = -1;
+    this.duck = this.poise = -1;
   }
 
   /**
@@ -403,6 +435,8 @@ export class Player {
     this.grounded = to.mode === 'ground';
     this.swimming = to.mode === 'swim';
     this.vine = to.mode === 'climb' ? this.vine ?? land.vine(to.x, to.y, TUNING.solidHeight) ?? { x: to.x, y0: to.y - 40, y1: to.y + 40 } : null;
+    this.poise = to.coil && this.grounded ? TUNING.pounceTap + 0.001 + to.coil * TUNING.pounceCharge * this.weight : -1;
+    this.leap = to.pounce && !this.grounded ? 'pounce' : null;
     this.duck = to.low && this.grounded ? Math.max(0, this.duck) + dt : -1;
     this.floorY = land.floor(this.x, TUNING.foot, this.y - 6, this.y + 90) ?? this.y + 90;
     // Subiu de novo no meio do ar: foi o impulso na parede.
@@ -416,7 +450,7 @@ export class Player {
       events.push('land');
     } else if (to.mode === 'swim') events.push('splash');
     else if (to.mode === 'climb') events.push('grab');
-    else if (to.mode === 'air' && to.vy < -150) {
+    else if (to.mode === 'air' && to.vy < -150 && !to.pounce) {
       // Só um pulo de verdade dá tempo para o mortal.
       this.aloft = (-2 * to.vy) / 900;
       events.push('jump');
@@ -458,7 +492,7 @@ export class Player {
     this.grounded = false;
     this.launch = this.slide = this.kick = this.edge = 0;
     this.leap = null;
-    this.duck = -1;
+    this.duck = this.poise = -1;
   }
 
   /** Levou um golpe: é jogado para trás e perde o controle por um instante. */
@@ -470,7 +504,7 @@ export class Player {
     this.edge = 0;
     this.buffer = this.launch = this.slide = this.kick = this.through = 0;
     this.leap = null;
-    this.duck = -1;
+    this.duck = this.poise = -1;
     this.stun = stun;
   }
 
@@ -488,6 +522,7 @@ export class Player {
     this.grounded = true;
     this.kicked = this.swimming = false;
     this.leap = null;
+    this.poise = -1;
   }
 
   /** Com a cabeça debaixo d'água. */
@@ -540,6 +575,7 @@ export class Player {
     if (this.stun > 0 || this.dead) {
       this.stun -= dt;
       input = { axis: 0, jumpPressed: false, coast: true };
+      this.poise = -1;
     }
     if (this.let && (this.let.left -= dt) <= 0) this.let = null;
     this.edge = Math.max(0, this.edge - dt);
@@ -554,7 +590,7 @@ export class Player {
       this.release();
       this.grounded = false;
       this.vy *= 0.55;
-      this.duck = -1;
+      this.duck = this.poise = -1;
       this.leap = null;
       this.slide = this.launch = this.kick = this.wallLeft = this.buffer = 0;
       this.kicked = false;
@@ -576,8 +612,10 @@ export class Player {
       if (!input.jumpHeld && !this.sliding && this.duck >= t.duckTime) this.duck = -1;
     }
 
-    // Abaixado ou carregando o arremesso ele não anda, mas pode se virar.
-    const target = this.ducking || input.slow ? 0 : input.axis * t.runSpeed * m;
+    const released = this.hold(dt, input, events);
+
+    // Abaixado, armando o bote ou carregando o arremesso ele não anda, mas pode se virar.
+    const target = this.ducking || this.coiling || input.slow ? 0 : input.axis * t.runSpeed * m;
     const speedingUp = target !== 0 && Math.sign(target) === Math.sign(this.vx || target)
       && Math.abs(target) > Math.abs(this.vx);
     const speed = Math.abs(this.vx);
@@ -596,7 +634,7 @@ export class Player {
     else if (!this.grounded && !input.coast && Math.abs(this.vx) > t.runSpeed) {
       // Acabou o impulso: freia até a velocidade normal.
       const side = Math.sign(this.vx);
-      this.vx = approach(this.vx, input.axis * side < 0 ? target : side * t.runSpeed * m, (this.carrying && input.axis * side >= 0 ? t.carryBrake : t.overBrake) * dt);
+      this.vx = approach(this.vx, input.axis * side < 0 ? target : side * t.runSpeed * m, (this.leap === 'pounce' ? t.pounceBrake : this.carrying && input.axis * side >= 0 ? t.carryBrake : t.overBrake) * dt);
     } else if (this.grounded || !(input.coast || keep)) this.vx = approach(this.vx, target, rate * dt);
 
     if (this.launch <= 0 && !this.sliding && this.kick <= 0 && input.axis !== 0 && Math.sign(input.axis) !== this.facing) {
@@ -607,9 +645,9 @@ export class Player {
     this.buffer -= dt;
     this.push = this.grounded ? this.push - dt : 0;
     this.slideWait -= dt;
-    if (input.jumpPressed) {
+    if (released || (input.jumpPressed && this.poise < 0)) {
       this.buffer = t.buffer;
-      this.queued = this.nextJump(input.aimX, input.aimY);
+      this.queued = released ?? this.nextJump(input.aimX, input.aimY);
       this.queuedSide = input.aimX ? (input.aimX < 0 ? -1 : 1) : this.facing;
     }
     if (this.footing && this.buffer > 0 && this.canJump(this.queued) && (this.grounded || this.queued !== 'duck')) {
@@ -626,7 +664,7 @@ export class Player {
       }
       else {
         const leap = kind === 'jump' ? null : kind;
-        const height = (leap ? t.slideJumpHeight : t.jumpHeight) * this.pace;
+        const height = (leap === 'pounce' ? t.pounceHeight : leap ? t.slideJumpHeight : t.jumpHeight) * this.pace;
         this.vy = -this.bound(height);
         this.grounded = false;
         this.duck = -1;
@@ -636,8 +674,9 @@ export class Player {
         this.carrying = leap === 'slideJump' || (!leap && this.carrying && !this.sliding);
         if (leap) {
           const weight = (input.slow ? t.aimDash : 1) * m;
-          this.vx = this.facing * Math.max(Math.abs(this.vx), t.slideJumpSpeed * weight);
-          this.launch = t.launchTime;
+          if (kind === 'pounce') this.facing = this.queuedSide;
+          this.vx = this.facing * (kind === 'pounce' ? t.pounceSpeed * weight : Math.max(Math.abs(this.vx), t.slideJumpSpeed * weight));
+          this.launch = kind === 'pounce' ? t.pounceTime : t.launchTime;
         }
         this.slide = 0;
       }
@@ -708,7 +747,7 @@ export class Player {
         this.edge = t.edgeGrace;
         this.carrying = this.sliding;
         this.slide = 0;
-        this.duck = -1;
+        this.duck = this.poise = -1;
       }
     }
     const was = this.wallLeft > 0 ? this.wall : 0;
@@ -723,6 +762,28 @@ export class Player {
       }
     }
     return events;
+  }
+
+  /**
+   * Parado, o botão de pulo espera para saber se é um toque ou se ele quer armar o bote. Devolve o que sai ao soltar, no passo em que solta;
+   * correndo, o pulo sai na hora, como sempre.
+   */
+  private hold(dt: number, input: Controls, events: PlayerEvent[]): JumpKind | null {
+    const [aimX, aimY] = [input.aimX ?? 0, input.aimY ?? 0];
+    if (this.poise < 0) {
+      if (input.jumpPressed && input.jumpHeld && !input.axis && Math.abs(this.vx) < 45 && this.grounded && !this.ducking && this.canJump('jump') && jumpKind(aimX, aimY) === 'jump') this.poise = 0;
+      return null;
+    }
+    if (input.jumpHeld) {
+      const was = this.coiling;
+      this.poise += dt;
+      if (this.coiling && !was) events.push('coil');
+      return null;
+    }
+    // Apontando para baixo ao soltar, desiste.
+    const kind = jumpKind(aimX, aimY) === 'jump' ? this.nextJump(aimX, aimY) : null;
+    this.poise = -1;
+    return kind;
   }
 
   /** Deslizando, a descida embala e a subida freia. */

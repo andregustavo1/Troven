@@ -5,9 +5,9 @@ import type { Screen } from '../screen';
 import type { Gesture } from '../slug';
 import { Actor, type Swing } from './actor';
 import { gird, pocket, type Being, type Lance } from './being';
-import { BEAK, HURL, SPEAR, parries } from './blows';
+import { BEAK, HURL, POUNCE, SPEAR, parries } from './blows';
 import { hold } from './grip';
-import { spend, strength } from './hunger';
+import { pace, spend, strength } from './hunger';
 import type { Ink } from './ink';
 import type { Blow, Life, Outcome, Weapon } from './life';
 import { lookOf } from './look';
@@ -17,7 +17,7 @@ import { SlugRig, zonesOf } from './slugrig';
 import type { Attack } from './species';
 import type { Dweller, Stage, Threat } from './stage';
 
-const { cos, hypot, max, min } = Math;
+const { abs, cos, hypot, max, min } = Math;
 type Lantern = Extract<Item, { type: 'lantern' }>;
 /** A lanterna que serve a alguém agora: a presa na coxa ou, apagada ela de vez, a que está na mão. */
 export const lampOf = ({ belt, carry }: Being): Lantern | null => {
@@ -65,6 +65,11 @@ export function lanceHurt(b: Being, speed: number, target: Life, angle: number, 
   return damageOf(max(0, speed - motion), weak) * density * b.force * strength(b);
 }
 
+/** Golpe dado com o comprimento da lança: o espeto e o bote. */
+const lanced = (w: Swing) => w.attack.kind === 'spear' || w.attack.kind === 'leap';
+/** O bote para fugir: quanto demora a armar, a que distância do perigo ainda dá tempo, o impulso e a espera até o próximo. */
+const BOLT = { coil: 0.36, near: 70, far: 170, speed: 340, lift: 140, wait: 5 };
+
 /**
  * Um pinguim que não é o do jogador: anda, decide, sente fome e apanha como qualquer bicho, mas o desenho é o do pinguim e
  * a lança é uma lança de verdade, que ele espeta, atira, vai buscar e gira para aparar.
@@ -93,7 +98,7 @@ export class Folk extends Actor {
   }
   protected get attacks(): readonly Attack[] {
     if (!this.being.spear) return [BEAK];
-    return this.body.mode === 'climb' || this.body.mode === 'swim' ? [SPEAR] : [SPEAR, HURL];
+    return this.body.mode === 'climb' || this.body.mode === 'swim' ? [SPEAR] : [SPEAR, HURL, POUNCE];
   }
 
   // ------------------------------------------------------------------ como os outros o veem
@@ -202,17 +207,53 @@ export class Folk extends Actor {
   /** A lança fere pelo comprimento todo, como a do jogador: quem está colado, ou é baixo, não escapa por dentro dela. */
   protected edge(w: Swing) {
     const tip = this.tip(w);
-    if (w.attack.kind !== 'spear' || !this.skin.tip()) return [tip];
+    if (!lanced(w) || !this.skin.tip()) return [tip];
     const hand = handOf(this.skin.shadow);
     return [1, 0.75, 0.5, 0.25].map((k) => ({ x: hand.x + (tip.x - hand.x) * k, y: hand.y + (tip.y - hand.y) * k }));
   }
 
   /** A ponta da lança, ou o bico de quem está sem ela. */
   protected tip(w: Swing) {
-    return (w.attack.kind === 'spear' && this.skin.tip()) || super.tip(w);
+    return (lanced(w) && this.skin.tip()) || super.tip(w);
+  }
+
+  // ------------------------------------------------------------------ o bote da fuga
+
+  private crouch = 0;
+  private bolted = 0;
+  private spent = 0;
+  get poised() { return !this.dead && this.stun <= 0 && (this.crouch > 0 || (this.swing?.attack.kind === 'leap' && this.swing.phase === 'warn')); }
+  get tense() { return this.poised ? 1 : super.tense; }
+  /** Fugindo com o perigo ainda a alguma distância, arma o bote para longe dele, se houver chão onde cair. */
+  protected obey(dt: number) {
+    const { body, stage } = this;
+    const { act, who, to } = this.mind.intent;
+    this.spent = max(0, this.spent - dt);
+    if (body.mode === 'ground') this.bolted = 0;
+    if (this.crouch > 0) {
+      if (act !== 'flee' || body.mode !== 'ground') { this.crouch = 0; return super.obey(dt); }
+      body.halt();
+      body.update(dt, 0, true);
+      if ((this.crouch -= dt) > 0) return;
+      body.spring(body.facing * BOLT.speed * pace(this.being), -BOLT.lift);
+      this.bolted = 1;
+      spend(this.being, 'strike', 1);
+      stage.fx.sound('dash', this.x, this.foot, 0.4);
+      stage.dust.burst(this.x, this.foot, 8, 100, -body.facing);
+      return;
+    }
+    super.obey(dt);
+    if (act !== 'flee' || !who || !to || this.spent > 0 || body.mode !== 'ground' || who.gap < BOLT.near || who.gap > BOLT.far) return;
+    const way = to.x < this.x ? -1 : 1;
+    const clear = [20, 45, 70, 90].every((d) => { const y = stage.land.floor(this.x + way * d, 3, this.foot - 9, this.foot + 14); return y !== null && !stage.land.solid(this.x + way * d, y - 12); });
+    if (way === (who.life.x < this.x ? -1 : 1) || abs(to.x - this.x) < 70 || !clear) return;
+    body.facing = way;
+    this.crouch = BOLT.coil;
+    this.spent = BOLT.wait;
   }
 
   take(b: Blow): Outcome {
+    this.crouch = 0;
     const { being, stage, mind } = this;
     const known = b.from ? mind.tracks.get(b.from.badge.id) : null;
     const { combat } = this.skin;
@@ -244,6 +285,8 @@ export class Folk extends Actor {
     skin.slug.fighting = this.hot > 7.9 || this.swing !== null || bristles(mind.intent.act);
     skin.grasp = this.grip && hold(this.grip, skin.shoulder);
     skin.stoop = this.stoop;
+    skin.coil = this.crouch > 0 ? min(1, 1.05 - this.crouch / BOLT.coil) : 0;
+    skin.bolt = this.bolted > 0;
     skin.ill(this.signs, this.pulse.ail);
     skin.carrying = being.carry !== null;
     skin.asleep = !this.dead && !to && (mind.asleep || pose.lie > 0.5);

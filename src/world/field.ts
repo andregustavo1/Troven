@@ -313,7 +313,8 @@ export class Ghost implements Peer {
       const [walk, run] = [s.walk * being.swift * (0.7 + 0.3 * being.size), s.run * being.swift];
       // O caminho de verdade dá voltas, e quem está fraco para no meio.
       const load = loadOf(this.grip, this.captor);
-      const speed = strideSpeed(intent, walk, run) * pace(being) * gait(being) * burden(this.mass, load);
+      // De longe, o bote da fuga do pinguim é só um pouco mais de chão.
+      const speed = strideSpeed(intent, walk, run) * (being.kind === 'penguin' && intent.act === 'flee' ? 1.12 : 1) * pace(being) * gait(being) * burden(this.mass, load);
       const [dx, dy] = [to.x - this.x, to.y - this.foot];
       const d = hypot(dx, dy);
       const go = min(d, speed * 0.72 * dt);

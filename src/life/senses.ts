@@ -301,7 +301,9 @@ export class Senses {
       t.dared = now;
       if (display?.kind !== 'throw') pressure *= 1 - t.bluffs * 0.14;
     }
-    const easing = !active && (o.sign === 'calm' || o.low || t.approach < -9 || (prior > 0 && !t.armed) || !!o.offer);
+    // De costas e armando o bote, ele vai é fugir; de frente, é ataque, e nunca um gesto de paz.
+    const leaving = !!o.poised && o.facing * (me.x - o.x) < 0;
+    const easing = leaving || !active && (o.sign === 'calm' || o.low || t.approach < -9 || (prior > 0 && !t.armed) || !!o.offer);
     if (easing) {
       t.unease *= exp(-dt * view * 1.6);
       pressure *= 0.35;
