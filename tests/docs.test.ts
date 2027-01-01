@@ -138,3 +138,32 @@ describe('a documentação acompanha o jogo', () => {
     expect(readFileSync(path, 'utf8'), 'refazer com DOCS=1 npm test -- docs').toBe(now);
   });
 });
+
+/** `doc.md`: tudo num arquivo só, montado dos outros. Os segredos ficam no fim. */
+const PARTS = [
+  'docs/jogo', 'docs/pinguim', 'docs/combate', 'docs/lancas-e-itens', 'docs/criaturas', 'docs/comportamento', 'docs/ecologia', 'docs/mundo', 'docs/tempo-e-calamidades', 'docs/arte-e-som', 'docs/tecnico',
+  ...['especies', 'golpes', 'temperamento', 'populacao', 'materiais', 'frutas', 'salas', 'constantes'].map((t) => `docs/tabelas/${t}`),
+  'INIMIGOS', 'ECOSSISTEMA', 'docs/segredos', 'docs/tabelas/segredos',
+];
+function single() {
+  const parts = PARTS.map((name) => {
+    const text = readFileSync(`${name}.md`, 'utf8')
+      .replace(/^> Gerado do código.*\n\n/m, '')
+      // Aqui está tudo junto: um atalho para outro arquivo vira só o nome.
+      .replace(/\[([^\]]+)\]\((?!https?:)[^)]+\)/g, '$1')
+      .replace(/^(#{1,5}) /gm, '#$1 ')
+      .trim();
+    return { id: name.replace(/\W+/g, '-').toLowerCase(), title: /^## (.*)$/m.exec(text)![1]!, text };
+  });
+  const index = parts.map((p) => `- [${p.title}](#${p.id})`).join('\n');
+  const body = parts.map((p) => `<a id="${p.id}"></a>\n\n${p.text}`).join('\n\n---\n\n');
+  return `# Troven: documentação completa\n\n> Montado de \`docs/\`, \`ECOSSISTEMA.md\` e \`INIMIGOS.md\` por \`tests/docs.test.ts\`. Não editar à mão: \`DOCS=1 npm test -- docs\`.\n\n**Contém o jogo inteiro, segredos inclusive (no fim): ler é estragar a descoberta.**\n\n${index}\n\n---\n\n${body}\n`;
+}
+
+describe('o documento único', () => {
+  it('doc.md está em dia', () => {
+    const now = single();
+    if (process.env.DOCS) { writeFileSync('doc.md', now); return; }
+    expect(readFileSync('doc.md', 'utf8'), 'refazer com DOCS=1 npm test -- docs').toBe(now);
+  });
+});

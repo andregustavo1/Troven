@@ -29,9 +29,12 @@ Documentos da raiz que fazem parte desta documentação:
 - [`README.md`](../README.md): comandos, controles e estrutura do código.
 - [`src/sfx/CREDITOS.md`](../src/sfx/CREDITOS.md): de onde vem cada som.
 
+Tudo isso num arquivo só: [`doc.md`](../doc.md).
+
 ## Como manter
 
 **Toda mudança no jogo muda a documentação no mesmo commit** (regra em `CLAUDE.md`).
 
+- `doc.md` é montado destes textos pelo mesmo comando abaixo.
 - `tabelas/` sai do código: `DOCS=1 npm test -- docs` refaz. Não editar à mão. `npm test` falha se estiver velha.
 - O resto é escrito à mão: conferir o texto do assunto mexido, o `ECOSSISTEMA.md` e o `PLANO.md`.

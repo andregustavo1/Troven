@@ -28,6 +28,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 
 - **Tudo que mexer no jogo mexe na documentação, no mesmo commit**: regra, número, criatura, sala, item, tempo, controle, tela, som ou guardar.
 - A documentação completa está em `docs/` (índice em `docs/README.md`), junto com `ECOSSISTEMA.md`, `INIMIGOS.md`, `README.md`, `PLANO.md` e `PATCHES.md`.
+- `doc.md` é tudo num arquivo só, montado desses textos pelo mesmo comando: não editar à mão.
 - `docs/tabelas/` sai do código: refazer com `DOCS=1 npm test -- docs`, nunca à mão; o `npm test` falha se estiver velha. Os textos não são conferidos sozinhos: ler o do assunto mexido e corrigir.
 - Segredos só em `docs/segredos.md`, `docs/tabelas/segredos.md` e na última parte do `ECOSSISTEMA.md`.
 
