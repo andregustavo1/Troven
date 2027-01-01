@@ -28,18 +28,9 @@ O jogo está na **4.0.4**. Cada atualização grande é um número do meio (4.1,
 Coisas que já estão no jogo e falta resolver, conferir ou lapidar. Resolveu uma, apagar a linha daqui.
 
 ## Defeitos conhecidos
-- [ ] Alguns bichos ainda se enroscam em cantos apertados de água.
-- [ ] O sem-rosto ainda trava em umas 2 de cada 100 viagens, em cantos com água ou terreno muito quebrado. O canto da foto do usuário não foi reproduzido.
-- [ ] O sem-rosto circula por menos salas do que antes: ver se vale alargar passagens. No maior tamanho dele, a coroa encosta um pixel na pedra quando o teto é o mais baixo.
-- [ ] Ao trocar de sala, ainda aparece de uma vez quem chega carregando alguém e quem não cabe na passagem.
-- [ ] A troca de sala do jogador pode engasgar, se a próxima ainda não está pronta.
-- [ ] Uma sala alagada do pântano ficou escura e vazia demais: conferir como está hoje.
-
-## Guardar e nuvem
-- [ ] **Avisar na tela quando o aparelho não conseguir salvar.** Hoje falha calado, e o mundo ocupa boa parte do espaço que o iPhone dá ao app.
-- [ ] "Esqueci a senha": não existe.
-- [ ] Recuperar pelo próprio jogo um mundo da reserva. Hoje, só à mão.
-- [ ] O envio do diário para a nuvem só foi testado com uma nuvem simulada: conferir com uma conta de verdade.
+- [ ] Alguns bichos ainda se enroscam em cantos apertados de água: **dar uma atenção** (do usuário).
+  - *Medido:* largados de propósito em pontos difíceis da água, em todas as salas com água funda, uns 11 em 100 não chegam à saída. Muitos já saíram da água e param em terra ou numa parede, sem rota dali para o destino.
+  - *Por onde começar, nosso:* as salas `mi7`, `re5`, `re3` e `du4`, as que mais se repetem. Separar quem não tem mesmo por onde sair de quem tem caminho e não o segue.
 
 ## Conferir num iPhone de verdade
 Nada disto foi testado por nós fora do navegador do computador.
@@ -70,6 +61,11 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 ---
 
 # 4.1 Armas: pontas, almas e lendárias
+
+- [ ] Pontas que cortam, esmagam e fisgam
+- [ ] Lanças lendárias
+- [ ] Almas e o novo rei
+- [ ] Bote também em movimento
 
 Tudo sai de uma vez, na mesma versão.
 
@@ -129,6 +125,21 @@ Tudo sai de uma vez, na mesma versão.
 - Quem consome a alma de um **rei declarado** (o dos pinguins ou o Urso Rei) vira o novo rei para os da mesma espécie. É consequência de ter a alma, além da habilidade dela.
 - Eles o veneram, cumprimentam e **nunca mais o atacam**, nem atacados. Se percebem a intenção de matar, fogem.
 - Não vale para apex sem reino, como o Alpha Dragon: os dragões são várias espécies.
+
+## Bote em movimento
+
+**Decidido**
+- O bote **não é só parado**: apontando o direcional para algum lado e segurando o botão de pulo, ele também arma.
+
+**Como é hoje**
+- Correndo, o pulo sai na hora em que se aperta o botão, e por isso não dá para armar (`hold`, em `src/player.ts`).
+
+**Nosso**
+- Segurar freia o pinguim e arma; soltar dispara para o lado apontado. Um toque rápido continua sendo o pulo, com o embalo que ele tinha.
+- O preço: correndo, o pulo passa a sair ao soltar o botão, como já acontece parado. O tempo de um toque precisa ser um pouco maior em movimento, para um pulo comum não frear a corrida.
+- Se o chão acabar com o botão apertado, o pulo sai na hora, para ninguém cair de uma beira por causa disso.
+- Deslizar, abaixar, o salto no meio do deslize e o impulso na parede não mudam.
+- Vale igual para os outros pinguins, quando andam para atacar ou fugir.
 
 ---
 

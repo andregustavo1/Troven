@@ -499,3 +499,8 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 ### Números de versão (do usuário)
 - **As próximas atualizações são a 4.1, a 4.2, a 4.3 e assim por diante**, e a de agora é a 4.0.4, não a 4.4. *Nosso:* conserto e ajuste somam no último número; as quatro publicadas depois da 4.0 viraram 4.0.1 a 4.0.4.
 - **O pente fino vem por último** (área de acerto, combate, relações entre as criaturas e equilíbrio), só depois das grandes atualizações. *Nosso:* ficou como 4.7.
+
+### Limpeza da lista de pendências (do usuário)
+- Saíram, por estarem bons ou não valerem o esforço: os poucos travamentos que restam no sem-rosto e as salas que ele perdeu, a chegada de quem carrega alguém, o engasgo ao trocar de sala, a sala escura do pântano, o aviso de falha ao salvar (há a nuvem), "esqueci a senha" e recuperar mundo da reserva pelo jogo.
+- O diário na nuvem foi conferido com a conta de verdade: chega junto com o mundo.
+- **Por enquanto, só planejar:** o foco é nas próximas atualizações, sem código novo.
