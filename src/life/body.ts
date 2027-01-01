@@ -643,7 +643,12 @@ export class Body {
   private steer(dt: number, pace: number, turn: number, hover: number) {
     let [wx, wy] = [0, 0];
     const { route } = this;
-    if (route.length) {
+    if (this.slip && !route.length) {
+      // Desentalando: uns instantes para trás.
+      wx = this.slip.x * max(pace, 30);
+      wy = this.slip.y * max(pace, 30);
+      if ((this.slip.left -= dt) <= 0) this.slip = null;
+    } else if (route.length) {
       // Mira a parada mais longe que enxerga em linha reta.
       let k = this.step;
       while (k + 1 < route.length && k - this.step < 7 && route[k + 1]!.way === route[k]!.way && this.clear(route[k + 1]!.x, route[k + 1]!.y)) k++;
@@ -657,8 +662,14 @@ export class Body {
       wx = (dx / (d || 1)) * pace * near;
       wy = (dy / (d || 1)) * pace * near;
       this.step = k;
+      // Uma quina de rocha no caminho: contorna por cima ou por baixo, em vez de empurrá-la.
+      const side = sign(dx) * (min(this.half, 6) + 2);
+      if (abs(dx) > 3 && pace && this.land.solid(this.x + side, this.y)) {
+        const way = abs(dy) > 2 ? sign(dy) : this.land.solid(this.x + side, this.y + T) ? -1 : 1;
+        wy = way * max(abs(wy), pace * 0.6);
+      }
       if (d < (last ? 4 : 9)) this.next();
-      this.jammed(dt, this.speed > 4 || !pace);
+      this.budge(dt, pace);
     } else {
       wx = sin(this.roam * 0.7) * hover;
       wy = sin(this.roam * 1.9 + 1) * hover;
@@ -667,6 +678,28 @@ export class Body {
     this.vy += (wy - this.vy) * ease(turn, dt);
     if (abs(this.vx) > 5) this.facing = this.vx < 0 ? -1 : 1;
   }
+  /** De tempos em tempos confere se saiu do lugar. Entalado, recua para onde houver mais espaço e procura outro caminho. */
+  private budge(dt: number, pace: number) {
+    if (!pace) { this.held.t = 0; return; }
+    if ((this.held.t += dt) < 0.8) return;
+    const stuck = hypot(this.x - this.held.x, this.y - this.held.y) < 3;
+    this.held = { x: this.x, y: this.y, t: 0 };
+    if (!stuck || this.slip) return;
+    let far = 0;
+    const from = Math.random() * 2 * PI;
+    for (let i = 0; i < 8; i++) {
+      const a = from + (i * PI) / 4;
+      let d = 6;
+      while (d < 40 && !this.land.solid(this.x + cos(a) * d, this.y + sin(a) * d) && (this.mode !== 'swim' || this.land.fluid(this.x + cos(a) * d, this.y + sin(a) * d) === WATER)) d += 4;
+      if (d > far) { far = d; this.slip = { x: cos(a), y: sin(a), left: 0.45 }; }
+    }
+    this.route = [];
+    this.step = 0;
+    this.wait = 0.5;
+  }
+  private held = { x: 0, y: 0, t: 0 };
+  private slip: { x: number; y: number; left: number } | null = null;
+
   private clear(x: number, y: number) {
     const [dx, dy] = [x - this.x, y - this.y];
     const n = Math.ceil(hypot(dx, dy) / 6);
@@ -688,11 +721,26 @@ export class Body {
     const roof = this.land.solid(this.x, this.y - min(this.tall / 2, 6) - 1.5);
     const up = line === null ? 0 : roof ? max(0, line + 2 - this.y) : line + 2 - this.y;
     if (roof) this.vy = max(0, this.vy);
-    this.vx += -this.vx * ease(3, dt);
+    // Preso embaixo da pedra, a água o leva de lado até onde houver céu; se não houver, fica ali.
+    const way = roof ? this.sky() : 0;
+    this.vx += (way * 16 - this.vx) * ease(3, dt);
     this.vy += (clamp(up * 2, -30, 30) - this.vy) * ease(4, dt);
     const was = this.y;
     this.drift(dt, true);
-    return abs(this.vx) < 2 && (abs(up) < 1 || abs(this.y - was) < 0.5 * dt);
+    return !way && abs(this.vx) < 2 && (abs(up) < 1 || abs(this.y - was) < 0.5 * dt);
+  }
+
+  /** Para que lado fica a superfície mais próxima, de quem boia embaixo de uma pedra. */
+  private sky(): -1 | 0 | 1 {
+    const { land, x, y } = this;
+    const top = y - min(this.tall / 2, 6) - 1.5;
+    const shut = { [-1]: false, 1: false } as Record<number, boolean>;
+    for (let d = 6; d <= 140; d += 6) for (const s of [-1, 1] as const) {
+      if (shut[s]) continue;
+      if (land.solid(x + s * d, y) || land.water(x + s * d, y) === null) shut[s] = true;
+      else if (!land.solid(x + s * d, top)) return s;
+    }
+    return 0;
   }
 
   /** Anda sem entrar na rocha: o meio não passa, e os lados o afastam dela. */
@@ -725,8 +773,13 @@ export class Body {
   private swim(dt: number, pace: number) {
     const { land, legs } = this;
     const { leg } = this;
+    // Chegou à parede em que vai subir.
+    if (leg?.way === 'crawl' && legs.walls && hypot(leg.x - this.x, leg.y - this.y) < 13) {
+      const hold = this.contact(leg.x, leg.y);
+      if (hold) { this.q = { x: leg.x, y: leg.y }; this.mode = 'cling'; this.vx = this.vy = 0; [this.nx, this.ny] = [hold.nx, hold.ny]; this.splashed = 30; return; }
+    }
     // Vai sair da água por uma margem.
-    if (leg && leg.way !== 'swim' && leg.way !== 'hole' && legs.swim !== 'only' && this.depth(leg.x, leg.y) <= this.ford) {
+    if (leg && leg.way !== 'crawl' && leg.way !== 'swim' && leg.way !== 'hole' && legs.swim !== 'only' && this.depth(leg.x, leg.y) <= this.ford) {
       const line = land.water(this.x, this.y);
       const up = line === null ? 0 : this.y - line;
       const dx = leg.x - this.x;
@@ -760,7 +813,8 @@ export class Body {
       const keep = only ? min(this.tall * 0.5, 9) : 0;
       if (only && under < keep) this.vy += (keep - under) * 60 * dt;
       // Quem não mergulha boia, com a cabeça de fora.
-      if (!only && (legs.swim !== 'dive' || !this.route.length)) this.vy += ((this.tall * 0.12 - under) * 9 - this.vy * 1.4) * 4 * dt * (this.route.length ? 0.5 : 1);
+      const beneath = legs.swim !== 'dive' && leg?.way === 'swim' && leg.y > this.y - 4 && (leg.y > this.y + 6 || under > max(12, this.tall * 0.7) || land.solid(this.x, this.y - this.tall / 2 - 4) || land.solid(this.x + sign(leg.x - this.x) * 9, this.y));
+      if (!only && !beneath && (legs.swim !== 'dive' || !this.route.length)) this.vy += ((this.tall * 0.12 - under) * 9 - this.vy * 1.4) * 4 * dt * (this.route.length ? 0.5 : 1);
     }
     this.drift(dt, only);
     if (land.water(this.x, this.y) === null) this.leaveWater();

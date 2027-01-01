@@ -17,6 +17,7 @@ import type { Call, Clutch, Haunt, Life, Thing } from './life';
 import { Shots } from './shots';
 import type { Screen } from '../screen';
 import type { Zone } from './rig';
+import { beside, type Box } from './mold';
 import { SPECIES } from './species';
 
 /** O que se ouve, se sente e se vê de um acontecimento. Nos testes, nada disso existe. */
@@ -165,13 +166,14 @@ export class Stage extends Ground<Dweller> {
   }
 
   /** Tudo em que uma lança pode pegar, e de quem é cada pedaço. */
-  targets(except: Life): { boxes: Zone[]; whose: Dweller[] } {
+  targets(except: Life, near: Box | null): { boxes: Zone[]; whose: Dweller[] } {
     const boxes: Zone[] = [];
     const whose: Dweller[] = [];
+    if (!near) return { boxes, whose };
     for (const l of this.lives) {
       if (l === except || l.dead || l === except.steed) continue;
       // O ponto fraco vem antes: quando os dois se sobrepõem, vale ele.
-      const zones = l.zones();
+      const zones = l.zones(near);
       for (const z of zones) if (z.part === 'head') { boxes.push(z); whose.push(l); }
       for (const z of zones) if (z.part !== 'head') { boxes.push(z); whose.push(l); }
     }
@@ -228,7 +230,7 @@ export class Stage extends Ground<Dweller> {
   private struck(s: { x: number; y: number; r: number; from: Life | null; age: number }): Life | null {
     for (const l of this.lives) {
       if (l === s.from || l.dead || (s.from && l === s.from.steed) || abs(l.x - s.x) > l.half + 60 + s.r || abs(l.y - s.y) > l.tall + 40 + s.r) continue;
-      for (const z of l.zones()) if (s.x > z.x0 - s.r && s.x < z.x1 + s.r && s.y > z.y0 - s.r && s.y < z.y1 + s.r) return l;
+      for (const z of l.zones(beside(s.x, s.y, s.r))) if (s.x > z.x0 - s.r && s.x < z.x1 + s.r && s.y > z.y0 - s.r && s.y < z.y1 + s.r) return l;
     }
     return null;
   }

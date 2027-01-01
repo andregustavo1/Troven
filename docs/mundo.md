@@ -34,6 +34,8 @@ pixels. Sala a sala: [tabelas/salas.md](tabelas/salas.md).
 
 - **Portas** nas beiras, para os lados, para cima e para baixo. Lado sem passagem é paredão inteiro.
 - **Quedas d'água** ligam salas por onde se nada.
+- Na água, quem boia fica na superfície; só passa por baixo d'água quando não há outro jeito de sair (fundo, debaixo de pedra, poço fechado). Quem sobe paredes nada até uma e se agarra. Entalado, qualquer um recua e procura outro caminho.
+- Corpo morto debaixo de uma pedra desliza até a superfície aberta mais próxima, e ali para de vez.
 - **Tocas** cortam caminho entre salas distantes; bichos grandes não cabem. A boca nunca fica no caminho de quem só atravessa a
   sala: está num canto sem saída, num nicho da parede, num vão debaixo do chão ou num monte na ponta de um patamar. Os bichos também
   insistem 0,45 s na boca antes de entrar, para não sumirem nela no meio de uma briga ou perseguição.

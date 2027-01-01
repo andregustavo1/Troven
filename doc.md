@@ -213,6 +213,13 @@ densidade 1: parado 1; correndo 1,5; deslizando até 2,1; arremesso no máximo 2
 sobre a cabeça, 4,1 no espeto e 6,5 no arremesso. **Nenhum número aparece:** o peso se sente na pausa do golpe, no
 tranco, nas faíscas e no som.
 
+### Onde se acerta
+
+- A área de acerto de um bicho é o **desenho dele** naquele instante, com o contorno: cada ponto pintado pertence à cabeça, ao corpo, à cauda, a uma perna, asa ou ao que for, e nada fora do desenho conta (`src/life/mold.ts`).
+  Faíscas soltas e o que se leva na mão não são corpo. Vale para a lança, mordidas, investidas, caudadas e projéteis. Os pinguins usam a área aprovada deles, da altura do desenho.
+- A mordida usa a boca desenhada, e pega a parte mais próxima dela.
+- A pisada acerta também quem nada aos pés de quem pisa. Quem erra o mesmo golpe várias vezes seguidas passa a preferir outro.
+
 ### Ponto fraco, partes e tontura
 
 - Cada bicho define o seu ponto fraco (na maioria, a cabeça). Onde as zonas se sobrepõem, vale o ponto fraco.
@@ -583,6 +590,8 @@ pixels. Sala a sala: tabelas/salas.md.
 
 - **Portas** nas beiras, para os lados, para cima e para baixo. Lado sem passagem é paredão inteiro.
 - **Quedas d'água** ligam salas por onde se nada.
+- Na água, quem boia fica na superfície; só passa por baixo d'água quando não há outro jeito de sair (fundo, debaixo de pedra, poço fechado). Quem sobe paredes nada até uma e se agarra. Entalado, qualquer um recua e procura outro caminho.
+- Corpo morto debaixo de uma pedra desliza até a superfície aberta mais próxima, e ali para de vez.
 - **Tocas** cortam caminho entre salas distantes; bichos grandes não cabem. A boca nunca fica no caminho de quem só atravessa a
   sala: está num canto sem saída, num nicho da parede, num vão debaixo do chão ou num monte na ponta de um patamar. Os bichos também
   insistem 0,45 s na boca antes de entrar, para não sumirem nela no meio de uma briga ou perseguição.
@@ -701,6 +710,7 @@ o eclipse 70 s e a cheia 0,3 dia (quase 4 min).
 - Água e lava são desenhadas por cima de quem está dentro; chuva, neve, cinza e areia só onde o céu alcança; neblina em
   véus da cor do céu.
 - Bichos: o corpo diz tudo (ferida, fome, sono, medo), com olhos e cabeça que acompanham (`INIMIGOS.md`). Ninguém tem X nos olhos.
+- **Aura:** todo apex vivo, e o rei dos pinguins, tem em volta um halo pontilhado e leve, na cor da alma, que respira devagar. Em fundo claro ela escurece. É constante: não avisa golpe. Some com a camuflagem e com a morte.
 - Virar de lado (`src/life/spin.ts`) nunca parece 3D: o desenho fica plano, encolhe-se para o meio, a cabeça antes do rabo, troca de
   lado e se estica. Os redondos ou altos quase não encolhem; os compridos, até um terço. Leva de 0,18 a 0,9 s, conforme o comprimento, e menos em quem ataca. As caixas de acerto vão junto. Serpentes, colares e
   cardumes viram pelo próprio rastro; pinguins e o boneco de neve têm a virada deles.
@@ -2201,6 +2211,7 @@ O alvo, as testemunhas e quem só ouviu o movimento têm informações diferente
 ### 1. Partes
 
 - Todo golpe tira vida do corpo e, na mesma medida, da parte em que pegou. Acertar uma parte nunca tira menos do corpo.
+- A parte vale onde está desenhada, ponto a ponto, e em nenhum outro lugar.
 - Uma parte tem três estados: **inteira**, **ferida** (metade da vida dela) e **quebrada**. Cada mudança muda o desenho e o
   jeito de lutar. Não há barra nem ícone: o estado se vê no corpo.
 - Nenhum golpe sozinho, nem o mais forte, quebra uma parte inteira; na perna, nem chega a feri-la.
@@ -2412,7 +2423,7 @@ Alguns desses eventos acordam os maiores predadores do mundo (parte 17).
 | Inseto, planta, minério, luz | Cada um no seu lugar: no ar, no chão, nas paredes, perto do que brilha |
 | Fruta | Nove tipos, cada região com as suas |
 
-**Cadáver** cai e não se mexe mais: quem morre no ar desaba, quem morre na água sobe e fica boiando. É comida para quem chegar: dá para dividir, arrastar, guardar e brigar por ele. Com o tempo perde o valor e some.
+**Cadáver** cai e não se mexe mais: quem morre no ar desaba, quem morre na água sobe e fica boiando, e debaixo de uma pedra é levado até o aberto. É comida para quem chegar: dá para dividir, arrastar, guardar e brigar por ele. Com o tempo perde o valor e some.
 Pedra, neve e luz não alimentam ninguém ao morrer.
 
 **Fruta** cresce, amadurece, cai e apodrece. O pé esvaziado leva dias para dar outra. Há uma do fundo d’água que devolve o ar a quem
@@ -2595,6 +2606,7 @@ Morre-se de golpe, queda, frio, fogo, raio ou falta de ar. Quem era do bando fic
 - Região cheia faz os ninhos vingarem menos e empurra gente para fora. Região vazia só volta se alguém vier de outra.
 - O mundo inteiro também tem um limite para cada espécie: há terra de sobra, mas não comida para todas as regiões ficarem cheias ao mesmo tempo.
 - Predador apex não tem filhotes. Morreu, acabou.
+- Apex se reconhece de longe por uma aura leve em volta do corpo, cada um na sua cor.
 
 ### 13. O mundo longe de você
 

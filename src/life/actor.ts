@@ -12,19 +12,21 @@ import { warning } from '../pace';
 import type { Screen } from '../screen';
 import { chance } from '../world/random';
 import { Pulse, bloodOf, ribbed, signsOf, type Signs } from './signs';
-import { badgeOf, ebb, feel, fullLife, harmOf, massOf, pocket, type Badge, type Being } from './being';
+import { badgeOf, ebb, feel, fullLife, harmOf, massOf, pocket, reigns, type Badge, type Being } from './being';
 import { bud, ripe, wed } from './brood';
 import { felt, gait, hurtOf, jawOf, lame, leftovers, slip, stoopOf, suffer } from './blows';
 import { Body } from './body';
 import { crumbs } from '../paint/meat';
 import { FRUITS } from '../world/fruits';
+import { SOULS } from '../souls';
 import { GRIP, burden, hold as spotOn, loadOf } from './grip';
 import { HUNGER, burn, carcass, eat, graze, lack, mend, pace, rot, savor, spend, springOf, tear, type Effort } from './hunger';
-import type { Ink } from './ink';
+import { Ink } from './ink';
 import { gapOf, type Blow, type Haunt, type Life, type Outcome, type Weapon } from './life';
 import type { Peer, Reins } from './ground';
 import { Mind, bristles, rides, signOf, type Mood, type Pose } from './mind';
 import type { Mode, Puppet, Rig, Strike } from './puppet';
+import { carve, closest, meets, type Box } from './mold';
 import { around, clamp, ease, ground, wrap, type Part, type Zone } from './rig';
 import { SPECIES, has, type Attack, type Species } from './species';
 import type { Dweller, Outward, Stage, Threat } from './stage';
@@ -81,6 +83,10 @@ export class Actor implements Dweller {
   protected boxes: Zone[] = [];
   /** As caixas como o desenho as dá, sem o giro. */
   private raw: Zone[] = [];
+  /** O corpo ponto a ponto, como está desenhado, e até onde ele ia da última vez, a partir do meio. */
+  private flesh: Zone[] = [];
+  private fleshed = -99;
+  private span: Box | null = null;
   private spin = new Spin(1);
   protected full = 1;
   mass = 1;
@@ -210,7 +216,7 @@ export class Actor implements Dweller {
     const half = this.half * 0.8;
     return { x0: this.x - half, x1: this.x + half, y0: this.foot - this.tall * 0.86, y1: this.foot };
   }
-  zones(): readonly Zone[] {
+  zones(near?: Box): readonly Zone[] {
     if (this.gone > 0) return [];
     // Uma vez por passo basta.
     if (this.zoned !== this.stage.ticks) {
@@ -218,7 +224,32 @@ export class Actor implements Dweller {
       this.raw = this.rig.zones(this.p);
       this.boxes = this.spin.zones(this.raw);
     }
-    return this.boxes;
+    return near ? this.solid(near) : this.boxes;
+  }
+  private solid(near: Box): readonly Zone[] {
+    const { ticks } = this.stage;
+    if (this.fleshed !== ticks) {
+      const { span } = this;
+      if (span) {
+        // Longe de onde se pergunta, não vale o trabalho de desenhar.
+        const [l, t, r, b] = boundsOf(this.boxes);
+        if (!meets(near, { x0: min(l, this.x + span.x0) - 10, x1: max(r, this.x + span.x1) + 10, y0: min(t, this.y + span.y0) - 10, y1: max(b, this.y + span.y1) + 10 })) return NONE;
+      }
+      // Os enormes custam a desenhar, e mudam devagar.
+      if (!span || ticks - this.fleshed > ((span.x1 - span.x0) * (span.y1 - span.y0) > 16000 ? 2 : 0) || ticks < this.fleshed) {
+        this.fleshed = ticks;
+        MOLD.begin(this.x, this.y);
+        this.rig.draw(MOLD, this.p);
+        this.spin.warp(MOLD);
+        this.measure(MOLD);
+        this.flesh = carve(MOLD, this.boxes);
+      }
+    }
+    return this.flesh;
+  }
+  private measure(ink: Ink) {
+    const { x0, x1, y0, y1 } = ink.bounds;
+    this.span = { x0: x0 - this.x, x1: x1 - this.x, y0: y0 - this.y, y1: y1 - this.y };
   }
 
   // ------------------------------------------------------------------ segurar e ser segurado
@@ -648,18 +679,28 @@ export class Actor implements Dweller {
       if (gap < a.near * 0.9 || gap > this.reach(a)) continue;
       const level = abs(dy) < (this.tall + o.tall) / 2 + 8;
       if (body.mode === 'ground' && !level && a.by !== 'shot' && a.kind !== 'leap' && a.by !== 'hand') continue;
-      if ((a.kind === 'charge' || a.by === 'ground') && (body.mode === 'ground' ? abs(o.foot - body.foot) > 16 : body.mode !== 'swim')) continue;
+      if ((a.kind === 'charge' || a.by === 'ground') && (body.mode === 'ground' ? abs(o.foot - body.foot) > 16 && !(a.by === 'ground' && this.underfoot(a, o)) : body.mode !== 'swim')) continue;
+      // A pancada no chão não chega a quem está no ar, na parede ou fundo na água.
+      if (a.by === 'ground' && o.mode !== 'ground' && !this.underfoot(a, o)) continue;
       if (a.kind === 'leap' && (dy < -90 || body.tunnel === false && body.mode === 'swim')) continue;
       if (a.kind === 'dive' && dy < 6) continue;
       if (a.by === 'shot' && !stage.clear(this.x, this.y, o.x, o.y)) continue;
       if (this.crowds(a, o)) { crossed = true; continue; }
       const harm = lame(this.being, a);
-      const score = a.odds * (0.55 + stage.random() * 0.9) * (harm === BROKEN ? 0.25 : harm === HURT ? 0.75 : 1);
+      const score = a.odds * (0.55 + stage.random() * 0.9) * (harm === BROKEN ? 0.25 : harm === HURT ? 0.75 : 1) * 0.55 ** (this.vain.get(a) ?? 0);
       if (score > top) [best, top] = [a, score];
     }
     if (!best) { if (crossed) { this.cool = 0.25; this.mind.crossed(stage.time); } return; }
     this.swing = { attack: best, phase: 'warn', age: 0, time: warning(stage.random), angle: Math.atan2(dy, dx), at: o, done: new Set(), shots: 0, landed: false, x: this.x, y: this.y };
     if (body.tunnel) this.surface(o);
+  }
+
+  /** Golpes que erraram várias vezes seguidas: ele percebe e tenta outro. */
+  private vain = new Map<Attack, number>();
+  /** Rente ao pé que bate, boiando: a pancada na água o pega como a do chão. */
+  private underfoot(a: Attack, o: Life) {
+    const r = a.r * (0.5 + 0.5 * this.being.size);
+    return o.mode === 'swim' && o.y - o.tall / 2 < this.foot + 16 && o.foot > this.foot - max(12, this.tall * 0.6) && abs(o.x - this.x) < this.half + 10 + r;
   }
 
   /** Com este golpe, pegaria um dos seus: na linha do tiro ou da investida, ou perto demais da pancada no chão. */
@@ -742,6 +783,8 @@ export class Actor implements Dweller {
     body.update(dt, 0, true);
     if (w.age < w.time) return;
     this.swing = null;
+    if (w.landed) this.vain.clear();
+    else if (a.by !== 'shot') this.vain.set(a, min(4, (this.vain.get(a) ?? 0) + 1));
     this.cool = ((0.2 + stage.random() * 0.9) * (1.35 - being.temper.fierce * 0.7)) / pace(being);
     this.mind.struckOut(w.landed, stage.time);
   }
@@ -780,18 +823,28 @@ export class Actor implements Dweller {
     if (w.age < 0.03) return;
     const r = a.r * (0.6 + 0.4 * being.size);
     const spots: Zone[] = [];
-    if (a.by === 'body') spots.push({ part: 'body', x0: this.x - this.half - r, x1: this.x + this.half + r, y0: this.y - this.tall / 2, y1: this.y + this.tall / 2 });
-    else if (a.by === 'tail') for (const z of this.zones()) { if (z.part === 'tail') spots.push({ part: 'tail', x0: z.x0 - r, x1: z.x1 + r, y0: z.y0 - r, y1: z.y1 + r }); }
+    // Fere com o que está desenhado: o corpo inteiro na investida, o rabo na rabada e, na mordida, tudo o que há do olho para a frente.
+    const own = a.by === 'body' || a.by === 'tail' || a.by === 'mouth' ? this.zones(ALL) : NONE;
+    if (a.by === 'body') spots.push(...own);
+    else if (a.by === 'tail') for (const z of own) { if (z.part === 'tail') spots.push({ part: 'tail', x0: z.x0 - r, x1: z.x1 + r, y0: z.y0 - r, y1: z.y1 + r }); }
     else {
+      if (a.by === 'mouth') {
+        const eye = this.spin.spot(this.rig.eye);
+        const [ux, uy] = [cos(w.angle), sin(w.angle)];
+        for (const z of own) if (z.part === 'head' && ((z.x0 + z.x1) / 2 - eye.x) * ux + ((z.y0 + z.y1) / 2 - eye.y) * uy > 0) spots.push(z);
+      }
       for (const t of this.edge(w)) spots.push({ part: 'head', x0: t.x - r, x1: t.x + r, y0: t.y - r, y1: t.y + r });
     }
+    if (!spots.length) return;
+    const [x0, y0, x1, y1] = boundsOf(spots);
+    const near = { x0, x1, y0, y1 };
+    const tip = this.tip(w);
     for (const l of stage.lives) {
-      if (l === this || l.dead || w.done.has(l) || abs(l.x - this.x) > 220) continue;
+      if (l === this || l.dead || w.done.has(l) || abs(l.x - this.x) > 260) continue;
       // Entre os do bando, um sai da frente do outro.
       if (l === this.rider || l === this.steed || (l !== w.at && this.mind.spares(l))) continue;
-      const zones = l.zones();
-      let part: Zone | null = null;
-      for (const q of spots) for (const z of zones) if (!part && q.x0 < z.x1 && q.x1 > z.x0 && q.y0 < z.y1 && q.y1 > z.y0) part = z;
+      // Pega onde a ponta do golpe chegou mais perto.
+      const part = closest(l.zones(near).filter((z) => meets(z, near) && spots.some((q) => meets(q, z))), tip.x, tip.y);
       if (!part) continue;
       w.done.add(l);
       this.deal(w, l, part);
@@ -832,7 +885,7 @@ export class Actor implements Dweller {
     this.noise = 1;
     for (const s of [-1, 1]) stage.dust.burst(x + s * r * 0.4, y, 9, 60 + r * 1.6, s);
     for (const l of stage.lives) {
-      if (l === this || l.dead || abs(l.x - x) > r + l.half || abs(l.foot - y) > 12 || l.mode !== 'ground' || (l !== w.at && this.mind.spares(l))) continue;
+      if (l === this || l.dead || abs(l.x - x) > r + l.half || (l.mode === 'ground' ? abs(l.foot - y) > 12 : !this.underfoot(a, l)) || (l !== w.at && this.mind.spares(l))) continue;
       const did = l.take({ from: this, hurt: hurtOf(being, a), x: l.x, y: l.foot - 3, angle: l.x < x ? PI + 0.9 : -0.9, push: a.push, how: 'quake', kind: a.kind });
       if (did === 'hit') { w.landed = true; stage.fought(this, l); }
     }
@@ -1467,6 +1520,12 @@ export class Actor implements Dweller {
     return (a: number, b: number) => (x ? (a - edge) * x >= 0 : (b - edge) * y >= 0) || inside(a, b);
   }
 
+  /** Quem reina tem um halo leve da cor da sua alma, sempre igual: não avisa golpe nenhum, e some com quem se esconde. */
+  private get aura() {
+    const soul = this.dead || !reigns(this.being) ? undefined : SOULS[this.being.kind];
+    return soul ? { color: pack(soul.ramp[2]!), power: 1 - this.camo, time: this.p.time } : undefined;
+  }
+
   draw(screen: Screen, ink: Ink) {
     if (this.gone > 0) return;
     const { p, rig, being } = this;
@@ -1482,7 +1541,8 @@ export class Actor implements Dweller {
     // O pinguim traz as marcas no próprio desenho.
     if (!this.dead && being.kind !== 'penguin' && (signs.gore > 0.1 || signs.gaunt > 0.3)) ink.ail(this.spin.turning ? rig.zones(p) : this.zones(), { size: being.size * sqrt(this.half / 9), facing: p.facing, seed: p.seed, gaunt: signs.gaunt, gore: signs.gore, weary: max(signs.ebb, signs.lack), ribs: ribbed(being), blood, eye: rig.eye });
     this.spin.warp(ink);
-    ink.stamp(screen.put, { flash: this.flash > 0, camo: this.camo, under: this.camo > 0.02 ? screen.under : undefined, hide: way ? this.beyond(way.out) : this.stage.land.inside, tint: this.burnt ? { color: this.burnt.color, amount: 0.5 } : pale > 0.05 ? { color: 0xff5c5256, amount: pale } : undefined, fresh: blood, dull: this.dead ? 0 : min(0.8, max(signs.ebb * 0.55, signs.gaunt * 0.62)), gone: this.dead ? clamp((0.86 - being.flesh / max(1, being.whole)) / 0.86, 0, 1) : 0 });
+    if (!way) this.measure(ink);
+    ink.stamp(screen.put, { aura: this.aura,  flash: this.flash > 0, camo: this.camo, under: this.camo > 0.02 || this.aura ? screen.under : undefined, hide: way ? this.beyond(way.out) : this.stage.land.inside, tint: this.burnt ? { color: this.burnt.color, amount: 0.5 } : pale > 0.05 ? { color: 0xff5c5256, amount: pale } : undefined, fresh: blood, dull: this.dead ? 0 : min(0.8, max(signs.ebb * 0.55, signs.gaunt * 0.62)), gone: this.dead ? clamp((0.86 - being.flesh / max(1, being.whole)) / 0.86, 0, 1) : 0 });
     if (being.carry) {
       const at = this.spin.spot(rig.hand ?? rig.mouth);
       const lift = this.display?.kind === 'raise' ? sin((this.stage.time - this.display.at) * PI / 0.55) : 0;
@@ -1496,6 +1556,10 @@ export class Actor implements Dweller {
     if (this.stun > 0) stars(screen, this.spin.spot(rig.eye).x, rig.eye.y - 9 * being.size, p.time);
   }
 }
+/** Onde os corpos são recortados, fora da tela. */
+const MOLD = new Ink();
+const NONE: readonly Zone[] = [];
+const ALL: Box = { x0: -1e9, x1: 1e9, y0: -1e9, y1: 1e9 };
 const boundsOf = (zones: readonly Zone[]) => zones.reduce(([l, t, r, b], z) => [min(l, z.x0), min(t, z.y0), max(r, z.x1), max(b, z.y1)] as [number, number, number, number], [Infinity, Infinity, -Infinity, -Infinity] as [number, number, number, number]);
 const body = (facing: number) => (facing > 0 ? -0.5 : PI + 0.5);
 

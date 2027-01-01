@@ -163,7 +163,7 @@ export class Folk extends Actor {
     const { stage, being, flight } = this;
     const { combat } = this.skin;
     if (!flight || !combat.loose) return;
-    const { boxes, whose } = stage.targets(this);
+    const { boxes, whose } = stage.targets(this, combat.reaching(this.skin.shadow));
     for (const e of combat.travel(dt, stage.land, boxes)) {
       if (e.type === 'hit') this.pierce(e, whose[e.target]!, boxes[e.target]!.part === 'head');
       else if (e.type === 'stick' || e.type === 'drop') {
