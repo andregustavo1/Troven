@@ -1,6 +1,6 @@
 import { tipOf } from '../combat';
 import { damageOf } from '../damage';
-import type { Item } from '../items';
+import { isFood, type Item } from '../items';
 import type { Screen } from '../screen';
 import type { Gesture } from '../slug';
 import { Actor, type Swing } from './actor';
@@ -118,7 +118,7 @@ export class Folk extends Actor {
       }
     }
     const { carry } = being;
-    if (!this.dead && carry && carry.type !== 'fruit' && carry.type !== 'lantern' && (this.idle += dt) > 6) {
+    if (!this.dead && carry && !isFood(carry) && carry.type !== 'lantern' && (this.idle += dt) > 6) {
       this.idle = 0;
       const free = being.bag.indexOf(null);
       if (free >= 0) { being.bag[free] = carry; being.carry = null; }
@@ -214,7 +214,7 @@ export class Folk extends Actor {
     skin.asleep = !this.dead && !to && (mind.asleep || pose.lie > 0.5);
     const kind: Gesture['kind'] | null = this.dead || this.stun > 0 || skin.asleep ? null
       : act === 'warn' || act === 'contest' ? 'rise'
-      : !to && (act === 'eat' || act === 'graze' || act === 'nest' || (act === 'pick' && pose.crouch > 0.5)) ? 'eat'
+      : !to && (act === 'eat' || act === 'tear' || act === 'graze' || act === 'nest' || (act === 'pick' && pose.crouch > 0.5)) ? 'eat'
       : act === 'bow' || (!to && (act === 'mourn' || act === 'back' || (act === 'freeze' && p.fear > 0.4))) ? 'bow'
       : this.offer || (act === 'give' && !to) ? 'give' : this.voiced > 0 ? 'voice' : null;
     if (kind !== this.mood?.kind) this.mood = kind && { kind, power: 0 };

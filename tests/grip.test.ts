@@ -100,24 +100,6 @@ describe('na sala do jogador', () => {
     run(stage, 1.5, h, { parryHeld: true, axis: -1, aimX: -1 });
     expect(x - h.x).toBeLessThan((300 - a.x) * 0.8);
   });
-  it('um toque no cadáver come, sem segurar, e continua até ele se mexer', () => {
-    const stage = arena();
-    const h = hero(stage, 200);
-    h.being.fuel *= 0.4;
-    const prey = put(stage, someone('penguin'), 212);
-    prey.die(null);
-    run(stage, 0.3, h);
-    const before = h.being.fuel;
-    run(stage, 0.05, h, { attackPressed: true, attackHeld: true });
-    run(stage, 1.2, h, { attackReleased: true });
-    expect(h.grip).toBeNull();
-    const after = h.being.fuel;
-    expect(after).toBeGreaterThan(before);
-    run(stage, 0.2, h, { axis: -1 });
-    const left = h.being.fuel;
-    run(stage, 0.5, h);
-    expect(h.being.fuel).toBeLessThanOrEqual(left);
-  });
   it('de lança na mão o botão ataca, mesmo junto de um cadáver', () => {
     const stage = arena();
     const h = hero(stage, 200, undefined, true);

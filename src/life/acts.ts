@@ -5,7 +5,7 @@ import type { Track } from './senses';
 /** O que alguém pode decidir fazer. */
 export type Act =
   | 'idle' | 'sleep' | 'roam' | 'watch' | 'inspect' | 'stalk' | 'hunt' | 'ambush' | 'fight' | 'warn' | 'back' | 'flee' | 'hide' | 'freeze'
-  | 'follow' | 'play' | 'groom' | 'guard' | 'travel' | 'shelter' | 'fetch' | 'greet' | 'eat' | 'graze' | 'pick' | 'mourn' | 'court' | 'nest' | 'brood'
+  | 'follow' | 'play' | 'groom' | 'guard' | 'travel' | 'shelter' | 'fetch' | 'greet' | 'eat' | 'tear' | 'graze' | 'pick' | 'mourn' | 'court' | 'nest' | 'brood'
   | 'contest' | 'bow' | 'mark' | 'give' | 'toy' | 'warm' | 'haul' | 'struggle';
 
 /** O que cada decisão mostra a quem está de fora. */

@@ -100,7 +100,7 @@ export abstract class Society extends Senses {
   protected jot(scene: Scene, dt: number, food: number) {
     const { being } = this.me;
     const { act, to } = this.intent;
-    const eating = !to && (act === 'eat' || act === 'graze' || act === 'pick');
+    const eating = !to && (act === 'eat' || act === 'tear' || act === 'graze' || act === 'pick');
     note(being, being.room, scene.time, {
       good: this.worst < 0.15 ? dt / (DAY * 0.4) : 0,
       bad: this.worst > 0.4 ? (this.worst * dt) / 120 : 0,

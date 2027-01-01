@@ -20,7 +20,7 @@ const ART: Readonly<Record<FruitKey, Art>> = {
 const { abs, floor, max, min, round, sin } = Math;
 const MIXED = new Map<string, string>();
 /** Mistura duas cores; o que já misturou, lembra. */
-function mix(a: string, b: string, k: number): string {
+export function mix(a: string, b: string, k: number): string {
   const step = round(k * 8);
   if (!step) return a;
   if (step >= 8) return b;

@@ -1,11 +1,11 @@
-import type { Item } from '../items';
+import { isFood, type Item } from '../items';
 import { BROKEN } from '../living';
 import { badgeOf, ebb, feel, fullLife, harmOf, massOf, pocket, type Badge, type Being } from '../life/being';
 import { blowsOf, felt, gait, hurtOf, jawOf, lame, leftovers, parries, slip, stoopOf, suffer } from '../life/blows';
 import { bud, ripe, wed } from '../life/brood';
 import { GRIP, burden, loadOf } from '../life/grip';
 import { Ground, type Peer, type Realm } from '../life/ground';
-import { HUNGER, burn, carcass, eat, fed, graze, lack, mend, pace, rot, savor, spend, type Effort } from '../life/hunger';
+import { HUNGER, burn, carcass, eat, graze, lack, mend, pace, rot, savor, spend, tear, type Effort } from '../life/hunger';
 import { gapOf, type Blow, type Haunt, type Life, type Outcome, type Weapon } from '../life/life';
 import { Mind, bristles, pressing, signOf } from '../life/mind';
 import type { Mode } from '../life/puppet';
@@ -312,11 +312,18 @@ export class Ghost implements Peer {
     } else if (act === 'pick') {
       const { fruit, thing } = mind.intent;
       const got = fruit && fruit.ripe >= 1 ? this.field.pluck(fruit) : thing && this.field.take(thing, this) ? thing.item : null;
-      if (got?.type !== 'fruit') return;
-      // Sem fome, leva para depois, ou para alguém.
-      if (mind.drive < 0.25 && !being.carry) being.carry = got;
-      else savor(being, got.of);
-      mind.treated(got.of);
+      if (!got) return;
+      if (being.carry) this.field.drop(being.carry, this.x, this.floor(), 0, 0, being.id).still = true;
+      being.carry = got;
+      this.savoring = 2;
+      mind.treated(got);
+    } else if (act === 'tear' && who?.life.dead && gapOf(this, who.life) < 14) {
+      const piece = isFood(being.carry) ? null : tear(being, (who.life as Ghost).being);
+      if (piece) {
+        if (being.carry) this.field.drop(being.carry, this.x, this.floor(), 0, 0, being.id).still = true;
+        being.carry = piece;
+      }
+      mind.treated();
     }
   }
   /** Entrega o que leva a quem está na frente, ou larga. */
@@ -339,11 +346,14 @@ export class Ghost implements Peer {
   }
   /** O que ganhou de comer, come com calma. */
   private snack(dt: number) {
-    const { carry } = this.being;
-    if (carry?.type !== 'fruit' || !SPECIES[this.being.kind].diet.fruit || this.mind.drive < 0.25) { this.savoring = 0; return; }
-    if ((this.savoring += dt) < 2.5 || fed(this.being) > 0.96) return;
-    savor(this.being, carry.of);
-    this.being.carry = null;
+    const { being, mind } = this;
+    const { carry } = being;
+    if (!isFood(carry) || !mind.peckish(carry)) { this.savoring = 0; return; }
+    if ((this.savoring += dt) < 2.5) return;
+    this.savoring = 0;
+    const done = savor(being, carry);
+    mind.ate(carry);
+    if (done) being.carry = null;
   }
   private savoring = 0;
 

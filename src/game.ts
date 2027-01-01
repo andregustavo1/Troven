@@ -8,6 +8,7 @@ import { born, type Being } from './life/being';
 import { Hero, IDLE, type Pad } from './life/hero';
 import { Ink } from './life/ink';
 import type { Haunt, Life } from './life/life';
+import { isFood } from './items';
 import { reserveOf } from './life/hunger';
 import { SPECIES } from './life/species';
 import type { Fx, Stage } from './life/stage';
@@ -398,7 +399,7 @@ export class Game implements Fx {
       drawItem(plot, t.item, t.x, y, t.angle, time, t === near);
       // O que serve para fazer lança pisca de vez em quando, para quem procura.
       const beat = (time * 0.42 + t.x * 0.37) % 1;
-      if (t.item.type !== 'fruit' && beat < 0.09) { const [gx, gy, r] = [t.x + ((t.x * 7) % 5) - 2, y - (t.root ? 7 : 2), beat < 0.03 || beat > 0.06 ? 1 : 2]; for (let k = -r; k <= r; k++) { plot(gx + k, gy, '#ffffff', 0.9); plot(gx, gy + k, '#ffffff', 0.9); } }
+      if (!isFood(t.item) && beat < 0.09) { const [gx, gy, r] = [t.x + ((t.x * 7) % 5) - 2, y - (t.root ? 7 : 2), beat < 0.03 || beat > 0.06 ? 1 : 2]; for (let k = -r; k <= r; k++) { plot(gx + k, gy, '#ffffff', 0.9); plot(gx, gy + k, '#ffffff', 0.9); } }
     }
     // Os maiores atrás, os caídos antes de todos.
     const order = [...stage.lives].filter((l) => l !== hero).sort((a, b) => +b.dead - +a.dead || b.bulk - a.bulk);

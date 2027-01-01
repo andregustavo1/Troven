@@ -1,5 +1,5 @@
 import { drawItem } from '../goods';
-import type { Item } from '../items';
+import { isFood, type Item } from '../items';
 import type { Shape } from '../debris';
 import { BROKEN, Dizziness, HURT, Pain, STUN, type Harm } from '../living';
 import { warning } from '../pace';
@@ -9,10 +9,10 @@ import { badgeOf, ebb, feel, fullLife, harmOf, massOf, pocket, type Badge, type 
 import { bud, ripe, wed } from './brood';
 import { felt, gait, hurtOf, jawOf, lame, leftovers, slip, stoopOf, suffer } from './blows';
 import { Body } from './body';
-import { juice } from '../paint/fruit';
+import { crumbs } from '../paint/meat';
 import { FRUITS } from '../world/fruits';
 import { GRIP, burden, hold as spotOn, loadOf } from './grip';
-import { HUNGER, burn, carcass, eat, graze, lack, mend, pace, rot, savor, spend, type Effort } from './hunger';
+import { HUNGER, burn, carcass, eat, graze, lack, mend, pace, rot, savor, spend, tear, type Effort } from './hunger';
 import type { Ink } from './ink';
 import { gapOf, type Blow, type Haunt, type Life, type Outcome, type Weapon } from './life';
 import { Mind, bristles, signOf, type Mood, type Pose } from './mind';
@@ -324,6 +324,7 @@ export class Actor implements Dweller {
     this.savor(dt);
     if (intent.to) { this.fumble = 0; return; }
     if (intent.act === 'pick') { this.harvest(dt); return; }
+    if (intent.act === 'tear') { this.rip(dt); return; }
     if (intent.act === 'graze' && field) {
       graze(being, dt, field.lush);
       field.lush = max(0, field.lush - dt * 0.006 * this.mass ** 0.5);
@@ -739,10 +740,11 @@ export class Actor implements Dweller {
       const item = fruit && at === fruit ? stage.pluck(fruit) : stage.take(thing!, this) ? thing!.item : null;
       this.grasp = this.fumble = 0;
       if (!item) return;
-      being.carry ??= item;
-      if (being.carry !== item) stage.drop(item, this.x, this.y);
+      // O que já levava fica no lugar da comida.
+      if (being.carry) stage.drop(being.carry, this.x, this.y, 0, -40, being.id);
+      being.carry = item;
       this.bites = 0;
-      this.mind.treated(item.type === 'fruit' ? item.of : undefined);
+      this.mind.treated(item);
       return;
     }
     this.grasp = 0;
@@ -754,21 +756,39 @@ export class Actor implements Dweller {
     }
     if (this.fumble > 3.4) { this.fumble = 0; this.mind.balked(); }
   }
-  /** A fruta que tem na boca ou na mão vai em poucas mordidas; quem não tem fome a guarda. */
+  /** Puxa até arrancar um pedaço do cadáver, e fica com ele. */
+  private rip(dt: number) {
+    const { being, stage, rig } = this;
+    const prey = this.mind.intent.who?.life as Dweller | undefined;
+    if (!prey?.dead || gapOf(this, prey) > 9) { this.grasp = 0; return; }
+    if ((this.grasp += dt) < 0.8) return;
+    this.grasp = 0;
+    const item = isFood(being.carry) ? null : tear(being, prey.being);
+    if (item) {
+      if (being.carry) stage.drop(being.carry, this.x, this.y, 0, -40, being.id);
+      being.carry = item;
+      stage.fx.sound('chew', this.x, this.y, 0.35, clamp(1.1 - this.mass * 0.03, 0.5, 1.1));
+      stage.dust.spark(clamp(rig.mouth.x, prey.x - prey.half, prey.x + prey.half), prey.y, 6, 70, -PI / 2, 1.2, crumbs(item));
+    }
+    this.mind.treated();
+  }
+  /** A comida que tem na boca ou na mão vai em poucas mordidas; quem não tem fome, ou a leva para alguém, a guarda. */
   private savor(dt: number) {
     const { being, stage, rig } = this;
     const { carry } = being;
-    if (carry?.type !== 'fruit' || !this.s.diet.fruit || this.swing || this.mind.drive < 0.25) { this.bites = 0; return; }
+    if (!isFood(carry) || this.swing || !this.mind.peckish(carry)) { this.bites = 0; return; }
     this.bites += dt;
     if (this.chew > 0) return;
     this.chew = 0.34 + stage.random() * 0.2;
     const at = rig.hand ?? rig.mouth;
     stage.fx.sound('chew', this.x, this.y, 0.24, clamp(1.6 - this.mass * 0.04, 0.7, 1.6));
-    stage.dust.spark(at.x, at.y, 3, 40, -PI / 2, 1, juice(carry.of));
+    stage.dust.spark(at.x, at.y, 3, 40, -PI / 2, 1, crumbs(carry));
     if (this.bites < 0.8) return;
     this.bites = 0;
-    savor(being, carry.of);
-    if (FRUITS[carry.of].air) this.air = 1;
+    const done = savor(being, carry);
+    if (carry.type === 'fruit' && FRUITS[carry.of].air) this.air = 1;
+    this.mind.ate(carry);
+    if (!done) return;
     being.carry = null;
     this.mind.treated();
   }

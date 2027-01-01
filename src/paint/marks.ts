@@ -133,7 +133,7 @@ const throne: Draw = (p, { x, y }) => {
   p.art(['g...g...g', 'gg.ggg.gg', 'ggggggggg', 'gygygygyg', 'ggggggggg'], x - 4, y - 58, { g: GOLD[2]!, y: GOLD[4]! });
   for (const s of [-1, 1]) {
     column(p, x + s * 44, y, min(84, 92), 12, p.theme.rock.slice(1), 9 + s);
-    p.props.push(cloth(x + s * 44 - 7, y - 78, 46, 15, p.theme.accent, 'banner', 0, 2 + s, (u, v) => (v > 12 && v < 22 && (abs(u - 7) % 3 === 0 || v > 18) && abs(u - 7) < 5 ? GOLD[3]! : null)));
+    p.props.push(cloth(x + s * 44 - 7, y - 78, 46, 15, p.theme.accent, 'banner', 0, 2 + s, (u, v) => { const c = ['g...g...g', 'gg.ggg.gg', 'ggggggggg', 'ghghghghg', 'ggggggggg'][v - 14]?.[u - 3]; return c === 'g' ? GOLD[3]! : c === 'h' ? GOLD[4]! : null; }));
     p.props.push(fire(x + s * 28, y - 15, 9, p.lamps));
     pole(p, x + s * 28, y, x + s * 28, y - 13, 2, 2, IRON, 3);
     for (let i = -5; i <= 5; i++) p.set(x + s * 28 + i, y - 14, IRON[3]!);

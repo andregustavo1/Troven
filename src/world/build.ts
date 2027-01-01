@@ -84,8 +84,10 @@ class Maker {
     this.exits();
     if (plan.style !== 'temple') this.tidy();
     this.flood();
+    this.plant(true);
     const nav = this.repair();
     if (!nav) return null;
+    this.plant(false);
     // O que o conserto abriu abaixo da linha d'água também se enche.
     if (plan.water !== undefined) { this.land.fill(Math.round(plan.water * this.rows)); nav.soak(); }
     const floors = this.level();
@@ -150,6 +152,24 @@ class Maker {
 
   private vine(c: number, r0: number, r1: number) {
     this.land.vines.push({ x: (c + 0.5) * T, y0: Math.max(0, r0 * T), y1: Math.min(this.rows * T, r1 * T + 4) });
+  }
+
+  /**
+   * O que pende precisa de rocha em cima, ou de um alçapão. O resto é planta: nasce do chão, e por isso vai até ele. Com
+   * `grow` falso só se diz quem é planta, sem mexer no que os caminhos já contam.
+   */
+  private plant(grow: boolean) {
+    const { rows, land } = this;
+    for (const v of land.vines) {
+      const c = Math.floor(v.x / T);
+      const held = (y: number) => y > 0 && this.at(c, Math.floor(y / T)) !== AIR;
+      if (v.y0 > 0 && (held(v.y0 - 3) || held(v.y0 - 11) || held(v.y0 + 1))) { v.root = undefined; continue; }
+      let r = Math.floor(v.y1 / T);
+      let wet = Infinity;
+      while (r < rows && this.at(c, r) === AIR && land.flood[r * this.cols + c] !== LAVA) { if (land.flood[r * this.cols + c] === WATER) wet = Math.min(wet, r * T + 6); r++; }
+      v.root = r * T;
+      if (grow && r < rows) v.y1 = Math.max(v.y1, Math.min(r * T - 9, wet));
+    }
   }
 
   private side(side: Door['side']) {

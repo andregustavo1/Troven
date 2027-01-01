@@ -29,6 +29,9 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 
 - O parry saiu do jogo por enquanto, a pedido do usuário, para todos os pinguins; o código continua em `src/combat.ts`. As regras do parry abaixo só valem se
   ele voltar. No lugar dele há o botão secundário: um toque guarda a lança nas costas (ou a traz de volta), segurar larga no chão o que está na mão.
+  Com comida na mão, um toque já larga.
+- Comida é item (decisão do usuário): o botão principal pega a fruta ou arranca um pedaço do cadáver, e outro toque come; segurar diante de alguém dá. Apodrece.
+  Ninguém come de barriga cheia. Nada em que se sobe flutua: ou pende da rocha, ou é planta que nasce do chão (`Vine.root`).
 
 ## Git: sempre direto na `main`
 

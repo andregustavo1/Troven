@@ -1,5 +1,6 @@
-import { material, type Item, type Trinket } from './items';
+import { material, staleness, type Item, type Trinket } from './items';
 import { drawFruit } from './paint/fruit';
+import { drawMeat } from './paint/meat';
 import type { Plot } from './penguin';
 import { drawSoul } from './souls';
 import { drawLance, lanceCells } from './spear';
@@ -53,7 +54,8 @@ function piece(plot: Plot, item: { type: 'shaft' | 'tip'; of: string }, x: numbe
 export function drawItem(plot: Plot, item: Item, x: number, y: number, angle: number, time: number, edge = false) {
   if (item.type === 'spear') drawLance(plot, x, y, angle, material(item.shaft), material(item.tip), time);
   else if (item.type === 'shaft' || item.type === 'tip') piece(plot, item, x, y, angle, time);
-  else if (item.type === 'fruit') drawFruit(plot, item.of, x, y);
+  else if (item.type === 'fruit') drawFruit(plot, item.of, x, y, 1, Math.max(0, staleness(item) - 0.35));
+  else if (item.type === 'meat') drawMeat(plot, item.from, item.food, x, y, staleness(item));
   else if (item.type === 'resin') art(plot, RESIN, x, y, edge);
   else if (item.type === 'amber') art(plot, AMBER, x, y, edge);
   else if (item.type === 'soul') drawSoul(plot, item.of, x, y - 6, time, 0.8);
@@ -71,4 +73,4 @@ export function drawItem(plot: Plot, item: Item, x: number, y: number, angle: nu
 }
 
 /** Meia altura de cada coisa deitada no chão. */
-export const lift = (item: Item) => (item.type === 'lantern' || item.type === 'fruit' || item.type === 'map' ? 4 : item.type === 'spear' || item.type === 'shaft' || item.type === 'tip' ? 2 : 3);
+export const lift = (item: Item) => (item.type === 'lantern' || item.type === 'fruit' || item.type === 'meat' || item.type === 'map' ? 4 : item.type === 'spear' || item.type === 'shaft' || item.type === 'tip' ? 2 : 3);

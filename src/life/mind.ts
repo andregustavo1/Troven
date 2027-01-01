@@ -1,5 +1,5 @@
-import { shiny, worth, type Item } from '../items';
-import { FRUITS, type Fruit, type FruitKey } from '../world/fruits';
+import { isFood, shiny, worth, type Food, type Item } from '../items';
+import type { Fruit } from '../world/fruits';
 import { chance } from '../world/random';
 import { DAY } from '../world/sky';
 import { stand } from '../world/spots';
@@ -8,7 +8,7 @@ import { bondOf, ebb, feel, fullLife, massOf, regard, whim } from './being';
 import { ripe } from './brood';
 import { omen, pelting, stirs, strain } from './climate';
 import { GRIP } from './grip';
-import { fed, grazes, hunts, lack, reserveOf } from './hunger';
+import { caloriesOf, craves, fed, full, grazes, hunts, lack, reserveOf } from './hunger';
 import type { Haunt, Life, Scene, Self, Thing } from './life';
 import { heed, judge, learn, note, recall, relish, skill, taste, turfOf, type Tactic } from './memory';
 import { clamp, smooth, type Track } from './senses';
@@ -16,6 +16,9 @@ import { Society, type Dispute } from './society';
 import { SPECIES, has, rangeOf, snug, vassal } from './species';
 
 export * from './acts';
+
+/** O nome do gosto: a fruta, ou o bicho de quem era a carne. */
+const keyOf = (item: Food) => (item.type === 'fruit' ? item.of : item.from);
 
 /**
  * A cabeça de quem é vivo. Umas cinco vezes por segundo ele revê tudo o que percebe da sala, em todas as direções, dá uma
@@ -45,7 +48,11 @@ export class Mind extends Society {
   private balks = 0;
   /** O que ele quis e não alcançou: por um tempo, não tenta de novo. */
   private vain: Thing | Fruit | null = null;
-  private treat: { fruit: Fruit | null; thing: Thing | null; kind: FruitKey; x: number; y: number } | null = null;
+  private treat: { fruit: Fruit | null; thing: Thing | null; item: Food; want: number; x: number; y: number } | null = null;
+  /** Comeu até não caber mais: só volta a comer depois que a barriga baixa um pouco. */
+  private stuffed = false;
+  /** Alguém que precisa de comida, e para quem ele a leva. */
+  private ward: Track | null = null;
   private looked = 0;
   private playful = 0;
   /** Brinca com o que pegou até esta hora. */
@@ -169,7 +176,7 @@ export class Mind extends Society {
   gained(now: number) {
     const { being } = this.me;
     // Fruta é para comer, ou para levar a alguém: não prende ninguém num canto.
-    if (being.carry?.type === 'fruit') return;
+    if (isFood(being.carry)) return;
     // Quem não é de juntar coisas só brinca com ela um pouco, e larga.
     if (being.temper.greedy < 0.5 && !has(being.kind, 'thief') && being.kind !== 'penguin') this.toying = now + 5 + this.random() * 9;
     else this.keep(this.me.x, this.me.foot, now, 40);
@@ -184,7 +191,8 @@ export class Mind extends Society {
   wants(item: Item, by: Life): boolean {
     const { being } = this.me;
     const t = this.know(by);
-    const tasty = item.type === 'fruit' ? (this.s.diet.fruit ?? 0) * (0.3 + min(1, this.drive) * 0.8 + taste(being, item.of)) : 0;
+    // De barriga cheia, comida não interessa; ferido, interessa mais.
+    const tasty = isFood(item) ? (full(being) ? -1 : craves(being.kind, item) * (0.3 + min(1, this.drive) * 0.8 + (1 - being.life / fullLife(being)) * 0.5 + taste(being, keyOf(item)))) : 0;
     return t.threat < 0.5 && t.heat < 0.3 && tasty + (shiny(item) ? 0.4 : 0.1) + being.temper.greedy * 0.5 + being.temper.curious * 0.3 + t.like * 0.4 > 0.5;
   }
   private keep(x: number, y: number, now: number, time: number) {
@@ -292,6 +300,7 @@ export class Mind extends Society {
     // Só a própria fome ele conhece.
     const left = fed(being);
     const drive = (this.drive = clamp((0.86 - left) / 0.62) + lack(being) * 0.6);
+    if (full(being)) this.stuffed = true; else if (left < 0.93) this.stuffed = false;
     const { sky } = scene;
     // Os que caçam longe comem até não poder mais e somem para dormir; quando a fome volta, saem. Outros, só uma catástrofe tira da cama.
     const { range } = this;
@@ -331,7 +340,7 @@ export class Mind extends Society {
     if (nest && (now > nest.until || nest.room !== being.room)) being.nest = null;
     else if (nest) put('brood', (0.34 + temper.loyal * 0.34) * (1 - min(0.8, drive * 0.75)));
     const pasture = grazes(being);
-    if (pasture) put('graze', pasture * (0.1 + drive * 0.85) * (0.4 + awake * 0.6) * (left > 0.97 ? 0.2 : 1));
+    if (pasture) put('graze', pasture * (0.1 + drive * 0.85) * (0.4 + awake * 0.6) * (this.stuffed ? 0 : 1));
 
     // A marca da casa: por onde se entra, e em cima das marcas dos outros.
     const turf = turfOf(being);
@@ -367,12 +376,11 @@ export class Mind extends Society {
     /** Um par à vista: a viagem pode esperar. */
     let suitor = 0;
     // Fruta madura, no pé ou caída.
-    const sweet = s.diet.fruit ?? 0;
-    const treat = sweet && left < 0.95 ? this.forage(scene) : null;
+    const treat = this.stuffed ? null : this.forage(scene);
     if (treat) {
-      food = max(food, sweet);
-      const full = min(1, 0.3 + (FRUITS[treat.kind].food / reserveOf(being)) * 3.2);
-      put('pick', sweet * (0.1 + drive * 1.05) * full * clamp(1.1 - hypot(treat.x - me.x, treat.y - me.y) / 700, 0.4, 1) * (0.45 + awake * 0.55), null, treat.thing, treat.fruit);
+      food = max(food, treat.want);
+      const fill = min(1, 0.3 + (caloriesOf(treat.item) / reserveOf(being)) * 3.2);
+      put('pick', treat.want * (0.1 + drive * 1.05) * fill * clamp(1.1 - hypot(treat.x - me.x, treat.y - me.y) / 700, 0.4, 1) * (0.45 + awake * 0.55), null, treat.thing, treat.fruit);
     }
     for (const t of this.tracks.values()) {
       const o = t.life;
@@ -383,7 +391,7 @@ export class Mind extends Society {
       if (o.dead) {
         const eats = badge.kind === being.kind ? (drive > 1.2 && !kin ? 0.4 : 0) : (s.diet[SPECIES[badge.kind].made] ?? 0) * (1 + taste(being, badge.kind) * 0.5);
         // Um cadáver é comida para quem come aquilo, e luto para quem gostava dele.
-        if (eats > 0 && o.remains > 0.02 && left < 0.96) {
+        if (eats > 0 && o.remains > 0.02 && !this.stuffed) {
           const worthwhile = min(1, 0.35 + (o.remains / massOf(being)) * 2.4);
           food = max(food, eats);
           put('eat', eats * (0.12 + drive * 1.15) * worthwhile * (0.55 + near * 0.45) * (intent.act === 'eat' && intent.who === t ? 1.25 : 1) * (o === grip ? 0.6 : 1), t);
@@ -492,6 +500,7 @@ export class Mind extends Society {
     // Com fome, quem caça sai procurando; com a presa à vista, para de passear.
     const stroll = list.find((o) => o.act === 'roam');
     if (stroll && hunts(being)) stroll.score = stroll.score * (1 - 0.4 * drive * food) + drive * 0.24 * awake * energy * (1 - food * 0.8);
+    this.provide(scene, dt, put);
     this.jot(scene, dt, food);
     this.starve(scene, dt, food);
     this.wander(scene, dt, ready);
@@ -506,7 +515,7 @@ export class Mind extends Society {
     const bare = being.kind === 'penguin' && !being.spear && being.grown > 0.6;
     if (temper.greedy > 0.35 || bare) for (const thing of scene.things) {
       const lance = bare && thing.item.type === 'spear';
-      if (!thing.still || thing.kept || thing === this.vain || (thing.item.type === 'fruit' && !shiny(thing.item)) || (!lance && (thing.age < 1.5 || thing.by === being.id))) continue;
+      if (!thing.still || thing.kept || thing === this.vain || (isFood(thing.item) && !shiny(thing.item)) || (!lance && (thing.age < 1.5 || thing.by === being.id))) continue;
       const d = hypot(thing.x - me.x, thing.y - me.y);
       if (d > (lance ? 420 : 240)) continue;
       // Desarmado, uma lança no chão vale quase tudo.
@@ -521,7 +530,7 @@ export class Mind extends Society {
     }
     // Os novos e os curiosos pegam qualquer coisa só para ver o que é.
     if (!being.carry && !has(being.kind, 'rooted') && worst < 0.15 && drive < 0.6 && temper.curious + (1 - being.grown) * 0.4 > 0.5) for (const thing of scene.things) {
-      if (!thing.still || thing.kept || thing.by === being.id || thing.age < 6 || thing.item.type === 'spear' || thing.item.type === 'fruit' || thing.item.type === 'soul' || thing === this.vain) continue;
+      if (!thing.still || thing.kept || thing.by === being.id || thing.age < 6 || thing.item.type === 'spear' || isFood(thing.item) || thing.item.type === 'soul' || thing === this.vain) continue;
       const d = hypot(thing.x - me.x, thing.y - me.y);
       if (d < 150) put('fetch', (temper.curious - 0.3 + (1 - being.grown) * 0.3) * 0.5 * (1.1 - d / 170) * whim(being, 83, now, 0.06), null, thing);
     }
@@ -895,6 +904,16 @@ export class Mind extends Society {
       }
       case 'stalk': case 'hunt': case 'fight': if (t) this.chase(scene, t, dt); break;
       case 'eat': if (t) this.dine(t, now); break;
+      case 'tear': {
+        if (!t) break;
+        // Firma os pés e puxa, até o pedaço se soltar.
+        if (t.gap > 4) { this.go(t.x, t.y, 0.5); break; }
+        intent.to = null;
+        pose.crouch = 0.8;
+        pose.open = 0.4;
+        pose.shake = sin(now * 7) > 0 ? 1 : 0.2;
+        break;
+      }
       case 'court': {
         if (!t) break;
         // Chega de lado, ergue-se, abre o que tiver de abrir e balança; se o outro dança também, ficam os dois nisso.
@@ -1113,22 +1132,107 @@ export class Mind extends Society {
     const far = max(s.sight, 260);
     let best: typeof this.treat = null;
     let top = 0.04;
-    const rate = (fruit: Fruit | null, thing: Thing | null, kind: FruitKey, x: number, y: number) => {
+    const rate = (fruit: Fruit | null, thing: Thing | null, item: Food, x: number, y: number) => {
       const d = hypot(x - me.x, y - me.y);
-      if (d > far || (fruit ?? thing) === this.vain) return;
-      let k = ((0.5 + FRUITS[kind].food / 60) / (1 + d / 200)) * (1 + taste(me.being, kind)) * (0.85 + this.random() * 0.3) * (this.treat && (this.treat.fruit ?? this.treat.thing) === (fruit ?? thing) ? 1.3 : 1);
+      const want = craves(me.being.kind, item);
+      if (!want || d > far || (fruit ?? thing) === this.vain) return;
+      let k = ((0.5 + min(1, caloriesOf(item) / 60)) / (1 + d / 200)) * (1 + taste(me.being, keyOf(item))) * (0.85 + this.random() * 0.3) * (this.treat && (this.treat.fruit ?? this.treat.thing) === (fruit ?? thing) ? 1.3 : 1);
       for (const o of this.tracks.values()) if (o.threat > 0.15) k -= max(0, 1 - hypot(x - o.x, y - o.y) / 170) * o.threat * 1.4;
-      if (k > top) [best, top] = [{ fruit, thing, kind, x, y }, k];
+      if (k > top) [best, top] = [{ fruit, thing, item, want, x, y }, k];
     };
-    for (const f of scene.picks(s.legs)) if (f.ripe >= 1) rate(f, null, f.kind, f.x, f.y);
-    for (const t of scene.things) if (t.item.type === 'fruit' && t.still && !t.kept && !(s.legs.swim === 'no' && scene.land?.water(t.x, t.y - 4))) rate(null, t, t.item.of, t.x, t.y);
+    if (s.diet.fruit) for (const f of scene.picks(s.legs)) if (f.ripe >= 1) rate(f, null, { type: 'fruit', of: f.kind }, f.x, f.y);
+    for (const t of scene.things) if (isFood(t.item) && t.still && !t.kept && this.reachable(scene, t)) rate(null, t, t.item, t.x, t.y);
     return (this.treat = best);
   }
-  /** Comeu uma: procura outra, e pega gosto. */
-  treated(of?: FruitKey) {
+  private reachable(scene: Scene, t: Thing) {
+    return !(this.s.legs.swim === 'no' && scene.land?.water(t.x, t.y - 4));
+  }
+  /** Já tem a comida: agora é comê-la, ou levá-la a quem a espera. */
+  treated(_item?: Item) {
     this.treat = null;
     this.looked = 0;
-    if (of) relish(this.me.being, of, 0.05);
+    this.intent.since = -99;
+  }
+  /** Comeu: pega gosto. */
+  ate(item: Food) {
+    relish(this.me.being, keyOf(item), 0.05);
+  }
+  /** Comeria agora o que tem na mão? Ferido, come mesmo sem muita fome. O que é para outro, só se a própria fome apertar. */
+  peckish(item: Food): boolean {
+    const { being } = this.me;
+    if (this.stuffed || full(being) || !craves(being.kind, item)) return false;
+    if (this.ward && this.drive < 0.7 && craves(this.ward.life.badge.kind, item)) return false;
+    return this.drive >= 0.25 || being.life < fullLife(being) * 0.85;
+  }
+
+  /**
+   * Quem precisa de comida, entre os que vê: o que está curvado, mancando ou é filhote. Conta o quanto gosta dele, se é dos
+   * seus, e o jeito de cada um: o manso e leal ajuda até quem não conhece. Não sabe se é fome ou ferida: o corpo só mostra fraqueza.
+   */
+  private needy(): [Track, number] | null {
+    const { being } = this.me;
+    const { temper } = being;
+    const kindly = temper.tolerant > 0.6 && temper.fierce < 0.35 ? 0.3 : 0;
+    let best: [Track, number] | null = null;
+    for (const t of this.tracks.values()) {
+      const o = t.life;
+      if (o.dead || o.held || o.striking || t.sure < 0.4 || t.gap > 460 || t.threat > 0.35 || t.heat > 0.2 || t.prey > 0.25) continue;
+      const own = o.badge.kind === being.kind;
+      const care = max(0, t.like) + (own ? 0.15 : 0) + (being.pack && o.badge.clan === being.pack ? 0.2 : 0) + kindly * (0.4 + temper.loyal * 0.6);
+      const need = max(t.frail > 0.28 ? 0.25 + t.frail * 0.9 : 0, o.young && t.like > 0.4 ? 0.3 : 0);
+      const k = min(1, need) * min(1, care) * (0.45 + temper.loyal * 0.6);
+      if (care > 0.42 && k > 0.12 && k > (best?.[1] ?? 0)) best = [t, k];
+    }
+    return best;
+  }
+  /** Longe dos olhos, ainda se lembra por um tempo de quem deixou mal, e de onde ele estava. */
+  private worry: { about: [Track, number]; until: number } | null = null;
+  private recalled(now: number): [Track, number] | null {
+    const { worry } = this;
+    if (!worry) return null;
+    const [t] = worry.about;
+    if (now < worry.until && t.sure < 0.4 && this.tracks.get(t.life.badge.id) === t && !t.life.dead && t.threat < 0.35) return worry.about;
+    return (this.worry = null);
+  }
+  /** Comida para outro: busca o que ele come, no pé, no chão ou de um cadáver, e leva até ele. */
+  private provide(scene: Scene, dt: number, put: (act: Act, score: number, who?: Track | null, thing?: Thing | null, fruit?: Fruit | null) => void) {
+    const { me, s } = this;
+    const { being } = me;
+    this.ward = null;
+    if (has(being.kind, 'rooted') || being.grown < 0.5 || me.grip || me.captor) return;
+    const { carry } = being;
+    const found = this.worst < 0.35 && this.drive < 0.7 && scene.time > this.gave ? this.needy() ?? this.recalled(scene.time) : null;
+    if (found && found !== this.worry?.about) this.worry = { about: found, until: scene.time + 75 };
+    if (!found) {
+      // Uma comida que não é para ele, e para ninguém: larga.
+      if (isFood(carry) && !craves(being.kind, carry) && this.random() < dt / 12) this.sheds = true;
+      return;
+    }
+    const [t, k] = found;
+    const { kind } = t.life.badge;
+    const calm = (1 - this.worst) * (1 - min(0.8, this.drive * 0.8)) * (being.sated ? 0.2 : 1);
+    if (isFood(carry)) {
+      if (!craves(kind, carry)) return;
+      this.ward = t;
+      put('give', (0.35 + k * 0.6) * calm, t);
+      return;
+    }
+    const near = (x: number, y: number) => max(0, 1.05 - hypot(x - me.x, y - me.y) / 620);
+    const will = (0.22 + k * 0.6) * calm;
+    let [top, act] = [0.02, null as (() => void) | null];
+    const rate = (score: number, go: () => void) => { if (score > top) [top, act] = [score, go]; };
+    for (const q of this.tracks.values()) {
+      const o = q.life;
+      // Junto do corpo, o outro come sozinho.
+      if (!o.dead || q.sure < 0.12 || o.remains < 0.04 || o.badge.kind === being.kind || hypot(q.x - t.x, q.y - t.y) < 80 || !craves(kind, { type: 'meat', from: o.badge.kind, food: 1 })) continue;
+      rate(will * near(q.x, q.y), () => put('tear', top, q));
+    }
+    for (const q of scene.things) if (isFood(q.item) && q.still && !q.kept && q !== this.vain && craves(kind, q.item) && hypot(q.x - t.x, q.y - t.y) > 60 && this.reachable(scene, q)) rate(will * near(q.x, q.y), () => put('pick', top, null, q));
+    if (SPECIES[kind].diet.fruit) for (const f of scene.picks(s.legs)) if (f.ripe >= 1 && f !== this.vain) rate(will * near(f.x, f.y) * 0.95, () => put('pick', top, null, null, f));
+    act?.();
+    if (act) this.ward = t;
+    // Não sabe de comida nenhuma: entre um cuidado e outro, sai a procurar.
+    else put('roam', (0.2 + k * 0.7) * calm * whim(being, 91, scene.time, 0.06));
   }
   /** O que leva serve de agrado para ele? Comida, a quem come disso; coisa bonita, a quem é da sua espécie. */
   /**
@@ -1153,10 +1257,10 @@ export class Mind extends Society {
     const { badge, young, courting } = t.life;
     if (!carry) return false;
     // A um amigo de outra espécie, leva de vez em quando o que achou de bonito, ou uma fruta que lhe sobra.
-    if (badge.kind !== being.kind) return bondOf(being, badge.id).like > 0.5 && (carry.type === 'trinket' || (carry.type === 'fruit' && this.drive < 0.3)) && whim(being, 41, this.gave + badge.id, 1) > 0.3;
+    if (badge.kind !== being.kind) return bondOf(being, badge.id).like > 0.5 && (carry.type === 'trinket' || (isFood(carry) && craves(badge.kind, carry) > 0 && this.drive < 0.3)) && whim(being, 41, this.gave + badge.id, 1) > 0.3;
     const mine = young && bondOf(being, badge.id).like > 0.5;
     const pair = badge.id === being.mate || courting;
-    if (carry.type === 'fruit') return (this.s.diet.fruit ?? 0) > 0 && (mine || pair || (this.drive < 0.3 && t.frail > 0.3));
+    if (isFood(carry)) return craves(badge.kind, carry) > 0 && (mine || pair || (this.drive < 0.3 && t.frail > 0.3));
     return pair && shiny(carry);
   }
   /** Alguém com quem ele quer andar, mesmo não sendo do bando. */
@@ -1167,6 +1271,7 @@ export class Mind extends Society {
   /** O outro aceitou, ou não. */
   given(taken: boolean, now: number) {
     this.gave = now + (taken ? 25 : 60);
+    this.worry = null;
     const { who } = this.intent;
     if (taken && who) { feel(this.me.being, who.life.badge.id, { like: 0.08 }, now); this.says = 'happy'; }
     this.intent.since = -99;

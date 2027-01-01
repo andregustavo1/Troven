@@ -331,3 +331,11 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 - Há cores muito raras, cada raridade com a sua chance. Os filhos puxam aos pais; macho e fêmea têm diferenças, conforme a espécie.
 - O corpo muda com a vida: engorda, emagrece, e o que se quebra fica marcado para sempre, sem passar aos filhos.
 - *Decisões nossas:* os apex, únicos, e o pinguim do jogador guardam o desenho aprovado. O sexo só muda a aparência: por enquanto, não decide quem forma par.
+
+### Comida como item (do usuário; feita)
+- De barriga cheia ninguém come, nem o jogador nem as criaturas: param no meio, e o cadáver continua lá.
+- A fruta e a carne vão para a mão: o botão principal pega, outro toque come, o secundário larga. Os cadáveres se dividem em pedaços, mais quanto maior o bicho. Comida guardada demais apodrece e se desfaz.
+- Os bichos sabem o mesmo, e levam comida a quem está mal: os da mesma espécie, os do bando, os amigos; os de índole mansa, a qualquer um.
+- *Decisões nossas:* segurar o botão principal diante de alguém dá a comida; comer ferido ajuda a sarar um pouco; quem é desatento não repara em quem está mal.
+- Bandeiras do rei redesenhadas como pano de verdade. Os cipós que flutuavam viraram plantas que nascem do chão, uma por tipo de lugar (**decidido**).
+- X nos olhos dos mortos: pedido e retirado pelo usuário. Não fazer.

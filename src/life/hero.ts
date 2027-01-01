@@ -2,10 +2,10 @@ import { COMBAT, Combat, handOf, tipOf, type CombatControls, type CombatEvent } 
 import { weightOf } from '../damage';
 import { drawItem } from '../goods';
 import type { Sight } from '../gaze';
-import { shiny, type Item } from '../items';
+import { isFood, shiny, type Item } from '../items';
 import { STUN, type Harm } from '../living';
 import { PACE } from '../pace';
-import { juice } from '../paint/fruit';
+import { crumbs } from '../paint/meat';
 import { Player, SWIM, TUNING, type Controls, type PlayerEvent } from '../player';
 import type { Screen } from '../screen';
 import { HERO, Slug, type Gesture } from '../slug';
@@ -15,7 +15,7 @@ import { badgeOf, feel, fullLife, lanceIn, massOf, type Badge, type Being, type 
 import { felt, gait, jawOf, leftovers, stoopOf, suffer } from './blows';
 import { lanceHurt, lantern, tend } from './folk';
 import { GRIP, burden, hold, loadOf } from './grip';
-import { HUNGER, burn, carcass, eat, edible, fed, lack, mend, pace, reserveOf, rot, savor, spend } from './hunger';
+import { HUNGER, burn, carcass, eat, eats, edible, full, lack, mend, pace, reserveOf, rot, savor, spend, tear } from './hunger';
 import { gapOf, type Blow, type Haunt, type Life, type Outcome, type Sign, type Thing, type Weapon } from './life';
 import type { Mode } from './puppet';
 import { clamp, ease, type Part, type Zone } from './rig';
@@ -326,6 +326,13 @@ export class Hero implements Dweller {
       out.attackPressed = out.attackHeld = out.attackReleased = false;
       if (pad.attackHeld) {
         this.pressed += dt;
+        // Segurou a comida diante de alguém: estende a ele, em vez de comer.
+        if (deed.verb === 'eat' && deed.who && !deed.who.dead && this.pressed > HOLD && this.being.carry && hypot(pad.aimX, pad.aimY) < 0.5) {
+          this.meal = null;
+          this.hand(deed.who, this.being.carry);
+          this.deed = { verb: 'voice' };
+          this.open = false;
+        }
         this.speak(pad);
         if (this.pressed > HOLD && !this.grip) out.slow = true;
       } else {
@@ -425,6 +432,8 @@ export class Hero implements Dweller {
     }
     this.stow = -1;
     if (busy) return;
+    // Comida, o toque já larga: serve de isca, ou de agrado.
+    if (isFood(being.carry)) { this.lay(0, -6); return; }
     if (being.carry) {
       // Sem espaço na bolsa, um toque não joga nada fora.
       if (!being.bag.includes(null)) return;
@@ -467,13 +476,15 @@ export class Hero implements Dweller {
   /** O que o botão de ação faria agora. Com a lança na mão, é sempre ela. */
   private choose(): Deed {
     const { combat, player, being, stage } = this;
-    if (this.grip) return this.grip.dead && this.grip.being.flesh > 0 && edible(this.grip.being) ? { verb: 'eat', who: this.grip } : { verb: 'voice' };
+    if (this.grip) return this.grip.dead && this.grip.being.flesh > 0 && edible(this.grip.being) && !full(being) ? { verb: 'eat', who: this.grip } : { verb: 'voice' };
     if (combat.armed || combat.canPick) return { verb: 'stab' };
     const [x, y] = [player.x, player.y];
     if (this.bench?.offers(this)) return { verb: 'forge' };
     const { carry } = being;
     // Aberto, o mapa se fecha antes de qualquer outra coisa.
     if (this.reading) return { verb: 'map' };
+    // Comida na mão é para comer; segurando, diante de alguém, é para dar. De barriga cheia, só resta dar, ou largar.
+    if (isFood(carry) && !full(being) && eats(being.kind, carry)) return { verb: 'eat', who: this.ahead(GRASP.give) ?? undefined };
     if (carry && carry.type !== 'map') {
       const who = this.ahead(GRASP.give);
       if (who) return { verb: 'give', who };
@@ -489,14 +500,13 @@ export class Hero implements Dweller {
     }
     if (best) return best;
     if (carry?.type === 'map') return { verb: 'map' };
-    if (carry?.type === 'fruit' && fed(being) < 0.985) return { verb: 'eat' };
     for (const f of stage.fruits) {
       if (f.ripe < 1) continue;
       const d = hypot(f.x - x - player.facing * 3, (f.y - (y - 15)) * 0.72);
       if (d < GRASP.fruit && d < near) [best, near] = [{ verb: 'take', fruit: f }, d];
     }
     if (best) return best;
-    for (const l of stage.lives) if (l !== this && l.dead && l.being.flesh > 0 && edible(l.being) && gapOf(this, l) < GRASP.corpse) return { verb: 'eat', who: l };
+    for (const l of stage.lives) if (l !== this && l.dead && l.being.flesh > 0 && edible(l.being) && gapOf(this, l) < GRASP.corpse) return { verb: 'take', who: l };
     return { verb: 'voice' };
   }
   /** Distância até a lança caída, contada pela haste. */
@@ -521,12 +531,12 @@ export class Hero implements Dweller {
 
   /** O instante em que o botão desce. */
   private begin(deed: Deed) {
-    const { being } = this;
     if (deed.verb === 'forge') { this.bench!.use(this); return; }
     if (deed.verb === 'take') { this.grab(deed); return; }
     if (deed.verb === 'eat') {
-      this.meal = { from: deed.who ?? null, left: BITE * (deed.who ? 1 : 2) };
-      this.open = !!being.carry || !!deed.who;
+      const from = deed.who?.dead ? deed.who : null;
+      this.meal = { from, left: BITE * (from ? 1 : 2) };
+      this.open = true;
       return;
     }
     if (deed.verb === 'voice') this.voice('call', 1);
@@ -568,8 +578,6 @@ export class Hero implements Dweller {
       return;
     }
     if (deed.verb === 'give' && deed.who && carry) this.hand(deed.who, carry);
-    // Colheu e soltou logo: come ali mesmo.
-    if (deed.verb === 'take' && deed.fruit && tap && carry?.type === 'fruit' && fed(being) < 0.985) this.meal = { from: null, left: BITE * 2 };
   }
   private lay(vx: number, vy: number) {
     const { being, player, stage } = this;
@@ -593,14 +601,15 @@ export class Hero implements Dweller {
     if (this.combat.owned && !being.carry) this.combat.stowed = true;
   }
 
-  private grab({ thing, fruit }: Deed) {
+  private grab({ thing, fruit, who }: Deed) {
     const { being, stage, player, combat } = this;
     let item: Item | null = null;
     if (fruit) item = stage.pluck(fruit);
+    else if (who) item = tear(being, who.being);
     else if (thing && stage.take(thing, this)) item = thing.item;
     if (!item) return;
     this.noise = max(this.noise, 0.2);
-    const at = fruit ?? thing!;
+    const at = fruit ?? thing ?? { x: clamp(player.x + player.facing * 8, who!.x - who!.half, who!.x + who!.half), y: who!.y };
     if (item.type === 'spear') {
       const old = being.spear;
       being.spear = lanceIn(item);
@@ -618,7 +627,8 @@ export class Hero implements Dweller {
     being.carry = item;
     if (combat.owned) combat.stowed = true;
     stage.fx.sound('pickup', player.x, player.y, 0.7, 1.15);
-    if (item.type === 'fruit') stage.dust.spark(at.x, at.y, 5, 50, -PI / 2, 1.4, juice(item.of));
+    if (isFood(item)) stage.dust.spark(at.x, at.y, 5, 50, -PI / 2, 1.4, crumbs(item));
+    if (who) stage.fx.sound('chew', at.x, at.y, 0.35, 0.9);
   }
 
   /** Come o que está à frente, ou o que tem na mão. Do cadáver, um toque basta: segue comendo até ele se mexer. */
@@ -640,16 +650,16 @@ export class Hero implements Dweller {
       return;
     }
     const { carry } = being;
-    if (carry?.type !== 'fruit') { this.meal = null; return; }
+    if (!isFood(carry)) { this.meal = null; return; }
     if (this.chew <= 0) {
       this.chew = 0.3;
       stage.fx.sound('chew', player.x, player.y, 0.3, 1.5);
-      stage.dust.spark(mouth.x, mouth.y, 3, 40, -PI / 2, 1.2, juice(carry.of));
+      stage.dust.spark(mouth.x, mouth.y, 3, 40, -PI / 2, 1.2, crumbs(carry));
     }
     if (m.left > 0) return;
-    savor(being, carry.of);
-    if (FRUITS[carry.of].air) player.air = 1;
-    being.carry = null;
+    // O que não coube na barriga continua na mão.
+    if (savor(being, carry)) being.carry = null;
+    if (carry.type === 'fruit' && FRUITS[carry.of].air) player.air = 1;
     this.meal = null;
   }
 

@@ -417,7 +417,7 @@ function tree(p: Painter, t: { x: number; y0: number; y1: number; r: number }, r
 /** Pontas de galho com folhas, em cada plataforma viva. */
 function boughs(p: Painter, r: Dice) {
   const { land } = p.site;
-  for (const v of land.vines) if (r() < 0.6) leaves(p, v.x + between(r, -4, 4), v.y0 + 1, 8, 4, p.theme.cover.colors, floor(r() * 999), 5);
+  for (const v of land.vines) if (r() < 0.6 && v.root === undefined) leaves(p, v.x + between(r, -4, 4), v.y0 + 1, 8, 4, p.theme.cover.colors, floor(r() * 999), 5);
 }
 
 /** O que há dentro do esconderijo: uma cama, e uma luz pequena na entrada. */

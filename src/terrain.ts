@@ -15,7 +15,7 @@ const SURFACE = 2;
 const EPS = 0.01;
 
 /** Algo em que se sobe: cipó, corda, corrente, escada, haste de gelo. */
-export interface Vine { x: number; y0: number; y1: number }
+export interface Vine { x: number; y0: number; y1: number; /** Sem nada em cima que o segure, é uma planta: o chão de onde ela nasce. */ root?: number }
 
 /** O que um corpo precisa saber do lugar em que está. */
 export interface Land {

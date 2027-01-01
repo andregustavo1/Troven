@@ -1,14 +1,14 @@
-import type { Item } from '../items';
+import { isFood, type Item } from '../items';
 import type { Legs } from '../nav';
 import type { Terrain } from '../terrain';
-import { FALLEN, FRUITS, OVER, ROTS, type Fruit } from '../world/fruits';
+import { FALLEN, FRUITS, OVER, type Fruit } from '../world/fruits';
 import { DAY, type Sky } from '../world/sky';
 import { legsKey, placesOf } from '../world/spots';
 import { claimOf, massOf, might, type Being } from './being';
 import type { Genes } from './brood';
 import { growth, strain } from './climate';
 import { GRIP, loosen, type Tie } from './grip';
-import { spend } from './hunger';
+import { ages, spend } from './hunger';
 import type { Call, Clutch, Haunt, Life, Mark, Scene, Self, Thing } from './life';
 import type { Mind } from './mind';
 import { toward } from './senses';
@@ -407,6 +407,6 @@ export abstract class Ground<P extends Peer = Peer> implements Scene {
       // Passou do ponto. Com muitas no chão, murcha no pé mesmo.
       if (this.things.reduce((n, t) => n + +(t.item.type === 'fruit'), 0) < FALLEN) this.shed(f); else this.pluck(f);
     }
-    for (let i = this.things.length - 1; i >= 0; i--) { const t = this.things[i]!; if (t.item.type === 'fruit' && !t.kept && t.age > ROTS * DAY) this.things.splice(i, 1); }
+    for (let i = this.things.length - 1; i >= 0; i--) { const { item, kept } = this.things[i]!; if (isFood(item) && !kept && ages(item, dt)) this.things.splice(i, 1); }
   }
 }

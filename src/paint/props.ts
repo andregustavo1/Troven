@@ -8,7 +8,7 @@ import type { Theme, VineStyle } from './themes';
 /** O que se mexe sozinho: chamas, bandeiras, cipós, algas, fumaça, pingos. Cada um é desenhado a cada quadro. */
 
 type Put = (x: number, y: number, color: number) => void;
-const { sin, round, floor, abs, max, min } = Math;
+const { PI, sin, round, floor, abs, max, min } = Math;
 
 export const HEAT = [FLAME.deep, FLAME.red, FLAME.warm, FLAME.hot].map((c) => as(c, GLOW));
 
@@ -53,25 +53,47 @@ export function smoke(x: number, y: number, tall: number, color: number, speed =
   };
 }
 
-/** Pano preso num mastro (de lado) ou numa viga (pendurado). */
+const SHADE = pack('#140c16'), POLE = ramp('#3a2418 #6e4a2c #a8744a');
+
+/** Pano preso num mastro (de lado) ou pendurado de uma vara: grosso, de dobras fundas, com bainha e contorno. */
 export function cloth(x: number, y: number, long: number, wide: number, colors: Ramp, style: 'flag' | 'banner', torn: number, seed: number, mark?: (u: number, v: number) => number | null): Prop {
   const flag = style === 'flag';
+  // Três tons firmes de pano: o claro das cores é só o brilho da dobra.
+  const [deep, body] = [colors[0]!, colors[min(1, colors.length - 1)]!];
+  const tones = [blend(deep, SHADE, 0.45), deep, blend(deep, body, 0.55), body, blend(body, colors[colors.length - 1]!, 0.28)];
+  const edge = blend(deep, SHADE, 0.72);
+  const ends = (b: number) => (torn ? long * (1 - torn * wave(b / 2.3, seed)) : flag ? long : long - 5 + abs(b - (wide - 1) / 2) * (10 / wide));
   return {
     x: x - 6, y: y - 6, w: (flag ? long : wide) + 12, h: (flag ? wide : long) + 14,
     draw(put, time, wind) {
-      const blow = 0.6 + abs(wind);
-      for (let a = 0; a < long; a++) {
-        const t = a / long;
-        const swing = sin(time * (flag ? 5.2 : 1.7) * blow - a * (flag ? 0.42 : 0.16) + seed) * t * (flag ? 2.2 : 1.3) * blow;
-        const lit = Math.cos(time * (flag ? 5.2 : 1.7) * blow - a * (flag ? 0.42 : 0.16) + seed);
-        for (let b = 0; b < wide; b++) {
-          if (torn && a > long * (1 - torn * wave(b / 2.3, seed))) continue;
-          if (!torn && !flag && a > long - 4 && abs(b - (wide - 1) / 2) > (long - a) * (wide / 8)) continue;
-          const own = mark?.(flag ? a : b, flag ? b : a);
-          const edge = b === 0 || b === wide - 1;
-          const c = own ?? colors[max(0, min(colors.length - 1, round(1.7 + lit * 0.9 + (edge ? -0.9 : 0) - t * 0.3)))]!;
-          if (flag) put(round(x + a * (0.94 - (1 - blow) * 0.1)), round(y + b + swing + a * 0.12), c);
-          else put(round(x + b + swing), round(y + a), c);
+      const blow = 0.5 + abs(wind);
+      if (!flag) {
+        for (let b = -2; b < wide + 2; b++) { put(x + b, y - 2, POLE[2]!); put(x + b, y - 1, POLE[b & 3 ? 1 : 0]!); }
+        for (const b of [-3, wide + 2]) for (let v = -3; v <= 0; v++) put(x + b, y + v, GOLD[v === -3 ? 4 : 2]!);
+      }
+      for (let b = 0; b < wide; b++) {
+        const end = ends(b);
+        // As dobras descem com o pano e só caminham um pouco, com o vento.
+        for (let a = 0; a < end; a++) {
+          const t = a / long;
+          const last = a >= end - 1;
+          if (flag) {
+            const roll = time * 4.4 * blow - a * 0.42 + seed;
+            const fold = Math.cos(roll) * min(1, t * 3);
+            const rim = b === 0 || b === wide - 1 || last;
+            const k = 2.5 + fold * 1.1 - (b / wide) * 0.8;
+            put(round(x + a * (0.94 - (1 - min(1, blow)) * 0.1)), round(y + b + sin(roll) * t * 2 * min(1.4, blow) + a * 0.12), rim ? edge : mark?.(a, b) ?? tones[max(0, min(4, floor(k + dither(a, b))))]!);
+          } else {
+            const sway = sin(time * 1.1 * blow - a * 0.05 + seed) * t * t * 2.2 * min(1.6, blow);
+            const u = b / (wide - 1);
+            const fold = Math.cos(u * PI * 5 + seed + sway * 0.5 * t) * (0.35 + t * 0.65);
+            const rim = b === 0 || b === wide - 1 || last;
+            const hem = !torn && a >= end - 3;
+            const k = 2.4 + fold * 1.25 - (a < 3 ? 1.4 : 0) - u * 0.5;
+            const tone = tones[max(0, min(4, floor(k + dither(b, a))))]!;
+            const own = mark?.(b, a) ?? null;
+            put(round(x + b + sway), y + a, rim ? edge : hem ? GOLD[fold > 0 ? 3 : 2]! : own !== null ? (fold < -0.4 ? blend(own, SHADE, 0.3) : own) : tone);
+          }
         }
       }
     },
@@ -147,8 +169,76 @@ const VINES: Record<VineStyle, Ramp> = {
   root: ramp('#1d1a12 #3a3322 #5e5236 #8a7a50'), kelp: ramp('#123f3c #1f6b54 #3fa070 #93dc92'), sinew: ramp('#5a2c34 #8f4a48 #c07a68 #e6b494'), crystal: ramp('#176a58 #35b890 #8ff0c4 #e8fff4'),
 };
 
+/** As plantas que se escalam, uma por lugar: o talo, as folhas e o broto da ponta. */
+const PLANTS: Record<VineStyle, { stem: Ramp; leaf: Ramp; bud: Ramp; shape: 'broad' | 'thorn' | 'frond' | 'shard' }> = {
+  rope: { stem: ramp('#223a34 #3a6450 #649a74 #a4d0a0'), leaf: ramp('#264e42 #468064 #84bc90 #f4f9ff'), bud: ramp('#8a2f4c #e8607a #ffc0c8'), shape: 'broad' },
+  ice: { stem: ramp('#234a68 #3f7c9e #78b8ce #cdeef6'), leaf: ramp('#2f6890 #5fa6cc #aee0ee #ffffff'), bud: ramp('#4a3a9a #8a7ae8 #dcd4ff'), shape: 'broad' },
+  ivy: { stem: ramp('#26361a #456226 #74963a #b4cc64'), leaf: ramp('#1b4222 #32702e #5ea23e #b0e060'), bud: ramp('#a8501c #f09a3a #ffe08a'), shape: 'broad' },
+  root: { stem: ramp('#2c2118 #503a28 #7c5e3a #ac8c58'), leaf: ramp('#33284e #624484 #a070bc #e6bcf0'), bud: ramp('#2c6a6a #5fc0b0 #d0fff0'), shape: 'frond' },
+  kelp: { stem: ramp('#123f3c #1f6b54 #3fa070 #93dc92'), leaf: ramp('#14484a #248068 #4cb888 #b4f0b4'), bud: ramp('#8a2f5c #e8607a #ffb09a'), shape: 'frond' },
+  chain: { stem: ramp('#2c1a24 #523440 #84584e #bc8a68'), leaf: ramp('#4a2028 #8c3a30 #d0703a #ffc070'), bud: ramp('#a8281c #ff8a2a #ffe08a'), shape: 'thorn' },
+  sinew: { stem: ramp('#4a2430 #844442 #b87262 #e2b090'), leaf: ramp('#24484e #3f8c86 #7accb4 #d8fff0'), bud: ramp('#8a6a2a #e0b04a #fff0b0'), shape: 'thorn' },
+  crystal: { stem: ramp('#14584c #2a9a7c #6ce0b4 #d8fff0'), leaf: ramp('#1a7a68 #3cc89c #94f4cc #f0fff8'), bud: ramp('#6a3a9c #c080f0 #f8e0ff'), shape: 'shard' },
+};
+
+/** A planta nasce do chão e sobe: talo grosso de gomos, folhas firmes dos dois lados, que servem de degrau, e a ponta enrolada. */
+function stalk(v: Vine, theme: Theme, seed: number): Prop {
+  const { stem, leaf, bud, shape } = PLANTS[theme.vine];
+  const x = floor(v.x);
+  const top = round(v.y0);
+  const base = round(v.root!);
+  const long = base - top;
+  const cells: [number, number, number][] = [];
+  const glow = theme.vine === 'crystal';
+  const put = (dx: number, up: number, c: number) => cells.push([dx, up, glow ? as(c, GLOW) : c]);
+  const bend = (up: number) => round(sin(up * 0.045 + seed) * 1.2 * min(1, up / 30));
+  // As folhas primeiro: o talo passa na frente delas.
+  let side = seed & 1 ? 1 : -1;
+  for (let up = 9 + (seed % 5); up < long - 7; up += 10 + floor(chance(up, seed, 7) * 5)) {
+    const n = round((shape === 'thorn' ? 6 : 9) + chance(up, seed, 9) * 4 - (up / long) * 2);
+    const b = bend(up);
+    for (const s of chance(up, seed, 4) > 0.72 ? [side, -side] : [side]) for (let i = 1; i <= n; i++) {
+      const k = i / n;
+      const rise = shape === 'thorn' ? i * 0.55 : shape === 'shard' ? i * 0.8 : shape === 'frond' ? sin(k * 2.6) * 4 : sin(k * 2.2) * 4;
+      const thick = shape === 'thorn' ? (k < 0.5 ? 2 : 1) : shape === 'frond' ? 2 - +(k > 0.85) : max(1, round(sin(k * PI * 0.92) * 4.4));
+      for (let q = 0; q < thick; q++) put(b + s * (i + 1), up + round(rise) - q, leaf[q === 0 ? (k > 0.55 || i % 3 === 0 ? 3 : 2) : q === thick - 1 ? 0 : 1]!);
+      if (shape === 'frond' && i % 2) put(b + s * (i + 1), up + round(rise) - 3, leaf[1]!);
+    }
+    side = -side;
+  }
+  for (let up = 0; up < long; up++) {
+    const b = bend(up);
+    const left = long - up;
+    const half = up < 5 ? 3 - (up >> 1) * 0.5 : left < 12 ? 0.5 : up < long * 0.55 ? 1.5 : 1;
+    const knot = (up + seed) % 11;
+    const [l, r] = [-Math.ceil(half), floor(half)];
+    for (let i = l; i <= r; i++) put(b + i, up, stem[i === r && r > l ? 0 : knot === 0 ? 0 : knot === 1 ? 3 : i === l ? 2 : 1]!);
+    if (knot === 1 && left > 14) { put(b + l - 1, up, stem[1]!); put(b + r + 1, up, stem[0]!); }
+  }
+  // As raízes agarradas ao chão.
+  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { put(s * (2 + i), max(0, 2 - (i >> 1)), stem[s < 0 ? 2 : 1]!); if (i < 5) put(s * (2 + i), max(0, 1 - (i >> 1)), stem[0]!); }
+  if (top > 0) {
+    // A ponta se enrola, com um broto.
+    const b = bend(long - 1);
+    const s = seed & 2 ? 1 : -1;
+    for (const [i, j] of [[1, 1], [2, 2], [3, 2], [4, 1], [4, 0]] as const) put(b + s * i, long - 1 + j, stem[2]!);
+    for (const [i, j, c] of [[4, -1, 1], [3, -2, 1], [4, -2, 2], [5, -2, 0], [4, -3, 1], [3, -1, 0], [5, -1, 0]] as const) put(b + s * i, long - 1 + j, bud[c]!);
+  }
+  return {
+    x: x - 17, y: top - 4, w: 34, h: long + 4,
+    draw(put2, time, wind) {
+      for (const [dx, up, color] of cells) {
+        // Firme no pé; só o alto e as pontas das folhas cedem ao vento.
+        const s = (sin(time * 0.9 + v.x * 0.13 + up * 0.03) * 0.7 + wind * 0.9) * min(1, up / 70) + (abs(dx) > 5 ? sin(time * 1.7 + up) * 0.5 : 0);
+        put2(x + dx + round(s), base - 1 - up, color);
+      }
+    },
+  };
+}
+
 /** O cipó em que se sobe: o desenho é montado uma vez, e só balança. */
 export function vine(v: Vine, theme: Theme, seed: number): Prop {
+  if (v.root !== undefined) return stalk(v, theme, seed);
   const c = VINES[theme.vine];
   const cells: [number, number, number][] = [];
   const long = round(v.y1 - v.y0);

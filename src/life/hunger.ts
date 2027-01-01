@@ -1,6 +1,7 @@
-import { FRUITS, type FruitKey } from '../world/fruits';
-import { massOf, type Being } from './being';
-import { SPECIES } from './species';
+import { isFood, staleness, type Food, type Item } from '../items';
+import { FRUITS } from '../world/fruits';
+import { fullLife, massOf, type Being } from './being';
+import { SPECIES, type Kind } from './species';
 import { fatten } from './variety';
 
 /**
@@ -27,6 +28,8 @@ export const HUNGER = {
   bite: 0.085, graze: 0.016,
   /** Quanto da reserva custa sarar um corpo inteiro. */
   heal: 0.1,
+  /** Calorias de um pedaço cortado por um corpo pequeno, e quanto de um corpo inteiro se refaz com uma barriga cheia. */
+  cut: 55, nurse: 0.3,
 } as const;
 
 /** O que cada esforço custa a um corpo de massa 1: os de cima por segundo, na velocidade máxima; os outros, a cada vez. */
@@ -51,6 +54,7 @@ export function spend(b: Being, effort: Effort, amount = 1) {
 export function burn(b: Being, dt: number, asleep = false, harsh = 0) {
   b.fuel = max(0, b.fuel - HUNGER.idle * (asleep ? HUNGER.asleep : 1) * (1 + min(HUNGER.harsh, abs(harsh) * 1.1)) * SPECIES[b.kind].thrift * massOf(b) ** HUNGER.idleGrows * dt);
   fatten(b.build, fed(b), dt);
+  spoil(b, dt);
 }
 
 /** Quanto a fome já pesa, de 0 a 1: nada com mais de 20%, e daí para baixo cada vez mais. */
@@ -90,24 +94,65 @@ export const grazes = (b: Being) => { const { diet } = SPECIES[b.kind]; return m
 
 /** Come do cadáver por `dt` segundos; devolve quanto tirou dele. Vários podem comer do mesmo, e quem quiser larga pela metade. */
 export function eat(b: Being, from: Being, dt: number): number {
-  const full = reserveOf(b);
-  const got = min(from.flesh, full * HUNGER.bite * dt, full - b.fuel);
+  const whole = reserveOf(b);
+  // De barriga cheia, para: o resto fica para os outros.
+  const got = full(b) ? 0 : min(from.flesh, whole * HUNGER.bite * dt, whole - b.fuel);
   if (got <= 0) return 0;
   from.flesh -= got;
   b.fuel += got;
+  nurse(b, got);
   return got;
 }
 /** Pasta por `dt` segundos num lugar que ainda tem o que comer. */
 export function graze(b: Being, dt: number, plenty = 1) {
-  const full = reserveOf(b);
-  b.fuel = min(full, b.fuel + full * HUNGER.graze * plenty * dt);
+  if (full(b)) return;
+  const whole = reserveOf(b);
+  b.fuel = min(whole, b.fuel + whole * HUNGER.graze * plenty * dt);
 }
-/** Uma fruta, de uma vez só. Devolve quanto entrou; quem é só carnívoro não ganha nada. */
-export function savor(b: Being, of: FruitKey): number {
-  if (!SPECIES[b.kind].diet.fruit) return 0;
-  const got = min(FRUITS[of].food, reserveOf(b) - b.fuel);
+/** Quanto o corpo desta espécie aproveita isto, de 0 a 1. */
+export function eats(kind: Kind, item: Item): number {
+  const { diet } = SPECIES[kind];
+  return item.type === 'fruit' ? diet.fruit ?? 0 : item.type === 'meat' ? diet[SPECIES[item.from].made] ?? 0 : 0;
+}
+/** Quanto lhe apetece: carne dos seus, nada. */
+export const craves = (kind: Kind, item: Item) => (item.type === 'meat' && item.from === kind ? 0 : eats(kind, item));
+export const caloriesOf = (item: Food) => (item.type === 'fruit' ? FRUITS[item.of].food * (item.left ?? 1) : item.food);
+/** Come o que tem na mão ou na boca, até encher; verdadeiro se acabou com ele. O que não coube continua lá. */
+export function savor(b: Being, item: Food): boolean {
+  if (!eats(b.kind, item)) return false;
+  const all = caloriesOf(item);
+  const got = min(all, reserveOf(b) - b.fuel);
   b.fuel += got;
-  return got;
+  nurse(b, got);
+  if (all - got < max(3, all * 0.12)) return true;
+  if (item.type === 'fruit') item.left = (item.left ?? 1) * (1 - got / all); else item.food = all - got;
+  return false;
+}
+/** Comer ajuda quem está ferido a se refazer. */
+function nurse(b: Being, got: number) {
+  const full = fullLife(b);
+  if (b.life > 0 && b.life < full) b.life = min(full, b.life + full * HUNGER.nurse * (got / reserveOf(b)));
+}
+/** Não cabe mais nada? */
+export const full = (b: Being) => fed(b) > 0.985;
+/** Arranca um pedaço do cadáver: o tamanho é o da mordida de quem tira, e os corpos grandes dão muitos. */
+export function tear(b: Being, from: Being): Food | null {
+  if (!edible(from) || from.flesh <= 0) return null;
+  let food = min(from.flesh, max(HUNGER.cut, reserveOf(b) * 0.25));
+  // Uma lasca que sobraria vai junto.
+  if (from.flesh - food < food * 0.3) food = from.flesh;
+  from.flesh -= food;
+  return { type: 'meat', from: from.kind, food };
+}
+/** A comida que leva também envelhece; passada, desfaz-se. */
+export function spoil(b: Being, dt: number) {
+  if (isFood(b.carry) && ages(b.carry, dt)) b.carry = null;
+  for (const [i, item] of b.bag.entries()) if (isFood(item) && ages(item, dt)) b.bag[i] = null;
+}
+/** Verdadeiro quando apodreceu de vez. */
+export function ages(item: Food, dt: number): boolean {
+  item.age = (item.age ?? 0) + dt;
+  return staleness(item) >= 1;
 }
 /** O cadáver perde o valor com o tempo; verdadeiro quando não sobra nada. */
 export function rot(b: Being, dt: number): boolean {
