@@ -115,6 +115,19 @@ Tudo sai de uma vez, na mesma versão.
 | **Skraev** | O tempo passa mais devagar quando o jogador acerta o alvo. |
 | **Todas as outras, também as dos reis** | O agente que fizer a atualização inventa. O usuário só descobre jogando: **nunca contar a ele**, nem escrever aqui. |
 
+- **As habilidades que o agente inventar precisam ser fora da caixa e divertidas de jogar.** Nada genérico nem sem graça.
+
+**Nosso: como saber se uma habilidade serve**
+- **Muda o que o jogador faz, e não um número.** Ficam de fora: mais dano, mais vida, mais velocidade, menos fome, resistência a alguma coisa.
+- **Nasce do apex:** é algo que só ele fazia, roubado e usado do jeito de um pinguim. Quem lutou com ele reconhece.
+- **Tem jogada:** pede escolha, hora certa ou lugar certo, e serve para mais de uma coisa, na luta e na exploração.
+- **Combina com as outras** e com a lança, o bote, o deslize e o cipó, gerando truques que ninguém planejou.
+- **Sente-se na hora:** dá para ver e ouvir, e dá vontade de usar de novo só por diversão.
+- **É forte sem acabar com o jogo:** nenhuma resolve tudo sozinha nem torna outra inútil.
+- **Cabe nos botões de hoje:** nenhum botão novo na tela.
+- Inventar pelo menos três ideias por alma, ficar com a mais divertida e experimentá-la em jogo antes de seguir. Se parece de outro jogo qualquer, recomeçar.
+- O mesmo vale para as almas dos dois deuses (4.5) e dos apex das salas secretas (4.4).
+
 - **Quadrado ao lado da bolsa**, que aparece depois da primeira alma consumida. Aberto, mostra as que se tem, cada uma com uma descrição bem breve, em inglês, que dá o clima e não entrega o que ela faz. É uma exceção, a pedido, à regra de ícones em vez de palavras.
 
 - **Só o mundo novo apaga as habilidades**, e nele os apex voltam, já que apex não renasce.
