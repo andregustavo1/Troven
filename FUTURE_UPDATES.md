@@ -53,7 +53,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 
 ## Para o usuário decidir
 - [ ] O jeito e a velocidade do sem-rosto curvado, antes de levar aos outros gigantes.
-- [ ] Onde se acorda depois de morrer. Hoje, no território de pinguins conhecido mais perto: escolha nossa, que ele não confirmou.
+- [ ] Onde se acorda depois de morrer **sem ter dormido em nenhum abrigo**. Com abrigo, é nele (4.2). Sem, continua no território de pinguins conhecido mais perto: escolha nossa, que ele não confirmou.
 - [ ] As 17 lanças com a ponta mais fina e o cabo mais comprido. Gostou do desenho, mas não confirmou o tamanho.
 - [ ] O ritmo das lanças mais pesadas: passaram de um segundo entre golpes. Ficaram lentas demais?
 - [ ] As sugestões marcadas como **Nosso** nas atualizações acima.
@@ -146,6 +146,7 @@ Tudo sai de uma vez, na mesma versão.
 # 4.2 Karma e mundo mais vivo
 
 - [ ] Karma
+- [ ] Dormir em abrigo
 - [ ] Menos aglomeração, mais fome e mais caça
 - [ ] Menos carne em cada corpo
 - [ ] Mais bichos que comem fruta
@@ -177,6 +178,27 @@ Tudo sai de uma vez, na mesma versão.
 - Ao ganhar, a mesma animação sobe, curta, sem parar a luta; a de um apex é especial.
 - Espectador não tem corpo, ninguém o percebe e ele não mexe em nada. O mundo continua andando. Pode recomeçar pela pausa, sempre com confirmação: o mundo nunca se apaga sozinho.
 - Karma e fim de jogo vão no mundo guardado e na nuvem. Mundo que já existe continua, com karma 3, sem aumentar `ERA`.
+
+## Dormir em abrigo
+
+**Decidido**
+- O jogador pode **deitar e dormir como os outros**. Num **abrigo**, dorme para passar a noite, e é ali que ele **renasce** dali em diante.
+- Enquanto dorme, **o tempo passa num timelapse bem rápido**.
+- **Nada impede uma criatura de vir e atacar durante o sono.** Ele acorda, e o timelapse para.
+
+**Nosso**
+- *Por que aqui:* anda junto com o karma. Cada morte custa caro, e escolher onde renascer vira parte da exploração.
+- **Onde:** deitar, em qualquer chão firme, pelo mesmo gesto de sempre; passar o tempo e marcar o renascer, só em abrigo. Abrigo é o que o mundo já tem de coberto e protegido, reconhecido pelo lugar, sem placa nem ícone de longe.
+- **Marcar:** vale assim que ele pega no sono, e só o último abrigo conta. Um sinal discreto no lugar mostra que é o dele. Sem abrigo marcado, acorda como hoje, no território de pinguins conhecido mais perto.
+- **O timelapse é o mundo de verdade andando depressa,** e não um corte: céu, luz e clima correm, e os bichos da sala passam, dormem e caçam diante dele. O resto do mundo anda junto, com as mesmas regras.
+- **Acorda sozinho** quando amanhece, e de dia dorme só um pouco. Também acorda quando quiser, com um toque.
+- **Acorda assustado** com golpe, barulho forte ou alguém chegando perto demais. Quem se aproxima com cuidado pode não acordá-lo a tempo. O tempo volta ao normal antes do primeiro golpe ou junto com ele, nunca depois: ninguém morre dentro do timelapse sem poder reagir.
+- **Dormir gasta fome** e cura devagar, como em todos. De barriga vazia, nada sara. Acorda com fome, e com muita fome mal dorme.
+- **Os outros o leem dormindo** como leem qualquer um: presa fácil para o caçador, e os amigos podem dormir por perto ou avisar do perigo. Abrigo cheira a quem mora nele: pode já ter dono, e o dono pode voltar.
+- **O que fica com ele:** dormir não guarda itens. Ao morrer, eles continuam ficando no lugar da morte, e o karma cai igual.
+- Se o abrigo marcado estiver ocupado por algo perigoso na hora de renascer, ele acorda na saída segura mais próxima.
+- **Cuidado com o desempenho:** o timelapse pede muitas contas por segundo no iPhone. Se pesar, ele fica um pouco menos rápido, e não corta o que os bichos fazem.
+- Testes: dormir e acordar de manhã, renascer no abrigo, ser atacado dormindo e poder reagir, mundo igual ao de quem ficou acordado, fome no fim, fechar o app no meio do sono.
 
 ## Menos aglomeração, mais fome e mais caça
 
