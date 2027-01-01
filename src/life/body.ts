@@ -678,6 +678,16 @@ export class Body {
     return true;
   }
   /** Anda sem entrar na rocha: o meio não passa, e os lados o afastam dela. */
+  /** Um corpo morto na água: perde o embalo e desce devagar até o fundo. Diz se já pousou. */
+  founder(dt: number): boolean {
+    const low = this.y + this.tall / 2;
+    const rests = this.land.solid(this.x, low + 1);
+    this.vx += -this.vx * ease(3, dt);
+    this.vy += ((rests ? 0 : 22) - this.vy) * ease(rests ? 20 : 2, dt);
+    if (!rests || abs(this.vx) > 3) this.drift(dt, false);
+    return rests && abs(this.vx) < 3;
+  }
+
   private drift(dt: number, wet: boolean) {
     const { land } = this;
     const shut = (x: number, y: number) => land.solid(x, y) || (wet && land.fluid(x, y) === 0);

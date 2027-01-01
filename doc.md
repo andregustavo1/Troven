@@ -2372,7 +2372,7 @@ Alguns desses eventos acordam os maiores predadores do mundo (parte 17).
 | Inseto, planta, minério, luz | Cada um no seu lugar: no ar, no chão, nas paredes, perto do que brilha |
 | Fruta | Nove tipos, cada região com as suas |
 
-**Cadáver** é comida para quem chegar: dá para dividir, arrastar, guardar e brigar por ele. Com o tempo perde o valor e some.
+**Cadáver** cai e não se mexe mais: quem morre no ar desaba, quem morre na água desce até o fundo. É comida para quem chegar: dá para dividir, arrastar, guardar e brigar por ele. Com o tempo perde o valor e some.
 Pedra, neve e luz não alimentam ninguém ao morrer.
 
 **Fruta** cresce, amadurece, cai e apodrece. O pé esvaziado leva dias para dar outra. Há uma do fundo d’água que devolve o ar a quem
