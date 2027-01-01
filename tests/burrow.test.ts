@@ -20,8 +20,25 @@ describe('entrar num túnel', () => {
   for (const side of [1, -1] as const) {
     it(`correndo contra a boca, sem soltar o direcional desde longe (${side})`, () => expect(mouth(side, 90).go({ axis: side, aimX: side })).toBe(true));
     it(`pulando contra ela (${side})`, () => expect(mouth(side, 40).go({ axis: side, aimX: side, jumpPressed: true, jumpHeld: true })).toBe(true));
-    it(`parado na boca, para cima ou para baixo (${side})`, () => {
-      for (const aimY of [-1, 1]) { const m = mouth(side, 0); m.go({}, 0.1); expect(m.go({ aimY })).toBe(true); }
+    it(`parado bem na boca, segurando para cima; um toque, ou para baixo, não entra (${side})`, () => {
+      const m = mouth(side, 0);
+      m.go({}, 0.1);
+      expect(m.go({ aimY: -1 }, 0.12)).toBe(false);
+      expect(m.go({ aimY: 1 })).toBe(false);
+      m.go({}, 0.1);
+      expect(m.go({ aimY: -1 })).toBe(true);
+    });
+    it(`um pouco longe da boca, para cima, reto ou em diagonal, não entra (${side})`, () => {
+      for (const far of [8, 12, 15, -8, -12]) { const m = mouth(side, far); m.go({}, 0.1); expect(m.go({ aimY: -1 }), `${far}`).toBe(false); }
+      const m = mouth(side, 14);
+      m.go({}, 0.1);
+      expect(m.go({ axis: side * 0.45, aimX: side * 0.45, aimY: -0.9 })).toBe(false);
+    });
+    it(`ainda longe, apontar para ela não o puxa: entra só ao chegar (${side})`, () => {
+      const m = mouth(side, 15);
+      m.go({}, 0.1);
+      expect(m.go({ axis: side, aimX: side })).toBe(true);
+      expect(Math.abs(m.h.player.x - m.h.stage.haunts.at(-1)!.x)).toBeLessThan(9);
     });
   }
   it('agarrado num cipó ao lado da boca, apontando para ela; subir e descer não entra', () => {

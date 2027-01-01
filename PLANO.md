@@ -475,3 +475,6 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 - **Comida segue a regra dos outros itens:** um toque guarda na bolsa, segurar larga. Cai a regra antiga, em que o toque largava.
 - **Versão no lugar de patch**, com o número discreto na tela de pausa. *Nosso:* a conta começa no mapa da 3.0 e soma um a cada publicação.
 - Olho dos pinguins partido e buracos em chapéus: o desenho perdia pontos quando o corpo era grande ou inclinado.
+
+### Versão 3.16: túnel sem querer (do usuário)
+- **Entrar em túnel tinha ficado fácil demais:** de longe, um toque para cima já entrava. *Nosso:* só encostado na boca e empurrando contra ela; para cima, só parado bem nela e segurando um pouco; para baixo deixou de entrar.
