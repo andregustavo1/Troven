@@ -52,8 +52,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - **Agarrar cadáver ou criatura.**
 
 ## Para o usuário decidir
-- [ ] O esquadrão negro encontra um filho das trevas: ataca ou evita?
-- [ ] Os quatro podem virar amigos do jogador?
+- [ ] Os apex também ficam incapacitados antes de morrer?
 - [ ] O jeito e a velocidade do sem-rosto curvado, antes de levar aos outros gigantes. **Ele pediu para ser lembrado disto.**
 - [ ] As sugestões marcadas como **Nosso** nas atualizações acima.
 
@@ -397,6 +396,7 @@ Tudo sai de uma vez, na mesma versão.
 - [ ] Criaturas curiosas
 - [ ] Trocas
 - [ ] Lanternas vivas
+- [ ] Incapacitação
 - [ ] O esquadrão negro
 
 ## Portas e salas secretas
@@ -452,6 +452,28 @@ Tudo sai de uma vez, na mesma versão.
 - Come pouco. Com muita fome, a luz enfraquece, mas ela não morre presa ao dono.
 - Trocar de lanterna deixa a outra no chão: só há um lugar.
 
+## Incapacitação
+
+**Decidido**
+- Uma **pré-morte**: em vez de morrer na hora, o derrotado fica **deitado, se arrastando**.
+- **Recupera-se sozinho** depois de 30 a 60 segundos. **Alguém da mesma espécie pode ajudar** a levantar mais rápido.
+- **Qualquer dano num incapacitado, por menor que seja, mata.** Só então caem a carne e os itens.
+- Chega junto com o esquadrão negro, que prefere incapacitar a matar.
+
+**Nosso**
+- **Vale para todos os bichos,** como toda regra do jogo, perto e longe do jogador. Quem caça para comer termina o serviço; quem só se defendia costuma ir embora.
+- **O tempo depende do corpo:** 30 s para os pequenos, 60 s para os grandes. Com ajuda, cai para menos da metade, e quem ajuda fica parado e exposto.
+- **No chão:** arrasta-se devagar, sem atacar, pular, comer nem trocar de item, e pode procurar um canto ou entrar num túnel. Arrastar-se não machuca.
+- **Levanta fraco**, com pouca vida e mancando. Derrubado de novo logo em seguida, morre direto, para a luta não se repetir sem fim.
+- **Não passa por ela quem morre de fome, frio, afogado, na lava ou engolido.** Quem é derrubado dentro d'água boia, e quem voa cai.
+- **O golpe que derruba não é o mesmo que mata:** um golpe que acerta várias vezes, ou o veneno que continua, não pode matar antes de o derrubado ter uma chance.
+- **Karma e barra de luz e trevas:** conta quem mata, e não quem derruba. Derrubar e ir embora não dá nada.
+- **Filhotes e fracos** derrubados chamam os seus. Cada espécie ajuda do seu jeito, e algumas não ajudam ninguém.
+- Vê-se no corpo e no jeito de se arrastar, nunca confundido com cadáver, sono ou submissão. Sem barra nem relógio na tela.
+- **A tela do jogador** escurece um pouco nas beiradas e clareia conforme ele se recupera.
+- **Cuidado:** menos gente morre, e a comida dos carniceiros diminui. Medir duas semanas de mundo e ajustar junto com a fome e a carne da 4.2. Brigas entre iguais continuam terminando em morte na maioria das vezes.
+- Testes: recuperar sozinho e com ajuda; o menor dano mata; itens e carne só caem na morte; fechar o app no chão e voltar; longe e perto dão o mesmo resultado.
+
 ## O esquadrão negro
 
 **Decidido**
@@ -462,7 +484,11 @@ Tudo sai de uma vez, na mesma versão.
 - São tão fortes quanto os predadores comuns, muito ágeis, inteligentes e técnicos.
 - **Cada um luta num estilo, e os quatro se completam.** São entrosados, e raramente se acertam sem querer.
 - **Evitam qualquer briga com um apex:** sabem que poderiam ganhar, mas que teriam baixas.
-- Aceitam **trocas**.
+- Aceitam **trocas**, e oferecem principalmente **equipamento**, que é a especialidade deles.
+- **Quem mata demais vira alvo:** passou de uma quantidade considerável de mortes, eles perseguem até **incapacitar**, e aí param.
+- **Preferem incapacitar a matar**, seja quem for.
+- **Com o jogador, cada um na sua.** Não viram companheiros de missão, mas podem se seguir por amizade, como outras criaturas, com um **vínculo especial** por serem da mesma espécie.
+- **Evitam os filhos das trevas**, como evitam os apex.
 - **Quem morre não nasce de novo.**
 - Quem está com a **alma das trevas ativa** é julgado uma ameaça ao mundo, e eles atacam (vale a partir da 4.5). Com ela adormecida, não.
 
@@ -474,10 +500,13 @@ Tudo sai de uma vez, na mesma versão.
   - um fica longe, arremessa e escolhe a hora;
   - um cerca por trás, fecha a fuga e socorre quem caiu.
 - **Trabalham juntos:** revezam o ataque, não entram na linha da lança do outro, cobrem quem recua e mudam o plano quando um está ferido. Com um a menos, lutam de outro jeito e guardam luto.
-- **Protegem sem exterminar:** ferem e espantam, e só matam se o predador insistir. Ninguém pode morrer de fome por causa deles: deixam em paz quem caça para comer uma espécie que tem de sobra, e entram quando a presa é de uma espécie rara por ali, um filhote ou alguém sem chance.
+- **Protegem sem exterminar:** ferem e espantam, e no máximo incapacitam. Só matam quem insiste depois de já ter sido derrubado, ou quem está com a alma das trevas ativa. Ninguém pode morrer de fome por causa deles: deixam em paz quem caça para comer uma espécie que tem de sobra, e entram quando a presa é de uma espécie rara por ali, um filhote ou alguém sem chance.
 - **Como sabem quem é mais fraco:** pelo que se vê e pelo que viram nas andanças, como todos. Não leem o total de bichos do mundo.
 - Comem frutas e cadáveres, para não caçar quem defendem. Sentem fome, frio e dano como todos.
-- Caçar por fome não os irrita, nem no jogador. Maldade repetida, sim: matar sem comer, filhotes, os mais fracos.
+- **O que conta como matar demais:** só as mortes que eles viram, ou cujo rastro encontraram, pois ninguém lê a conta do outro. Caçar por fome e se defender pesam pouco; matar sem comer, filhotes e os mais fracos pesam muito. O peso some aos poucos, com dias sem matar à toa.
+- A perseguição é lida no corpo deles antes do primeiro golpe. Vale para qualquer bicho que mate demais, e não só para o jogador. Cumprida, a conta com aquele volta ao zero.
+- Derrubado por eles, o jogador não perde itens. O perigo é ficar no chão com outros bichos por perto.
+- O equipamento que trocam sai do que carregam e juntam pelo caminho: lanças, materiais difíceis e lanternas.
 - **A alma ativa se percebe por fora**, por um sinal no corpo que some quando ela adormece: eles reagem ao sinal, não ao jogador. Adormeceu, param de caçá-lo, mas ficam desconfiados por um tempo.
 - Não têm filhotes nem herdeiros. Não contam como apex: não têm aura, alma nem reino.
 - Andam longe do jogador também, com a mesma cabeça. Encontrá-los é raro.
