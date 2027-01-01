@@ -521,3 +521,27 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 - Só "mundo novo" apaga as habilidades.
 - Peça lendária nunca se destrói, porque só existe uma.
 - O rei passa a deixar as duas peças no lugar da lança pronta que deixa hoje.
+
+### Atualização da exploração, depois da das almas (em planejamento, nada feito)
+**Do usuário:**
+- **Karma, só do jogador:** 7 pontos. Cada morte tira 1, além dos itens, com uma animação do karma descendo, inspirada em Rain World. Morrer com o último é o fim: resta
+  recomeçar ou ver o mundo como espectador, só nas áreas já abertas. Matar predador dá 1; frágil por natureza, presa ou pacífico, nada; debilitado conta normal; apex enche tudo.
+- **Segredos, quebra-cabeças e portas** que se abrem com itens específicos. **Ruínas com vestígios** do que aconteceu. Mais detalhes de personalidade no mundo.
+- **Cenário que reage:** pegadas na neve, lama e areia; marcas de garra, lança, fogo e laser depois das lutas; plantas que se fecham quando alguém chega (já desenhadas);
+  mato que balança; lugares que mudam com o clima e o tempo.
+- **Apex Gods, do bem (em cima) e do mal (o oni, embaixo):** cada um com região, salas e criaturas novas; mantêm o equilíbrio entre os dois lados, podem ser mortos e são um pouco
+  mais difíceis que os outros apex.
+- **Lanternas vivas**, de 5 a 10 variações: seguem o dono, o reconhecem e ocupam o lugar da lanterna.
+- **Menos bichos amontoados**, com o mundo ainda vivo; referência: Rain World.
+- **Bonecos de neve e slugpenguins são melhores amigos;** o rei chega a defender os que estão em perigo.
+- **Nem todo bicho come carne:** alguns passam a comer e procurar fruta, com um pouco mais de fruta no mundo. O boneco de neve só come fruta.
+- **Trocas com algumas espécies**, sistema completo.
+
+**Medido (três sementes, sem jogador):** o mundo começa com uns 365 bichos em 116 salas e chega a uns 475 em dois dias; salas com 8 ou mais passam de 3 para umas 17.
+
+**Sugestão nossa, à espera dele:**
+- O karma abre caminho: cheio, para o deus do bem; baixo, para o oni. Aparece só ao morrer, na pausa e nessas portas, com símbolo próprio.
+- Aglomeração: menos gente no começo e crescimento contido; só espécie de bando anda junta; mais salas vazias. Medir duas semanas, pelo risco de extinção.
+- Matar um dos deuses desequilibra o mundo para o lado do outro. Marcas somem com chuva, neve e tempo, e caçador segue pegada. Nada de sangue.
+- Ao morrer, a lanterna viva espera junto do corpo.
+- Publicar em quatro partes: cenário e vida; karma; segredos, trocas e lanternas; os dois deuses.
