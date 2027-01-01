@@ -496,14 +496,21 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 
 ### Próxima atualização: pontas, almas e lendárias (em planejamento, nada feito)
 **Do usuário:**
-- **A ponta precisa ter utilidade**, e o crafting se fecha com ela.
-- **As almas são consumidas pelo jogador** e dão um buff vitalício; não vão mais na lança. **O buff só vale para o jogador**: exceção, a pedido, à regra de
-  que ele é só mais um animal.
-- **Armas lendárias.** Materiais e armas lendários têm um efeito diferente no chão e borda dourada na bolsa. **Almas são materiais lendários.**
+- **Cabo** é peso e ritmo; a **ponta** ganha utilidade. São três: **cortar** (quebra partes mais rápido), **esmagar** (tonteia e empurra mais) e **fisgar** (crava
+  no arremesso e atrasa). Perfurar foi recusada.
+- **As almas são consumidas pelo jogador** e dão uma habilidade que **dura mesmo depois da morte** e **só vale para o jogador**: exceção, a pedido, à regra de que
+  ele é só mais um animal. O motivo: os apex são fortes, e o pinguim, fraco; habilidade roubada e fora da caixa entra. Cada uma depende do seu apex.
+  - **Spear Master** (*nosso:* o Spearkin, `zagaia`): lança infinita. Arremessa a que segura sem ficar sem ela; não duplica: as que caem ou acertam se desintegram depois de um tempo.
+  - **Skraev:** o tempo passa mais devagar quando o jogador acerta o alvo.
+  - As outras ficam em aberto, à espera das ideias dele.
+- **Quadrado ao lado da bolsa**, depois da primeira alma consumida: aberto, mostra as que se tem, cada uma com uma descrição bem breve, que dá só o clima e não
+  entrega o que ela faz. Exceção, a pedido, à regra de ícones em vez de palavras; em inglês, como todo texto do jogo.
+- **Cada apex deixa dois materiais lendários**, um para o cabo e outro para a ponta da sua lança lendária (o do rei dos pinguins faz a lança dele).
+- Materiais e armas lendários têm um efeito diferente no chão e borda dourada na bolsa. **Almas são materiais lendários.**
+- Tudo sai de uma vez, na mesma atualização.
 
 **Sugestão nossa, à espera dele:**
-- Cabo é peso e ritmo; ponta é o que acontece quando acerta: perfurar (casca), cortar (partes), esmagar (tontura), fisgar (crava e atrasa). Mesmo dano em todas,
-  e vale para todo pinguim de lança. Material continua sem queimar nem congelar.
-- Alma muda o que o jogador consegue fazer, não só dano ou vida, e aparece no corpo. Dura até morrer, quando fica junto do corpo; poucas de cada vez.
-- Cada apex deixa também um pedaço único do corpo, material lendário: forjado, vira a lança lendária, com comportamento só dela.
-- Ordem: pontas, almas, lendárias.
+- Mesmo dano nas três pontas, e os outros pinguins de lança também têm o efeito. Material comum continua sem queimar nem congelar.
+- No chão, brilho dourado que sobe devagar. O círculo do item na mão muda de cor, para o dourado significar só lendário.
+- As habilidades somam sem limite, e só "mundo novo" as apaga.
+- O que a lança lendária faz quando cabo e ponta são do mesmo apex, e o que acontece ao misturá-los.
