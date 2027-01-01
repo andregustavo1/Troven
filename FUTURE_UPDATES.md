@@ -12,6 +12,8 @@ Este arquivo não tem segredos: o que o usuário quer descobrir jogando fica só
 | 2 | [Exploração, parte 1: karma, mundo mais vivo, caçadas e gigantes](#parte-1-karma-mundo-mais-vivo-caçadas-e-gigantes) | planejada |
 | 3 | [Exploração, parte 2: segredos, trocas e lanternas vivas](#parte-2-segredos-trocas-e-lanternas-vivas) | ideias fechadas, falta detalhar |
 | 4 | [Exploração, parte 3: os dois deuses](#parte-3-os-dois-deuses) | ideias fechadas, falta detalhar |
+| 5 | [Coisas que caem e rolam](#3-coisas-que-caem-e-rolam) | pedida, sem data |
+| — | [O que ficou para trás](#4-o-que-ficou-para-trás) | defeitos, polimento e perguntas em aberto: resolver entre uma atualização e outra |
 
 ---
 
@@ -141,6 +143,7 @@ Sai em três partes. Karma e mundo mais vivo saem juntos, primeiro (decisão do 
 - A presa precisa ter resposta: despistar quebrando a linha de visão, subir, entrar em túnel, nadar, ficar quieta no escuro, largar comida.
 - Vale igual entre os bichos e contra o jogador: nenhuma cabeça sabe quem ele é. Ao entrar numa sala fugindo, o caçador chega alguns instantes depois, pela mesma porta, sem surgir de repente.
 - Funciona perto (`Stage`) e longe (`Field`), e uma caçada pode passar de um para o outro no meio.
+- **Cuidado, já testado:** fazer quem tem fome caçar muito mais extinguia várias espécies em poucos dias. A caçada deve ficar mais longa, e não só mais frequente.
 - **Riscos:** mais mortes podem extinguir espécies, e o jogador pode nunca ter descanso. Medir duas semanas de mundo, antes e depois, junto com a mudança da aglomeração.
 - Testes: seguir por três salas ou mais, procurar antes de largar, desistir por cada motivo, o mesmo perto e longe, e presa que consegue despistar.
 
@@ -220,13 +223,15 @@ Sai em três partes. Karma e mundo mais vivo saem juntos, primeiro (decisão do 
 
 - [ ] Segredos, quebra-cabeças e portas
 - [ ] Ruínas com vestígios
+- [ ] Criaturas curiosas
 - [ ] Trocas
 - [ ] Lanternas vivas
 
 **Decidido**
 - **Segredos, quebra-cabeças e portas** que se abrem com itens específicos.
 - **Ruínas com vestígios** do que aconteceu.
-- **Trocas com algumas espécies**, sistema completo.
+- **Criaturas curiosas** investigando o que foi abandonado (pedido na lista da 3.0).
+- **Trocas com algumas espécies**, sistema completo. Antes, as trocas com os pinguins tinham ficado de lado por enquanto: confirmar se eles entram.
 - **Lanternas vivas**, de 5 a 10 variações: seguem o dono, o reconhecem e ocupam o lugar da lanterna.
 
 **Nosso**
@@ -248,6 +253,73 @@ Sai em três partes. Karma e mundo mais vivo saem juntos, primeiro (decisão do 
 
 **Nosso**
 - Matar um deles desequilibra o mundo para o lado do outro.
+
+---
+
+# 3. Coisas que caem e rolam
+
+- [ ] Árvores que caem, pedras que rolam, estruturas que desabam
+
+**Decidido**
+- Fica para uma atualização própria: há prioridades antes.
+
+**Nosso**
+- Vão junto os objetos de empurrar, derrubar ou usar de cobertura e o cenário que quebra em luta, por serem a mesma mecânica.
+- Gigante que quebra plataforma fina ou estalactite por onde não cabe, sugestão da conversa sobre o sem-rosto, caberia aqui. O usuário não a escolheu.
+
+---
+
+# 4. O que ficou para trás
+
+Coisas que já estão no jogo e falta resolver, conferir ou lapidar. Resolveu uma, apagar a linha daqui.
+
+## Equilíbrio do mundo
+- [ ] **Regiões esgotadas** por um tempo depois de grandes eventos (do usuário).
+- [ ] **Espécies invasoras** que prejudicam as populações locais (do usuário).
+- [ ] **O ecossistema se autorregular** (do usuário). Espécies de poucos indivíduos ainda somem: na última medição, de 0 a 2 das 81 em duas semanas de mundo, e já foram mais. Falta medir períodos bem mais longos.
+- [ ] Ver se os apex morrem na medida certa: no começo, quase nunca morriam; depois, chegaram a sumir 2 ou 3 em duas semanas.
+- [ ] Brigas entre dois bichos muito resistentes demoram demais.
+
+## Defeitos conhecidos
+- [ ] Alguns bichos ainda se enroscam em cantos apertados de água.
+- [ ] O sem-rosto ainda trava em umas 2 de cada 100 viagens, em cantos com água ou terreno muito quebrado. O canto da foto do usuário não foi reproduzido.
+- [ ] O sem-rosto circula por menos salas do que antes: ver se vale alargar passagens. No maior tamanho dele, a coroa encosta um pixel na pedra quando o teto é o mais baixo.
+- [ ] Ao trocar de sala, ainda aparece de uma vez quem chega carregando alguém e quem não cabe na passagem.
+- [ ] A troca de sala do jogador pode engasgar, se a próxima ainda não está pronta.
+- [ ] Uma sala alagada do pântano ficou escura e vazia demais: conferir como está hoje.
+
+## Guardar e nuvem
+- [ ] **Avisar na tela quando o aparelho não conseguir salvar.** Hoje falha calado, e o mundo ocupa boa parte do espaço que o iPhone dá ao app.
+- [ ] "Esqueci a senha": não existe.
+- [ ] Recuperar pelo próprio jogo um mundo da reserva. Hoje, só à mão.
+- [ ] O envio do diário para a nuvem só foi testado com uma nuvem simulada: conferir com uma conta de verdade.
+
+## Conferir num iPhone de verdade
+Nada disto foi testado por nós fora do navegador do computador.
+- [ ] Fluidez e calor: sala cheia, Skraev, criatura enorme virando, acerto pelo desenho e aura perto de um apex grande.
+- [ ] Toque: pulo parado (sai ao soltar), tempo de armar o bote, entrada nos túneis.
+- [ ] Teclado na tela da conta.
+- [ ] Sons de ouvido: regiões, vozes dos bichos e pancadas. Só foram medidos.
+
+## Conferir na tela
+Funcionam nos testes, mas faltou ver bem em jogo.
+- [ ] Filhotes, namoro e ninhos.
+- [ ] Emboscada e caça em grupo.
+- [ ] Bicho levando a alma de um apex como troféu.
+- [ ] Todos os apex lutando, cada um na sua sala.
+- [ ] Animação de cada criatura encostada em paredes e objetos, e vida debaixo d'água.
+
+## Arquivado
+Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pedir.**
+- **Parry.** Era pouco usado. Ideias de quando existia: devolver a força do golpe no acerto seguinte; atordoar por mais tempo.
+- **Agarrar cadáver ou criatura.**
+
+## Para o usuário decidir
+- [ ] O jeito e a velocidade do sem-rosto curvado, antes de levar aos outros gigantes.
+- [ ] Onde se acorda depois de morrer. Hoje, no território de pinguins conhecido mais perto: escolha nossa, que ele não confirmou.
+- [ ] As 17 lanças com a ponta mais fina e o cabo mais comprido. Gostou do desenho, mas não confirmou o tamanho.
+- [ ] O ritmo das lanças mais pesadas: passaram de um segundo entre golpes. Ficaram lentas demais?
+- [ ] As sugestões marcadas como **Nosso** nas atualizações acima.
 
 ---
 

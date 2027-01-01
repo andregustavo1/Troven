@@ -8,9 +8,9 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Aventura num mundo vivo, no espírito de Rain World: regiões ligadas para todos os lados, bichos com cabeça própria e um
   mundo que anda sozinho e fica guardado no aparelho. O pinguim nasce sem lança, junta os materiais e a faz na forja do templo.
 - Como tudo funciona e quem é cada criatura: `ECOSSISTEMA.md` (os segredos ficam só na última parte). Mudou uma regra ou uma espécie, mudar lá também.
-- O que está decidido, e o que falta depois do piloto, está em `PLANO.md`: ler antes de falar do rumo do jogo, e anotar lá
+- O que está decidido está em `PLANO.md`: ler antes de falar do rumo do jogo, e anotar lá
   cada decisão nova, separando o que o usuário decidiu do que é só sugestão.
-- As próximas atualizações, em detalhe e na ordem, estão em `FUTURE_UPDATES.md`: decisão nova sobre elas vai para lá, e o que for publicado passa para o `PLANO.md`. Sem segredos.
+- As próximas atualizações, em detalhe e na ordem, e tudo o que ficou por resolver ou lapidar estão em `FUTURE_UPDATES.md`: decisão nova sobre elas vai para lá, e o que for publicado passa para o `PLANO.md`. Sem segredos.
 - O protótipo de combate de antes está no commit `6c60c47`; o jogo de chefes, no `301684a`. Não trazer nada de volta sem
   pedido; quando houver, buscar lá em vez de refazer.
 - **O jogador é só mais um animal.** Fome, dano, peso, frio e regras valem igual para todos, e nenhuma cabeça sabe quem é o
