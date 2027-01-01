@@ -149,13 +149,13 @@ export class Stage extends Ground<Dweller> {
   }
 
   /** Um caminho, se ainda couber uma busca neste passo. */
-  path(from: { x: number; y: number }, to: { x: number; y: number }, legs: Legs): { legs: Leg[]; whole: boolean } | null | undefined {
+  path(from: { x: number; y: number }, to: { x: number; y: number }, legs: Legs, shun?: readonly { x: number; y: number }[]): { legs: Leg[]; whole: boolean } | null | undefined {
     if (this.searches < 1) return undefined;
     this.searches--;
     // Aonde não se chega não se procura com a mesma vontade de novo.
     const key = `${legs.jump}:${legs.tall}:${legs.swim}:${this.nav.tile(to.x, to.y) >> 2}`;
     const failed = (this.vain.get(key) ?? -99) > this.time - 8;
-    const found = this.nav.path(from, to, legs, failed ? 500 : 4200);
+    const found = this.nav.path(from, to, legs, failed ? 500 : 4200, shun);
     if (!found?.whole) this.vain.set(key, this.time);
     return found;
   }

@@ -38,6 +38,8 @@ export interface Puppet {
   ny: number;
   /** Posturas, de 0 a 1, já amaciadas. */
   crouch: number;
+  /** Curvado para passar num teto baixo, de 0 a 1: só os gigantes que sabem fazer isso. */
+  bow: number;
   raise: number;
   fear: number;
   open: number;

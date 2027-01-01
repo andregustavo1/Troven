@@ -122,7 +122,7 @@ export class Actor implements Dweller {
     this.think = stage.random() * 0.2;
     this.p = {
       x, y, vx: 0, vy: 0, facing: this.body.facing, mode: this.body.mode, land, size: being.size, heft: being.heft, time: chance(being.seed, 5) * 50, seed: being.seed & 0xffff, nx: 0, ny: -1,
-      crouch: 0, raise: 0, fear: 0, open: 0, lie: 0, rear: 0, stretch: 0, shake: 0, scratch: 0, preen: 0, wall: 0, roof: 99, look: null, strike: null, stun: 0, dead: false, wince: 0, harm: {}, scars: being.scars, wet: 0, wind: 0, trait: being.trait, beat: 0, life: 1,
+      crouch: 0, bow: 0, raise: 0, fear: 0, open: 0, lie: 0, rear: 0, stretch: 0, shake: 0, scratch: 0, preen: 0, wall: 0, roof: 99, look: null, strike: null, stun: 0, dead: false, wince: 0, harm: {}, scars: being.scars, wet: 0, wind: 0, trait: being.trait, beat: 0, life: 1,
     };
     this.limbs();
     if (being.died !== null) {
@@ -677,6 +677,8 @@ export class Actor implements Dweller {
     for (const a of this.attacks) {
       if (a.in ? !a.in.includes(body.mode) : body.mode === 'climb') continue;
       if (gap < a.near * 0.9 || gap > this.reach(a)) continue;
+      // Curvado, não tem espaço para investir nem para erguer as mãos: sobra o golpe rente ao chão.
+      if (body.bow > 0.35 && (a.kind === 'charge' || a.by === 'ground' || a.kind === 'leap')) continue;
       const level = abs(dy) < (this.tall + o.tall) / 2 + 8;
       if (body.mode === 'ground' && !level && a.by !== 'shot' && a.kind !== 'leap' && a.by !== 'hand') continue;
       if ((a.kind === 'charge' || a.by === 'ground') && (body.mode === 'ground' ? abs(o.foot - body.foot) > 16 && !(a.by === 'ground' && this.underfoot(a, o)) : body.mode !== 'swim')) continue;
@@ -776,7 +778,7 @@ export class Actor implements Dweller {
       if (w.age < w.time && !(a.kind === 'leap' && w.age > 0.12 && body.mode === 'ground')) return;
       w.phase = 'rest';
       w.age = 0;
-      w.time = (a.rest * (0.85 + stage.random() * 0.3)) / pace(this.being);
+      w.time = (a.rest * (0.85 + stage.random() * 0.3)) / pace(this.being) * (1 + body.bow * 0.7);
       return;
     }
     body.halt();
@@ -927,7 +929,7 @@ export class Actor implements Dweller {
     if (b.how === 'quake') part = 'leg' in being.limbs || this.boxes.some((z) => z.part === 'leg') ? 'leg' : 'body';
     // Atento, ele quase sempre escapa de uma mordida por pouco: leva só o raspão. Dormindo, tonto ou definhando, não.
     const known = b.from ? this.mind.tracks.get(b.from.badge.id) : null;
-    const dodged = b.how === 'body' && b.from !== null && b.from.weapon !== 'aimed' && !!known && known.sure > 0.5 && this.stun <= 0 && !this.captor && !this.mind.asleep && stage.random() < slip(being, this.mass, b.from.bulk, this.body.limp);
+    const dodged = b.how === 'body' && b.from !== null && b.from.weapon !== 'aimed' && !!known && known.sure > 0.5 && this.stun <= 0 && !this.captor && !this.mind.asleep && stage.random() < slip(being, this.mass, b.from.bulk, this.body.bow > 0.35 ? 0.5 : this.body.limp);
     const hurt = felt(being, b.hurt, b.how, part, dodged);
     const { share, weight, changed } = suffer(being, hurt, part, stage.random);
     this.flash = 0.08;
@@ -1434,12 +1436,15 @@ export class Actor implements Dweller {
     const reach = this.half + 5;
     const h = this.tall * 0.35;
     p.wall = land.solid(this.x + reach, this.y - h) ? 1 : land.solid(this.x - reach, this.y - h) ? -1 : 0;
+    if (this.s.legs.stand) this.duck(dt);
+    p.bow = body.bow;
     let roof = 99;
     for (let d = 0; d < 60; d += 4) if (land.solid(this.x, this.y - this.tall / 2 - d)) { roof = d; break; }
     p.roof = roof;
     if (!this.dead && !swing && p.mode === 'ground') {
       // Sob um teto baixo ele se encolhe antes de bater nele; de cara na parede, para e ergue a frente para olhar por cima.
-      const tight = clamp(1 - roof / (4 + this.tall * 0.28), 0, 1);
+      // Quem se curva de corpo inteiro já cuidou disso, e não pode parecer que se rende.
+      const tight = this.s.legs.stand ? 0 : clamp(1 - roof / (4 + this.tall * 0.28), 0, 1);
       // Quem passa raspando por alguém abaixa um pouco do lado dele; quanto maior o outro, mais.
       let brush = 0;
       for (const l of stage.lives) if (l !== this && !l.dead && l.hidden < 0.6 && abs(l.x - this.x) < l.half + this.half && abs(l.y - this.y) < (l.tall + this.tall) / 2) brush = max(brush, clamp(l.bulk / (this.bulk + l.bulk), 0.15, 0.9));
@@ -1465,6 +1470,37 @@ export class Actor implements Dweller {
       }
     }
   }
+
+  /** Um gigante mede o teto de onde está e de logo adiante, e se curva só o que precisa, antes de bater nele. */
+  private duck(dt: number) {
+    const { body, being } = this;
+    const { land } = this.stage;
+    let want = 0;
+    if (!this.dead && body.mode === 'ground' && this.gone <= 0) {
+      const full = this.s.legs.stand! * 8 * being.size * 0.95;
+      const least = this.s.legs.tall * 8;
+      const ahead = body.facing * (10 + min(16, abs(body.vx) * 0.5));
+      let free = full;
+      for (const dx of [-12, 0, 12, ahead, ahead * 1.7]) {
+        // Parede não é teto: só conta o que tem vão por baixo.
+        if (land.solid(body.x + dx, body.y - least * 0.55)) continue;
+        for (let h = least * 0.55; h < free; h += 4) if (land.solid(body.x + dx, body.y - h)) { free = h; break; }
+      }
+      want = clamp((full - free) / (full - least), 0, 1);
+    }
+    const was = body.bow;
+    body.late = max(0, want - was - 0.12);
+    body.bow = abs(want - was) < 0.01 ? want : was + (want - was) * ease(want > was ? 5.5 : 2.6, dt);
+    if (body.bow < 0.25 || this.dead) return;
+    // O esforço: as costas raspam na pedra e soltam pó, e a espada arrasta no chão.
+    if (body.speed > 4 && (this.scrape -= dt * (0.5 + body.speed / 30)) <= 0) {
+      this.scrape = 0.5 + this.stage.random() * 0.7;
+      const x = body.x + (this.stage.random() - 0.5) * 20;
+      for (let h = 24; h < 100; h += 4) if (land.solid(x, body.y - h)) { this.stage.dust.burst(x, body.y - h + 5, 2, 14, PI / 2); break; }
+      this.stage.fx.sound('step', this.x, this.foot, 0.3, 0.45);
+    }
+  }
+  private scrape = 0;
 
   private squeeze = 0;
   private peek = 0;

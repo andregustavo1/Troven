@@ -2,7 +2,7 @@ import { hypot } from '../fast';
 import { plan } from '../world/atlas';
 import { chance } from '../world/random';
 import { DAY } from '../world/sky';
-import { exitsOf } from '../world/spots';
+import { leavesOf } from '../world/spots';
 import { STILL, type Intent, type Mood } from './acts';
 import { bondOf, claimOf, feel, fullLife, massOf, regard, whim } from './being';
 import { adult, grow, ripe, ripen } from './brood';
@@ -442,7 +442,7 @@ export abstract class Society extends Senses {
     }
     let best: string | null = null;
     let top = 0;
-    const open = exitsOf(this.s.legs, being.room);
+    const open = leavesOf(this.s.legs, being.room);
     for (const { to } of scene.haunts) if (to && to !== best && inside(to) && !this.shunned(to, scene.time) && (open.includes(to) || scene.way(being, to) === to)) {
       const kindly: number = range ? 1 : bound(being) ? (plan(to).region === plan(being.home).region ? 1 : 0.12) : being.role ? 1 : this.s.homes[plan(to).region] ? 1 : 0.3;
       const lure: number = being.places[to] ? max(0.05, 0.9 + worthOf(being, to, hunger) * 1.4) : 0.55 + temper.curious;

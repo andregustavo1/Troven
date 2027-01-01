@@ -432,7 +432,7 @@ const BODIES: Record<BodyKey, Species> = {
     mass: 4, life: 118, walk: 32, run: 116, legs: { ...large, tall: 6, jump: 44, leap: 140 }, temper: mood(0.95, 0.65, 0.5, 0.35, 0.3), diet: { meat: 1 }, hours: 'night', gifts: ['lamp'],
     attacks: [claw(5, 20), spit('flame', 3.6, 210, { count: 2 }), slam(5)], homes: { bones: 1 }, voice: ['wail', 0.55], gives: ['osso', 'chifre'], half: 10, tall: 68 }),
   semrosto: dream('semrosto', [coat('#5a1424', '#ffc84a', '#ff5a4a', '#22242e', '#7a8296'), coat('#14245a', '#e0e8ff', '#5aa0ff', '#2e2a22', '#968a7a')], {
-    mass: 6, life: 136, walk: 34, run: 124, legs: { ...large, tall: 6, jump: 42, leap: 130 }, temper: mood(1, 0.6, 0.3, 0.45, 0.5), diet: { meat: 0.6, ore: 0.8 },
+    mass: 6, life: 136, walk: 34, run: 124, legs: { ...large, tall: 6, stand: 10, jump: 42, leap: 130 }, temper: mood(1, 0.6, 0.3, 0.45, 0.5), diet: { meat: 0.6, ore: 0.8 },
     attacks: [claw(6.5, 40, { by: 'hand', r: 9 }), charge(6, 260, 170), slam(6)], homes: { ruins: 1 }, voice: ['stone', 0.7], gives: ['ouro', 'ferro'], half: 11, tall: 64 }),
   fenix: dream('fenix', [coat('#8a1a14', '#ff9a2a', '#ff4a1a', '#c83a1a', '#fff08a'), coat('#142a8a', '#4ad0ff', '#6affff', '#3a1ac8', '#c0f0ff')], {
     mass: 3, life: 112, walk: 40, run: 190, legs: { ...wing, tall: 4, wide: 2, lava: true }, rest: 'fly', temper: mood(1, 0.55, 0.4, 0.4, 0.4), diet: { meat: 0.6, ore: 0.5 }, gifts: ['lamp'], rain: -0.8,

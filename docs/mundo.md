@@ -35,6 +35,9 @@ pixels. Sala a sala: [tabelas/salas.md](tabelas/salas.md).
 - **Portas** nas beiras, para os lados, para cima e para baixo. Lado sem passagem é paredão inteiro.
 - **Quedas d'água** ligam salas por onde se nada.
 - Na água, quem boia fica na superfície; só passa por baixo d'água quando não há outro jeito de sair (fundo, debaixo de pedra, poço fechado). Quem sobe paredes nada até uma e se agarra. Entalado, qualquer um recua e procura outro caminho.
+- **Gigante em lugar apertado** (protótipo, só no sem-rosto): `stand`, em `legs`, é a altura dele de pé (10 tijolos); `tall` (6) é o mais baixo por onde passa curvado. Chão de teto baixo custa 2,4 vezes mais na conta do caminho, e ele prefere o aberto.
+  Não entra onde não há volta (`free` e `loop`, em `src/nav.ts`); já preso num buraco, pula até 90 de altura só para sair. Entalado no chão, recua 0,8 s e evita aquele ponto por 25 s (`retreat`, em `src/life/body.ts`).
+  Longe do jogador, usa só salas de que volta pela mesma porta; se já está numa sem saída, força a passagem (`leavesOf`, em `src/world/spots.ts`).
 - Corpo morto debaixo de uma pedra desliza até a superfície aberta mais próxima, e ali para de vez.
 - **Tocas** cortam caminho entre salas distantes; bichos grandes não cabem. A boca nunca fica no caminho de quem só atravessa a
   sala: está num canto sem saída, num nicho da parede, num vão debaixo do chão ou num monte na ponta de um patamar. Os bichos também

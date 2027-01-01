@@ -220,6 +220,11 @@ tranco, nas faíscas e no som.
 - A mordida usa a boca desenhada, e pega a parte mais próxima dela.
 - A pisada acerta também quem nada aos pés de quem pisa. Quem erra o mesmo golpe várias vezes seguidas passa a preferir outro.
 
+### Curvado num teto baixo
+
+Só o sem-rosto, por enquanto (`duck`, em `src/life/actor.ts`). Curva-se de 0 a 1, conforme o vão, antes de chegar ao teto. Todo curvado, anda a 38% do passo, raspa as costas na pedra e solta pó.
+Não investe nem bate no chão, descansa até 1,7 vez mais depois de um golpe e escapa menos das mordidas. A área de acerto acompanha o desenho, então a cabeça fica baixa. Não se confunde com a submissão: para os outros, ele não está se rendendo.
+
 ### Ponto fraco, partes e tontura
 
 - Cada bicho define o seu ponto fraco (na maioria, a cabeça). Onde as zonas se sobrepõem, vale o ponto fraco.
@@ -591,6 +596,9 @@ pixels. Sala a sala: tabelas/salas.md.
 - **Portas** nas beiras, para os lados, para cima e para baixo. Lado sem passagem é paredão inteiro.
 - **Quedas d'água** ligam salas por onde se nada.
 - Na água, quem boia fica na superfície; só passa por baixo d'água quando não há outro jeito de sair (fundo, debaixo de pedra, poço fechado). Quem sobe paredes nada até uma e se agarra. Entalado, qualquer um recua e procura outro caminho.
+- **Gigante em lugar apertado** (protótipo, só no sem-rosto): `stand`, em `legs`, é a altura dele de pé (10 tijolos); `tall` (6) é o mais baixo por onde passa curvado. Chão de teto baixo custa 2,4 vezes mais na conta do caminho, e ele prefere o aberto.
+  Não entra onde não há volta (`free` e `loop`, em `src/nav.ts`); já preso num buraco, pula até 90 de altura só para sair. Entalado no chão, recua 0,8 s e evita aquele ponto por 25 s (`retreat`, em `src/life/body.ts`).
+  Longe do jogador, usa só salas de que volta pela mesma porta; se já está numa sem saída, força a passagem (`leavesOf`, em `src/world/spots.ts`).
 - Corpo morto debaixo de uma pedra desliza até a superfície aberta mais próxima, e ali para de vez.
 - **Tocas** cortam caminho entre salas distantes; bichos grandes não cabem. A boca nunca fica no caminho de quem só atravessa a
   sala: está num canto sem saída, num nicho da parede, num vão debaixo do chão ou num monte na ponta de um patamar. Os bichos também
@@ -2255,6 +2263,10 @@ Com várias pernas ou asas, cada uma conta sozinha: ele manca, ou cai, para o la
 - Golpe forte, com ele livre, o faz recuar; não duas vezes seguidas. No meio de um ataque a dor nunca o interrompe.
 - Com pouca vida, ofega, curva a cabeça e vai se desfazendo.
 
+### Gigantes em lugar apertado
+
+Por enquanto só o sem-rosto; depois, todos os grandes. Num teto baixo ele se curva (`Puppet.bow`), com esforço que se vê, e passa devagar e vulnerável. A pose não se parece com a do aviso nem com a de submissão, e o desenho inteiro precisa caber no vão. Abaixo do mínimo, não entra.
+
 ### Boneco de neve
 
 | Parte | Vida | Ferida | Quebrada |
@@ -3321,7 +3333,7 @@ Figura alta, de cabeça em camadas e braços longos. Mora no fundo do pântano, 
 
 ##### Sem-rosto
 
-Guerreiro de armadura e manto, sem rosto. Guarda as ruínas da guerra. Golpes longos e investida.
+Guerreiro de armadura e manto, sem rosto. Guarda as ruínas da guerra. Golpes longos e investida. Alto demais para muitos tetos, curva-se e passa devagar, apoiado na mão e arrastando a espada: é quando fica mais exposto.
 
 - **Porte e papel:** grande, come de tudo. Come minério, carne.
 - **Jeito:** destemido. Vive sozinho; é de qualquer hora; anda, mergulha.

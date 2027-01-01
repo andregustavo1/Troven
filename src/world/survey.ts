@@ -35,7 +35,7 @@ export function survey(id: string): string {
     haunts.forEach((e, k) => {
       // Uma saída apertada, que só chega a ela mesma, não conta: a sala de verdade está do outro lado.
       if (!usable[k] || done.has(k) || (!e.to && inside > 2)) return;
-      const got = nav.reach({ x: e.x, y: e.y }, legs);
+      const got = legs.stand ? nav.loop({ x: e.x, y: e.y }, legs) : nav.reach({ x: e.x, y: e.y }, legs);
       const near = (x: number, y: number) => {
         const [c, r] = [Math.floor(x / T), Math.floor(y / T)];
         for (let j = Math.max(0, r - 2); j <= Math.min(land.rows - 1, r + 2); j++) for (let i = Math.max(0, c - 2); i <= Math.min(land.cols - 1, c + 2); i++) if (got[j * land.cols + i]) return true;
