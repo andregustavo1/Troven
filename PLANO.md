@@ -495,3 +495,17 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 
 ### Versão 3.20 (do usuário)
 - **A bolsa tem borda escura independente do fundo.**
+
+### Próxima atualização: pontas, almas e lendárias (em planejamento, nada feito)
+**Do usuário:**
+- **A ponta precisa ter utilidade**, e o crafting se fecha com ela.
+- **As almas são consumidas pelo jogador** e dão um buff vitalício; não vão mais na lança. **O buff só vale para o jogador**: exceção, a pedido, à regra de
+  que ele é só mais um animal.
+- **Armas lendárias.** Materiais e armas lendários têm um efeito diferente no chão e borda dourada na bolsa. **Almas são materiais lendários.**
+
+**Sugestão nossa, à espera dele:**
+- Cabo é peso e ritmo; ponta é o que acontece quando acerta: perfurar (casca), cortar (partes), esmagar (tontura), fisgar (crava e atrasa). Mesmo dano em todas,
+  e vale para todo pinguim de lança. Material continua sem queimar nem congelar.
+- Alma muda o que o jogador consegue fazer, não só dano ou vida, e aparece no corpo. Dura até morrer, quando fica junto do corpo; poucas de cada vez.
+- Cada apex deixa também um pedaço único do corpo, material lendário: forjado, vira a lança lendária, com comportamento só dela.
+- Ordem: pontas, almas, lendárias.
