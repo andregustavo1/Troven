@@ -117,6 +117,7 @@ Tudo sai de uma vez, na mesma versão.
 
 - **A aura que enfraquece:** um dos apex tem uma aura que deixa **lento e frágil** quem está perto. A alma dele dá isso ao jogador: **quem chega perto com intenção assassina, ou entra em combate com ele, fica lento e fragilizado**. De qual apex é, só em `docs/segredos.md`: **nunca contar ao usuário**.
 - **As habilidades que o agente inventar precisam ser fora da caixa e divertidas de jogar.** Nada genérico nem sem graça.
+- **Não têm limites: são OP, cada uma de um jeito diferente, e pronto.** Nada de enfraquecê-las por equilíbrio, resistência de apex, espera ou custo.
 - **Quadrado ao lado da bolsa**, que aparece depois da primeira alma consumida. Aberto, mostra as que se tem, cada uma com uma descrição bem breve, em inglês, que dá o clima e não entrega o que ela faz. É uma exceção, a pedido, à regra de ícones em vez de palavras.
 
 - **Só o mundo novo apaga as habilidades**, e nele os apex voltam, já que apex não renasce.
@@ -134,18 +135,18 @@ Tudo sai de uma vez, na mesma versão.
 - **Tem jogada:** pede escolha, hora certa ou lugar certo, e serve para mais de uma coisa, na luta e na exploração.
 - **Combina com as outras** e com a lança, o bote, o deslize e o cipó, gerando truques que ninguém planejou.
 - **Sente-se na hora:** dá para ver e ouvir, e dá vontade de usar de novo só por diversão.
-- **É forte sem acabar com o jogo:** nenhuma resolve tudo sozinha nem torna outra inútil.
+- **É OP do seu jeito:** cada uma quebra uma regra do jogo diferente, e por isso uma não faz a outra perder a graça.
 - **Cabe nos botões de hoje:** nenhum botão novo na tela.
 - Inventar pelo menos três ideias por alma, ficar com a mais divertida e experimentá-la em jogo antes de seguir. Se parece de outro jogo qualquer, recomeçar.
 - O mesmo vale para as almas dos dois deuses (versão 9) e dos apex das salas secretas (versão 8).
 
 **Nosso: a aura que enfraquece**
-- **Frágil** é levar um pouco mais de dano e cambalear mais fácil. **Lento** pega o passo e a retomada entre golpes, e nunca o aviso do golpe, que não muda. O pulo mantém a altura.
+- **Frágil** é levar bem mais dano e cambalear fácil. **Lento** pega o passo e a retomada entre golpes, e nunca o aviso do golpe, que não muda. O pulo mantém a altura.
 - **Intenção assassina é o que se vê:** avançar mostrando ataque, caçar, armar o bote ou golpear. Quem só passa, foge, brinca ou é amigo não sente nada.
 - Cresce em um ou dois segundos dentro do alcance e some logo depois de sair dele ou desistir da briga. Não se acumula.
 - No apex, pega também o jogador, com a mesma regra: dá para chegar perto em paz, e a luta se vence entrando e saindo.
 - Vê-se no corpo de quem a sofre: curva-se, pesa o passo, e a cor perde o viço. Sem ícone nem número.
-- Os outros apex sentem menos. Os bichos percebem que enfraqueceram, e os espertos recuam para lutar de longe.
+- Pega qualquer um por inteiro, também os outros apex e os deuses.
 
 ## O novo rei
 
