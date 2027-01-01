@@ -419,7 +419,7 @@ export class Game implements Fx {
       if (!isFood(t.item) && beat < 0.09) { const [gx, gy, r] = [t.x + ((t.x * 7) % 5) - 2, y - (t.root && t.item.type === 'spear' ? 7 : 2), beat < 0.03 || beat > 0.06 ? 1 : 2]; for (let k = -r; k <= r; k++) { plot(gx + k, gy, '#ffffff', 0.9); plot(gx, gy + k, '#ffffff', 0.9); } }
     }
     // Os maiores atrás, os caídos antes de todos.
-    const order = [...stage.lives].filter((l) => l !== hero).sort((a, b) => +b.dead - +a.dead || b.bulk - a.bulk);
+    const order = [...stage.lives, ...stage.leaving].filter((l) => l !== hero).sort((a, b) => +b.dead - +a.dead || b.bulk - a.bulk);
     // O desenho de um só nunca derruba o quadro inteiro.
     for (const l of order) {
       try { l.draw(screen, ink); } catch (error) { mishap(error); }

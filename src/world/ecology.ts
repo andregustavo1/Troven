@@ -321,6 +321,7 @@ export class World implements Realm {
     const g = this.ground(to);
     const door = g.haunts.find((h) => h.to === from) ?? g.haunts[0]!;
     this.put(who, to, door.x, door.y, mind);
+    if (g === this.stage && !tow) this.stage.lives.find((l) => l.being === who)?.emerge?.(this.stage.outward(door));
     this.bind(tow, g);
   }
   /** O do jogador acaba de entrar numa sala: quem atravessou preso a ele chega junto. */

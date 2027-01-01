@@ -106,6 +106,9 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
   ursos polares, criaturas normais, menores que os chefes de antes; o Urso Rei e o Skraev, apex. O desenho delas é o aprovado de lá (`wolf-art.ts`, `bear-art.ts`, `skraev-art.ts`): não redesenhar.
 - Quais se deixam amansar e quais servem de montaria é segredo: nunca contar. Montaria é rara (decisão do usuário): não aumentar a lista sem pedido.
 - O Alpha Dragon segue a imagem do usuário: preto, pescoço em S com placas vermelhas, chifres brancos para trás, olho vermelho e asas rasgadas.
+- Virar de lado é um giro (decisão do usuário; `src/life/spin.ts`): o desenho é girado pronto, com volume, e as caixas de acerto vão junto. Corpo novo já ganha isso;
+  campo novo de um corpo que guarde ângulo ou inclinação entra em `ANGLES` ou `LEANS`, e quem dá a volta pelo próprio rastro diz `winds`.
+- Ninguém some nem aparece de uma vez ao trocar de sala (decisão do usuário): `depart`, `pass` e `emerge`, em `src/life/actor.ts`. Para as regras, a saída continua imediata. `tests/spin.test.ts` cobra os dois.
 - A dor não interrompe ataque.
 - A pose de defesa não pode se parecer com a do aviso do golpe.
 

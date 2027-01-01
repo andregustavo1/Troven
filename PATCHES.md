@@ -4,6 +4,7 @@ O que mudou em cada versão publicada, da mais nova para a mais velha. Sem segre
 
 ## Numerados
 
+- **88** · As criaturas viram de lado girando o corpo, e entram e saem das salas aos poucos.
 - **87** · Todo texto do jogo em inglês.
 - **86** · No diário do mundo, o que é raro aparece em amarelo.
 - **85** · Mundo novo para todos. Criaturas novas, lanterna presa na coxa, fome e ferida que pesam no corpo, e o diário do mundo na pausa.

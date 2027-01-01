@@ -89,6 +89,7 @@ export class SlugRig implements Rig {
     return { x: p.x, y: p.y + this.drop, vx: p.vx, vy: p.vy, facing: p.facing, mode, low: p.crouch > 0.7 && !p.strike && !this.gesture && !this.asleep && this.stoop < 0.3, stun: p.stun, dead: p.dead };
   }
 
+  winds() { return true; }
   settle(p: Puppet) {
     this.shadow.follow(1 / 60, this.lead(p, 0), p.land);
     this.slug.size = p.size;

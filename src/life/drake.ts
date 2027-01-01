@@ -98,6 +98,8 @@ export class Drake implements Rig {
     this.farGore = shaded(color.gore ?? color.hide, 0.5);
   }
 
+  /** Agarrado à rocha, os anéis seguem o rastro da cabeça; fora dela, o corpo precisa girar inteiro. */
+  winds(p: Puppet) { return p.mode === 'cling'; }
   settle(p: Puppet) {
     this.turn = p.facing;
     this.mode = p.mode;
