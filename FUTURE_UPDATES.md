@@ -52,7 +52,6 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - **Agarrar cadáver ou criatura.**
 
 ## Para o usuário decidir
-- [ ] Os apex também ficam incapacitados antes de morrer?
 - [ ] O jeito e a velocidade do sem-rosto curvado, antes de levar aos outros gigantes. **Ele pediu para ser lembrado disto.**
 - [ ] As sugestões marcadas como **Nosso** nas atualizações acima.
 
@@ -459,6 +458,8 @@ Tudo sai de uma vez, na mesma versão.
 - **Recupera-se sozinho** depois de 30 a 60 segundos. **Alguém da mesma espécie pode ajudar** a levantar mais rápido.
 - **Qualquer dano num incapacitado, por menor que seja, mata.** Só então caem a carne e os itens.
 - Chega junto com o esquadrão negro, que prefere incapacitar a matar.
+- **Os apex e os dois deuses também caem antes de morrer.** O golpe final é uma escolha: matar e ficar com a alma, ou poupar. Quem demora vê o apex se levantar.
+- **Poupar não cria laço nem dívida:** os apex são hostis na maioria, e quem foi poupado ataca de novo assim que vir o jogador.
 
 **Nosso**
 - **Vale para todos os bichos,** como toda regra do jogo, perto e longe do jogador. Quem caça para comer termina o serviço; quem só se defendia costuma ir embora.
@@ -467,6 +468,8 @@ Tudo sai de uma vez, na mesma versão.
 - **Levanta fraco**, com pouca vida e mancando. Derrubado de novo logo em seguida, morre direto, para a luta não se repetir sem fim.
 - **Não passa por ela quem morre de fome, frio, afogado, na lava ou engolido.** Quem é derrubado dentro d'água boia, e quem voa cai.
 - **O golpe que derruba não é o mesmo que mata:** um golpe que acerta várias vezes, ou o veneno que continua, não pode matar antes de o derrubado ter uma chance.
+- **Apex no chão:** 60 s, como os grandes. Arrasta-se para o seu canto, ainda assusta e mantém a aura, mas não golpeia. Quem o serve pode vir em seu socorro. Alma, peças lendárias e karma só saem quando ele morre, e quem dá o golpe final fica com a morte.
+- Levantou, volta fraco e segue as regras de todos: derrubado de novo logo depois, morre direto.
 - **Karma e barra de luz e trevas:** conta quem mata, e não quem derruba. Derrubar e ir embora não dá nada.
 - **Filhotes e fracos** derrubados chamam os seus. Cada espécie ajuda do seu jeito, e algumas não ajudam ninguém.
 - Vê-se no corpo e no jeito de se arrastar, nunca confundido com cadáver, sono ou submissão. Sem barra nem relógio na tela.
