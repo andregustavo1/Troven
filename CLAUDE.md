@@ -61,7 +61,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
   A planta que passa de uma sala para outra é a mesma nas duas (`Vine.kin`). No ar, o pinguim se agarra sozinho ao cipó por que passa, menos apontando para baixo (decisões do usuário).
 
 - Cada publicação é uma **versão** (decisão do usuário: não se diz mais "patch"): muda o número em `src/version.ts` e em `package.json` e ganha uma linha em `VERSOES.md`, sem segredos.
-  O número tem três partes (decisão do usuário): a do meio é uma atualização grande, das planejadas em `FUTURE_UPDATES.md` (4.1, 4.2...), e a última, um conserto ou ajuste (4.0.4, 4.1.1...). Nunca subir a do meio por um conserto. Ele aparece discreto na pausa.
+  O número (decisão do usuário): cada atualização nova, das planejadas em `FUTURE_UPDATES.md`, é um número inteiro (5, 6, 7...), e conserto ou ajuste soma depois do ponto (4.5, 5.1, 5.2...). Nunca subir o inteiro por um conserto. Ele aparece discreto na pausa.
 
 ## Git: sempre direto na `main`
 

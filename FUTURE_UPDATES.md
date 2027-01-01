@@ -6,23 +6,23 @@ e no `VERSOES.md`. Quando uma versão for publicada, ela sai daqui e vira uma se
 Em cada assunto, **Decidido** é do usuário. **Nosso** é detalhe ou sugestão nossa: pode mudar, e ele pode recusar.
 Este arquivo não tem segredos: o que o usuário quer descobrir jogando fica só nas páginas de segredos.
 
-O jogo está na **4.0.4**. Cada atualização grande é um número do meio (4.1, 4.2...); conserto e ajuste somam no fim (4.1.1, 4.1.2...).
+O jogo está na **4.4**. Cada atualização nova é um número inteiro (5, 6, 7...); conserto e ajuste somam depois do ponto (4.5, 5.1, 5.2...).
 
 | Versão | Atualização | Situação |
 |---|---|---|
-| **4.0.x** | [O que ficou para trás](#40x-o-que-ficou-para-trás) | defeitos, polimento e perguntas em aberto, entre uma versão e outra |
-| **4.1** | [Armas: pontas, almas e lendárias](#41-armas-pontas-almas-e-lendárias) | **pronta para fazer**, sai toda de uma vez |
-| **4.2** | [Exploração: karma e mundo mais vivo](#42-karma-e-mundo-mais-vivo) | planejada |
-| **4.3** | [Exploração: caçadas, apex e gigantes](#43-caçadas-apex-e-gigantes) | planejada |
-| **4.4** | [Exploração: segredos, trocas, lanternas vivas e o esquadrão negro](#44-segredos-trocas-e-lanternas-vivas) | regras fechadas; lugares e soluções ficam por conta do agente |
-| **4.5** | [Luz e Trevas](#45-luz-e-trevas) | regras fechadas; criaturas e salas ficam por conta do agente |
-| **4.6** | [Pente fino](#46-pente-fino) | pedida, só depois de todas as grandes |
+| **4.x** | [O que ficou para trás](#4x-o-que-ficou-para-trás) | defeitos, polimento e perguntas em aberto, entre uma versão e outra |
+| **5** | [Armas: pontas, almas e lendárias](#5-armas-pontas-almas-e-lendárias) | **pronta para fazer**, sai toda de uma vez |
+| **6** | [Exploração: karma e mundo mais vivo](#6-karma-e-mundo-mais-vivo) | planejada |
+| **7** | [Exploração: caçadas, apex e gigantes](#7-caçadas-apex-e-gigantes) | planejada |
+| **8** | [Exploração: segredos, trocas, lanternas vivas e o esquadrão negro](#8-segredos-trocas-e-lanternas-vivas) | regras fechadas; lugares e soluções ficam por conta do agente |
+| **9** | [Luz e Trevas](#9-luz-e-trevas) | regras fechadas; criaturas e salas ficam por conta do agente |
+| **10** | [Pente fino](#10-pente-fino) | pedida, só depois de todas as grandes |
 
-*Nosso:* a divisão em versões. A da exploração vai da 4.2 à 4.4, e a 4.5 é a Luz e Trevas; karma e mundo mais vivo saem juntos, primeiro (decisão do usuário).
+*Nosso:* a divisão em versões. A exploração vai da versão 6 à 8, e a 9 é a Luz e Trevas; karma e mundo mais vivo saem juntos, primeiro (decisão do usuário).
 
 ---
 
-# 4.0.x O que ficou para trás
+# 4.x O que ficou para trás
 
 Coisas que já estão no jogo e falta resolver, conferir ou lapidar. Resolveu uma, apagar a linha daqui.
 
@@ -56,7 +56,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 
 ---
 
-# 4.1 Armas: pontas, almas e lendárias
+# 5 Armas: pontas, almas e lendárias
 
 - [ ] Pontas que cortam, esmagam e fisgam
 - [ ] Lanças lendárias
@@ -119,7 +119,7 @@ Tudo sai de uma vez, na mesma versão.
 - **Quadrado ao lado da bolsa**, que aparece depois da primeira alma consumida. Aberto, mostra as que se tem, cada uma com uma descrição bem breve, em inglês, que dá o clima e não entrega o que ela faz. É uma exceção, a pedido, à regra de ícones em vez de palavras.
 
 - **Só o mundo novo apaga as habilidades**, e nele os apex voltam, já que apex não renasce.
-- **Consumir a alma tem uma cena própria**, no espírito da abertura das portas dos deuses (4.5), mas menor.
+- **Consumir a alma tem uma cena própria**, no espírito da abertura das portas dos deuses (versão 9), mas menor.
 
 **Nosso**
 - **A cena,** uns 4 segundos: o jogador ergue a alma, e o som em volta abafa. A chama cresce, e o rosto do apex surge inteiro nela por um instante, com a sua voz. A alma se desfaz em fios de luz da sua cor, que entram no corpo; ele se curva com o peso, se levanta, e uma onda da mesma cor corre pelo chão. Os bichos em volta recuam ou se abaixam.
@@ -136,7 +136,7 @@ Tudo sai de uma vez, na mesma versão.
 - **É forte sem acabar com o jogo:** nenhuma resolve tudo sozinha nem torna outra inútil.
 - **Cabe nos botões de hoje:** nenhum botão novo na tela.
 - Inventar pelo menos três ideias por alma, ficar com a mais divertida e experimentá-la em jogo antes de seguir. Se parece de outro jogo qualquer, recomeçar.
-- O mesmo vale para as almas dos dois deuses (4.5) e dos apex das salas secretas (4.4).
+- O mesmo vale para as almas dos dois deuses (versão 9) e dos apex das salas secretas (versão 8).
 
 ## O novo rei
 
@@ -144,7 +144,7 @@ Tudo sai de uma vez, na mesma versão.
 - Quem consome a alma de um **rei declarado** (o dos pinguins ou o Urso Rei) vira o novo rei para os da mesma espécie. É consequência de ter a alma, além da habilidade dela.
 - Eles o veneram, cumprimentam e **nunca mais o atacam**, nem atacados. Se percebem a intenção de matar, fogem.
 - Não vale para apex sem reino, como o Alpha Dragon: os dragões são várias espécies.
-- Na 4.3, a ideia cresce: herda-se também o terreno e os servos de outros apex.
+- Na versão 7, a ideia cresce: herda-se também o terreno e os servos de outros apex.
 
 ## Bote em movimento
 
@@ -164,7 +164,7 @@ Tudo sai de uma vez, na mesma versão.
 
 ---
 
-# 4.2 Karma e mundo mais vivo
+# 6 Karma e mundo mais vivo
 
 - [ ] Karma
 - [ ] Dormir em abrigo
@@ -184,7 +184,7 @@ Tudo sai de uma vez, na mesma versão.
 |---|---|
 | Matar um predador, mesmo debilitado | ganha 1 |
 | Matar um apex | vai ao máximo |
-| Matar um filho da luz ou das trevas (na 4.5) | ganha 1 |
+| Matar um filho da luz ou das trevas (na versão 9) | ganha 1 |
 | Matar presa, pacífico ou frágil por natureza | nada |
 | Morrer, seja como for, até para uma presa | perde 1 |
 | Morrer com o último ponto | é o fim |
@@ -197,7 +197,7 @@ Tudo sai de uma vez, na mesma versão.
 **Nosso**
 - "Predador" é fixo por espécie (quem caça outros bichos para viver), definido num lugar só do código, depois de mudar as dietas.
 - Nenhuma cabeça lê o karma.
-- Aparece só ao ganhar, ao morrer, na pausa e, na 4.5, nas portas dos deuses. Sem número nem texto: um símbolo nosso, com estados fáceis de distinguir, sem copiar os de Rain World.
+- Aparece só ao ganhar, ao morrer, na pausa e, na versão 9, nas portas dos deuses. Sem número nem texto: um símbolo nosso, com estados fáceis de distinguir, sem copiar os de Rain World.
 - Ao ganhar, a mesma animação sobe, curta, sem parar a luta; a de um apex é especial.
 - Espectador não tem corpo, ninguém o percebe e ele não mexe em nada. O mundo continua andando. Pode recomeçar pela pausa, sempre com confirmação: o mundo nunca se apaga sozinho.
 - Karma e fim de jogo vão no mundo guardado e na nuvem. Mundo que já existe continua, com karma 3, sem aumentar `ERA`.
@@ -243,7 +243,7 @@ Tudo sai de uma vez, na mesma versão.
 - Muitas salas vazias ou com um ou dois bichos, e encontro como acontecimento. Sala cheia, só de espécie de bando ou por um motivo: água, comida, migração.
 - Atacar as duas causas: o crescimento e o ajuntamento. Ninguém some nem renasce por ordem do sistema, e mundo já começado se acomoda sozinho.
 - Menos carne vale para todo cadáver, também para o jogador que come dele. É um corte pequeno, ajustado pela medição, e não mexe nos materiais que a criatura deixa.
-- O caçador passa mais tempo com fome e procurando, e a caçada longa, na 4.3, dá conta do resto. Na 4.3, os hostis passam a caçar também de barriga cheia.
+- O caçador passa mais tempo com fome e procurando, e a caçada longa, na versão 7, dá conta do resto. Na versão 7, os hostis passam a caçar também de barriga cheia.
 - Medir, antes e depois: quanto tempo os caçadores passam de barriga cheia, quantas caçadas começam e terminam por dia, quantas mortes são de caça e quantas de fome.
 - O sinal de sucesso é mais caçada, e não só mais bicho morrendo de fome. Se a fome crescer sozinha, a carne volta um pouco.
 - O risco é a extinção, maior agora: menos bichos e menos carne, e depois mais caça, empurram para o mesmo lado. Ajustar um de cada vez e medir duas semanas, com sementes em paralelo.
@@ -287,7 +287,7 @@ Tudo sai de uma vez, na mesma versão.
 
 ---
 
-# 4.3 Caçadas, apex e gigantes
+# 7 Caçadas, apex e gigantes
 
 - [ ] Luta lendária: o cérebro dos apex
 - [ ] A entrada do apex no primeiro encontro
@@ -298,7 +298,7 @@ Tudo sai de uma vez, na mesma versão.
 - [ ] Sistema de perseguição: caçadas e brigas que não acabam à toa
 - [ ] Todos os gigantes se curvam
 
-*Nosso:* vem logo depois da 4.2, porque a caçada longa precisa do mundo já com menos bichos e menos carne, e mexer em tudo de uma vez esconderia a causa de uma extinção.
+*Nosso:* vem logo depois da versão 6, porque a caçada longa precisa do mundo já com menos bichos e menos carne, e mexer em tudo de uma vez esconderia a causa de uma extinção.
 
 ## Luta lendária: o cérebro dos apex
 
@@ -333,7 +333,7 @@ Tudo sai de uma vez, na mesma versão.
 - **Nada é encenado:** o apex não para nem espera, e os bichos fogem porque o perceberam. Se ele vier caçando, já vem. Se estiver dormindo ou de costas, a entrada é a do silêncio e do tamanho dele.
 - Só uma vez por apex em cada mundo, guardada com ele. Nos encontros seguintes, resta só o silêncio.
 - Nunca encobre o aviso de um golpe: atacou, a entrada acaba na hora.
-- Os dois deuses têm a deles, maior, na própria sala (4.5).
+- Os dois deuses têm a deles, maior, na própria sala (versão 9).
 
 ## Aura mais impactante
 
@@ -346,7 +346,7 @@ Tudo sai de uma vez, na mesma versão.
 - **Mexe com o lugar:** poeira e folhas se agitam por onde ele passa, e no escuro o clarão chega antes dele.
 - **Acompanha a vida dele:** dormindo, baixa e lenta; ferido, falha e treme; incapacitado, quase se apaga; morto, recolhe-se na alma. É mais um sinal do corpo, sem barra.
 - **Continua sem avisar golpe:** não cresce, não pisca e não muda quando ele vai atacar. A pose é o único aviso, e a aura nunca a encobre.
-- A do deus da luz e a do oni são as maiores do jogo (4.5).
+- A do deus da luz e a do oni são as maiores do jogo (versão 9).
 - Em pixel art, na mesma grade, sem borrão. Fica atrás do corpo, para o desenho continuar nítido.
 - Não muda a área de acerto.
 - **Cuidado:** num apex enorme, pode pesar no iPhone. Conferir em aparelho de verdade.
@@ -355,7 +355,7 @@ Tudo sai de uma vez, na mesma versão.
 
 **Decidido**
 - Quem **mata o apex e consome a sua alma** herda o que era dele: **se ele tem um terreno ou servos, o jogador vira o dono**. Por exemplo, matar o rei sem rosto e ficar com o castelo.
-- É a mesma ideia do **novo rei**, da 4.1, estendida aos apex que têm terra ou quem os sirva.
+- É a mesma ideia do **novo rei**, da versão 5, estendida aos apex que têm terra ou quem os sirva.
 
 **Nosso**
 - **Só ao consumir a alma.** Matar e largar a alma deixa o lugar sem dono, e outro bicho forte pode tomá-lo.
@@ -387,7 +387,7 @@ Tudo sai de uma vez, na mesma versão.
 - Dorme menos e acorda com mais facilidade, com barulho, cheiro ou alguém entrando na sua sala. Continua tendo a sua hora, para haver momentos de atravessar com cuidado.
 - **Não é raiva cega:** ainda poupa os da sua espécie, os amigos e os filhotes dos seus, mede se vale o risco, cansa e larga pelos motivos da caçada longa. Entre dois hostis fortes, medir forças continua vindo antes da briga.
 - Vale para todos igual: caça quem estiver por perto, e não o jogador em especial.
-- O aumento de fome é pequeno e igual para todos, também para o jogador. Ajustar depois do corte de carne da 4.2, e nunca os dois juntos, para saber o efeito de cada um.
+- O aumento de fome é pequeno e igual para todos, também para o jogador. Ajustar depois do corte de carne da versão 6, e nunca os dois juntos, para saber o efeito de cada um.
 - **Risco alto de extinção:** matar sem comer tira presas do mundo e não alimenta ninguém. Medir duas semanas; se faltar presa, o hostil sem fome passa a expulsar mais e matar menos.
 - Testes: o hostil de barriga cheia procura e ataca; o pacífico não; ninguém ataca os seus; o mesmo perto e longe; e quem anda com cuidado consegue passar por um apex dormindo.
 
@@ -423,7 +423,7 @@ Tudo sai de uma vez, na mesma versão.
 **Decidido**
 - Num teto baixo, o gigante **se abaixa e passa devagar, com esforço visível**, e fica vulnerável ali.
 - Há um **aperto máximo**: em lugar difícil demais ele não entra. Mede-se pelo tamanho de verdade, e, se travar, desiste e tenta outro caminho.
-- O protótipo saiu na 4.0.4, num gigante só, o sem-rosto. Agora **vale para todos os bichos grandes**.
+- O protótipo saiu na 4.4, num gigante só, o sem-rosto. Agora **vale para todos os bichos grandes**.
 
 **Nosso**
 - *Quem entra:* todo bicho de chão cujo desenho em pé é bem mais alto que o espaço que o caminho lhe reserva (`legs.tall`). Sai de medir o desenho de cada espécie, e não só do nome "grande". Conferir à parte os que voam ou se penduram e também andam.
@@ -437,7 +437,7 @@ Tudo sai de uma vez, na mesma versão.
 
 ---
 
-# 4.4 Segredos, trocas e lanternas vivas
+# 8 Segredos, trocas e lanternas vivas
 
 - [ ] Segredos, quebra-cabeças e portas
 - [ ] Salas secretas
@@ -461,7 +461,7 @@ Tudo sai de uma vez, na mesma versão.
 - Uma porta aberta fica aberta, no mundo guardado. Nenhuma prende quem entrou, e nenhuma fecha um caminho necessário.
 - **Criaturas também podem abrir algumas sem querer:** um bicho de luz que passa, uma fruta que cai. Ninguém é especial.
 - **Lendários atrás de portas são poucos.** O caminho principal continua sendo matar o apex, e cada peça segue única no mundo.
-- **Os apex novos** moram nessas salas: um de cada, não renascem, têm aura, alma, as duas peças lendárias, rosto nas estatísticas, nome no diário e o cérebro da 4.3. Contam no karma como os outros.
+- **Os apex novos** moram nessas salas: um de cada, não renascem, têm aura, alma, as duas peças lendárias, rosto nas estatísticas, nome no diário e o cérebro da versão 7. Contam no karma como os outros.
 - Apex fechado não pode morrer de fome nem encher a sala de cadáveres. Ele dorme fundo até a porta se abrir, e então acorda e vive como todos, podendo sair.
 - Quais são, onde ficam e como se abrem é descoberta: escrever só nas páginas de segredos.
 
@@ -525,7 +525,7 @@ Tudo sai de uma vez, na mesma versão.
 - **Filhotes e fracos** derrubados chamam os seus. Cada espécie ajuda do seu jeito, e algumas não ajudam ninguém.
 - Vê-se no corpo e no jeito de se arrastar, nunca confundido com cadáver, sono ou submissão. Sem barra nem relógio na tela.
 - **A tela do jogador** escurece um pouco nas beiradas e clareia conforme ele se recupera.
-- **Cuidado:** menos gente morre, e a comida dos carniceiros diminui. Medir duas semanas de mundo e ajustar junto com a fome e a carne da 4.2. Brigas entre iguais continuam terminando em morte na maioria das vezes.
+- **Cuidado:** menos gente morre, e a comida dos carniceiros diminui. Medir duas semanas de mundo e ajustar junto com a fome e a carne da versão 6. Brigas entre iguais continuam terminando em morte na maioria das vezes.
 - Testes: recuperar sozinho e com ajuda; o menor dano mata; itens e carne só caem na morte; fechar o app no chão e voltar; longe e perto dão o mesmo resultado.
 
 ## O esquadrão negro
@@ -545,7 +545,7 @@ Tudo sai de uma vez, na mesma versão.
 - **Evitam os filhos das trevas**, como evitam os apex.
 - **Quem morre não nasce de novo.**
 - **A morte de cada um vai para o diário marcada de amarelo**, que é a cor dos grandes eventos. O diário já faz isso com os de hoje (`rare`, em `src/world/chronicle.ts`): falta incluir os quatro.
-- Quem está com a **alma das trevas ativa** é julgado uma ameaça ao mundo, e eles atacam (vale a partir da 4.5). Com ela adormecida, não.
+- Quem está com a **alma das trevas ativa** é julgado uma ameaça ao mundo, e eles atacam (vale a partir da versão 9). Com ela adormecida, não.
 
 **Nosso**
 - **Desenho:** o slugpenguin aprovado, sem redesenhar, com o corpo, as patas e o cachecol em tons de preto. Os olhos brancos continuam, e cada um se reconhece por um detalhe discreto e pela lança.
@@ -571,7 +571,7 @@ Tudo sai de uma vez, na mesma versão.
 
 ---
 
-# 4.5 Luz e Trevas
+# 9 Luz e Trevas
 
 - [ ] Os servos da luz e os das trevas
 - [ ] O deus do bem e a sua região
@@ -630,11 +630,11 @@ Tudo sai de uma vez, na mesma versão.
 - Os que passeiam pelo mapa precisam bastar para mexer na barra antes de a primeira porta se abrir.
 - A região é dos filhos: bicho de fora quase não entra, e quem entra sai ou morre. Não pode virar um ralo que esvazia as salas vizinhas.
 - As habilidades dos deuses são segredo: só nas páginas de segredos.
-- **O esquadrão negro** (4.4) ataca quem está com a alma das trevas **ativa** (decidido).
+- **O esquadrão negro** (versão 8) ataca quem está com a alma das trevas **ativa** (decidido).
 
 ---
 
-# 4.6 Pente fino
+# 10 Pente fino
 
 **Decidido:** só começa **depois de todas as grandes atualizações**, com o mundo já completo.
 
@@ -689,7 +689,7 @@ Tudo sai de uma vez, na mesma versão.
 - Na última medição, de 0 a 2 das 81 espécies sumiam em duas semanas de mundo, quase todas de poucos indivíduos. Falta medir períodos bem mais longos, um ano de mundo ou mais, com várias sementes.
 - Separar a fome boa, que gera caçada, da ruim, que só mata devagar.
 - Ver se os apex morrem na medida certa: no começo, quase nunca morriam; depois, chegaram a sumir 2 ou 3 em duas semanas.
-- As versões 4.2 e 4.3 já medem o mundo antes e depois, para não o deixar quebrar até aqui. Este é o acerto final.
+- As versões 6 e 7 já medem o mundo antes e depois, para não o deixar quebrar até aqui. Este é o acerto final.
 
 ---
 
