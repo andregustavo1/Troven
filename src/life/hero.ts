@@ -21,6 +21,7 @@ import { GRIP, HOLDING, burden, hold, loadOf } from './grip';
 import { HUNGER, burn, carcass, eat, eats, edible, full, lack, mend, pace, palatable, reserveOf, rot, savor, spend, springOf, tear } from './hunger';
 import { throwable, type Display } from './language';
 import { gapOf, type Blow, type Call, type Haunt, type Life, type Outcome, type Sign, type Thing, type Weapon } from './life';
+import { beside } from './mold';
 import type { Peer } from './ground';
 import type { Mode } from './puppet';
 import { clamp, ease, type Part, type Zone } from './rig';
@@ -323,7 +324,7 @@ export class Hero implements Dweller {
     if (tend(lamp, dt, player.x, player.y, stage.lit?.lamps ?? [], this.wick.level > 0)) { stage.fx.sound('bell', player.x, player.y, 0.5, 1.2); stage.dust.spark(player.x + player.facing * 8, player.y - 12, 5, 40, -PI / 2, 1.2); }
     if (player.dead) { being.ache = player.air <= 0 ? 'drown' : 'fall'; this.die(null); return; }
     this.bumps();
-    const { boxes, whose } = stage.targets(this);
+    const { boxes, whose } = stage.targets(this, combat.reaching(player));
     for (const event of combat.step(dt, pads, player, stage.land, boxes)) this.onCombat(event, whose, boxes);
     if ((stage.ticks & 7) === 0) this.next = this.choose();
     this.lava(dt);
@@ -1284,4 +1285,4 @@ function wan(color: string, k: number): string {
 }
 const combatBusy = (c: Combat) => c.aiming || c.stabbing || c.guarding;
 /** Em que parte do outro a ponta pegou. */
-const partOf = (o: Dweller, x: number, y: number): Part | undefined => o.zones().find((z) => z.part !== 'head' && x >= z.x0 && x <= z.x1 && y >= z.y0 && y <= z.y1)?.part;
+const partOf = (o: Dweller, x: number, y: number): Part | undefined => o.zones(beside(x, y, 1)).find((z) => z.part !== 'head' && x >= z.x0 && x <= z.x1 && y >= z.y0 && y <= z.y1)?.part;

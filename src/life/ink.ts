@@ -84,6 +84,8 @@ export interface Stamp {
   fresh?: readonly number[];
   /** Quanto o cadáver já se desfez, de 0 a 1. */
   gone?: number;
+  /** Halo leve em volta do corpo: a cor, de 0 a 1 o quanto aparece, e a hora, para ele respirar. */
+  aura?: { color: number; power: number; time: number };
 }
 
 export class Ink {
@@ -133,8 +135,16 @@ export class Ink {
     return x >= 0 && y >= 0 && x < W && y < H && this.px[y * W + x] !== 0;
   }
 
+  /** É corpo? O que se leva na mão não conta. */
+  flesh(x: number, y: number) {
+    const c = this.px[(y - this.oy) * W + x - this.ox]!;
+    return c !== 0 && c >>> 24 !== BARE;
+  }
+
   line(a: Spot, b: Spot, color: number, wide = 1) {
     const n = max(1, ceil(max(abs(b.x - a.x), abs(b.y - a.y))));
+    // Um ponto sem lugar certo não pode prender o jogo num risco sem fim.
+    if (!(n < 2 * W)) return;
     for (let k = 0; k <= n; k++) {
       const [x, y] = [a.x + ((b.x - a.x) * k) / n, a.y + ((b.y - a.y) * k) / n];
       for (let v = 0; v < wide; v++) for (let u = 0; u < wide; u++) this.dot(x + u - (wide - 1) / 2, y + v - (wide - 1) / 2, color);
@@ -377,8 +387,9 @@ export class Ink {
   }
 
   /** Passa para a tela, com o contorno em volta do corpo; o que foi pintado como `BARE` não ganha contorno. */
-  stamp(put: (x: number, y: number, color: number) => void, { outline = OUTLINE, flash, camo = 0, under, hide, tint, dull = 0, fresh, gone = 0 }: Stamp = {}) {
+  stamp(put: (x: number, y: number, color: number) => void, { outline = OUTLINE, flash, camo = 0, under, hide, tint, dull = 0, fresh, gone = 0, aura }: Stamp = {}) {
     const { px, ox, oy } = this;
+    if (aura && under && aura.power > 0.05) this.halo(put, under, aura, hide);
     const [x0, y0, x1, y1] = [max(1, this.x0 - 1), max(1, this.y0 - 1), min(W - 1, this.x1 + 1), min(H - 1, this.y1 + 1)];
     const white = WHITE;
     const body = (i: number) => px[i] !== 0 && px[i]! >>> 24 !== BARE;
@@ -409,6 +420,38 @@ export class Ink {
     }
   }
 
+  /** A aura: pontos esparsos da cor dele, rentes ao contorno e cada vez mais raros, que respiram devagar. Fica por trás do corpo. */
+  private halo(put: (x: number, y: number, color: number) => void, under: (x: number, y: number) => number, { color, power, time }: { color: number; power: number; time: number }, hide?: (x: number, y: number) => boolean) {
+    const { px, ox, oy } = this;
+    const reach = 8 + Math.sin(time * 1.7) * 1.2;
+    // Em fundo claro a mesma cor, mais escura, ou a aura some no céu e na neve.
+    const deep = blend(color, 0xff000000, 0.42);
+    const m = ceil(reach) + 1;
+    const [x0, y0, x1, y1] = [max(1, this.x0 - m), max(1, this.y0 - m), min(W - 1, this.x1 + m), min(H - 1, this.y1 + m)];
+    const wide = x1 - x0;
+    const tall = y1 - y0;
+    if (wide < 1 || tall < 1) return;
+    // A distância de cada ponto ao corpo, em duas passadas.
+    const far = new Float32Array(wide * tall);
+    for (let y = 0; y < tall; y++) for (let x = 0; x < wide; x++) {
+      const i = y * wide + x;
+      const c = px[(y + y0) * W + x + x0]!;
+      far[i] = c && c >>> 24 !== BARE ? 0 : min(x ? far[i - 1]! + 1 : 99, y ? far[i - wide]! + 1 : 99, x && y ? far[i - wide - 1]! + 1.4 : 99, y && x < wide - 1 ? far[i - wide + 1]! + 1.4 : 99);
+    }
+    for (let y = tall - 1; y >= 0; y--) for (let x = wide - 1; x >= 0; x--) {
+      const i = y * wide + x;
+      if (!far[i]) continue;
+      const d = (far[i] = min(far[i]!, x < wide - 1 ? far[i + 1]! + 1 : 99, y < tall - 1 ? far[i + wide]! + 1 : 99, x < wide - 1 && y < tall - 1 ? far[i + wide + 1]! + 1.4 : 99, y < tall - 1 && x ? far[i + wide - 1]! + 1.4 : 99));
+      if (d < 1.5 || d > reach) continue;
+      const [wx, wy] = [x + x0 + ox, y + y0 + oy];
+      const k = 1 - d / reach;
+      if (k * 0.95 < (DITHER[(wy & 3) * 4 + (wx & 3)]! + 0.5) / 16 || hide?.(wx, wy)) continue;
+      const back = under(wx, wy);
+      const light = ((back & 255) + ((back >> 8) & 255) + ((back >> 16) & 255)) / 765 > 0.5;
+      put(wx, wy, as(blend(back, light ? deep : color, power * (0.3 + k * 0.45)), 255));
+    }
+  }
+
   /** Caixa do que foi pintado, no mundo. */
   get bounds() {
     return { x0: this.x0 + this.ox, y0: this.y0 + this.oy, x1: this.x1 + this.ox, y1: this.y1 + this.oy };
@@ -417,6 +460,7 @@ export class Ink {
 /** Marca a tinta do que se leva na mão, como a lança: aparece igual na mão de qualquer um, sem contorno. */
 const BARE = 251;
 export const bare = (color: number) => ((color & 0xffffff) | (BARE << 24)) >>> 0;
+const DITHER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const sin1 = (t: number) => Math.sin(t * Math.PI * 0.5);
 
 /** O desenho da pele cai neste ponto? `u` corre ao longo do corpo e `v`, de -1 a 1, de lado a lado. */

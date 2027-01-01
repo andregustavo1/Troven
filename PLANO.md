@@ -552,3 +552,10 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 ### Versão 4.2: o bote de volta (do usuário)
 - **Segurar o botão de pulo dá o bote**, em todos os slugpenguins. Não pode se confundir com a linguagem de submissão: bote é, às claras, atacar ou fugir.
 - *Nosso:* só parado, para o pulo de quem corre continuar saindo na hora; a pose é de cabeça alta, lança à frente e rabo erguido; os outros pinguins o usam para atacar e fugir.
+
+### Versão 4.3: o acerto é o desenho, a água e a aura (do usuário)
+- **As áreas de acerto da cabeça, do corpo e das partes são as que estão desenhadas**, em todo bicho.
+- **Animal não pode ficar preso na água** sem saber sair.
+- **Apex tem uma aura leve**, para se distinguir de um predador comum.
+- *Nosso:* vale também para a boca de quem morde; os pinguins seguem com a área aprovada antes. Pisada acerta quem nada aos pés. Golpe que erra várias vezes seguidas deixa de ser a primeira escolha. Quem boia só passa por baixo d'água quando não há outra saída.
+  Morto embaixo de uma pedra é levado até o céu antes de sossegar. A aura tem a cor da alma dele, não muda na hora do golpe, some com quem se camufla e com a morte, e vale para o rei.

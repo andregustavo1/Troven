@@ -331,6 +331,14 @@ export class Combat {
     this.hold = -1;
     this.spear = launch(player, angle, power);
   }
+  /** Onde a lança pode acertar alguém agora; nada, se ela não ameaça ninguém. */
+  reaching(player: Fighter): { x0: number; x1: number; y0: number; y1: number } | null {
+    const at = this.spear.state === 'flying' ? tipOf(this.spear) : this.stabbing || this.stabQueued > 0 || this.hold >= 0 ? handOf(player) : null;
+    if (!at) return null;
+    const r = this.spear.state === 'flying' ? 24 : HALF + 30;
+    return { x0: at.x - r, x1: at.x + r, y0: at.y - r, y1: at.y + r };
+  }
+
   /** A lança solta segue sozinha. */
   travel(dt: number, land: Land, targets: Box[]): CombatEvent[] {
     const events: CombatEvent[] = [];

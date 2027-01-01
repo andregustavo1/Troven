@@ -229,7 +229,8 @@ export class Wheel extends Flesh {
     const act = p.strike && abs(wrap(a - p.strike.angle)) < 1.1 ? (p.strike.phase === 'act' ? 1.35 : 0.75) : 1;
     const q = at(this.hub.x + cos(a + wave) * l * act, this.hub.y + sin(a + wave) * l * act);
     const g = p.mode === 'ground' ? ground(p.land, q.x, p.y, 20, 24) : Infinity;
-    return q.y > g - 2 || p.dead ? at(q.x, min(g, p.dead ? g : q.y)) : q;
+    // Sem chão por perto, como na água, a perna fica solta.
+    return g < Infinity && (q.y > g - 2 || p.dead) ? at(q.x, p.dead ? g : min(g, q.y)) : q;
   }
   zones(p: Puppet): Zone[] {
     return [zone('head', this.hub, 5 * p.size), ...[0, 1, 2].map((i) => span('leg', this.hub, this.limb(p, i), 1.4 * p.size))];

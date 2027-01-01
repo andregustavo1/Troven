@@ -68,6 +68,7 @@ A documentação completa está em [`docs/`](docs/README.md), e o que cada criat
 - `src/game.ts`: a sala em que se joga, a câmera, as passagens, morrer e acordar
 - `src/screen.ts`, `src/paint/`: a tela de pixels, a pintura das salas, luz, água, chuva e neve; `wilds.ts`, o que nasce nas regiões de fora; `wonders.ts`, os pontos de referência delas
 - `src/life/clock.ts`: a hora de cada um (do dia, da noite, do entardecer ou híbrido), no sono, na caça e na vista
+- `src/life/mold.ts`: a área de acerto tirada do próprio desenho
 - `src/life/spin.ts`: a passagem de um lado para o outro
 - `src/life/leisure.ts`: o tempo que sobra (banho, coceira, manias, descansar encostado, seguir de longe)
 - `src/player.ts`, `src/combat.ts`, `src/slug.ts`: física, golpes e corpo mole do pinguim

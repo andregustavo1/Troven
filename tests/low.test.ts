@@ -23,8 +23,8 @@ it('de pé no chão, o jogador acerta um bicho baixo apontando para baixo', () =
     expect([kind, 'aos pés', stab(kind, 2, { aimY: 1 })]).toEqual([kind, 'aos pés', true]);
     expect([kind, 'à frente', stab(kind, 8, { aimX: 0.9, aimY: 0.4 })]).toEqual([kind, 'à frente', true]);
   }
-  // Reto para a frente, a lança passa por cima dos mais baixos.
-  for (const kind of ['folha', 'elo', 'espia'] as const) expect([kind, stab(kind, 2, { aimX: 1 })]).toEqual([kind, false]);
+  // Reto para a frente, a lança encosta na ponta desenhada destes dois, e por isso acerta.
+  for (const kind of ['folha', 'elo'] as const) expect([kind, stab(kind, 2, { aimX: 1 })]).toEqual([kind, true]);
 });
 
 it('os outros pinguins já miram no corpo do alvo, e também acertam os baixos', () => {

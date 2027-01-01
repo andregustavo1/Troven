@@ -9,6 +9,7 @@ import type { Genes } from './brood';
 import type { Display } from './language';
 import type { Mode, StrikeKind } from './puppet';
 import type { Part, Zone } from './rig';
+import type { Box } from './mold';
 import type { Kind, ShotKind } from './species';
 
 /** O que alguém diz com o corpo, de longe: chama, ameaça, pede paz ou aponta. Quem vê entende como sabe, e pode entender errado. */
@@ -78,7 +79,8 @@ export interface Life {
   /** Nas costas de quem ele vai, e quem vai nas dele. */
   readonly steed: Life | null;
   readonly rider: Life | null;
-  zones(): readonly Zone[];
+  /** Com `near`, os pontos em que o corpo aparece desenhado, se ele chega até ali; sem, só as partes, por alto. */
+  zones(near?: Box): readonly Zone[];
   take(blow: Blow): Outcome;
 }
 /** O próprio corpo: só ele conhece o que tem por dentro. */

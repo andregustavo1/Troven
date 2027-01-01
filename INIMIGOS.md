@@ -15,6 +15,7 @@ O alvo, as testemunhas e quem só ouviu o movimento têm informações diferente
 ## 1. Partes
 
 - Todo golpe tira vida do corpo e, na mesma medida, da parte em que pegou. Acertar uma parte nunca tira menos do corpo.
+- A parte vale onde está desenhada, ponto a ponto, e em nenhum outro lugar.
 - Uma parte tem três estados: **inteira**, **ferida** (metade da vida dela) e **quebrada**. Cada mudança muda o desenho e o
   jeito de lutar. Não há barra nem ícone: o estado se vê no corpo.
 - Nenhum golpe sozinho, nem o mais forte, quebra uma parte inteira; na perna, nem chega a feri-la.

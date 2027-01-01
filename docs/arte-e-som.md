@@ -9,6 +9,7 @@
 - Água e lava são desenhadas por cima de quem está dentro; chuva, neve, cinza e areia só onde o céu alcança; neblina em
   véus da cor do céu.
 - Bichos: o corpo diz tudo (ferida, fome, sono, medo), com olhos e cabeça que acompanham (`INIMIGOS.md`). Ninguém tem X nos olhos.
+- **Aura:** todo apex vivo, e o rei dos pinguins, tem em volta um halo pontilhado e leve, na cor da alma, que respira devagar. Em fundo claro ela escurece. É constante: não avisa golpe. Some com a camuflagem e com a morte.
 - Virar de lado (`src/life/spin.ts`) nunca parece 3D: o desenho fica plano, encolhe-se para o meio, a cabeça antes do rabo, troca de
   lado e se estica. Os redondos ou altos quase não encolhem; os compridos, até um terço. Leva de 0,18 a 0,9 s, conforme o comprimento, e menos em quem ataca. As caixas de acerto vão junto. Serpentes, colares e
   cardumes viram pelo próprio rastro; pinguins e o boneco de neve têm a virada deles.

@@ -25,6 +25,13 @@ densidade 1: parado 1; correndo 1,5; deslizando até 2,1; arremesso no máximo 2
 sobre a cabeça, 4,1 no espeto e 6,5 no arremesso. **Nenhum número aparece:** o peso se sente na pausa do golpe, no
 tranco, nas faíscas e no som.
 
+## Onde se acerta
+
+- A área de acerto de um bicho é o **desenho dele** naquele instante, com o contorno: cada ponto pintado pertence à cabeça, ao corpo, à cauda, a uma perna, asa ou ao que for, e nada fora do desenho conta (`src/life/mold.ts`).
+  Faíscas soltas e o que se leva na mão não são corpo. Vale para a lança, mordidas, investidas, caudadas e projéteis. Os pinguins usam a área aprovada deles, da altura do desenho.
+- A mordida usa a boca desenhada, e pega a parte mais próxima dela.
+- A pisada acerta também quem nada aos pés de quem pisa. Quem erra o mesmo golpe várias vezes seguidas passa a preferir outro.
+
 ## Ponto fraco, partes e tontura
 
 - Cada bicho define o seu ponto fraco (na maioria, a cabeça). Onde as zonas se sobrepõem, vale o ponto fraco.

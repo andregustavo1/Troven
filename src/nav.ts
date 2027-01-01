@@ -329,6 +329,8 @@ export class Nav {
     const c = at % cols;
     if (legs.fly) return SKY * this.n + at;
     if (legs.swim === 'only') return this.nearest(at, (i) => this.land.flood[i] === WATER, 6, WET);
+    // Dentro d'água nada, mesmo quem prefere a parede.
+    if (legs.walls && legs.swim !== 'no' && this.land.flood[at] === WATER && !this.feet[at]) return WET * this.n + at;
     if (legs.walls) return this.nearest(at, (i) => this.clings(i), 5, CLING);
     // Dentro d'água nada, mesmo com um cipó do lado.
     if (legs.swim !== 'no' && this.land.flood[at] === WATER && !this.feet[at]) return WET * this.n + at;
@@ -363,6 +365,9 @@ export class Nav {
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (land.at(c + dx, r + dy) !== AIR) return true;
     return false;
   }
+
+  /** Quem boia não mergulha. Só quando não há outro jeito de sair (foi parar no fundo, embaixo de uma pedra ou num poço fechado) passa por baixo d'água; `reach` não conta com isso. */
+  private sunk = false;
 
   private expand(node: number, legs: Legs, go: (to: number, cost: number, link: Link | null) => void) {
     const { land, n } = this;
@@ -439,9 +444,9 @@ export class Nav {
           if (this.feet[low] && this.deep[low]! <= legs.tall && !fit[low]) continue;
         }
         const surface = this.deep[j] === 1;
-        if (legs.swim === 'float' && !surface) continue;
+        if (legs.swim === 'float' && !surface && !this.sunk) continue;
         if (legs.swim === 'only' && surface) continue;
-        go(WET * n + j, T * (dx && dy ? Math.SQRT2 : 1) * (legs.swim === 'float' ? 2 : 1.1), null);
+        go(WET * n + j, T * (dx && dy ? Math.SQRT2 : 1) * (legs.swim === 'float' ? (surface ? 2 : 4) : 1.1), null);
       }
       if (legs.swim !== 'only' && this.deep[i]! <= 2) {
         if (this.feet[i] && fit[i]) go(i, 6, null);
@@ -452,6 +457,10 @@ export class Nav {
           if (j < 0 || c + d < 0 || c + d >= cols || land.tiles[j] === ROCK) break;
           if (this.feet[j] && fit[j] && -k * T <= Math.max(16, legs.jump)) { go(j, 12 - k * 6, null); break; }
         }
+      }
+      if (legs.walls) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const j = i + dx + dy * cols;
+        if ((dx || dy) && c + dx >= 0 && c + dx < cols && r + dy >= 0 && r + dy < land.rows && this.clings(j)) go(CLING * n + j, 14, null);
       }
       if (legs.swim === 'dive' && legs.vines && this.vineAt.has(i)) go(VINE * n + i, 8, null);
     } else {
@@ -500,6 +509,13 @@ export class Nav {
     let found = this.search(start, legs, limit, guess, (node) => node % n === aim);
     // Nos labirintos o caminho dá muita volta: procura mais, antes de achar que não há.
     if (found.short && limit < 20000) found = this.search(start, legs, 20000, guess, (node) => node % n === aim);
+    if (found.end % n !== aim && legs.swim === 'float' && (start / n | 0) === WET) {
+      this.sunk = true;
+      const under = this.search(start, legs, 20000, guess, (node) => node % n === aim);
+      this.sunk = false;
+      if (under.end % n === aim) found = under;
+      else found = this.search(start, legs, limit, guess, (node) => node % n === aim);
+    }
     const whole = found.end % n === aim;
     const nodes: number[] = [];
     for (let at = found.end; at !== start; at = this.prev[at]!) nodes.push(at);
