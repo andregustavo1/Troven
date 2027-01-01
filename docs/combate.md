@@ -32,6 +32,11 @@ tranco, nas faíscas e no som.
 - A mordida usa a boca desenhada, e pega a parte mais próxima dela.
 - A pisada acerta também quem nada aos pés de quem pisa. Quem erra o mesmo golpe várias vezes seguidas passa a preferir outro.
 
+## Curvado num teto baixo
+
+Só o sem-rosto, por enquanto (`duck`, em `src/life/actor.ts`). Curva-se de 0 a 1, conforme o vão, antes de chegar ao teto. Todo curvado, anda a 38% do passo, raspa as costas na pedra e solta pó.
+Não investe nem bate no chão, descansa até 1,7 vez mais depois de um golpe e escapa menos das mordidas. A área de acerto acompanha o desenho, então a cabeça fica baixa. Não se confunde com a submissão: para os outros, ele não está se rendendo.
+
 ## Ponto fraco, partes e tontura
 
 - Cada bicho define o seu ponto fraco (na maioria, a cabeça). Onde as zonas se sobrepõem, vale o ponto fraco.

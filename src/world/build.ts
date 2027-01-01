@@ -119,6 +119,7 @@ export class Maker {
     this.plant(false);
     // O que o conserto abriu abaixo da linha d'água também se enche.
     if (plan.water !== undefined) { this.land.fill(Math.round(plan.water * this.rows)); this.bubbles(); nav.soak(); }
+    nav.exits = this.doors.map((d) => (d.side === 'left' || d.side === 'right' ? { x: d.side === 'left' ? 6 : this.land.width - 6, y: d.at * T } : { x: (d.at + 0.5) * T, y: d.side === 'up' ? 14 : this.land.height - 4 }));
     // No fundo de uma toca não se põe marco nenhum.
     const floors = this.level().filter((f) => !this.burrows.some((b) => Math.abs(f.y - b.y) < 9 && Math.abs(f.x - b.x) < f.wide / 2 + 9 && f.wide < 90));
     const beds = this.level(true);

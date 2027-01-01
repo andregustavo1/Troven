@@ -1046,7 +1046,7 @@ Figura alta, de cabeça em camadas e braços longos. Mora no fundo do pântano, 
 
 #### Sem-rosto
 
-Guerreiro de armadura e manto, sem rosto. Guarda as ruínas da guerra. Golpes longos e investida.
+Guerreiro de armadura e manto, sem rosto. Guarda as ruínas da guerra. Golpes longos e investida. Alto demais para muitos tetos, curva-se e passa devagar, apoiado na mão e arrastando a espada: é quando fica mais exposto.
 
 - **Porte e papel:** grande, come de tudo. Come minério, carne.
 - **Jeito:** destemido. Vive sozinho; é de qualquer hora; anda, mergulha.

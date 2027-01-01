@@ -11,7 +11,7 @@ import { clamp, ease, lerp, wrap } from './rig';
 export interface Ways {
   readonly land: Terrain;
   /** Um caminho, se houver tempo para procurar neste passo; `undefined` é para tentar no próximo. */
-  path(from: { x: number; y: number }, to: { x: number; y: number }, legs: Legs): { legs: Leg[]; whole: boolean } | null | undefined;
+  path(from: { x: number; y: number }, to: { x: number; y: number }, legs: Legs, shun?: readonly Goal[]): { legs: Leg[]; whole: boolean } | null | undefined;
 }
 export interface Goal { x: number; y: number }
 
@@ -160,6 +160,25 @@ export class Body {
     this.wait = 0.2;
   }
 
+  /** O quanto está curvado, de 0 a 1, e quanto ainda falta para caber no que vem à frente. */
+  bow = 0;
+  late = 0;
+  /** Onde um gigante se entalou há pouco: o caminho seguinte passa longe dali. */
+  private traps: { x: number; y: number; until: number }[] = [];
+  private recoil: { way: number; left: number } | null = null;
+  private clock = 0;
+  private shun(): readonly Goal[] {
+    return (this.traps = this.traps.filter((t) => t.until > this.clock && hypot(t.x - this.x, t.y - this.y) > 6));
+  }
+  /** Travou: guarda o lugar, recua uns passos e, da próxima vez, tenta por outro lado. */
+  private retreat() {
+    const { leg } = this;
+    const way = leg ? sign(leg.x - this.x) || this.facing : this.facing;
+    if (leg) this.traps.push({ x: this.x + way * 12, y: this.y, until: this.clock + 25 });
+    if (this.traps.length > 4) this.traps.shift();
+    this.recoil = { way: -way, left: 0.8 };
+  }
+
   /** Solta-se do que estiver segurando. */
   fall() {
     if (this.mode === 'air') return;
@@ -219,9 +238,11 @@ export class Body {
     this.through = max(0, this.through - dt);
     this.wait -= dt;
     this.roam += dt;
+    this.clock += dt;
     if (!still) this.plan();
     const speed = typeof haste === 'number' ? lerp(this.walk, this.run, haste) : strideSpeed(haste, this.walk, this.run);
-    const pace = still ? 0 : speed * this.limp;
+    // Curvado, anda devagar; se ainda não acabou de se abaixar, espera o corpo caber.
+    const pace = still ? 0 : speed * this.limp * (this.bow ? (1 - this.bow * 0.62) * clamp(1.25 - this.late * 3, 0, 1) : 1 - this.late * 0.9);
     if (this.tunnel) this.dig(dt, pace);
     else if (this.mode === 'ground') this.ground(dt, pace);
     else if (this.mode === 'air') this.air(dt);
@@ -272,7 +293,7 @@ export class Body {
     if (this.mode === 'ground' && this.land.solid(this.x, this.y - 6) && this.land.thin(this.x, FOOT, this.y)) { this.sink(); return; }
     // Quem não sabe nadar, caindo na água, se debate até a margem.
     const legs = this.mode === 'swim' && this.legs.swim === 'no' ? (this.wetLegs ??= { ...this.legs, swim: 'float' }) : this.legs;
-    const found = this.ways.path(this.mode === 'cling' ? this.q : { x: this.cx, y: this.mode === 'ground' || this.mode === 'climb' ? this.y : this.cy }, goal, legs);
+    const found = this.ways.path(this.mode === 'cling' ? this.q : { x: this.cx, y: this.mode === 'ground' || this.mode === 'climb' ? this.y : this.cy }, goal, legs, legs.stand ? this.shun() : undefined);
     if (found === undefined) return;
     this.wait = 0.7 + Math.random() * 0.5;
     this.route = found?.legs ?? [];
@@ -298,8 +319,9 @@ export class Body {
     this.stuck = moving ? max(0, this.stuck - dt * 2) : this.stuck + dt;
     if (this.stuck < 0.9) return;
     this.stuck = 0;
+    if (this.legs.stand && this.mode === 'ground') this.retreat();
     this.route = [];
-    this.wait = 0.3 + Math.random() * 0.4;
+    this.wait = this.recoil ? 0.9 : 0.3 + Math.random() * 0.4;
   }
 
   // ------------------------------------------------------------------ jeitos de andar
@@ -375,6 +397,10 @@ export class Body {
         const x = land.slide(this.x, this.x + (left ? 16 : -16) * dt, this.slim, this.y, this.low, 8);
         if (land.floor(x, 0, this.y - 9, this.y + 9) !== null) this.x = x;
       }
+    }
+    if (this.recoil) {
+      want = pace ? this.recoil.way * max(pace, 20) : 0;
+      if ((this.recoil.left -= dt) <= 0) this.recoil = null;
     }
     if (leg?.way !== 'jump') this.windup = 0;
     if (this.mode !== 'ground') return;

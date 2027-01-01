@@ -59,6 +59,10 @@ Com várias pernas ou asas, cada uma conta sozinha: ele manca, ou cai, para o la
 - Golpe forte, com ele livre, o faz recuar; não duas vezes seguidas. No meio de um ataque a dor nunca o interrompe.
 - Com pouca vida, ofega, curva a cabeça e vai se desfazendo.
 
+## Gigantes em lugar apertado
+
+Por enquanto só o sem-rosto; depois, todos os grandes. Num teto baixo ele se curva (`Puppet.bow`), com esforço que se vê, e passa devagar e vulnerável. A pose não se parece com a do aviso nem com a de submissão, e o desenho inteiro precisa caber no vão. Abaixo do mínimo, não entra.
+
 ## Boneco de neve
 
 | Parte | Vida | Ferida | Quebrada |

@@ -559,3 +559,9 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 - **Apex tem uma aura leve**, para se distinguir de um predador comum.
 - *Nosso:* vale também para a boca de quem morde; os pinguins seguem com a área aprovada antes. Pisada acerta quem nada aos pés. Golpe que erra várias vezes seguidas deixa de ser a primeira escolha. Quem boia só passa por baixo d'água quando não há outra saída.
   Morto embaixo de uma pedra é levado até o céu antes de sossegar. A aura tem a cor da alma dele, não muda na hora do golpe, some com quem se camufla e com a morte, e vale para o rei.
+
+### Versão 4.4: o gigante que se curva, protótipo (do usuário)
+- **Só no sem-rosto por enquanto.** Num teto baixo, o gigante se abaixa e passa devagar, com esforço visível, e fica vulnerável ali.
+- **Há um aperto máximo:** em lugar difícil demais ele não entra. Mede-se pelo tamanho de verdade dele, e, se travar, desiste e tenta outro caminho.
+- **FALTA FAZER, pedido do usuário para não esquecer: levar isto a todos os bichos grandes do jogo,** depois que ele aprovar o protótipo. Cada corpo grande precisa da sua pose curvada (`Puppet.bow`), do seu `stand` em `legs`, e de refazer os lugares (`LUGARES=1`).
+- *Nosso:* ele também não desce aonde não há volta; se já está num buraco, faz um esforço maior que o normal para sair. Curvado, não investe nem bate no chão, demora mais a se recompor e quase não escapa de mordidas. Ficaram de fora, por serem só sugestão: quebrar plataformas finas e alargar passagens.

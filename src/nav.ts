@@ -4,6 +4,8 @@ import { AIR, LAVA, LEDGE, ROCK, T, WATER, height, type Terrain, type Vine } fro
  * Os caminhos de uma sala. Serve para qualquer bicho: cada um diz o que o corpo dele consegue (`Legs`), e o mesmo
  * grafo responde por onde ele passa: andando, pulando, caindo, em cipós, paredes e tetos, na água, no ar e pelas tocas.
  */
+/** O pulo de um gigante preso num buraco. */
+const HEAVE = 90;
 export interface Legs {
   /** Altura do pulo e velocidade para os lados que ele alcança pulando. */
   jump: number;
@@ -17,6 +19,8 @@ export interface Legs {
   /** Tamanho, em tijolos: meia largura além do meio, e altura. */
   wide: number;
   tall: number;
+  /** Altura de pé, em tijolos, de quem se curva para passar num teto baixo; `tall` é então o mais baixo que ele consegue. Quem tem isto também não entra onde não há volta. */
+  stand?: number;
   /** Queda que aceita, em pixels. */
   drop: number;
   /** Não conta com o impulso na parede: é assim que se conferem as passagens, que nunca dependem dele. */
@@ -68,6 +72,9 @@ export class Nav {
   private links = new Map<number, Link[]>();
   private vineAt = new Map<number, Vine>();
   private fits = new Map<number, Uint8Array>();
+  /** As saídas da sala: de onde não se alcança nenhuma, um gigante não entra. */
+  exits: readonly { x: number; y: number }[] = [];
+  private pits = new Map<string, Uint8Array | null>();
   /** Busca: custo, de onde veio e a rodada em que foi visto. */
   private cost: Float32Array;
   private prev: Int32Array;
@@ -116,6 +123,7 @@ export class Nav {
   /** A água mudou de altura: refaz a fundura de cada tijolo. O resto lê a água na hora. */
   soak() {
     const { cols, rows, flood } = this.land;
+    this.pits.clear();
     for (let c = 0; c < cols; c++) for (let r = 0, wet = 0, i = c; r < rows; r++, i += cols) this.deep[i] = Math.min(255, (wet = flood[i] ? wet + 1 : 0));
   }
 
@@ -388,7 +396,7 @@ export class Nav {
         for (const k of [0, -1, 1]) {
           const j = i + d + k * cols;
           if (j < 0 || j >= n || !this.feet[j] || Math.abs(this.feet[j]! - this.feet[i]!) > 9) continue;
-          if (fit[j] && dry(j) && (legs.swim === 'dive' || this.deep[j]! <= legs.tall)) go(j, T, null);
+          if (fit[j] && dry(j) && (legs.swim === 'dive' || this.deep[j]! <= legs.tall)) go(j, legs.stand && this.room[j]! < legs.stand ? T * 2.4 : T, null);
           break;
         }
       }
@@ -498,7 +506,7 @@ export class Nav {
    * Caminho de um ponto a outro. Se não houver como chegar, vai até o lugar alcançável mais perto do destino, e
    * `whole` diz qual dos dois foi.
    */
-  path(from: { x: number; y: number }, to: { x: number; y: number }, legs: Legs, limit = 5000): { legs: Leg[]; whole: boolean } | null {
+  path(from: { x: number; y: number }, to: { x: number; y: number }, legs: Legs, limit = 5000, shun?: readonly { x: number; y: number }[]): { legs: Leg[]; whole: boolean } | null {
     const start = this.place(from.x, from.y, legs);
     const goal = this.place(to.x, to.y, legs);
     if (start === null) return null;
@@ -506,6 +514,13 @@ export class Nav {
     const aim = goal === null ? this.tile(to.x, to.y) : goal % n;
     const [gx, gy] = [this.x(aim), (Math.floor(aim / this.land.cols) + 1) * T];
     const guess = (node: number) => Math.hypot(this.x(node % n) - gx, (Math.floor((node % n) / this.land.cols) + 1) * T - gy);
+    if (legs.stand) {
+      // Um gigante não desce aonde não há volta. Já lá dentro, junta forças e pula como nunca, só para sair.
+      const free = this.free(legs);
+      if (free && !free[start]) legs = { ...legs, jump: HEAVE, leap: 220, drop: 400 };
+      else this.pit = free;
+      this.shun = shun?.length ? shun : null;
+    }
     let found = this.search(start, legs, limit, guess, (node) => node % n === aim);
     // Nos labirintos o caminho dá muita volta: procura mais, antes de achar que não há.
     if (found.short && limit < 20000) found = this.search(start, legs, 20000, guess, (node) => node % n === aim);
@@ -516,6 +531,7 @@ export class Nav {
       if (under.end % n === aim) found = under;
       else found = this.search(start, legs, limit, guess, (node) => node % n === aim);
     }
+    this.pit = this.shun = null;
     const whole = found.end % n === aim;
     const nodes: number[] = [];
     for (let at = found.end; at !== start; at = this.prev[at]!) nodes.push(at);
@@ -546,6 +562,50 @@ export class Nav {
     return out;
   }
 
+  /** De onde se consegue ir até um destes nós: o caminho ao contrário. */
+  private back(legs: Legs, ends: (node: number) => boolean, from: readonly number[]): Uint8Array {
+    const { n } = this;
+    const good = new Uint8Array(n * 5);
+    const came = new Map<number, number[]>();
+    const known = new Uint8Array(n * 5);
+    const line = [...from];
+    for (const k of line) known[k] = 1;
+    while (line.length) {
+      const node = line.pop()!;
+      this.expand(node, legs, (to) => {
+        const list = came.get(to);
+        if (list) list.push(node); else came.set(to, [node]);
+        if (!known[to]) { known[to] = 1; line.push(to); }
+      });
+    }
+    const open: number[] = [];
+    for (let k = 0; k < n * 5; k++) if (known[k] && ends(k)) { good[k] = 1; open.push(k); }
+    while (open.length) for (const k of came.get(open.pop()!) ?? []) if (!good[k]) { good[k] = 1; open.push(k); }
+    return good;
+  }
+  /** Até onde ele vai e de onde ainda volta. */
+  loop(from: { x: number; y: number }, legs: Legs): Uint8Array {
+    const out = new Uint8Array(this.n);
+    const start = this.place(from.x, from.y, legs);
+    if (start === null) return out;
+    const there = this.reach(from, legs);
+    this.back(legs, (k) => k === start, [start]).forEach((v, k) => { if (v && there[k % this.n]) out[k % this.n] = 1; });
+    return out;
+  }
+  /** Os nós de onde este corpo sai da sala; nulo se ela não tem saída que lhe sirva. */
+  private free(legs: Legs): Uint8Array | null {
+    const key = `${legs.jump}/${legs.leap}/${legs.tall}/${legs.wide}/${legs.swim}/${legs.drop}`;
+    let out = this.pits.get(key);
+    if (out !== undefined) return out;
+    const from: number[] = [];
+    for (let i = 0; i < this.n; i++) if (this.feet[i] && this.fit(legs.wide, legs.tall)[i]) from.push(i); else if (this.land.flood[i] === WATER && legs.swim !== 'no') from.push(WET * this.n + i);
+    const near = (k: number) => this.exits.some((e) => Math.abs(this.x(k % this.n) - e.x) < T * 2.6 && Math.abs(this.y(k % this.n) - e.y) < T * 2.6);
+    out = this.exits.length ? this.back(legs, near, from) : null;
+    if (out && !out.some((v) => v)) out = null;
+    this.pits.set(key, out);
+    return out;
+  }
+
   /** Só até onde ele chega, sem custos: o mesmo que `spread` finito, e bem mais barato. */
   reach(from: { x: number; y: number }, legs: Legs): Uint8Array {
     const out = new Uint8Array(this.n);
@@ -563,6 +623,10 @@ export class Nav {
     }
     return out;
   }
+
+  /** Só durante a procura de um gigante: os nós de onde se sai, e os lugares em que ele acabou de se entalar. */
+  private pit: Uint8Array | null = null;
+  private shun: readonly { x: number; y: number }[] | null = null;
 
   private search(start: number, legs: Legs, limit: number, guess: (node: number) => number, done: (node: number) => boolean, visit?: (node: number, cost: number) => void) {
     const { cost, prev, by, seen } = this;
@@ -591,7 +655,8 @@ export class Nav {
         break;
       }
       this.expand(node, legs, (to, step, link) => {
-        if (open[to] === round + 1) return;
+        if (open[to] === round + 1 || (this.pit && !this.pit[to])) return;
+        if (this.shun?.some((q) => Math.abs(q.x - this.x(to % this.n)) < T * 1.2 && Math.abs(q.y - this.y(to % this.n)) < T * 1.6)) return;
         const total = cost[node]! + step;
         if (open[to] === round && total >= cost[to]!) return;
         open[to] = round;

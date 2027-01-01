@@ -22,7 +22,7 @@ export function legsKey(l: Legs): string {
   if (k === undefined) KEYS.set(l, (k = spell(l)));
   return k;
 }
-const spell = (l: Legs) => `${l.jump}/${l.leap}/${+l.vines}${+l.walls}${+l.fly}${l.swim[0]}${l.wide}${l.tall}/${l.drop}${l.lava ? 'l' : ''}`;
+const spell = (l: Legs) => `${l.jump}/${l.leap}/${+l.vines}${+l.walls}${+l.fly}${l.swim[0]}${l.wide}${l.tall}/${l.drop}${l.lava ? 'l' : ''}${l.stand ? `s${l.stand}` : ''}`;
 const ROW = new Map(BODIES.map((k, i) => [k, i]));
 const rows = new WeakMap<Legs, number>();
 const rowOf = (l: Legs) => {
@@ -105,6 +105,14 @@ export function exitsOf(legs: Legs, id: string): readonly string[] {
     EXITS.set(key, (out = [...new Set(doors(id))].filter((to) => doors(to).includes(id))));
   }
   return out;
+}
+/** O mesmo, com uma saída só de ida para o gigante que está numa sala de onde, pelas regras, não sairia: ele força a passagem. */
+export function leavesOf(legs: Legs, id: string): readonly string[] {
+  const out = exitsOf(legs, id);
+  if (out.length || !legs.stand) return out;
+  const all = [...new Set(placesOf(id).haunts.filter((h) => h.to && h.kind === 'door').map((h) => h.to!))];
+  const good = all.filter((to) => exitsOf(legs, to).length);
+  return good.length ? good : all;
 }
 /** Quanto deste corpo cabe na sala: os lugares, fora as saídas, a que ele chega. */
 export function roomFor(legs: Legs, id: string): readonly Haunt[] {

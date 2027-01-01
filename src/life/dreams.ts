@@ -37,6 +37,11 @@ export class Dream extends Flesh {
   readonly frame: Frame;
   /** Para onde aponta a espada de quem tem uma. */
   blade = { x: 0, y: 0, a: 0 };
+  /** O quanto está curvado e, com isso, o tronco tombado para a frente, em radianos. */
+  private bow = 0;
+  private get tilt() { return this.bow * 0.98 * this.turn; }
+  /** Um ponto do tronco, que tomba com ele: `u` para os lados, `v` para baixo. */
+  private torso(u: number, v: number, s: number): Spot { const q = turned(u * s, v * s, this.tilt); return at(this.c.x + q.x, this.c.y + q.y); }
   /** Os pedaços que giram em volta e que ele atira. */
   shards = 4;
 
@@ -63,7 +68,8 @@ export class Dream extends Flesh {
     const { legs, hip } = this.frame;
     const s = p.size;
     const u = legs > 1 ? (i / (legs - 1) - 0.5) * 2 : 0;
-    const x = p.x + u * hip * (legs > 3 ? 2.1 : 1.25) * s * (legs === 2 ? this.turn : 1) + clamp(p.vx * 0.2, -hip * 1.6 * s, hip * 1.6 * s);
+    // Curvado, os pés se abrem: um atrás, um à frente.
+    const x = p.x - this.bow * this.turn * 5 * s + u * (1 + this.bow * 1.1) * hip * (legs > 3 ? 2.1 : 1.25) * s * (legs === 2 ? this.turn : 1) + clamp(p.vx * 0.2, -hip * 1.6 * s, hip * 1.6 * s);
     return at(x, ground(p.land, x, p.y, 24, 34));
   }
   update(dt: number, p: Puppet) {
@@ -75,14 +81,18 @@ export class Dream extends Flesh {
     const w = this.warn(p);
     const act = this.act(p);
     const f = p.facing;
+    this.bow = p.dead ? this.bow * (1 - ease(8, dt)) : p.bow;
+    const { bow } = this;
     const slam = strike && (strike.kind === 'slam' || strike.kind === 'stomp');
     this.heat += (max(this.flare, w, act * 1.2) - this.heat) * ease(7, dt);
     this.spin += (0.7 + this.heat * 3.4) * dt * (p.dead ? 0 : 1);
-    const drop = p.dead ? frame.high * 0.86 : p.crouch * 7 + p.lie * frame.high * 0.5 + (slam && act ? 11 : 0) - (slam ? w * 6 : 0) - (kind === 'fenix' ? sin(p.time * 5) * 2.5 : frame.floats ? sin(p.time * 1.5 + p.seed) * 2.4 : 0);
+    const drop = p.dead ? frame.high * 0.86 : p.crouch * 7 + p.lie * frame.high * 0.5 + (slam && act ? 11 : 0) - (slam ? w * 6 : 0) - (kind === 'fenix' ? sin(p.time * 5) * 2.5 : frame.floats ? sin(p.time * 1.5 + p.seed) * 2.4 : 0) + bow * 21.5 * (1 - min(1, p.crouch) * 0.3);
     const push = (act * (slam ? 6 : 10) - w * 6) * s;
-    pull(this.c, p.x + f * push + this.quake(p), p.y - (frame.high - drop) * s + abs(sin(this.stride)) * (frame.legs ? 1.6 : 0) * s, kind === 'fenix' ? 16 : 8.5, dt, 0.8);
+    // Curvado, cada passo custa: o corpo avança aos trancos e treme com o peso.
+    const heave = bow > 0.3 ? sin(p.time * 34) * 0.35 * bow * min(1, abs(p.vx) / 12) : 0;
+    pull(this.c, p.x + f * (push + bow * 3 * s) + this.quake(p) + heave, p.y - (frame.high - drop) * s + abs(sin(this.stride)) * (frame.legs ? 1.6 : 0) * s, kind === 'fenix' ? 16 : 8.5, dt, 0.8);
     const nod = p.look ? clamp(p.look.x - this.c.x, -8, 8) * 0.4 : 0;
-    pull(this.h, this.c.x + (f * (2 + act * 7 - w * 4) + nod) * s, this.c.y - (frame.head - (p.dead ? 10 : 0)) * s + sin(p.time * 1.3 + 1) * s, 11, dt, 0.65);
+    pull(this.h, this.c.x + (f * (2 + act * 7 - w * 4 + bow * 21) + nod * (1 - bow * 0.7)) * s, this.c.y - (frame.head - (p.dead ? 10 : 0)) * s * (1 - bow * 0.82) + sin(p.time * 1.3 + 1) * s, 11, dt, 0.65);
     this.feet.forEach((g, i) => {
       if (p.mode !== 'ground') { g.hang(dt, at(this.c.x + (i - (frame.legs - 1) / 2) * 5 * s, this.c.y + frame.high * 0.9 * s), 8); return; }
       g.step(dt, this.home(p, i), (7 + abs(p.vx) * 0.1) * s, this.feet[(i + 1) % this.feet.length]!.swing >= 1 && !p.dead, frame.legs > 3 ? 0.17 : 0.34, 7 * s);
@@ -93,7 +103,7 @@ export class Dream extends Flesh {
     this.hands.forEach((n, i) => {
       const near = i === 0;
       const side = near ? f : -f;
-      const root = at(this.c.x + side * frame.shoulder * s, this.c.y - 6 * s);
+      const root = this.torso(side * frame.shoulder, -6, s);
       let a = side > 0 ? 0.95 + sin(p.time * 1.1 + i * 2) * 0.12 : PI - 0.95 - sin(p.time * 1.1 + i * 2) * 0.12;
       let l = frame.reach * 0.86;
       let rate = 9;
@@ -103,6 +113,13 @@ export class Dream extends Flesh {
         if (w) { a = slam ? -PI / 2 + side * 0.35 : both || near ? angle + PI + side * 0.7 : a; l = frame.reach * (slam ? 1 : 0.8); rate = 12; }
         else if (both || near) { a = slam ? PI / 2 - side * 0.5 : strike.kind === 'swipe' ? angle + lerp(-1.1, 0.7, min(1, strike.t * 1.8)) * f : angle; l = frame.reach * (kind === 'colosso' ? 1.55 : 1.15); rate = 30; }
       }
+      if (bow > 0.05 && !(strike && strike.phase !== 'rest') && !p.dead) {
+        // Uma mão vai ao chão, à frente, e puxa o corpo; a outra arrasta a espada para trás.
+        const plant = f > 0 ? 1.0 - sin(this.stride) * 0.22 : PI - 1.0 + sin(this.stride) * 0.22;
+        const drag = f > 0 ? PI - 0.95 : 0.95;
+        a = a + wrap((near ? drag : plant) - a) * bow;
+        l = lerp(l, frame.reach * (near ? 0.5 : 1.02), bow);
+      }
       if (p.dead) [a, l, rate] = [PI / 2 + side * 0.6, frame.reach * 0.7, 6];
       const to = at(root.x + cos(a) * l * s, root.y + sin(a) * l * s);
       const low = p.mode === 'ground' ? ground(p.land, to.x, p.y, 40, 30) - 2 * s : Infinity;
@@ -111,13 +128,17 @@ export class Dream extends Flesh {
     this.cloth.forEach((t, i) => {
       const n = this.cloth.length;
       const u = n > 1 ? (i / (n - 1) - 0.5) * 2 : 0;
-      const root = kind === 'fenix' ? at(this.c.x - f * 4 * s, this.c.y + (6 + u * 3) * s) : at(this.c.x + (u * frame.shoulder * 0.95 - (kind === 'semrosto' ? f * 5 : 0)) * s, this.c.y - (kind === 'coral' ? 2 : 6) * s);
-      t.update(dt, root, (k) => PI / 2 - u * (kind === 'coral' ? 0.34 : 0.14) * (1 + this.heat * 0.8) + sin(p.time * 1.6 - k * 0.6 + i * 1.3) * (0.12 + this.heat * 0.12) + clamp(p.vx * 0.012, -0.9, 0.9) + (kind === 'fenix' ? f * 0.7 : 0), 210, 80, 60, 4.2, (x, y) => below(p.land, x, y) - 1);
+      const root = kind === 'fenix' ? at(this.c.x - f * 4 * s, this.c.y + (6 + u * 3) * s) : this.torso(u * frame.shoulder * 0.95 - (kind === 'semrosto' ? f * 5 : 0), -(kind === 'coral' ? 2 : 6), s);
+      t.update(dt, root, (k) => PI / 2 - u * (kind === 'coral' ? 0.34 : 0.14) * (1 + this.heat * 0.8) + sin(p.time * 1.6 - k * 0.6 + i * 1.3) * (0.12 + this.heat * 0.12) + clamp(p.vx * 0.012, -0.9, 0.9) + (kind === 'fenix' ? f * 0.7 : 0), 210, 80, 60, 4.2, (x, y) => below(p.land, x, y) - 1 - this.bow * 4 * s);
     });
     this.blade.x = this.hands[0].x;
     this.blade.y = this.hands[0].y;
     const point = strike && strike.phase !== 'rest' ? (w ? angle + PI - f * 0.9 : strike.kind === 'swipe' ? angle + lerp(-1.3, 0.9, min(1, strike.t * 1.8)) * f : angle) : f > 0 ? 0.9 : PI - 0.9;
-    this.blade.a += wrap(point - this.blade.a) * ease(act ? 34 : 9, dt);
+    // Curvado, a espada vai deitada no chão, atrás: o ângulo é o que a ponta alcança sem entrar nele.
+    const room = (ground(p.land, this.blade.x - f * 30 * s, p.y, 24, 20) - 1.5 - this.blade.y) / (47 * s);
+    const lay = Math.asin(clamp(room, -0.5, 1));
+    const rest = bow > 0.05 && !(strike && strike.phase !== 'rest') && !p.dead ? point + wrap((f > 0 ? PI - lay : lay) - point) * min(1, bow * 1.6) : point;
+    this.blade.a += wrap(rest - this.blade.a) * ease(act ? 34 : 9, dt);
     this.eye = kind === 'mato' ? this.c : this.h;
     this.mouth = this.hands[0];
     this.hand = this.hands[0];
@@ -150,7 +171,7 @@ export class Dream extends Flesh {
     const { frame } = this;
     const n = this.hands[i]!;
     const side = (i === 0 ? 1 : -1) * this.f;
-    const root = at(this.c.x + side * frame.shoulder * 0.8 * s, this.c.y - 7 * s);
+    const root = this.torso(side * frame.shoulder * 0.8, -7, s);
     const l = frame.reach * 0.62 * s;
     const j = knee(root, n, l, l, side);
     if (tubes) this.tube(ink, root, at(j.x * 1.5 - (root.x + n.x) * 0.25, j.y * 1.5 - (root.y + n.y) * 0.25), n, ra * s, rb * s, use, ta, tb, 9, i * 40);
@@ -169,7 +190,7 @@ export class Dream extends Flesh {
       if (!t.nodes.length) return;
       const use = i % 2 ? this.far : this.color.hide;
       const u = this.cloth.length > 1 ? (i / (this.cloth.length - 1) - 0.5) * 2 : 0;
-      let prev: Spot = at(this.c.x + u * this.frame.shoulder * 0.95 * s, this.c.y - 5 * s);
+      let prev: Spot = this.torso(u * this.frame.shoulder * 0.95, -5, s);
       const n = t.nodes.length;
       t.nodes.forEach((q, k) => { const r = (v: number) => wide * (0.6 + 0.7 * sin(min(1, v * 1.15) * PI * 0.8)) * s; ink.flow(prev, q, r(k / n), k === n - 1 ? 0.6 : r((k + 1) / n), use, lerp(t0, t1, k / n), lerp(t0, t1, (k + 1) / n), 0, k * 7); prev = q; });
     });
@@ -364,19 +385,20 @@ export class Dream extends Flesh {
     const s = p.size;
     const { c, h } = this;
     const f = this.f;
+    const R = (u: number, v: number) => this.torso(u, v, s);
     this.strips(ink, p, 4.4, 0.35, 1);
     const plate = (a: Spot, b: Spot, ra: number, rb: number, use: Hide) => { ink.flow(a, b, ra * s, rb * s, use, 0.15, 0.3); ink.line(mid(a, b, 0.86), mid(a, b, 0.98), shade(use, 0, 0), 2); };
-    const legs = (i: number) => { const q = this.feet[i]!; const r = at(c.x + (i ? -4 : 4) * f * s, c.y + 14 * s); const l = 15.4 * s; const j = knee(r, q, l, l, -f); const use = i ? this.farHorn : horn; plate(r, j, 4 * s ** 0, 3.4, use); plate(j, at(q.x, q.y - 2 * s), 3.4, 2.8, use); ink.blade(at(q.x - f * 3 * s, q.y - 2 * s), at(q.x + f * 7 * s, q.y - 0.5), 4 * s, use, 0.3, 0.6, 0.4); };
+    const legs = (i: number) => { const q = this.feet[i]!; const r = R((i ? -4 : 4) * f, 14); const l = 15.4 * s; const j = knee(r, q, l, l, -f); const use = i ? this.farHorn : horn; plate(r, j, 4 * s ** 0, 3.4, use); plate(j, at(q.x, q.y - 2 * s), 3.4, 2.8, use); ink.blade(at(q.x - f * 3 * s, q.y - 2 * s), at(q.x + f * 7 * s, q.y - 0.5), 4 * s, use, 0.3, 0.6, 0.4); };
     legs(1);
     this.arm(ink, p, 1, 3.2, 2.4, this.farHorn, 0.1, 0.4);
     // Couraça vazia: pelo pescoço só se vê o escuro.
-    ink.poly([at(c.x - 12 * s, c.y - 13 * s), at(c.x - 5 * s, c.y - 16 * s), at(c.x + 5 * s, c.y - 16 * s), at(c.x + 12 * s, c.y - 13 * s), at(c.x + 10 * s, c.y + 3 * s), at(c.x + 8 * s, c.y + 16 * s), at(c.x - 8 * s, c.y + 16 * s), at(c.x - 10 * s, c.y + 3 * s)], (x, y) => { const v = (y - c.y) / (16 * s); return abs(v - 0.3) < 0.05 ? shade(horn, 0, 0) : shade(horn, 0.2 + chance(Math.floor(x / 3), Math.floor(y / 3), p.seed) * 0.1, clamp(0.62 - v * 0.4 - ((x - c.x) * f) / (40 * s), 0, 1)); });
-    ink.flow(at(c.x - 4 * s, c.y - 15 * s), at(c.x + 4 * s, c.y - 15 * s), 2.6 * s, 2.6 * s, shaded(horn, 0.9), 0, 0);
-    for (let i = 0; i < 6; i++) { const t = (p.time * 0.7 + i / 6) % 1; ink.drop(at(c.x + sin(p.time * 2 + i * 2) * 4 * s, c.y - (15 + t * 12) * s), (1 - t) * 3.4 * s, shaded(hide, 0.7), 0.1); }
-    for (const d of [-1, 1]) { ink.drop(at(c.x + d * 12 * s, c.y - 11 * s), 5.4 * s, d === f ? horn : this.farHorn, 0.35); for (let k = 0; k < 3; k++) ink.blade(at(c.x + d * (11 + k * 2) * s, c.y - 14 * s), at(c.x + d * (13 + k * 4) * s, c.y - (21 - k * 3) * s), 2 * s, horn, 0.4, 1); }
+    ink.poly([R(-12, -13), R(-5, -16), R(5, -16), R(12, -13), R(10, 3), R(8, 16), R(-8, 16), R(-10, 3)], (ax, ay) => { const q = turned(ax - c.x, ay - c.y, -this.tilt); const [x, y] = [c.x + q.x, c.y + q.y]; const v = (y - c.y) / (16 * s); return abs(v - 0.3) < 0.05 ? shade(horn, 0, 0) : shade(horn, 0.2 + chance(Math.floor(x / 3), Math.floor(y / 3), p.seed) * 0.1, clamp(0.62 - v * 0.4 - ((x - c.x) * f) / (40 * s), 0, 1)); });
+    ink.flow(R(-4, -15), R(4, -15), 2.6 * s, 2.6 * s, shaded(horn, 0.9), 0, 0);
+    for (let i = 0; i < 6; i++) { const t = (p.time * 0.7 + i / 6) % 1; ink.drop(R(sin(p.time * 2 + i * 2) * 4, -(15 + t * 12 * (1 - this.bow * 0.5))), (1 - t) * 3.4 * s, shaded(hide, 0.7), 0.1); }
+    for (const d of [-1, 1]) { ink.drop(R(d * 12, -11), 5.4 * s, d === f ? horn : this.farHorn, 0.35); for (let k = 0; k < 3; k++) ink.blade(R(d * (11 + k * 2), -14), R(d * (13 + k * 4 * (1 - this.bow * 0.7)), -(21 - k * 3) + this.bow * (5 - k * 2)), 2 * s, horn, 0.4, 1); }
     legs(0);
     // A coroa flutua onde estaria a cabeça, e olha.
-    const g = sin(p.time * 0.9) * 0.08 + this.lean;
+    const g = sin(p.time * 0.9) * 0.08 + this.lean + this.tilt * 0.35;
     const T = (u: number, v: number) => { const q = turned(u * s, v * s, g); return at(h.x + q.x, h.y + q.y); };
     const gold = hide;
     ink.poly([T(-8, 4), T(-10, -6), T(-5, -1), T(-3.4, -9), T(0, -2), T(3.4, -9), T(5, -1), T(10, -6), T(8, 4)], (x, y) => shade(gold, 0.75 + (((x + y) % 5) === 0 ? 0.25 : 0), 0.8 - (y - h.y + 6 * s) / (18 * s)));
