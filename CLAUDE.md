@@ -69,6 +69,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
   branches nem pull requests, mesmo que a sessão sugira uma branch própria.
 - A `main` é publicada na Vercel e é onde o jogo é testado, no PWA. Antes de cada
   push, `npm test` e `npm run build` precisam passar.
+  **Exceção (decisão do usuário):** envio só de texto em `PLANO.md`, `FUTURE_UPDATES.md`, `README.md` ou `CLAUDE.md` vai direto, sem rodar nada. Só nos outros `.md`, refazer com `DOCS=1 npm test -- docs` e rodar `npm test -- docs version`.
 - Tempo de teste é tempo do usuário: enquanto se trabalha, `npm run test:rapido` (só o que mudou); `npm test` inteiro, uma vez, antes do push.
   Um de cada vez: dois ao mesmo tempo disputam os núcleos. Teste novo para assim que o desfecho está decidido (`'chega'`, em `tests/arena.ts`),
   e quem só olha uma sala usa `room(id)`. Medir o mundo: 3 ou 4 dias com sementes em paralelo; duas semanas, só quando mexer em briga, fome ou nascimento.
