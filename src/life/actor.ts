@@ -1,3 +1,5 @@
+import { mime } from './language';
+import { preparedShot } from './shots';
 import { hypot } from '../fast';
 import { Spin } from './spin';
 import { pack } from '../paint/surface';
@@ -70,7 +72,6 @@ export class Actor implements Dweller {
   protected wet = 0;
   protected air = 1;
   protected still = 0;
-  protected talk = 1;
   protected hot = 0;
   protected burnt: { color: number; left: number } | null = null;
   protected readonly dizzy = new Dizziness();
@@ -170,6 +171,9 @@ export class Actor implements Dweller {
     if (!has(this.being.kind, 'spear') || (this.being.limbs.arm ?? 0) >= 1) return 'none';
     const { act } = this.mind.intent;
     return this.swing ? 'aimed' : bristles(act) ? 'held' : 'back';
+  }
+  get display() {
+    return this.dead || this.stunned || this.swing ? null : this.mind.warning(this.stage.time);
   }
   get gaze() {
     if (this.dead || this.p.lie > 0.6) return null;
@@ -358,7 +362,6 @@ export class Actor implements Dweller {
     this.stun = max(0, this.stun - dt);
     this.cool -= dt;
     this.trick -= dt;
-    this.talk -= dt;
     this.hot = max(0, this.hot - dt);
     if (this.burnt && (this.burnt.left -= dt) <= 0) this.burnt = null;
     this.dizzy.update(dt);
@@ -475,7 +478,7 @@ export class Actor implements Dweller {
       fx.sound('purr', this.x, this.y, 0.1 + k * 0.14, clamp(0.72 - k * 0.3, 0.4, 0.75));
       if (ribbed(being)) dust.spark(rig.mouth.x, rig.mouth.y + 2, 2, 10, PI / 2, 0.5, '#cfe6ee');
     } else if (beat === 'ache') {
-      if (!asleep && being.kind !== 'penguin' && stage.random() < 0.6) fx.sound('wheeze', this.x, this.y, 0.08 + k * 0.1, clamp(1.35 - k * 0.6, 0.6, 1.4));
+      if (!asleep && being.kind !== 'penguin' && stage.random() < 0.6) this.say('hurt');
     }
     this.relief = max(0, this.relief - dt);
   }
@@ -558,7 +561,7 @@ export class Actor implements Dweller {
     const carry = rider && this.mind.intent.act === 'carry';
     if (carry && rider.reins) { this.heed(rider.reins, dt); return; }
     const intent = carry && rider.mind ? rider.mind.intent : this.mind.intent;
-    let haste = intent.haste;
+    const haste = intent.haste;
     // Sem reserva, a corrida não rende: para de tempos em tempos, até fugindo.
     const dying = ebb(being);
     const weak = max(lack(being), dying * 0.85);
@@ -575,8 +578,10 @@ export class Actor implements Dweller {
     if (body.mode === 'ground' && s.rest === 'fly' && !lazy && !intent.to && s.legs.fly && this.trick < 0 && stage.random() < dt * 0.2) body.takeoff();
     // Sem para onde ir, vira-se para o que lhe interessa.
     if (!intent.to && intent.face && body.mode !== 'cling' && abs(intent.face.x - body.cx) > 6) body.facing = intent.face.x < body.cx ? -1 : 1;
-    if (intent.act === 'stalk') haste = min(haste, 0.3);
-    body.update(dt, haste, false);
+    body.update(dt, intent);
+    if ((intent.act === 'back' || intent.act === 'bow') && intent.face && body.mode === 'ground') {
+      body.facing = intent.face.x < body.cx ? -1 : 1;
+    }
     const { exit } = intent;
     // Num túnel ninguém entra de passagem: primeiro insiste um pouco na boca.
     const at = !!exit?.to && this.near(exit);
@@ -1396,6 +1401,16 @@ export class Actor implements Dweller {
     const flank = p.preen > 0.35 && !swing && !this.dead ? { x: this.x - body.facing * this.half * 0.6, y: this.y + sin(p.time * 5) * this.tall * 0.14 } : null;
     p.look = flank ?? (this.dead || p.lie > 0.8 ? null : pain.tend > 0 && pain.wince <= 0 && !swing ? { x: this.x - body.facing * 4, y: this.y + this.tall * 0.3 } : face);
     p.strike = swing ? { kind: swing.attack.kind, phase: swing.phase, t: clamp(swing.age / swing.time, 0, 1), angle: swing.angle, age: swing.age } : null;
+    const d = this.display;
+    if (d) {
+      p.strike = mime(d, stage.time);
+      if (d.kind === 'bite' || d.kind === 'snap') {
+        // Abre e fecha de repente, inclusive nas espécies que só usam a abertura da boca.
+        const age = stage.time - d.at;
+        p.open = age < 0.23 ? 1 : 0;
+        p.stretch = max(0, 1 - abs(age - 0.27) * 9);
+      }
+    }
   }
 
   private squeeze = 0;
@@ -1422,23 +1437,13 @@ export class Actor implements Dweller {
     }
   }
 
-  /** O tom de cada um: os menores são mais agudos, e não há dois iguais. */
-  protected get pitch() {
-    const { size, seed } = this.being;
-    return clamp(1.5 - size * 0.5, 0.7, 1.4) * (0.91 + chance(seed & 0xffff, 9) * 0.18);
-  }
+  say(mood: Mood) { this.stage.say(this, mood); }
 
-  /** Uma voz curta, no tom do tamanho dele e do que sente. */
-  say(mood: Mood) {
-    const { s, stage } = this;
-    if (!s.voice || (this.talk > 0 && mood !== 'die' && mood !== 'hurt')) return;
-    if (mood === 'hurt' && this.talk > 0.4) return;
-    // Conversa é rara, para as vozes serem só um detalhe; ameaça, susto e dor saem na hora.
-    this.talk = mood === 'call' || mood === 'happy' || mood === 'ask' ? 2.4 + stage.random() * 3.4 : 0.8 + stage.random();
-    const tone = { threat: 0.88, alarm: 1.25, call: 1.05, hurt: 1.2, happy: 1.18, ask: 1.1, fear: 1.3, die: 0.72 }[mood];
-    const loud = { threat: 1, alarm: 0.9, call: 1, hurt: 0.7, happy: 0.55, ask: 0.5, fear: 0.6, die: 0.8 }[mood];
-    stage.fx.sound(s.voice.name, this.x, this.y, 0.42 * loud * s.voice.loud, s.voice.rate * tone * this.pitch);
-    this.noise = max(this.noise, 0.75 * loud);
+  voiceAt() {
+    this.noise = max(this.noise, 0.75);
+    // Algumas espécies usam a mão como origem dos disparos, mas a voz sai do rosto.
+    const { mouth, hand, eye } = this.rig;
+    return this.spin.spot(mouth === hand ? eye : mouth);
   }
 
   lost(who: Life, by: Haunt) {
@@ -1480,7 +1485,13 @@ export class Actor implements Dweller {
     ink.stamp(screen.put, { flash: this.flash > 0, camo: this.camo, under: this.camo > 0.02 ? screen.under : undefined, hide: way ? this.beyond(way.out) : this.stage.land.inside, tint: this.burnt ? { color: this.burnt.color, amount: 0.5 } : pale > 0.05 ? { color: 0xff5c5256, amount: pale } : undefined, fresh: blood, dull: this.dead ? 0 : min(0.8, max(signs.ebb * 0.55, signs.gaunt * 0.62)), gone: this.dead ? clamp((0.86 - being.flesh / max(1, being.whole)) / 0.86, 0, 1) : 0 });
     if (being.carry) {
       const at = this.spin.spot(rig.hand ?? rig.mouth);
-      drawItem(screen.plot, being.carry, at.x, at.y + 2, body(p.facing), p.time);
+      const lift = this.display?.kind === 'raise' ? sin((this.stage.time - this.display.at) * PI / 0.55) : 0;
+      drawItem(screen.plot, being.carry, at.x, at.y + 2 - lift * 6, body(p.facing) - p.facing * lift, p.time);
+    }
+    const shot = this.swing?.phase === 'warn' ? this.swing.attack.shot : this.display?.shot;
+    if (shot && p.strike && !this.dead && !this.stunned && this.camo < 0.6) {
+      const at = this.spin.spot(rig.mouth);
+      preparedShot(screen.put, shot, at.x, at.y, p.strike.angle);
     }
     if (this.stun > 0) stars(screen, this.spin.spot(rig.eye).x, rig.eye.y - 9 * being.size, p.time);
   }

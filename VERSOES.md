@@ -3,6 +3,10 @@
 O que mudou em cada versão publicada, da mais nova para a mais velha. Sem segredos do jogo. O número da versão aparece
 na pausa, num canto (`src/version.ts`). Os textos e commits de antes falam em "patch": o patch 77 é a 3.0, e cada um depois dele soma um (o 91 é a 3.14).
 
+## Versão 4
+
+- **4.0** · O quanto se empurra o direcional volta a regular o passo. Bichos leem aproximações, ameaças e recuos, podem morder o ar ou preparar um disparo de aviso. Uma voz por espécie e um círculo por chamado. O resto se entende pelo corpo e pela cena.
+
 ## Versão 3
 
 - **3.20** · A bolsa tem borda escura em qualquer fundo.

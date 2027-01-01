@@ -263,7 +263,7 @@ describe('parry', () => {
 
 it('apontar para cima não faz andar', () => {
   expect(stickAxis(5, -19)).toBe(0);
-  expect(stickAxis(14, -14)).toBe(1);
+  expect(stickAxis(15, -15)).toBe(1);
 });
 
 describe('lado do parry', () => {

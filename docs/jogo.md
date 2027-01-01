@@ -26,7 +26,7 @@ Os princípios:
 Os botões e ícones são claros sobre fundo escuro e cinza-escuros sobre fundo claro (`src/contrast.ts`). A bolsa tem borda escura em qualquer fundo.
 Com o mapa aberto, só o botão de ação aparece, por cima dele, para fechá-lo.
 
-Direcional: a zona morta é de 4 pixels do jogo; dentro de 22,5° da vertical ele não anda, para mirar sem sair do lugar.
+Os 2 pixels centrais do direcional dão repouso. Daí até a borda, a velocidade cresce continuamente. Dentro de 22,5° da vertical ele mira sem andar. O teclado mantém a velocidade máxima.
 Cada toque na metade direita vale para o botão mais próximo. Uma ligação ou troca de app zera todos os toques.
 
 ### Botão de ação
@@ -34,7 +34,7 @@ Cada toque na metade direita vale para o botão mais próximo. Uma ligação ou 
 O que ele faz depende do que há na mão e em volta, e o ícone mostra: **espetar ou arremessar** (lança na mão),
 **pegar**, **arrancar um pedaço** de um cadáver, **comer** (toque) ou **dar** (segurar diante de alguém), **pôr na forja
 e bater**, **abrir o mapa**, **subir na montaria** e, sem nada por perto, o **"nutt"** (espera de meio segundo).
-Segurando o "nutt" com o direcional, junta-se um gesto: para cima ameaça, para baixo pede paz, para o lado aponta.
+Segurando o "nutt" com o direcional, junta-se um gesto: para cima ameaça, para baixo pede paz, para o lado aponta. Gesto e voz juntos dão só um círculo. Um toque durante a fuga pode dar o alerta, e logo depois de apanhar pode pedir ajuda.
 
 ### Botão secundário
 

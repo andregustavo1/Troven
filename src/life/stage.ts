@@ -13,7 +13,7 @@ import { orchardOf } from '../world/spots';
 import type { Ink } from './ink';
 import { GRIP, bears, hold, tether, type Tied } from './grip';
 import { Ground, type Peer, type Realm } from './ground';
-import type { Clutch, Haunt, Life, Thing } from './life';
+import type { Call, Clutch, Haunt, Life, Thing } from './life';
 import { Shots } from './shots';
 import type { Screen } from '../screen';
 import type { Zone } from './rig';
@@ -22,7 +22,7 @@ import { SPECIES } from './species';
 /** O que se ouve, se sente e se vê de um acontecimento. Nos testes, nada disso existe. */
 export interface Fx {
   /** `carries`: ouve-se da sala inteira, cada vez mais baixo com a distância. */
-  sound(name: string, x: number, y: number, volume?: number, rate?: number, carries?: boolean): void;
+  sound(name: string, x: number, y: number, volume?: number, rate?: number, carries?: boolean, fixed?: boolean): void;
   shake(amount: number, x: number, y: number): void;
   /** A pausa curta do golpe certeiro; `by` é quem bateu e quem levou. */
   pause(seconds: number, a: Life | null, b: Life | null): void;
@@ -37,6 +37,7 @@ export interface Dweller extends Peer, Omit<Tied, 'mode' | 'vx' | 'vy'> {
   pass?(dt: number): boolean;
   /** Acabou de chegar por uma passagem: o corpo entra aos poucos. */
   emerge?(out: Outward): void;
+  voiceAt(): { x: number; y: number };
   step(dt: number): void;
   draw(screen: Screen, ink: Ink): void;
   /** A arma dele, para quem está na frente: `id` muda a cada arremesso. */
@@ -102,6 +103,13 @@ export class Stage extends Ground<Dweller> {
   }
   /** Raios e pedras que se soltam. */
   readonly elements = new Elements();
+
+  protected voiced({ from }: Call) {
+    const voice = SPECIES[from.badge.kind].voice!;
+    const at = (from as Dweller).voiceAt();
+    this.dust.ring(at.x, at.y, 0, '#ffffff', 9, 0.32);
+    this.fx.sound(voice.name, at.x, at.y, 0.42 * voice.loud, voice.rate, false, true);
+  }
 
   private tide() {
     const { land } = this;

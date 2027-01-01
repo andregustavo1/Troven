@@ -60,7 +60,7 @@ Os princípios:
 Os botões e ícones são claros sobre fundo escuro e cinza-escuros sobre fundo claro (`src/contrast.ts`). A bolsa tem borda escura em qualquer fundo.
 Com o mapa aberto, só o botão de ação aparece, por cima dele, para fechá-lo.
 
-Direcional: a zona morta é de 4 pixels do jogo; dentro de 22,5° da vertical ele não anda, para mirar sem sair do lugar.
+Os 2 pixels centrais do direcional dão repouso. Daí até a borda, a velocidade cresce continuamente. Dentro de 22,5° da vertical ele mira sem andar. O teclado mantém a velocidade máxima.
 Cada toque na metade direita vale para o botão mais próximo. Uma ligação ou troca de app zera todos os toques.
 
 #### Botão de ação
@@ -68,7 +68,7 @@ Cada toque na metade direita vale para o botão mais próximo. Uma ligação ou 
 O que ele faz depende do que há na mão e em volta, e o ícone mostra: **espetar ou arremessar** (lança na mão),
 **pegar**, **arrancar um pedaço** de um cadáver, **comer** (toque) ou **dar** (segurar diante de alguém), **pôr na forja
 e bater**, **abrir o mapa**, **subir na montaria** e, sem nada por perto, o **"nutt"** (espera de meio segundo).
-Segurando o "nutt" com o direcional, junta-se um gesto: para cima ameaça, para baixo pede paz, para o lado aponta.
+Segurando o "nutt" com o direcional, junta-se um gesto: para cima ameaça, para baixo pede paz, para o lado aponta. Gesto e voz juntos dão só um círculo. Um toque durante a fuga pode dar o alerta, e logo depois de apanhar pode pedir ajuda.
 
 #### Botão secundário
 
@@ -127,7 +127,7 @@ Todos os números exatos estão em tabelas/constantes.md (distâncias em pixels,
 
 ### Andar
 
-Corre a 112,5 px/s, arranca forte (cerca de 0,2 s até o máximo) e, solto o direcional, escorrega uns 10 pixels.
+O raio do toque regula o passo e o nado livre. Saltos e braçadas conservam o impulso. Corre até 112,5 px/s, arranca forte (cerca de 0,2 s até o máximo) e, solto o direcional, escorrega uns 10 pixels.
 Mirando o arremesso, anda mais devagar.
 
 ### Pular
@@ -419,6 +419,18 @@ Cada criatura tem uma cabeça (`Mind`) que funciona igual perto e longe do jogad
 - **Toque:** sente quem encosta, mesmo sem ver. Camuflado e parado quase não se vê.
 - De fora só se sabe: quem é, o tamanho, a arma, o que faz, e os sinais de ferida e fome. Nunca a vida nem os pensamentos.
 
+#### Aproximação e advertências
+
+O observador compara a trajetória do outro com a posição do próprio corpo. Distingue uma corrida de passagem de uma investida.
+É preciso enxergar o gesto de frente. Por trás, o ruído pode fazê-lo se virar. Os olhos seguem o emissor ou aquilo que ele aponta.
+Uma ameaça dirigida a um terceiro pode fazer um aliado se colocar entre os dois. O alvo da ameaça sente mais pressão que as testemunhas.
+
+Uma lança apoiada incomoda menos que uma empunhada. Uma mira, um golpe no ar ou o preparo de um disparo pesam mais.
+Erguer uma pedra ou fruta e jogá-la na direção de alguém são sinais diferentes de dar um presente ou pôr o objeto no chão.
+O bicho pode mostrar os dentes, morder o ar, erguer o que segura ou preparar um projétil e desistir. Essas advertências
+usam a animação, sem causar dano ou criar munição. Recuar, baixar o corpo ou guardar a arma aliviam a tensão aos poucos.
+Insistir depois do aviso pode provocar uma investida. Blefes repetidos no encontro perdem força para quem os presenciou.
+
 ### Lembrar
 
 Cada um guarda, por indivíduo, o quanto gosta, o quanto teme, os avisos e quem costuma ganhar; por lugar, o bom, o ruim,
@@ -437,7 +449,7 @@ por um tempo.
 - **Lutar:** aviso primeiro, na maioria das vezes; um golpe solto de um igual é só aviso. Depois dos golpes é vida ou
   morte, com poucas fugas e rendições. Desviam de um dos seus na frente; com um inimigo de fora por perto, as rixas
   entre iguais esperam.
-- **Conviver:** amizades, rivalidades, hierarquia (baixar a cabeça entre os do bando), reputação, troca de presentes,
+- **Conviver:** amizades, rivalidades, hierarquia (baixar a cabeça entre os do bando), troca de presentes,
   comida para quem está mal, socorro, luto.
 - **Território:** marca, defende e disputa; o bando que manda numa sala aparece no diário.
 - **Proteger-se do tempo:** da chuva, da cheia, do tremor, do frio e do calor; os de sono pesado não acordam à toa.
@@ -445,9 +457,10 @@ por um tempo.
 
 ### Comunicar
 
-Todos usam o corpo e o som: ameaça, alarme, caça, pedido de ajuda, saudação, calma, luto. Quem percebe interpreta pela
-espécie, temperamento e memória, e pode errar. O pinguim tem o "nutt"; os outros aprendem o que ele quer dizer pelo que
-acontece depois. Pedir paz e atacar é lembrado como traição.
+Todos entendem os sinais básicos desde o primeiro encontro. Uma voz pode fazer quem passeia parar e olhar para a origem.
+Um cumprimento pode ter resposta de outra espécie. A resposta não pede outra. Apontar direciona a atenção, sem ordenar uma caçada.
+O vínculo individual pesa na confiança. Um pedido de paz seguido de ataque ainda é uma traição. Ouvir um alerta avisa do perigo
+ali perto, sem criar antipatia permanente pelo acusado nem pela espécie dele.
 
 ### O tempo de sobra (`leisure.ts`)
 
@@ -685,8 +698,8 @@ o eclipse 70 s e a cheia 0,3 dia (quase 4 min).
 - Só de gravações CC0, dos packs em `src/sfx/CREDITOS.md`, montadas por `tools/sfx.py`.
   Nunca sintetizar; variar volume e velocidade pode.
 - Efeitos: passos, pulo, mortal, pouso, deslize, espeto, mira, arremesso, cravar, pegar, guardar, forja, acerto, crítico,
-  dano, comer, água, raio, asas, bolhas e as vozes dos bichos (curtas e baixas). Cada repetição muda um pouco o tom.
-- A única voz do pinguim é o "nutt"; os outros a usam em tons próprios.
+  dano, comer, água, raio, asas, bolhas e as vozes dos bichos (curtas e baixas). Efeitos físicos podem variar entre repetições.
+- Cada espécie vocal tem uma amostra e afinação fixas, inclusive o "nutt" dos pinguins. Uma emissão desenha um único círculo branco junto à boca, igual para todos, mesmo com o áudio desligado. Passos e impactos são efeitos à parte.
 - O volume e o lado acompanham a distância na tela; debaixo d'água tudo abafa.
 - **Todo dano tem o som de pancada**, de quem quer que seja: mordida, garra, tiro, tremor, fogo ou lança. Ele se ouve da sala
   inteira, mais baixo quanto mais longe (`src/fade.ts`); os outros sons somem logo fora da tela.
@@ -2162,6 +2175,9 @@ em `src/life/blows.ts` e as cabeças em `src/life/mind.ts`. "Pinguim", aqui, é 
 golpes, onde mora, voz), refazer `src/world/places.ts` e ver as poses: parado, aviso, golpe, dormindo, morto. O aviso tem de ser
 grande e claro, e o golpe acerta só até onde o desenho chega.
 
+Um aviso social pode imitar uma mordida ou preparar um projétil sem disparar. Só um golpe de verdade pode causar dano.
+O alvo, as testemunhas e quem só ouviu o movimento têm informações diferentes.
+
 ### 1. Partes
 
 - Todo golpe tira vida do corpo e, na mesma medida, da parte em que pegou. Acertar uma parte nunca tira menos do corpo.
@@ -2394,6 +2410,11 @@ a morde, e duas que brilham no escuro.
 
 Com isso ela monta uma ideia do outro: o tamanho, se está armado, se vem na direção dela, se parece ferido, faminto, assustado ou bravo.
 A ideia pode estar velha ou errada.
+Quem corre de passagem assusta menos que quem vem direto. Para ler uma arma ou um gesto o bicho precisa olhar.
+O alvo da mira ou da mordida no ar se sente mais ameaçado que uma testemunha. Um golpe para cima também intimida.
+Abaixar o corpo, guardar a arma ou recuar pode evitar a luta. Quem insiste em blefar vai perdendo o efeito naquele encontro.
+
+Ao investigar ou espreitar, encurta o passo perto do outro. Pode recuar de frente e acompanhar o ritmo de um amigo. Vale também para as salas distantes.
 
 **Ler o corpo do outro** muda decisões:
 
@@ -2491,6 +2512,7 @@ comida, traz coisa bonita e entra na luta do outro. Vale entre criaturas e com v
 **Sinais.** Todos usam a mesma língua, a do corpo e a da voz: ameaça, alarme, chamado, pedido de ajuda, paz e dor. Quem percebe
 interpreta do seu jeito. Alarme de uma espécie serve às outras: a Corneta avisa meio mundo, e o Espia e o Cílio espalham o que viram.
 Quem chama ajuda também pode estar chamando um caçador.
+Um som fixo por espécie vocal e um círculo igual junto à boca. O corpo e a situação dão o sentido. Uma espécie pode responder à outra desde o primeiro encontro.
 
 **Coisas.** Criaturas pegam, levam, usam, roubam, disputam e dão objetos. As que têm mãos usam lança e lanterna. A lanterna vai presa na coxa: apagada de dia,
 acende sozinha no escuro, com a chama crescendo devagar. Uns poucos bichos, quase todos de lugar escuro, reagem à luz: uns se afastam, outros

@@ -19,7 +19,8 @@ import { felt, gait, jawOf, leftovers, stoopOf, suffer } from './blows';
 import { FAINT, Wick, lampOf, lanceHurt, tend } from './folk';
 import { GRIP, HOLDING, burden, hold, loadOf } from './grip';
 import { HUNGER, burn, carcass, eat, eats, edible, full, lack, mend, pace, palatable, reserveOf, rot, savor, spend, springOf, tear } from './hunger';
-import { gapOf, type Blow, type Haunt, type Life, type Outcome, type Sign, type Thing, type Weapon } from './life';
+import { throwable, type Display } from './language';
+import { gapOf, type Blow, type Call, type Haunt, type Life, type Outcome, type Sign, type Thing, type Weapon } from './life';
 import type { Peer } from './ground';
 import type { Mode } from './puppet';
 import { clamp, ease, type Part, type Zone } from './rig';
@@ -94,6 +95,7 @@ export class Hero implements Dweller {
   private says: Sign | null = null;
   private gesture: Gesture | null = null;
   private voiced = 0;
+  private attacker: { who: Life; at: number } | null = null;
   /** Segundos até poder soltar a voz de novo. */
   quiet = 0;
   private stretch = 0;
@@ -182,6 +184,7 @@ export class Hero implements Dweller {
     this.absent = false;
     this.fresh = true;
     this.deed = this.meal = null;
+    this.attacker = this.motion = null;
     this.entering = this.quiet = 0;
     this.being.room = stage.id;
     this.slug.settle(player);
@@ -217,6 +220,13 @@ export class Hero implements Dweller {
   get mode(): Mode { const p = this.player; return p.swimming ? 'swim' : p.climbing ? 'climb' : p.grounded ? 'ground' : 'air'; }
   get dead() { return this.player.dead; }
   get stunned() { return this.player.stun > 0; }
+  private motion: Display | null = null;
+  get display() {
+    if (this.stunned || this.dead) return null;
+    if (this.motion && this.stage.time - this.motion.at < 0.36) return this.motion;
+    return null;
+  }
+  get restingWeapon() { return this.weapon === 'held' && this.slug.restingWeapon; }
   get weapon(): Weapon {
     const { combat } = this;
     return combat.spear.state === 'flying' ? 'thrown' : !combat.owned ? 'none' : combat.stowed ? 'back' : combat.aiming || combat.stabbing ? 'aimed' : 'held';
@@ -388,6 +398,8 @@ export class Hero implements Dweller {
           this.open = false;
         }
         this.speak(pad);
+        // Espera o primeiro gesto ou a soltura, o que vier antes. Um toque, uma emissão.
+        if (deed.verb === 'voice' && this.open && this.pressed >= 0.1 && !this.says) this.voice('call');
         if (this.pressed > HOLD && !this.grip) out.slow = true;
       } else {
         if (pad.attackReleased || this.pressed > 0) this.finish(deed, pad);
@@ -651,13 +663,12 @@ export class Hero implements Dweller {
       return;
     }
     if (deed.verb === 'ride') { this.climb(deed.who ?? null); return; }
-    if (deed.verb === 'voice') this.voice('call', 1);
   }
   /** Sobe em quem deixou, ou desce de quem o leva. */
   private climb(who: Dweller | null) {
     const { stage, player } = this;
     if (!who) { stage.dismount(this); return; }
-    if (!stage.mount(this, who)) { this.voice('call', 1); return; }
+    if (!stage.mount(this, who)) { this.voice('call'); return; }
     stage.fx.sound('land', player.x, player.y, 0.5, 1.2);
     stage.dust.burst(player.x, player.y, 5, 40);
   }
@@ -673,17 +684,20 @@ export class Hero implements Dweller {
     // Junto de alguém, para o lado é puxar, não apontar.
     if (next === 'point' && (this.grip || this.deed?.verb === 'eat')) return;
     this.meal = null;
-    // A voz tem um intervalo; só o gesto que vem junto do próprio chamado não espera.
+    // O gesto pode mudar depois de chamar. O som não se repete.
     if (this.says === next || (this.quiet > 0 && this.says !== 'call')) return;
     const { player } = this;
     if (next === 'point') player.facing = sign(x);
-    this.says = next;
-    if (being.carry) return;
-    this.voice(next, next === 'threat' ? 0.82 : next === 'calm' ? 1.16 : 1.04);
+    if (next === 'threat' && throwable(being.carry)) {
+      this.motion = { kind: 'raise', at: this.stage.time, angle: this.facing > 0 ? 0 : PI };
+    }
+    if (being.carry || this.says) this.says = next;
+    else this.voice(next);
   }
 
   private finish(deed: Deed, pad: Pad) {
     const { being } = this;
+    if (deed.verb === 'voice' && this.open && !this.says && this.pressed < 0.1) this.voice('call');
     const tap = this.pressed < HOLD;
     const { carry } = being;
     if (deed.verb === 'map' && tap) {
@@ -704,6 +718,7 @@ export class Hero implements Dweller {
     const { carry } = being;
     if (!carry) return;
     being.carry = null;
+    if (vx && throwable(carry)) this.motion = { kind: 'toss', angle: vx > 0 ? 0 : PI, at: stage.time };
     stage.drop(carry, player.x + player.facing * 9, player.y - (vx ? 14 : 4), vx + player.vx * 0.5, vy, being.id);
     stage.fx.sound(vx ? 'throw' : 'drop', player.x, player.y, 0.4, 1.3);
     this.noise = max(this.noise, 0.3);
@@ -713,7 +728,7 @@ export class Hero implements Dweller {
     const { being, stage, player } = this;
     this.gesture = { kind: 'give', power: 0.4 };
     this.stretch = 0.7;
-    if (!who.receive(item, this)) { this.voice('call', 1); return; }
+    if (!who.receive(item, this)) { this.voice('call'); return; }
     being.carry = null;
     this.stats.gifts++;
     stage.fx.sound(item.type === 'spear' ? 'pickup' : 'stash', player.x, player.y, 0.7, 1.15);
@@ -786,20 +801,34 @@ export class Hero implements Dweller {
     this.meal = null;
   }
 
-  /** O "nutt". Quem ouve entende como sabe. */
-  private voice(what: Sign, rate: number) {
-    const { stage, player } = this;
-    if (what === 'call' && this.quiet > 0) return;
+  voiceAt() {
     this.stats.voices++;
-    this.says = what;
     this.voiced = 0.3;
-    this.noise = max(this.noise, 0.7);
-    stage.fx.sound('nutt', player.x, player.y, 0.75, rate);
+    this.noise = max(this.noise, 0.75);
+    const at = this.slug.mouthAt(this.player);
+    return { x: at.x + this.facing * 3, y: at.y };
+  }
+
+  private voice(what: Sign) {
+    if (this.quiet > 0) return;
+    const { stage, attacker } = this;
     this.quiet = QUIET;
-    const about = what === 'point' ? this.pointed() : null;
-    stage.call({ from: this, kind: what === 'threat' ? 'alarm' : what === 'calm' ? 'calm' : what === 'point' && about && !about.dead ? 'hunt' : 'greet', about, x: player.x, y: this.y, far: 240 });
-    const at = this.slug.mouthAt(player);
-    stage.dust.ring(at.x + player.facing * 3, at.y, 0, '#ffffff', 9, 0.32);
+    this.says = what;
+    let kind: Call['kind'] = 'greet';
+    let about: Life | null = null;
+    if (what === 'threat') kind = 'warning';
+    else if (what === 'calm' || this.low) kind = 'calm';
+    else if (what === 'point') { kind = 'point'; about = this.pointed(); }
+    else if (attacker && stage.time - attacker.at < 4 && !attacker.who.dead && stage.lives.some(l => l === attacker.who)) {
+      about = attacker.who;
+      kind = (this.x - about.x) * this.vx > 0 && abs(this.vx) > 45 ? 'alarm' : 'help';
+    } else if (abs(this.vx) > 65) {
+      // Uma fuga só denuncia uma perseguição observável, nunca a intenção de quem corre atrás.
+      const behind = stage.lives.find(l => l !== this && !l.dead && (this.x - l.x) * this.vx > 0 &&
+        l.vx * this.vx > 0 && abs(l.vx) > 40 && gapOf(this, l) < 110 && l.tense > 0.3 && stage.toward(l) === this && stage.clear(this.x, this.y, l.x, l.y));
+      if (behind) { kind = 'alarm'; about = behind; }
+    }
+    stage.call({ from: this, kind, about, x: this.x, y: this.y, far: 240 });
   }
   /** Quem está na direção em que ele aponta. */
   private pointed(): Life | null {
@@ -807,7 +836,8 @@ export class Hero implements Dweller {
     let near = 240;
     for (const l of this.stage.lives) {
       const dx = (l.x - this.x) * this.facing;
-      if (l === this || dx < 4 || abs(l.y - this.y) > dx * 0.8 + 24 || l.hidden > 0.6) continue;
+      if (l === this || l.dead || dx < 4 || abs(l.y - this.y) > dx * 0.8 + 24 || l.hidden > 0.6) continue;
+      if (!this.stage.clear(this.x, this.y, l.x, l.y)) continue;
       if (dx < near) [best, near] = [l, dx];
     }
     return best;
@@ -900,10 +930,14 @@ export class Hero implements Dweller {
     const { dust, fx } = stage;
     const { x, y, angle } = combat.spear;
     const hand = handOf(player);
-    if (event.type === 'stab') { this.stats.stabs++; this.stabs = {}; fx.sound('stab', player.x, player.y); spend(being, 'strike'); this.noise = max(this.noise, 0.4); }
+    if (event.type === 'stab') {
+      this.motion = { kind: 'spear', angle: combat.stabAngle, at: stage.time };
+      this.stats.stabs++; this.stabs = {}; fx.sound('stab', player.x, player.y); spend(being, 'strike'); this.noise = max(this.noise, 0.4);
+    }
     if (event.type === 'parry') { fx.sound('guard', player.x, player.y); spend(being, 'parry'); }
     if (event.type === 'full') { dust.spark(hand.x, hand.y - 4, 9, 100); fx.sound('full', player.x, player.y); }
     if (event.type === 'throw') {
+      this.motion = { kind: 'throw', angle, at: stage.time };
       this.stats.throws++;
       this.away = being.spear;
       being.spear = null;
@@ -986,6 +1020,7 @@ export class Hero implements Dweller {
     let part: Part = b.part ?? this.partAt(b.x, b.y);
     if (b.how === 'quake') part = 'leg';
     if (!this.zones().some((z) => z.part === part)) part = 'body';
+    if (b.from) this.attacker = { who: b.from, at: stage.time };
     const hurt = felt(being, b.hurt, b.how, part, false);
     const { weight } = suffer(being, hurt, part, stage.random);
     this.hot = 8;
@@ -1158,7 +1193,7 @@ export class Hero implements Dweller {
       : null;
     this.stretch = max(0, this.stretch - dt);
     const kind: Gesture['kind'] | null = this.dead ? null : this.meal ? (this.meal.from ? 'eat' : 'voice')
-      : this.says === 'threat' ? (being.carry ? 'give' : 'rise') : this.says === 'calm' ? 'bow' : this.says === 'point' ? 'point'
+      : this.says === 'threat' ? (being.carry && !throwable(being.carry) ? 'give' : 'rise') : this.says === 'calm' ? 'bow' : this.says === 'point' ? 'point'
       : this.stretch > 0 ? 'give' : this.voiced > 0 ? 'voice' : null;
     if (kind !== this.gesture?.kind) this.gesture = kind && { kind, power: 0 };
     if (this.gesture) this.gesture.power += (1 - this.gesture.power) * ease(this.gesture.kind === 'voice' ? 24 : 13, dt);

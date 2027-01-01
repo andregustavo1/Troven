@@ -6,6 +6,7 @@ O que está decidido. O primeiro piloto já está no jogo; o que ficou para depo
 ## Decidido
 
 ### Jogo
+- **4.0 (decidido)** O joystick volta a regular a velocidade. Todos os animais variam o passo, e a rapidez da aproximação muda o sentido dela.
 - Exploração, lutas difíceis e criação de lanças, as três ligadas.
 - **Nada é roteirizado.** O jogo não depende de eventos prontos: as situações interessantes nascem da mistura de
   comportamento, necessidades e relações entre os bichos.
@@ -197,12 +198,9 @@ O que está decidido. O primeiro piloto já está no jogo; o que ficou para depo
 ### Comunicação (pedida pelo usuário: sinais, alertas, ameaças e comunicação entre indivíduos)
 - Todos usam a mesma linguagem, a do corpo e a do som: ameaça, alarme, pedido de ajuda, saudação, calma, luto. Quem percebe
   interpreta do seu jeito, pela espécie, pelo temperamento e pelo que lembra do outro, e pode errar.
-- **O pinguim solta um "nutt"** (do usuário, inspirado no Sky: Children of the Light). Os outros da espécie fazem o mesmo som,
-  cada um no seu tom; cada espécie tem o jeito dela, e nem todas usam som.
-- O som é uma adição, não a única forma de interagir: o resto do que já estava pensado continua.
-- *Proposta nossa, dita a ele:* um toque é só o "nutt", que chama a atenção; segurar com uma direção junta um gesto: para cima
-  se ergue e ameaça, para baixo pede paz, para o lado aponta. Com algo na mão, o gesto mostra, oferece ou joga aquilo. As
-  outras espécies não nascem sabendo o que é um "nutt": aprendem pelo que ele faz com elas, e ele vai ganhando fama.
+- **4.0 (decidido)** Ameaças dependem de postura, aproximação, direção, história individual e ambiente. Incluem lança, pedra, fruta, disparos e mordidas no ar. Dá para avisar e recuar sem lutar.
+- **4.0 (decidido)** Uma voz fixa por espécie vocal e um único círculo idêntico por emissão. Todas as espécies compreendem os sinais básicos. Sem aprendizado de idioma, fama global ou novos botões.
+- O pinguim solta um "nutt". O gesto vem da direção e do contexto. Para cima se ergue, para baixo pede paz, para o lado aponta.
 - Sinal não é ordem, e o barulho chega também a quem não se queria. Pedir paz e atacar é lembrado como traição.
 - Sem texto na tela. Só a troca com pinguins mostra o desenho do item.
 
@@ -498,14 +496,21 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 
 ### Próxima atualização: pontas, almas e lendárias (em planejamento, nada feito)
 **Do usuário:**
-- **A ponta precisa ter utilidade**, e o crafting se fecha com ela.
-- **As almas são consumidas pelo jogador** e dão um buff vitalício; não vão mais na lança. **O buff só vale para o jogador**: exceção, a pedido, à regra de
-  que ele é só mais um animal.
-- **Armas lendárias.** Materiais e armas lendários têm um efeito diferente no chão e borda dourada na bolsa. **Almas são materiais lendários.**
+- **Cabo** é peso e ritmo; a **ponta** ganha utilidade. São três: **cortar** (quebra partes mais rápido), **esmagar** (tonteia e empurra mais) e **fisgar** (crava
+  no arremesso e atrasa). Perfurar foi recusada.
+- **As almas são consumidas pelo jogador** e dão uma habilidade que **dura mesmo depois da morte** e **só vale para o jogador**: exceção, a pedido, à regra de que
+  ele é só mais um animal. O motivo: os apex são fortes, e o pinguim, fraco; habilidade roubada e fora da caixa entra. Cada uma depende do seu apex.
+  - **Spear Master** (*nosso:* o Spearkin, `zagaia`): lança infinita. Arremessa a que segura sem ficar sem ela; não duplica: as que caem ou acertam se desintegram depois de um tempo.
+  - **Skraev:** o tempo passa mais devagar quando o jogador acerta o alvo.
+  - As outras ficam em aberto, à espera das ideias dele.
+- **Quadrado ao lado da bolsa**, depois da primeira alma consumida: aberto, mostra as que se tem, cada uma com uma descrição bem breve, que dá só o clima e não
+  entrega o que ela faz. Exceção, a pedido, à regra de ícones em vez de palavras; em inglês, como todo texto do jogo.
+- **Cada apex deixa dois materiais lendários**, um para o cabo e outro para a ponta da sua lança lendária (o do rei dos pinguins faz a lança dele).
+- Materiais e armas lendários têm um efeito diferente no chão e borda dourada na bolsa. **Almas são materiais lendários.**
+- Tudo sai de uma vez, na mesma atualização.
 
 **Sugestão nossa, à espera dele:**
-- Cabo é peso e ritmo; ponta é o que acontece quando acerta: perfurar (casca), cortar (partes), esmagar (tontura), fisgar (crava e atrasa). Mesmo dano em todas,
-  e vale para todo pinguim de lança. Material continua sem queimar nem congelar.
-- Alma muda o que o jogador consegue fazer, não só dano ou vida, e aparece no corpo. Dura até morrer, quando fica junto do corpo; poucas de cada vez.
-- Cada apex deixa também um pedaço único do corpo, material lendário: forjado, vira a lança lendária, com comportamento só dela.
-- Ordem: pontas, almas, lendárias.
+- Mesmo dano nas três pontas, e os outros pinguins de lança também têm o efeito. Material comum continua sem queimar nem congelar.
+- No chão, brilho dourado que sobe devagar. O círculo do item na mão muda de cor, para o dourado significar só lendário.
+- As habilidades somam sem limite, e só "mundo novo" as apaga.
+- O que a lança lendária faz quando cabo e ponta são do mesmo apex, e o que acontece ao misturá-los.

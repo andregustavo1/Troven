@@ -46,4 +46,19 @@ export interface Intent {
   since: number;
 }
 /** O que a boca dele diz ao mudar de ideia. */
-export type Mood = 'threat' | 'alarm' | 'call' | 'hurt' | 'happy' | 'ask' | 'fear' | 'die';
+export type Mood = 'threat' | 'alarm' | 'call' | 'hurt' | 'happy' | 'ask' | 'fear' | 'die' | 'reply' | 'greet';
+
+/** O passo miúdo também existe abaixo da caminhada. A mesma escolha vale nas duas escalas do mundo. */
+export function strideSpeed(intent: Intent, walk: number, run: number): number {
+  const { act, who, haste } = intent;
+  if (act === 'inspect' && who) return walk * Math.min(1, 0.42 + who.gap / 210);
+  if (act === 'bow') return walk * 0.56;
+  if (act === 'back' && who && who.approach < 12) return walk * 0.78;
+  if (act === 'stalk' && who) return walk * Math.min(1.15, 0.6 + who.gap / 240);
+  if (act === 'follow' && who && who.like >= 0.3) {
+    // Acompanha de perto e recupera a distância se ficar para trás.
+    const other = Math.abs(who.life.vx);
+    return Math.min(run, Math.max(walk * 0.6, other + Math.max(0, who.gap - 62) * 0.85));
+  }
+  return walk + (run - walk) * haste;
+}

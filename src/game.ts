@@ -30,7 +30,7 @@ import { World } from './world/ecology';
 import { exitsOf, roomFor } from './world/spots';
 
 /** Um som pedido pelo jogo, já com o volume de quem está longe; devolve como interrompê-lo. */
-export type Ears = (name: string, options: { volume: number; rate: number; pan: number }) => () => void;
+export type Ears = (name: string, options: { volume: number; rate: number; pan: number; fixed?: boolean }) => () => void;
 
 /** Passos fixos de tempo real, e quanto o jogo anda em cada um. */
 export const TICK = 1 / 120;
@@ -314,14 +314,14 @@ export class Game implements Fx {
 
   // ------------------------------------------------------------------ o que se ouve e se sente
 
-  sound(name: string, x: number, y: number, volume = 1, rate = 1, carries = false) {
+  sound(name: string, x: number, y: number, volume = 1, rate = 1, carries = false, fixed = false) {
     const { screen, hero } = this;
     const [cx, cy] = [screen.x + screen.width / 2, screen.y + screen.height / 2];
     // Fora da tela, o som some com a distância.
     const far = max(0, abs(x - cx) - screen.width / 2, (abs(y - cy) - screen.height / 2) * 1.2);
     const loud = volume * fade(far, carries) * (hero.player.submerged ? 0.6 : 1);
     if (loud < 0.03) return;
-    this.ears(name, { volume: loud, rate: hero.player.submerged ? rate * 0.82 : rate, pan: clamp((x - cx) / screen.width, -1, 1) * 1.1 });
+    this.ears(name, { volume: loud, fixed, rate: !fixed && hero.player.submerged ? rate * 0.82 : rate, pan: clamp((x - cx) / screen.width, -1, 1) * 1.1 });
   }
   shake(amount: number, x: number, y: number) {
     const near = clamp(1.25 - hypot(x - this.hero.x, y - this.hero.y) / 260, 0, 1);

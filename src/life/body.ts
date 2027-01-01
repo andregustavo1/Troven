@@ -1,3 +1,4 @@
+import { strideSpeed, type Intent } from './acts';
 import { KICK, LEAP_G, leapTime, type Leg, type Legs } from '../nav';
 import { LAVA, LEDGE, ROCK, T, WATER, type Terrain, type Vine } from '../terrain';
 import type { Mode } from './puppet';
@@ -211,7 +212,7 @@ export class Body {
   }
 
   /** `haste` vai de 0 (passeando) a 1 (correndo por tudo); `still` segura o corpo no lugar, no meio de um golpe. */
-  update(dt: number, haste: number, still = false) {
+  update(dt: number, haste: number | Intent, still = false) {
     this.landed = this.splashed = 0;
     this.bumped = false;
     this.hole = -1;
@@ -219,8 +220,8 @@ export class Body {
     this.wait -= dt;
     this.roam += dt;
     if (!still) this.plan();
-    const want = still ? 0 : 1;
-    const pace = lerp(this.walk, this.run, haste) * this.limp * want;
+    const speed = typeof haste === 'number' ? lerp(this.walk, this.run, haste) : strideSpeed(haste, this.walk, this.run);
+    const pace = still ? 0 : speed * this.limp;
     if (this.tunnel) this.dig(dt, pace);
     else if (this.mode === 'ground') this.ground(dt, pace);
     else if (this.mode === 'air') this.air(dt);

@@ -53,6 +53,22 @@ const EDGE = pack('#1b1420');
 
 const { hypot, max, round, floor } = Math;
 
+/** Ainda preso ao bico. O pequeno fragmento segue a boca até o disparo ou o fim do blefe. */
+export function preparedShot(put: (x: number, y: number, color: number) => void, kind: ShotKind, x: number, y: number, angle: number) {
+  if (kind === 'ring' || kind === 'dust') return;
+  const [light, mid, dark] = PIXELS[kind];
+  const u = Math.cos(angle), v = Math.sin(angle);
+  // A forma inteira aparece no começo, sem indicar quanto falta para o disparo.
+  const long = kind === 'bolt' || kind === 'spike';
+  const size = long ? 6 : 5;
+  for (let i = 0; i < size; i++) {
+    const wide = long ? (i === size - 1 ? 0 : 1) : i === 0 || i === size - 1 ? 1 : 2;
+    for (let j = -wide; j <= wide; j++) {
+      put(round(x + (i + 2) * u - j * v), round(y + (i + 2) * v + j * u), j * u < 0 ? light : j === 0 ? mid : dark);
+    }
+  }
+}
+
 export class Shots {
   list: Shot[] = [];
 

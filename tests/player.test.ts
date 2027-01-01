@@ -252,8 +252,17 @@ describe('pulo', () => {
 });
 
 describe('direcional', () => {
-  it('ou anda ou fica parado, sem meia velocidade', () => {
-    expect([-20, -5, -2, 0, 2, 5, 20].map(stickAxis)).toEqual([-1, -1, 0, 0, 0, 1, 1]);
+  it('vai do repouso à corrida sem degraus, nos dois sentidos', () => {
+    for (const side of [-1, 1]) {
+      const p = new Player();
+      for (const radius of [0, 2, 3, 6, 11, 16, 20, 25, 11, 0]) {
+        const axis = stickAxis(side * radius);
+        const fraction = Math.min(1, Math.max(0, (radius - 2) / 18));
+        expect(axis).toBeCloseTo(side * fraction);
+        run(p, 0.5, { axis });
+        expect(p.vx).toBeCloseTo(side * fraction * TUNING.runSpeed);
+      }
+    }
   });
 });
 

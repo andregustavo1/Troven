@@ -6,6 +6,7 @@ import type { Fruit } from '../world/fruits';
 import type { Sky } from '../world/sky';
 import type { Badge, Being } from './being';
 import type { Genes } from './brood';
+import type { Display } from './language';
 import type { Mode, StrikeKind } from './puppet';
 import type { Part, Zone } from './rig';
 import type { Kind, ShotKind } from './species';
@@ -36,6 +37,8 @@ export interface Life {
   readonly dead: boolean;
   readonly stunned: boolean;
   readonly weapon: Weapon;
+  readonly restingWeapon?: boolean;
+  readonly display?: Display | null;
   /** Para onde aponta a cabeça, a arma ou o golpe, em radianos; nulo se está largado. */
   readonly gaze: number | null;
   /** Quanto o corpo está armado para briga, de 0 a 1: boca aberta, corpo erguido, arma apontada. */
@@ -94,11 +97,11 @@ export interface Blow {
 }
 export type Outcome = 'hit' | 'parry' | 'miss';
 
-/** Um chamado que atravessa a sala. Quem é do bando entende; os outros ouvem uma voz, e aprendem com o tempo o que ela quer dizer. */
+/** Uma emissão. A situação acompanha a voz para quem a percebe. A resposta não pede outra resposta. */
 export interface Call {
   from: Life;
   /** `here`: onde está você? É como o bando se acha. */
-  kind: 'alarm' | 'hunt' | 'help' | 'greet' | 'mourn' | 'calm' | 'court' | 'here';
+  kind: 'alarm' | 'hunt' | 'help' | 'greet' | 'mourn' | 'calm' | 'court' | 'here' | 'voice' | 'reply' | 'point' | 'warning';
   about: Life | null;
   x: number;
   y: number;
