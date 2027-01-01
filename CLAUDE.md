@@ -27,7 +27,8 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 
 ## Pendente
 
-- Rever o parry: quase não era usado. Já virou sempre perfeito, na animação inteira; falta o usuário dizer se resolveu, e aí tirar daqui.
+- O parry saiu do jogo por enquanto, a pedido do usuário, para todos os pinguins; o código continua em `src/combat.ts`. As regras do parry abaixo só valem se
+  ele voltar. No lugar dele há o botão secundário: um toque guarda a lança nas costas (ou a traz de volta), segurar larga no chão o que está na mão.
 
 ## Git: sempre direto na `main`
 

@@ -24,6 +24,8 @@ import type { Dweller, Stage, Threat } from './stage';
 
 /** O que as mãos de quem joga pedem neste passo. */
 export interface Pad extends Omit<Controls, 'aimX' | 'aimY'>, CombatControls { parryHeld?: boolean }
+/** Segundos segurando o botão secundário até largar o que está na mão. */
+const DROP = 0.4;
 export const IDLE: Pad = { axis: 0, aimX: 0, aimY: 0, jumpPressed: false, jumpHeld: false, attackPressed: false, attackHeld: false, attackReleased: false, parryPressed: false, parryHeld: false };
 
 /** O que o botão de ação faria agora: o desenho dele muda junto. */
@@ -392,25 +394,42 @@ export class Hero implements Dweller {
     stage.dust.burst(player.x + player.facing * 8, player.y - 8, 4, 50);
   }
 
-  /** Segurar o parry leva a lança às costas quando o giro acaba; com ela nas costas, um toque a traz de volta. */
+  /** O botão secundário cuida do que está na mão: um toque guarda (ou traz a lança das costas), segurar larga no chão. */
   private stowing(dt: number, out: Pad) {
-    const { combat, player, stage } = this;
-    if (out.parryPressed && combat.owned && combat.stowed && player.stun <= 0) {
-      out.parryPressed = false;
+    const { being, combat, player, stage } = this;
+    const pressed = out.parryPressed;
+    // O parry saiu por enquanto: a lança nunca recebe o aperto.
+    out.parryPressed = false;
+    if (pressed) this.stow = 0;
+    if (this.stow < 0) return;
+    if (player.stun > 0 || player.dead) { this.stow = -1; return; }
+    const busy = combat.aiming || combat.stabbing || combat.recovering;
+    if (out.parryHeld) {
+      this.stow += dt;
+      if (this.stow < DROP || busy) return;
+      if (being.carry) this.lay(0, -6);
+      else if (combat.armed && being.spear) {
+        const lance = being.spear;
+        being.spear = null;
+        this.rearm();
+        stage.drop({ type: 'spear', ...lance }, player.x + player.facing * 9, player.y - 6, 0, -6, being.id);
+        stage.fx.sound('drop', player.x, player.y, 0.5);
+      } else return;
       this.stow = -1;
-      this.putAway();
-      combat.stowed = false;
-      stage.fx.sound('pickup', player.x, player.y, 0.6, 1.2);
       return;
     }
-    if (out.parryPressed) this.stow = 0;
-    if (this.stow < 0) return;
-    if (!out.parryHeld || player.stun > 0) { this.stow = -1; return; }
-    this.stow += dt;
-    if (this.stow < COMBAT.parryWindow || !combat.armed || combat.recovering) return;
     this.stow = -1;
-    combat.stowed = true;
-    stage.fx.sound('duck', player.x, player.y, 0.7, 1.25);
+    if (busy) return;
+    if (being.carry) {
+      // Sem espaço na bolsa, um toque não joga nada fora.
+      if (!being.bag.includes(null)) return;
+      this.putAway();
+      if (combat.owned) combat.stowed = false;
+      stage.fx.sound('pickup', player.x, player.y, 0.6, 1.2);
+    } else if (combat.owned) {
+      combat.stowed = !combat.stowed;
+      stage.fx.sound(combat.stowed ? 'duck' : 'pickup', player.x, player.y, 0.65, 1.2);
+    }
   }
   /** O que está na mão vai para a bolsa ou, sem espaço, para o chão. */
   private putAway() {

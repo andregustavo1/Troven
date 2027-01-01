@@ -1,5 +1,4 @@
 import { drawBag, tapBag } from './bag';
-import { COMBAT } from './combat';
 import { Game, TICK } from './game';
 import { drawChart } from './chart';
 import { drawHud } from './hud';
@@ -108,18 +107,17 @@ function draw() {
   const { verb } = hero.next;
   drawHud(ctx, input, {
     jump,
-    parryTurn: combat.parrying ? Math.floor((combat.parryAge / COMBAT.parryWindow) * 4) : 0,
     jumpSide: aimX ? (aimX < 0 ? -1 : 1) : player.facing,
     // Abaixado, o botão enche enquanto o bote se arma.
     fill: { jump: player.ducking && !player.sliding ? player.charge : 1, attack: verb === 'stab' ? combat.power : 1, parry: 1 },
     ready: {
       jump: player.canJump(jump),
       attack: verb === 'stab' ? (combat.armed ? combat.stabReady : combat.canPick) : true,
-      parry: combat.owned && (combat.stowed || combat.parryReady),
+      parry: combat.owned || hero.being.carry !== null,
     },
     verb,
     pickup: combat.canPick || (verb !== 'stab' && verb !== 'voice'),
-    stowed: combat.owned && combat.stowed,
+    stowed: !combat.armed,
   });
   if (hero.unfold > 0 && !hero.dead) {
     const { land, id } = game.stage;

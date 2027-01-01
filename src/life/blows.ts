@@ -19,8 +19,10 @@ export const HURL: Attack = { kind: 'spear', near: 52, far: 165, hurt: 2, act: 0
 export const BEAK: Attack = { kind: 'bite', near: 0, far: 8, hurt: 0.5, act: 0.15, rest: 0.4, dash: 40, by: 'mouth', r: 4, push: 30, odds: 1 };
 /** Os golpes que alguém tem agora. */
 export const blowsOf = (b: Being): readonly Attack[] => (b.kind === 'penguin' ? [b.spear ? SPEAR : BEAK] : SPECIES[b.kind].attacks);
+/** O parry está fora do jogo por enquanto, para todos os pinguins. */
+const PARRY: boolean = false;
 /** Chance de um pinguim atento, de lança na mão, girá-la a tempo de aparar um golpe. */
-export const parries = (b: Being) => 0.24 + b.temper.brave * 0.16;
+export const parries = (b: Being) => (PARRY ? 0.24 + b.temper.brave * 0.16 : 0);
 
 const JAWS: Partial<Record<Being['kind'], number>> = {};
 /** Quanto ele segura bem quem agarrou: os dentes e as garras da espécie, se ainda estiverem inteiros. */

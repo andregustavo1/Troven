@@ -39,35 +39,15 @@ const VERBS: Record<Verb, string[]> = {
   voice: ['.........#.', '......#...#', '##.....#..#', '#####..#..#', '#######.#.#', '#####..#..#', '##.....#..#', '......#...#', '.........#.'],
 };
 
-const ICONS: Record<'parry' | 'stow', string[]> = {
+const ICONS: Record<'away' | 'stow', string[]> = {
   // Trazer a lança das costas: ela em pé e uma seta para a frente.
   stow: ['.#.........', '###........', '###........', '.#.....#...', '.#.....##..', '.#..######.', '.#.....##..', '.#.....#...', '.#.........', '.#.........', '.#.........'],
-  // A lança girando entre duas setas, como no parry.
-  parry: [
-    '......#..........',
-    '......##.........',
-    '...######........',
-    '..##..##...###...',
-    '.##...#...####...',
-    '.#........###....',
-    '.#.......###.....',
-    '.#......##.....#.',
-    '.#.....##......#.',
-    '.#....##.......#.',
-    '.....##........#.',
-    '....##.........#.',
-    '...##.....#...##.',
-    '...#.....##..##..',
-    '........######...',
-    '.........##......',
-    '..........#......',
-  ],
+  // Guardar ou largar o que está na mão: a lança em pé e uma seta para trás.
+  away: ['.........#.', '........###', '........###', '...#.....#.', '..##.....#.', '.######..#.', '..##.....#.', '...#.....#.', '.........#.', '.........#.', '.........#.'],
 };
 
 export interface HudState {
   jump: JumpKind;
-  /** Quartos de volta do ícone do parry, que gira junto com a lança. */
-  parryTurn: number;
   /** Lado para onde ele sai. */
   jumpSide: 1 | -1;
   /** Quanto cada botão está carregado, de 0 a 1. */
@@ -78,7 +58,7 @@ export interface HudState {
   verb: Verb;
   /** Há alguma coisa ao alcance: o botão de ação chama a atenção. */
   pickup: boolean;
-  /** A lança está nas costas: o botão do parry a traz de volta. */
+  /** Sem lança na mão: o botão secundário a traz das costas. */
   stowed: boolean;
 }
 
@@ -103,19 +83,13 @@ export function drawHud(ctx: CanvasRenderingContext2D, input: Input, state: HudS
     ctx.globalAlpha = off ? OFF : held || bright ? 0.9 : state.ready[name] ? 0.45 : 0.18;
     disc(ctx, x, y, BUTTON_RADIUS, '#f6f4ef', 1);
     if (held) disc(ctx, x, y, Math.round(9 + (BUTTON_RADIUS - 9) * fill), fill < 1 ? '#c9cddb' : '#f6f4ef');
-    icon(ctx, name === 'jump' ? JUMP_ICONS[state.jump] : name === 'attack' ? VERBS[state.verb] : ICONS[state.stowed ? 'stow' : 'parry'], x, y, held ? '#1f1626' : '#f6f4ef', name === 'jump' && state.jumpSide < 0, name === 'parry' ? state.parryTurn : 0);
+    icon(ctx, name === 'jump' ? JUMP_ICONS[state.jump] : name === 'attack' ? VERBS[state.verb] : ICONS[state.stowed ? 'stow' : 'away'], x, y, held ? '#1f1626' : '#f6f4ef', name === 'jump' && state.jumpSide < 0);
   }
   ctx.globalAlpha = 1;
 }
 
-/** Gira um ícone quadrado 90 graus no sentido horário, sem deformar os pixels. */
-function quarterTurn(rows: string[]): string[] {
-  return rows.map((_, y) => rows.map((_, x) => rows[rows.length - 1 - x]![y]).join(''));
-}
-
-function icon(ctx: CanvasRenderingContext2D, rows: string[], x: number, y: number, color: string, flip = false, turns = 0) {
+function icon(ctx: CanvasRenderingContext2D, rows: string[], x: number, y: number, color: string, flip = false) {
   ctx.fillStyle = color;
-  for (let i = 0; i < turns; i++) rows = quarterTurn(rows);
   const left = Math.round(x) - Math.floor(rows[0]!.length / 2);
   const top = Math.round(y) - Math.floor(rows.length / 2);
   rows.forEach((row, dy) => {

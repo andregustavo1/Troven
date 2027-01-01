@@ -53,7 +53,9 @@ describe('guardar o mundo', () => {
     expect(back.beings.size).toBe(w.beings.size);
     for (const [id, b] of w.beings) {
       const same = back.beings.get(id)!;
-      expect([same.kind, same.room, same.died === null, Math.round(same.life), Math.round(same.fuel)]).toEqual([b.kind, b.room, b.died === null, Math.round(b.life), Math.round(b.fuel)]);
+      expect([same.kind, same.room, same.died === null]).toEqual([b.kind, b.room, b.died === null]);
+      expect(Math.abs(same.life - b.life)).toBeLessThan(0.02);
+      expect(Math.abs(same.fuel - b.fuel)).toBeLessThan(0.02);
     }
     const things = (x: World) => [...x.fields.values()].map((f) => f.things.map((t) => t.item.type).sort().join()).join('|');
     expect(things(back)).toBe(things(w));
@@ -227,5 +229,30 @@ describe('quem está morrendo se vê pelo corpo', () => {
       return a.x;
     };
     expect(far(0.12)).toBeLessThan(far(1) - 15);
+  });
+});
+
+describe('o botão secundário', () => {
+  const tap = (stage: ReturnType<typeof arena>, h: ReturnType<typeof hero>, held: number) => {
+    run(stage, held, h, { parryPressed: true, parryHeld: true });
+    run(stage, 0.1, h);
+  };
+  it('um toque guarda a lança e a traz de volta; segurar a larga no chão', () => {
+    const stage = arena();
+    const h = hero(stage, 300, floorOf(stage), true);
+    tap(stage, h, 0.1);
+    expect([h.combat.stowed, h.combat.parrying]).toEqual([true, false]);
+    tap(stage, h, 0.1);
+    expect(h.combat.armed).toBe(true);
+    tap(stage, h, 0.6);
+    expect([h.combat.owned, h.being.spear, stage.things.filter((t) => t.item.type === 'spear').length]).toEqual([false, null, 1]);
+  });
+  it('segurar com um item na mão larga só o item', () => {
+    const stage = arena();
+    const h = hero(stage, 300, floorOf(stage), true);
+    h.being.carry = { type: 'map' };
+    h.rearm();
+    tap(stage, h, 0.6);
+    expect([h.being.carry, h.being.spear !== null, stage.things.length]).toEqual([null, true, 1]);
   });
 });

@@ -22,7 +22,7 @@ npm run preview  # serve dist/, com service worker
 | Andar e mirar | direcional fixo à esquerda | A D W S / setas |
 | Pular, sempre com mortal e na mesma altura, em qualquer direção. Com o direcional para baixo, abaixa (segure para continuar abaixado); na diagonal para baixo, deslize rasteiro. Bote: abaixado, segurar 0,35 s e soltar apontando para um lado. Pular no meio do deslize dá o salto mais longo | botão da seta | espaço |
 | Ação: o desenho do botão diz o que ele faz agora. Com a lança na mão, espetar (toque, 16 direções) ou arremessar (segurar e soltar). Com a mão livre: pegar, comer, pôr na forja, dar; perto de um corpo ou bicho, segurar para agarrar e puxar; sem nada por perto, o "nutt". Segurar com o direcional junta um gesto: para cima, ameaça; para baixo, pede paz; para o lado, aponta | botão do meio | J / F |
-| Parry, com a lança na mão (0,35 s: vale enquanto a lança gira). Segurar guarda a lança nas costas; um toque a traz de volta | botão da lança girando | K / G |
+| Secundário: um toque guarda a lança nas costas, a traz de volta ou põe na bolsa o item da mão; segurar larga no chão o que está na mão | botão da lança com a seta | K / G |
 | Subir em cipós e cordas, entrar em tocas, nadar | direcional para cima ou para baixo | W S |
 | Bolsa: 7 lugares e a mão; tocar num lugar troca com a mão | botão da bolsa, no alto | E, 1 a 7, Q |
 
@@ -40,8 +40,8 @@ Adicionar à Tela de Início.
 - O dano é a velocidade do encontro: 1 × (1 + velocidade ÷ 225) × 1,5 no ponto fraco. Conta o embalo do pinguim e do inimigo na direção do golpe, na hora do acerto; para trás não desconta. O arremesso soma a força da carga ao embalo de quem arremessa.
 - Parado, o espeto tira 1; correndo, 1,5; deslizando, até 2,1; no bote, 2,6; a lança no máximo, 2,9. O máximo encontrado no ponto fraco é 4,1 no espeto e 6,5 no arremesso, os dois caindo sobre a cabeça.
 - O dano não aparece em números: a pausa, o tranco, as faíscas e o som crescem com ele.
-- O parry só vale de frente para o golpe: vale a animação inteira, 0,35 s, e todo parry é perfeito: desfaz o ataque e atordoa por 0,5 s, sem tirar vida. Atacar com a lança ainda freando fecha a defesa. Errar custa 0,5 s; acertar libera outro na hora.
-- Só o parry e a tontura interrompem um ataque.
+- O parry está fora do jogo por enquanto (o código ficou em `src/combat.ts`).
+- Só a tontura interrompe um ataque.
 - Os bichos têm partes com vida própria, e o que se quebra muda o jeito de lutar. As regras gerais estão em `INIMIGOS.md`.
 - Arremessada, a lança fica onde cair: é preciso ir buscá-la. Se bateu no alvo ou na parede, já dá para pegá-la no ar, enquanto cai; antes de bater em algo, não. O contorno claro nela avisa que já dá para pegar.
 - Os golpes saem na última direção apontada, mesmo com o direcional solto.

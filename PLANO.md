@@ -202,6 +202,8 @@ O que está decidido. O primeiro piloto já está no jogo; o que ficou para depo
 - Sem texto na tela. Só a troca com pinguins mostra o desenho do item.
 
 ### Botões (do usuário)
+- **O parry saiu por enquanto (do usuário).** No lugar dele, o botão de interação secundário: um toque guarda a lança nas costas, segurar
+  a larga; com um item na mão, segurar larga o item. O que se diz do parry abaixo fica guardado para se ele voltar.
 - São três: pular, ação e parry. **O de ação é o de ataque de antes**, e só ataca com a lança na mão.
 - Com a mão livre, ele come se houver comida perto, pega os materiais e os põe na forja. Sem nada disponível, solta o "nutt".
 - **Segurar o parry guarda a lança nas costas**, e a mão fica livre para as outras coisas. *Detalhe nosso, dito a ele:* o giro
