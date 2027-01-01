@@ -873,6 +873,8 @@ export class Actor implements Dweller {
     const hurt = felt(being, b.hurt, b.how, part, dodged);
     const { share, weight, changed } = suffer(being, hurt, part, stage.random);
     this.flash = 0.08;
+    // Todo dano se ouve, e de longe: a lança já traz o seu próprio som.
+    if (b.how !== 'spear' && b.how !== 'throw') stage.fx.sound('hit', b.x, b.y, 0.55 + weight * 0.5, clamp(1.25 - this.mass * 0.02 - weight * 0.2, 0.65, 1.25), true);
     this.hot = 8;
     this.camo = 0;
     if (this.grip && weight > 0.12) stage.release(this);
@@ -1305,6 +1307,7 @@ export class Actor implements Dweller {
       being.life -= this.full * 0.08;
       being.ache = 'drown';
       this.flash = 0.05;
+      stage.fx.sound('hit', this.x, this.y, 0.4, 0.8, true);
       if (being.life <= 0) this.die(null);
     }
     // Lava queima quem não é do fogo.

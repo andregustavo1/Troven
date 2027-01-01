@@ -688,6 +688,8 @@ o eclipse 70 s e a cheia 0,3 dia (quase 4 min).
   dano, comer, água, raio, asas, bolhas e as vozes dos bichos (curtas e baixas). Cada repetição muda um pouco o tom.
 - A única voz do pinguim é o "nutt"; os outros a usam em tons próprios.
 - O volume e o lado acompanham a distância na tela; debaixo d'água tudo abafa.
+- **Todo dano tem o som de pancada**, de quem quer que seja: mordida, garra, tiro, tremor, fogo ou lança. Ele se ouve da sala
+  inteira, mais baixo quanto mais longe (`src/fade.ts`); os outros sons somem logo fora da tela.
 - **Fundo:** mar, vento, mata, brejo, grilos à noite (vila, vale, bosque, pântano, copas, planície), vulcão, gruta, templo e
   tempestade, misturados pela região, hora, tempo e quanto de céu há em volta.
 - **iPhone:** o áudio só abre num toque de um dedo, curto e quase parado; depois de uma ligação o canal antigo pode ficar
