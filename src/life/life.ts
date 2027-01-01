@@ -192,6 +192,8 @@ export interface Scene {
   way(who: Being, to: string): string | null;
   /** De que sala o ar traz o cheiro de um par, se trouxer. */
   scent(who: Being): string | null;
+  /** Quanto cheira a caçador dos outros nesta sala ou numa ao lado: quem passa deixa rastro. */
+  musk(who: Being, room: string): number;
 }
 
 /** Distância entre os corpos, de beira a beira. */

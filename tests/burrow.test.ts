@@ -24,6 +24,18 @@ describe('entrar num túnel', () => {
       for (const aimY of [-1, 1]) { const m = mouth(side, 0); m.go({}, 0.1); expect(m.go({ aimY })).toBe(true); }
     });
   }
+  it('agarrado num cipó ao lado da boca, apontando para ela; subir e descer não entra', () => {
+    for (const side of [1, -1] as const) {
+      const m = mouth(side, 12);
+      const { land } = m.h.stage;
+      const vine = { x: m.h.x, y0: m.h.y - 90, y1: m.h.y - 4 };
+      land.vines.push(vine);
+      (m.h.player as unknown as { vine: typeof vine }).vine = vine;
+      expect(m.h.player.climbing).toBe(true);
+      expect(m.go({ aimY: -1 }, 0.1)).toBe(false);
+      expect(m.go({ axis: side, aimX: side }, 0.4)).toBe(true);
+    }
+  });
   it('passar andando para o outro lado, ou ficar parado, não entra', () => {
     expect(mouth(1, 8).go({ axis: -1, aimX: -1 })).toBe(false);
     expect(mouth(1, 0).go({})).toBe(false);

@@ -11,7 +11,7 @@ import { MARKED } from './ground';
 import type { Call, Haunt, Life, Mark, Scene, Self } from './life';
 import { judge, note, recall, rivals, route, turfOf, worthOf } from './memory';
 import { Senses, clamp, type Track } from './senses';
-import { SPECIES, has, rangeOf, snug, vassal } from './species';
+import { SPECIES, has, hunts, rangeOf, snug, vassal } from './species';
 
 /** Por que dois se medem: pela terra, pelo posto no bando, por um par ou pela comida. */
 export type Dispute = 'land' | 'rank' | 'mate' | 'food';
@@ -58,6 +58,9 @@ export abstract class Society extends Senses {
   private here = '';
   /** Quanto não se sente bem aqui. */
   private ill = 0;
+  /** O cheiro de outros caçadores aqui, e quando volta a farejar. */
+  private rank = 0;
+  private sniff = 0;
 
   /** Chegou, ou continua aqui: fareja as marcas e sente se o lugar lhe serve. */
   protected visit(scene: Scene, dt: number) {
@@ -86,11 +89,15 @@ export abstract class Society extends Senses {
       if (!this.mineHere) being.places[being.room]!.owner = this.lord;
     }
     this.trespass = fresh > this.trespass ? fresh : max(0, this.trespass - dt / 120);
+    const range = rangeOf(being.kind);
+    if (now >= this.sniff) [this.sniff, this.rank] = [now + 4, hunts(being.kind) && !bound(being) && !range ? scene.musk(being, being.room) : 0];
     // Em terra alheia, ou onde já se deu mal, vai ficando com vontade de ir embora; a fome segura.
     const bad = recall(being, being.room)!.bad;
     // Quem procura par não foge do cheiro dos iguais: é onde os vai encontrar.
     const scented = this.foreign?.kind === being.kind && ripe(being) ? 0.2 : 1;
-    const fret = (this.mineHere ? 0 : this.trespass * scented * (1.15 - being.temper.brave)) + (bad > 0.35 ? bad * (1.25 - being.temper.brave) : 0);
+    const fret = (this.mineHere ? 0 : this.trespass * scented * (1.15 - being.temper.brave)) + (bad > 0.35 ? bad * (1.25 - being.temper.brave) : 0)
+      // Caçador demais num lugar só não tem caça que chegue: quem não é dali vai procurar outro canto, e o dono custa mais a ceder.
+      + (this.rank ? max(0, this.rank - (this.mineHere ? 1.6 : 0.7)) * 0.4 : 0);
     this.ill = max(0, this.ill + (fret - 0.28) * dt * (1 - min(0.8, this.drive * 0.7)));
     if (this.ill > 24 && !being.errand && !being.brood && !being.nest) {
       this.ill = 0;
@@ -106,7 +113,7 @@ export abstract class Society extends Senses {
     const eating = !to && (act === 'eat' || act === 'tear' || act === 'graze' || act === 'pick');
     note(being, being.room, scene.time, {
       good: this.worst < 0.15 ? dt / (DAY * 0.4) : 0,
-      bad: this.worst > 0.4 ? (this.worst * dt) / 120 : 0,
+      bad: (this.worst > 0.4 ? (this.worst * dt) / 120 : 0) + (this.rank > 1.2 && !this.mineHere ? dt / 260 : 0),
       food: eating ? dt / 24 : this.drive > 0.5 && food < 0.1 ? -dt / 130 : 0,
     });
     // Terra que não cheira a ninguém, e a de casa apertada, pobre ou longe: fica com ela.
@@ -431,7 +438,7 @@ export abstract class Society extends Senses {
         if (k > top) [goal, top] = [id, k];
       }
       const to = goal && route(being, this.s.legs, being.room, goal);
-      if (to && !this.shunned(to, scene.time)) { [being.errand, being.aim] = [{ to, at: scene.time }, goal]; return true; }
+      if (to && !this.shunned(to, scene.time) && !(hunts(being.kind) && !range && scene.musk(being, to) > 0.7 + this.random() * 1.6)) { [being.errand, being.aim] = [{ to, at: scene.time }, goal]; return true; }
     }
     let best: string | null = null;
     let top = 0;
@@ -441,7 +448,9 @@ export abstract class Society extends Senses {
       const lure: number = being.places[to] ? max(0.05, 0.9 + worthOf(being, to, hunger) * 1.4) : 0.55 + temper.curious;
       // Há lugares por onde quase ninguém passa.
       const empty: number = plan(to).quiet && !being.places[to] ? 0.4 : 1;
-      const k: number = kindly * empty * lure * (being.trail.includes(to) ? 0.3 : 1) * (0.25 + this.random());
+      // Cheirou a caçador do outro lado da passagem: melhor outra.
+      const clear: number = 1 / (1 + scene.musk(being, to) * (hunts(being.kind) ? 1.4 : 0.5));
+      const k: number = clear * kindly * empty * lure * (being.trail.includes(to) ? 0.3 : 1) * (0.25 + this.random());
       if (k > top) [best, top] = [to, k];
     }
     if (!best) return false;

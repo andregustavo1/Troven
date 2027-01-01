@@ -1242,6 +1242,37 @@ export class Maker {
       if (x) vines.splice(k, 1);
       if (x) Object.assign(o, { x, y0, y1 });
     }
+    // A planta que nasceria em cima de outra, na beira por onde a de baixo sobe, é a mesma: fica a de baixo, comprida.
+    const feet = new Map(vines.map((v) => [v, v.y0]));
+    for (let k = vines.length - 1; k >= 0; k--) {
+      const v = vines[k]!;
+      const c = Math.floor(v.x / T);
+      let r = Math.floor(v.y1 / T);
+      while (r < rows && this.at(c, r) === AIR) r++;
+      const low = vines.find((p) => p !== v && Math.abs(p.x - v.x) <= 24 && v.y0 < feet.get(p)! - T && Math.abs(r * T - feet.get(p)!) <= T);
+      if (!low) continue;
+      if (!clear(low.x, v.y0, low.y0)) {
+        if (!door(low) && clear(v.x, v.y0, low.y1)) low.x = v.x;
+        else {
+          // Uma ponta fina de rocha no caminho da planta se abre para ela.
+          const [a, b] = [Math.floor(low.x / T), c];
+          const rocks = [...Array(r).keys()].filter((q) => q * T >= v.y0 && this.at(a, q) === ROCK);
+          if (Math.abs(a - b) > 2 || rocks.length > 4) continue;
+          for (const q of rocks) this.dig(Math.min(a - 1, b), q, Math.max(a + 1, b), q);
+          if (!clear(low.x, v.y0, low.y0)) continue;
+        }
+      }
+      low.y0 = Math.min(low.y0, v.y0);
+      vines.splice(k, 1);
+    }
+    // Duas na mesma coluna que se cobrem são uma: pode acontecer depois de uma crescer.
+    for (let k = vines.length - 1; k > 0; k--) {
+      const v = vines[k]!;
+      const o = vines.find((p, j) => j < k && p.x === v.x && p.y0 <= v.y1 && p.y1 >= v.y0);
+      if (!o) continue;
+      Object.assign(o, { y0: Math.min(o.y0, v.y0), y1: Math.max(o.y1, v.y1) });
+      vines.splice(k, 1);
+    }
     // Um cipó não passa por dentro da rocha nem da lava.
     for (const v of this.land.vines) {
       const c = Math.floor(v.x / T);

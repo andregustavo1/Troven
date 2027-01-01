@@ -34,6 +34,7 @@ Como o mundo funciona e quem vive nele: 81 criaturas, 63 comuns e 18 predadores 
 - **Você é só mais um animal.** Fome, dano, peso, frio e regras são os mesmos para todos, e nenhuma criatura sabe qual delas é a sua.
 - **Ninguém lê o que o outro tem por dentro.** Cada criatura decide só com o que vê, ouve e fareja, e pode se enganar.
 - Ninguém renasce por ordem do jogo. A população só muda pelo que as criaturas vivem, e uma espécie pode sumir para sempre.
+- Há mais terra do que bicho. Encontrar vários perigosos juntos acontece, mas é exceção: caçador evita lugar que já cheira a outro.
 
 ## 2. O mundo
 

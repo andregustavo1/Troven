@@ -1076,12 +1076,14 @@ export class Hero implements Dweller {
     if (y < 2) return gone((h) => h.y < 20, (h) => abs(h.x - x));
     if (y - this.tall > land.height - 6) return gone((h) => h.y > land.height - 10, (h) => abs(h.x - x));
     // Numa toca: correndo, pulando ou deslizando contra a boca, ele entra. Quem acaba de sair de uma precisa antes soltar o direcional ou se afastar.
-    const mouth = stage.haunts.find((h) => h.kind === 'burrow' && abs(h.x - x) < 16 && y - h.y < 12 && h.y - y < 22);
+    // Do cipó também, apontando para a boca que fica ao lado: dali, para cima e para baixo é subir e descer.
+    const { climbing } = player;
+    const mouth = stage.haunts.find((h) => h.kind === 'burrow' && abs(h.x - x) < (climbing ? 26 : 16) && y - h.y < (climbing ? 20 : 12) && h.y - y < (climbing ? 36 : 22));
     const side = mouth ? stage.outward(mouth).x : 0;
     const push = side !== 0 && pad.axis * side > 0.35;
-    const aim = abs(pad.aimY) > 0.5;
-    if (!mouth || (!push && abs(pad.aimY) < 0.4)) this.fresh = false;
-    const hole = (push || aim) && !this.fresh && player.stun <= 0 && !player.climbing && !combatBusy(this.combat) ? mouth : null;
+    const aim = !climbing && abs(pad.aimY) > 0.5;
+    if (!mouth || (!push && (climbing || abs(pad.aimY) < 0.4))) this.fresh = false;
+    const hole = (push || aim) && !this.fresh && player.stun <= 0 && !combatBusy(this.combat) ? mouth : null;
     this.entering = hole ? this.entering + dt : 0;
     if (hole && this.entering > (push ? ENTER.push : ENTER.aim)) this.leave(hole);
   }

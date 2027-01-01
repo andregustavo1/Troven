@@ -1,5 +1,5 @@
 import { born, type Being, type Origin } from '../life/being';
-import { KINDS, SPECIES, has, isApex, type ApexKind, type Kind } from '../life/species';
+import { KINDS, SPECIES, has, hunts, isApex, type ApexKind, type Kind } from '../life/species';
 import { ROOMS, plan, type RegionKey } from './atlas';
 import { exitsOf, roomFor } from './spots';
 import { between, type Dice } from './random';
@@ -29,8 +29,11 @@ export function whole(kind: Kind): number {
   const { homes, group } = SPECIES[kind];
   const lands = REGIONS.filter((r) => homes[r]);
   // Os pinguins não têm região de bicho: cabem uns poucos bandos no mundo.
-  return lands.length ? round(lands.reduce((n, r) => n + limits(kind, r)[1], 0) * 1.1) + 1 : round(group[1] * 3.4);
+  const all = lands.reduce((n, r) => n + limits(kind, r)[1], 0) * 1.1;
+  return lands.length ? max(4, round(all * (hunts(kind) ? 0.46 : 0.64)) + 1) : round(group[1] * 3.4);
 }
+/** Com quantos o mundo começa: menos do que aguenta, para haver terra em branco. Encontro com bicho perigoso é acontecimento, não rotina. */
+export const first = (kind: Kind) => max(3, round(whole(kind) * 0.75));
 
 /** Quanto um lugar serve para esta espécie morar, de 0 a 1. */
 export function suits(kind: Kind, id: string): number {
@@ -49,8 +52,10 @@ export const THRONES: Record<ApexKind, string> = { alfa: 'ru4', coral: 're4', ma
 function lodging(random: Dice, here: Iterable<Being>, not: string) {
   const crowd = new Map<string, number>();
   const where = new Map<string, Kind[]>();
+  const fangs = new Map<string, number>();
   const settle = ({ kind, room }: { kind: Kind; room: string }, mine = true) => {
     crowd.set(room, (crowd.get(room) ?? 0) + SPECIES[kind].mass ** 0.4);
+    if (hunts(kind) || isApex(kind)) fangs.set(room, (fangs.get(room) ?? 0) + 1);
     if (mine) (where.get(room) ?? where.set(room, []).get(room)!).push(kind);
   };
   for (const b of here) settle(b, false);
@@ -61,7 +66,8 @@ function lodging(random: Dice, here: Iterable<Being>, not: string) {
     for (const { id, quiet } of ROOMS) {
       if (plan(id).region !== region || id === not || (FOLKS.has(id) && s.mass > 1.2)) continue;
       const alone = (where.get(id) ?? []).filter((k) => k === kind).length;
-      const k = suits(kind, id) * (quiet ? 0.1 : 1) * (0.6 + random() * 0.8) / (1 + (crowd.get(id) ?? 0) * 0.32) / (1 + alone * (s.group[1] === 1 ? 6 : 1.5));
+      const k = suits(kind, id) * (quiet ? 0.1 : 1) * (0.6 + random() * 0.8) / (1 + (crowd.get(id) ?? 0) * 0.32) / (1 + alone * (s.group[1] === 1 ? 6 : 1.5))
+        / (1 + (hunts(kind) ? (fangs.get(id) ?? 0) * 2.5 : 0));
       if (k > top) [best, top] = [id, k];
     }
     return best;
@@ -86,10 +92,13 @@ export function settlers(random: Dice, next: () => number, only?: ReadonlySet<Ki
   for (const kind of [...KINDS].sort((a, b) => SPECIES[b].mass - SPECIES[a].mass)) {
     const s = SPECIES[kind];
     if (isApex(kind) || kind === 'penguin' || (only && !only.has(kind))) continue;
-    for (const region of REGIONS) {
-      if (!s.homes[region]) continue;
+    let spare = first(kind);
+    // Cada espécie começa por uma das terras dela, sorteada: nem todas têm de todos.
+    const lands = REGIONS.filter((r) => s.homes[r]).map((r) => [random(), r] as const).sort((a, b) => a[0] - b[0]);
+    for (const [, region] of lands) {
       const [least, top] = limits(kind, region);
-      let left = round(between(random, least, top + 0.49));
+      let left = min(spare, round(between(random, least, top + 0.49)));
+      spare -= left;
       while (left > 0) {
         const room = home(kind, region);
         if (!room) break;
@@ -142,6 +151,32 @@ export function spread(random: Dice, all: readonly Being[], fresh: ReadonlySet<R
         for (const b of p) { out.set(b, room); settle({ kind, room }); }
         left -= p.length;
       }
+    }
+  }
+  return out;
+}
+
+/**
+ * Um mundo de quando havia bicho demais: quem passa da conta com que um mundo começa vai embora, uma vez só. Saem primeiro
+ * os dos lugares mais cheios de caçador, família inteira quando dá. Quem `stay` fica, e de ninguém sobra menos do que o começo teria.
+ */
+export function thin(all: readonly Being[], stay: (b: Being) => boolean): Being[] {
+  const live = all.filter((b) => b.died === null);
+  const crowd = new Map<string, number>();
+  const count = (b: Being, n: number) => crowd.set(b.room, (crowd.get(b.room) ?? 0) + n * (hunts(b.kind) ? 3 : 1));
+  for (const b of live) count(b, 1);
+  const out: Being[] = [];
+  for (const kind of KINDS) {
+    if (isApex(kind) || kind === 'penguin') continue;
+    const mine = live.filter((b) => b.kind === kind);
+    let extra = mine.length - first(kind);
+    const packs = new Map<number, Being[]>();
+    for (const b of mine) { const key = b.pack || b.parent || b.id; (packs.get(key) ?? packs.set(key, []).get(key)!).push(b); }
+    const groups = [...packs.values()].filter((p) => !p.some(stay));
+    while (extra > 0 && groups.length) {
+      const full = (p: Being[]) => max(...p.map((b) => crowd.get(b.room) ?? 0));
+      groups.sort((a, b) => full(a) - full(b));
+      for (const b of groups.pop()!.slice(0, extra)) { out.push(b); count(b, -1); extra--; }
     }
   }
   return out;
