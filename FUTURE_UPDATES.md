@@ -15,7 +15,7 @@ O jogo está na **4.0.4**. Cada atualização grande é um número do meio (4.1,
 | **4.2** | [Exploração: karma e mundo mais vivo](#42-karma-e-mundo-mais-vivo) | planejada |
 | **4.3** | [Exploração: caçadas, apex e gigantes](#43-caçadas-apex-e-gigantes) | planejada |
 | **4.4** | [Exploração: segredos, trocas e lanternas vivas](#44-segredos-trocas-e-lanternas-vivas) | ideias fechadas, falta detalhar |
-| **4.5** | [Luz e Trevas](#45-luz-e-trevas) | ideia nova, falta detalhar |
+| **4.5** | [Luz e Trevas](#45-luz-e-trevas) | regras fechadas; criaturas e salas ficam por conta do agente |
 | **4.6** | [Coisas que caem e rolam](#46-coisas-que-caem-e-rolam) | pedida, falta detalhar |
 | **4.7** | [Pente fino](#47-pente-fino) | pedida, só depois de todas as grandes |
 
@@ -166,6 +166,7 @@ Tudo sai de uma vez, na mesma versão.
 |---|---|
 | Matar um predador, mesmo debilitado | ganha 1 |
 | Matar um apex | vai ao máximo |
+| Matar um filho da luz ou das trevas (na 4.5) | ganha 1 |
 | Matar presa, pacífico ou frágil por natureza | nada |
 | Morrer, seja como for, até para uma presa | perde 1 |
 | Morrer com o último ponto | é o fim |
@@ -432,19 +433,24 @@ Tudo sai de uma vez, na mesma versão.
   - Eles não atacam as outras criaturas, e elas não mexem com eles: a maioria ignora, alguns curiosos seguem, outros se curvam.
   - **Menos os apex:** caçam os filhos como caçam qualquer outra criatura.
 - A barra só se mexe quando **o golpe final é do jogador**.
+- **Matar um deus enche o karma**, como qualquer apex: ninguém enfrentaria um deus arriscando o mundo inteiro por pouco.
+- **Matar um filho dá 1 de karma.**
+- **Na região deles, os filhos atacam todo invasor, sem exceção**, seja o jogador ou qualquer criatura.
 - **Os conceitos dos dez servos são surpresa:** o agente inventa, e nada se conta ao usuário nem se escreve aqui.
 
 **Nosso**
 - No meio a meio exato, nenhuma das duas funciona. Mudar de lado leva várias mortes, para a escolha ter peso, e os extremos têm limite, para sempre dar para voltar.
 - A barra não cai ao morrer, e volta ao meio só no mundo novo.
-- **A porta é um risco de propósito:** quem a atravessa chega ao deus com um ponto só de karma, e morrer lá é o fim. Uma porta aberta fica aberta.
-- Atacado, pelo jogador ou por um apex, o filho se defende com tudo. Para ele, o jogador é só mais um animal, até ser atacado.
+- **A porta é um risco de propósito:** quem a atravessa fica com um ponto só de karma, e morrer assim é o fim. Ela fica aberta, então dá para sair, encher o karma e voltar, ou enchê-lo lá dentro, matando filhos, antes de encarar o deus.
+- Vencido o primeiro deus, o karma cheio já paga a segunda porta. Está certo assim.
+- Fora da sua região, o filho só luta se for atacado, pelo jogador ou por um apex, ou se encontrar o outro lado. Aí vai com tudo.
 - Ver um filho deve ser um acontecimento: andam sós, devagar, e os bichos em volta mudam de jeito quando um passa.
 - **Sinais sem barra:** a alma do servo entra com a cor do seu lado, e a habilidade dá um sinal curto no corpo ao acordar ou adormecer. Nada diz quanto falta.
 - Alma de servo não vai para o quadrado das almas nem ocupa a bolsa: só pesa na barra. As dos dois deuses vão, e lá se vê qual está adormecida.
 - Os servos têm cabeça e vida própria, como todos. Nenhum deles sabe da barra do jogador.
 - **Cuidado:** ninguém renasce por ordem do sistema. Os filhos são raros, se matam entre si e os apex os caçam: podem acabar sozinhos. A maioria vive e se reproduz na sua região, atrás da porta, e só uns poucos saem para o mapa. Sem nenhum de um lado, a barra não teria mais como pender para o outro.
 - Os que passeiam pelo mapa precisam bastar para mexer na barra antes de a primeira porta se abrir.
+- A região é dos filhos: bicho de fora quase não entra, e quem entra sai ou morre. Não pode virar um ralo que esvazia as salas vizinhas.
 - As habilidades dos deuses são segredo: só nas páginas de segredos.
 
 ---
