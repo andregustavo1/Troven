@@ -118,6 +118,13 @@ Tudo sai de uma vez, na mesma versão.
 - **Quadrado ao lado da bolsa**, que aparece depois da primeira alma consumida. Aberto, mostra as que se tem, cada uma com uma descrição bem breve, em inglês, que dá o clima e não entrega o que ela faz. É uma exceção, a pedido, à regra de ícones em vez de palavras.
 
 - **Só o mundo novo apaga as habilidades**, e nele os apex voltam, já que apex não renasce.
+- **Consumir a alma tem uma cena própria**, no espírito da abertura das portas dos deuses (4.5), mas menor.
+
+**Nosso**
+- **A cena,** uns 4 segundos: o jogador ergue a alma, e o som em volta abafa. A chama cresce, e o rosto do apex surge inteiro nela por um instante, com a sua voz. A alma se desfaz em fios de luz da sua cor, que entram no corpo; ele se curva com o peso, se levanta, e uma onda da mesma cor corre pelo chão. Os bichos em volta recuam ou se abaixam.
+- **Cada alma tem o seu detalhe:** a cor, a voz e um gesto do apex que a deixou. A habilidade não é explicada.
+- **O mundo não para, e ele fica exposto:** um golpe interrompe a cena, e a alma volta inteira para a mão. É preciso achar um lugar seguro. Só vale como consumida no fim.
+- As dos dois deuses usam a mesma cena, maior.
 
 ## O novo rei
 
@@ -271,6 +278,7 @@ Tudo sai de uma vez, na mesma versão.
 # 4.3 Caçadas, apex e gigantes
 
 - [ ] Luta lendária: o cérebro dos apex
+- [ ] A entrada do apex no primeiro encontro
 - [ ] Virar o dono: herdar o terreno e os servos de um apex
 - [ ] Hostis que caçam até sem fome, apex e predadores
 - [ ] Um pouco mais de fome para todos
@@ -299,6 +307,20 @@ Tudo sai de uma vez, na mesma versão.
 - Os golpes, o dano e a vida não sobem por causa disso: o que fica mais difícil é a cabeça.
 - Funciona longe também, de forma simples: o apex esperto ganha mais brigas, escapa melhor e morre menos à toa. Medir o efeito no mundo.
 - Testes: repetir o mesmo golpe rende cada vez menos; variar volta a render; ele desvia de parte dos arremessos, nunca de todos; dois apex diferentes agem diferente na mesma situação.
+
+## A entrada do apex
+
+**Decidido**
+- No **primeiro encontro** com cada apex, uma entrada marcante, curta e **sem parar o jogo**: o som some, os bichos fogem, e ele aparece.
+
+**Nosso**
+- **Antes de vê-lo:** os sons da sala morrem aos poucos, os pequenos param e olham para o mesmo lado, e então fogem. Só depois ele entra na vista.
+- **Ao aparecer:** um tremor ou sopro conforme o corpo dele, a aura se acende devagar, e a câmera abre um pouco para caber o seu tamanho. Dura uns 3 segundos, com o controle na mão do jogador o tempo todo.
+- **Cada um entra do seu jeito:** um chega pesado, outro desce do alto, outro já estava ali e só então se mexe. O som vem da voz e dos passos dele, sempre da biblioteca do jogo.
+- **Nada é encenado:** o apex não para nem espera, e os bichos fogem porque o perceberam. Se ele vier caçando, já vem. Se estiver dormindo ou de costas, a entrada é a do silêncio e do tamanho dele.
+- Só uma vez por apex em cada mundo, guardada com ele. Nos encontros seguintes, resta só o silêncio.
+- Nunca encobre o aviso de um golpe: atacou, a entrada acaba na hora.
+- Os dois deuses têm a deles, maior, na própria sala (4.5).
 
 ## Virar o dono
 
@@ -547,6 +569,7 @@ Tudo sai de uma vez, na mesma versão.
 - **Na região deles, os filhos atacam todo invasor, sem exceção**, seja o jogador ou qualquer criatura.
 - **Os conceitos dos dez servos são surpresa:** o agente inventa, e nada se conta ao usuário nem se escreve aqui.
 
+- **Depois dos dois deuses mortos, o mundo continua**, sem tela de fim, com um **sinal permanente** do que o jogador fez.
 - **A abertura das portas é épica:** os karmas entram na porta, um a um, o portão se abre numa grande animação, e a sala inteira se ativa.
 
 **Nosso**
@@ -562,6 +585,7 @@ Tudo sai de uma vez, na mesma versão.
 - **Durante a cena** o jogador não pode ser atacado: os bichos em volta param, se curvam ou fogem. Não se repete, então não há botão de pular.
 - O karma é gasto no toque, e a porta já conta como aberta: fechar o app no meio não perde nada. Ao voltar, ela está aberta.
 - Tudo em pixel art, na mesma grade, sem textos nem números, com sons só da biblioteca do jogo. Precisa correr liso no iPhone.
+- **O sinal permanente:** no céu e no templo. Cada deus morto muda um pouco os dois para sempre: o da luz e o das trevas deixam marcas diferentes, e com os dois mortos elas se completam. Só o mundo novo apaga. É só para ver: não muda regra, luz de jogo nem bicho nenhum.
 - **A porta é um risco de propósito:** quem a atravessa fica com um ponto só de karma, e morrer assim é o fim. Ela fica aberta, então dá para sair, encher o karma e voltar, ou enchê-lo lá dentro, matando filhos, antes de encarar o deus.
 - Vencido o primeiro deus, o karma cheio já paga a segunda porta. Está certo assim.
 - Fora da sua região, o filho só luta se for atacado, pelo jogador ou por um apex, ou se encontrar o outro lado. Aí vai com tudo.
