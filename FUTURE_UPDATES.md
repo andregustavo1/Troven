@@ -14,7 +14,7 @@ O jogo está na **4.0.4**. Cada atualização grande é um número do meio (4.1,
 | **4.1** | [Armas: pontas, almas e lendárias](#41-armas-pontas-almas-e-lendárias) | **pronta para fazer**, sai toda de uma vez |
 | **4.2** | [Exploração: karma e mundo mais vivo](#42-karma-e-mundo-mais-vivo) | planejada |
 | **4.3** | [Exploração: caçadas, apex e gigantes](#43-caçadas-apex-e-gigantes) | planejada |
-| **4.4** | [Exploração: segredos, trocas e lanternas vivas](#44-segredos-trocas-e-lanternas-vivas) | ideias fechadas, falta detalhar |
+| **4.4** | [Exploração: segredos, trocas, lanternas vivas e o esquadrão negro](#44-segredos-trocas-e-lanternas-vivas) | regras fechadas; lugares e soluções ficam por conta do agente |
 | **4.5** | [Luz e Trevas](#45-luz-e-trevas) | regras fechadas; criaturas e salas ficam por conta do agente |
 | **4.6** | [Coisas que caem e rolam](#46-coisas-que-caem-e-rolam) | pedida, falta detalhar |
 | **4.7** | [Pente fino](#47-pente-fino) | pedida, só depois de todas as grandes |
@@ -52,6 +52,9 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - **Agarrar cadáver ou criatura.**
 
 ## Para o usuário decidir
+- [ ] O esquadrão negro ataca quem tem a alma das trevas **sempre**, ou só com a habilidade acordada?
+- [ ] O esquadrão negro encontra um filho das trevas: ataca ou evita?
+- [ ] Os quatro podem virar amigos do jogador?
 - [ ] O jeito e a velocidade do sem-rosto curvado, antes de levar aos outros gigantes. **Ele pediu para ser lembrado disto.**
 - [ ] As sugestões marcadas como **Nosso** nas atualizações acima.
 
@@ -390,22 +393,97 @@ Tudo sai de uma vez, na mesma versão.
 # 4.4 Segredos, trocas e lanternas vivas
 
 - [ ] Segredos, quebra-cabeças e portas
+- [ ] Salas secretas
 - [ ] Ruínas com vestígios
 - [ ] Criaturas curiosas
 - [ ] Trocas
 - [ ] Lanternas vivas
+- [ ] O esquadrão negro
+
+## Portas e salas secretas
 
 **Decidido**
-- **Segredos, quebra-cabeças e portas** que se abrem com itens específicos.
-- **Ruínas com vestígios** do que aconteceu.
-- **Criaturas curiosas** investigando o que foi abandonado (pedido na lista da 3.0).
-- **Trocas com algumas espécies**, sistema completo. **Os pinguins entram.**
-- **Lanternas vivas**, de 5 a 10 variações: seguem o dono, o reconhecem e ocupam o lugar da lanterna.
+- **Segredos, quebra-cabeças e portas** que se abrem com itens específicos. **Não existe chave:** a porta pede algo que o jogador já leva, usado de outro jeito. Por exemplo, uma lança de certo material, uma alma, a lanterna acesa ou uma fruta.
+- Atrás delas: **lanças e materiais lendários, mais apex, ninhos** e outras descobertas.
 
 **Nosso**
-- As ruínas contam tudo pelo cenário, sem texto.
-- Sete variações de lanterna viva. Ao morrer o dono, ela espera junto do corpo.
-- Soluções, lugares e espécies que trocam são descoberta do jogador: escrever só nas páginas de segredos.
+- **A porta mostra o que pede pelo desenho**, sem texto nem ícone na tela: um encaixe com a forma de uma ponta, um relevo com o rosto de um apex, uma planta que reage à luz, uma boca de pedra com restos de fruta.
+- Cada porta é um pequeno quebra-cabeça do lugar, e duas nunca se resolvem igual. Errar não castiga nem gasta o item.
+- **O que se perde ao abrir:** comida, sim. Lança, lanterna e material lendário, nunca. A alma só precisa ter sido consumida: não se gasta.
+- Uma porta aberta fica aberta, no mundo guardado. Nenhuma prende quem entrou, e nenhuma fecha um caminho necessário.
+- **Criaturas também podem abrir algumas sem querer:** um bicho de luz que passa, uma fruta que cai. Ninguém é especial.
+- **Lendários atrás de portas são poucos.** O caminho principal continua sendo matar o apex, e cada peça segue única no mundo.
+- **Os apex novos** moram nessas salas: um de cada, não renascem, têm aura, alma, as duas peças lendárias, rosto nas estatísticas, nome no diário e o cérebro da 4.3. Contam no karma como os outros.
+- Apex fechado não pode morrer de fome nem encher a sala de cadáveres. Ele dorme fundo até a porta se abrir, e então acorda e vive como todos, podendo sair.
+- Quais são, onde ficam e como se abrem é descoberta: escrever só nas páginas de segredos.
+
+## Ruínas e criaturas curiosas
+
+**Decidido**
+- **Ruínas com vestígios** do que aconteceu.
+- **Criaturas curiosas** investigando o que foi abandonado (pedido na lista da 3.0).
+
+**Nosso**
+- As ruínas contam tudo pelo cenário, sem texto. Algumas dão a pista de uma porta.
+
+## Trocas
+
+**Decidido**
+- **Trocas com algumas espécies**, sistema completo. **Os pinguins entram**, e o esquadrão negro também.
+- **Sem menu:** larga-se o item diante da criatura. Ela cheira, avalia e deixa algo no lugar, ou recusa. **Quem gosta do jogador troca melhor.**
+
+**Nosso**
+- Ela só dá o que tem de verdade, na bolsa, na mão ou guardado no ninho. Nada surge do nada.
+- Cada espécie dá valor a coisas diferentes, conforme a vida que leva, e quem está com fome aceita pior negócio por comida.
+- Recusa se vê no corpo: empurra o item de volta ou vira as costas. Não gostou da oferta, o jogador pega o seu de volta.
+- Pegar o que ela deixou e também o que se ofereceu é roubo: ela lembra, e quem viu também.
+- Os bichos trocam entre si do mesmo jeito, perto e longe do jogador.
+- Espécies que trocam são descoberta do jogador: escrever só nas páginas de segredos.
+
+## Lanternas vivas
+
+**Decidido**
+- De **5 a 10 variações**, que ocupam o lugar da lanterna.
+- **Conquista-se como amizade:** achar, alimentar e ganhar a confiança. Conquistada, ela **vem como item**.
+
+**Nosso**
+- Como item, vai presa na coxa, no lugar da lanterna, e pode ser largada, guardada ou dada, como ela. Continua viva: olha em volta, reage ao perigo e reconhece o dono.
+- Sete variações, cada uma com a sua luz e o seu jeito.
+- Largada, não foge: fica por perto. Ao morrer o dono, espera junto do corpo.
+- Come pouco. Com muita fome, a luz enfraquece, mas ela não morre presa ao dono.
+- Trocar de lanterna deixa a outra no chão: só há um lugar.
+
+## O esquadrão negro
+
+**Decidido**
+- **Quatro slugpenguins todos pretos**, um grupo especial, cada um com a sua **personalidade**.
+- **Missão:** defender o mais fraco do mais forte e ajudar as criaturas mais necessitadas. São um **equilíbrio do ecossistema**: ferem predadores e impedem a morte das espécies mais fracas.
+- **Não entram em conflito com pinguins que caçam para sobreviver.**
+- Andam pelo mapa em bando e **morrem uns pelos outros**.
+- São tão fortes quanto os predadores comuns, muito ágeis, inteligentes e técnicos.
+- **Cada um luta num estilo, e os quatro se completam.** São entrosados, e raramente se acertam sem querer.
+- **Evitam qualquer briga com um apex:** sabem que poderiam ganhar, mas que teriam baixas.
+- Aceitam **trocas**.
+- **Quem morre não nasce de novo.**
+- Quem carrega a **alma das trevas** é julgado uma ameaça ao mundo, e eles atacam (vale a partir da 4.5).
+
+**Nosso**
+- **Desenho:** o slugpenguin aprovado, sem redesenhar, com o corpo, as patas e o cachecol em tons de preto. Os olhos brancos continuam, e cada um se reconhece por um detalhe discreto e pela lança.
+- **Os quatro estilos:**
+  - um segura a frente, com lança pesada e paciência, e fica entre o predador e a vítima;
+  - um é o mais veloz, entra e sai com o bote e chama a atenção;
+  - um fica longe, arremessa e escolhe a hora;
+  - um cerca por trás, fecha a fuga e socorre quem caiu.
+- **Trabalham juntos:** revezam o ataque, não entram na linha da lança do outro, cobrem quem recua e mudam o plano quando um está ferido. Com um a menos, lutam de outro jeito e guardam luto.
+- **Protegem sem exterminar:** ferem e espantam, e só matam se o predador insistir. Ninguém pode morrer de fome por causa deles: deixam em paz quem caça para comer uma espécie que tem de sobra, e entram quando a presa é de uma espécie rara por ali, um filhote ou alguém sem chance.
+- **Como sabem quem é mais fraco:** pelo que se vê e pelo que viram nas andanças, como todos. Não leem o total de bichos do mundo.
+- Comem frutas e cadáveres, para não caçar quem defendem. Sentem fome, frio e dano como todos.
+- Caçar por fome não os irrita, nem no jogador. Maldade repetida, sim: matar sem comer, filhotes, os mais fracos.
+- **A alma das trevas se percebe por fora**, por um sinal que ela deixa no corpo: eles reagem ao sinal, não ao jogador. Atacam para matar, mas respeitam quem foge para longe.
+- Não têm filhotes nem herdeiros. Não contam como apex: não têm aura, alma nem reino.
+- Andam longe do jogador também, com a mesma cabeça. Encontrá-los é raro.
+- **Medir** o mundo por duas semanas com e sem eles: devem segurar as espécies fracas sem derrubar os caçadores.
+- Testes: não atacam pinguim que caça por fome; recuam de um apex, mas não abandonam um dos seus; raramente se acertam; os que morrem não voltam nem ao reabrir o jogo.
 
 ---
 
@@ -452,6 +530,7 @@ Tudo sai de uma vez, na mesma versão.
 - Os que passeiam pelo mapa precisam bastar para mexer na barra antes de a primeira porta se abrir.
 - A região é dos filhos: bicho de fora quase não entra, e quem entra sai ou morre. Não pode virar um ralo que esvazia as salas vizinhas.
 - As habilidades dos deuses são segredo: só nas páginas de segredos.
+- **O esquadrão negro** (4.4) passa a atacar quem carrega a alma das trevas. Falta confirmar se vale só com a habilidade acordada ou sempre.
 
 ---
 
