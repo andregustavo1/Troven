@@ -1,6 +1,7 @@
 import { drawBag, tapBag } from './bag';
 import { Game, TICK } from './game';
-import { drawChart } from './chart';
+import { chartArea, drawChart } from './chart';
+import { Contrast } from './contrast';
 import { drawHud } from './hud';
 import { Input, type View } from './input';
 import { mishap, onMishap } from './mishap';
@@ -118,6 +119,12 @@ hush();
 for (const type of ['resize', 'orientationchange', 'pageshow']) addEventListener(type, layout);
 layout();
 
+/** O que há de claro por baixo de cada botão: a sala, ou a folha do mapa, quando aberta. */
+const contrast = new Contrast((x, y) => {
+  if (game.hero.unfold > 0.5 && !game.hero.dead) { const { x: left, y: top, w, h } = chartArea(view); if (x >= left && y >= top && x < left + w && y < top + h) return 0.82; }
+  return game.screen.light(x, y);
+});
+
 function draw() {
   game.draw();
   const { hero } = game;
@@ -133,6 +140,10 @@ function draw() {
   input.off = hero.dead;
   pause.began = performance.now();
   if (pause.on) { pause.draw(ctx); return; }
+  if (hero.unfold > 0 && !hero.dead) {
+    const { land, id } = game.stage;
+    drawChart(ctx, view, game.world.known, { room: id, u: player.x / land.width, v: player.y / land.height }, game.stage.time, hero.unfold);
+  }
   const { x: aimX, y: aimY } = input.aim;
   const jump = player.nextJump(aimX, aimY);
   const { verb } = hero.next;
@@ -140,8 +151,7 @@ function draw() {
   drawHud(ctx, input, {
     jump,
     jumpSide: aimX ? (aimX < 0 ? -1 : 1) : player.facing,
-    // Abaixado, o botão enche enquanto o bote se arma.
-    fill: { jump: player.ducking && !player.sliding ? player.charge : 1, attack: verb === 'stab' ? combat.power : 1, parry: 1 },
+    fill: { jump: 1, attack: verb === 'stab' ? combat.power : 1, parry: 1 },
     ready: {
       jump: player.canJump(jump),
       attack: verb === 'stab' ? (combat.armed ? combat.stabReady : combat.canPick) : verb !== 'voice' || hero.quiet <= 0,
@@ -151,13 +161,10 @@ function draw() {
     pickup: combat.canPick || (verb !== 'stab' && verb !== 'voice'),
     stowed: !combat.armed,
     grasp,
-  });
-  if (hero.unfold > 0 && !hero.dead) {
-    const { land, id } = game.stage;
-    drawChart(ctx, view, game.world.known, { room: id, u: player.x / land.width, v: player.y / land.height }, game.stage.time, hero.unfold);
-  }
-  if (!hero.dead) drawBag(ctx, view, hero, game.stage.time);
-  pause.draw(ctx);
+    lone: hero.unfold > 0 && !hero.dead,
+  }, contrast);
+  if (!hero.dead) drawBag(ctx, view, hero, game.stage.time, contrast);
+  pause.draw(ctx, contrast);
 }
 
 // O mundo fica guardado no aparelho: de tempos em tempos e sempre que o jogo sai da tela.

@@ -50,7 +50,22 @@ describe('entrar num túnel', () => {
       (m.h.player as unknown as { vine: typeof vine }).vine = vine;
       expect(m.h.player.climbing).toBe(true);
       expect(m.go({ aimY: -1 }, 0.1)).toBe(false);
-      expect(m.go({ axis: side, aimX: side }, 0.4)).toBe(true);
+      expect(m.go({ axis: side, aimX: side }, 0.7)).toBe(true);
+    }
+  });
+  it('encostar na boca de passagem não entra; insistir, ou bater, soltar e bater de novo, entra', () => {
+    for (const side of [1, -1] as const) {
+      const at = () => { const m = mouth(side, 3); m.go({}, 0.1); return m; };
+      const on = { axis: side, aimX: side };
+      const pass = at();
+      expect(pass.go(on, 0.35)).toBe(false);
+      expect(pass.go({}, 1.2)).toBe(false);
+      expect(pass.go(on, 0.35), 'muito depois, é outra vez').toBe(false);
+      const twice = at();
+      twice.go(on, 0.15);
+      twice.go({}, 0.15);
+      expect(twice.go(on, 0.15), 'bateu de novo').toBe(true);
+      expect(at().go(on, 0.7), 'insistiu').toBe(true);
     }
   });
   it('passar andando para o outro lado, ou ficar parado, não entra', () => {

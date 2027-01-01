@@ -1,6 +1,7 @@
 import { BUTTON_RADIUS, STICK_RADIUS, type ButtonName, type Input } from './input';
 import type { Verb } from './life/hero';
 import type { JumpKind } from './player';
+import { DEEP, PALE, type Contrast } from './contrast';
 
 /** O botão de pulo mostra o pulo que sairia com o direcional na posição atual. */
 const JUMP_ICONS: Record<JumpKind, string[]> = {
@@ -9,10 +10,7 @@ const JUMP_ICONS: Record<JumpKind, string[]> = {
   slide: [
     '##.........', '###......#.', '.###....##.', '..###..###.', '...###.###.', '....######.', '.....#####.', '....######.', '...........', '###########',
   ],
-  // Os dois saltos longos: um arco para a frente; o do deslize sai de uma linha rasteira.
-  pounce: [
-    '...####....', '.##....##..', '#........#.', '#......#.##', '........###', '.......####',
-  ],
+  // Um arco para a frente, que sai de uma linha rasteira.
   slideJump: [
     '...####....', '.##....##..', '#........#.', '#......#.##', '........###', '.......####', '...........', '######.....',
   ],
@@ -64,30 +62,40 @@ export interface HudState {
   stowed: boolean;
   /** Há alguém para agarrar, ou já agarrado: o botão secundário mostra a mão. */
   grasp: boolean;
+  /** Com o mapa aberto, só o botão de ação aparece, por cima dele. */
+  lone: boolean;
 }
 
 /** Força de tudo o que está apagado enquanto o jogador está caído. */
 const OFF = 0.12;
 
 /** Controles de toque, desenhados na mesma grade de pixels do jogo. */
-export function drawHud(ctx: CanvasRenderingContext2D, input: Input, state: HudState) {
+export function drawHud(ctx: CanvasRenderingContext2D, input: Input, state: HudState, contrast: Contrast) {
   if (!input.touch) return;
   const { off } = input;
   const stick = off ? { active: false, knobX: 0, knobY: 0 } : input.stick;
   const base = input.stickHome;
-  ctx.globalAlpha = off ? OFF : stick.active ? 0.75 : 0.4;
-  disc(ctx, base.x, base.y, STICK_RADIUS, '#8d8aa3', 1);
-  disc(ctx, base.x + stick.knobX, base.y + stick.knobY, 8, '#f6f4ef');
+  if (!state.lone) {
+    const dark = contrast.dark('stick', base.x, base.y, STICK_RADIUS);
+    ctx.globalAlpha = off ? OFF : (stick.active ? 0.75 : 0.4) + (dark ? 0.1 : 0);
+    disc(ctx, base.x, base.y, STICK_RADIUS, dark ? '#55505f' : '#8d8aa3', 1);
+    disc(ctx, base.x + stick.knobX, base.y + stick.knobY, 8, dark ? DEEP : PALE);
+  }
 
   for (const name of ['jump', 'attack', 'parry'] as const) {
+    if (state.lone && name !== 'attack') continue;
     const { x, y } = input.buttonHome(name);
+    const dark = contrast.dark(name, x, y, BUTTON_RADIUS);
+    const [ink, under] = dark ? [DEEP, PALE] : [PALE, '#1f1626'];
     const held = input.held(name);
     const fill = state.fill[name];
     const bright = name === 'attack' && state.pickup;
-    ctx.globalAlpha = off ? OFF : held || bright ? 0.9 : state.ready[name] ? 0.45 : 0.18;
-    disc(ctx, x, y, BUTTON_RADIUS, '#f6f4ef', 1);
-    if (held) disc(ctx, x, y, Math.round(9 + (BUTTON_RADIUS - 9) * fill), fill < 1 ? '#c9cddb' : '#f6f4ef');
-    icon(ctx, name === 'jump' ? JUMP_ICONS[state.jump] : name === 'attack' ? VERBS[state.verb] : state.grasp ? VERBS.hold : ICONS[state.stowed ? 'stow' : 'away'], x, y, held ? '#1f1626' : '#f6f4ef', name === 'jump' && state.jumpSide < 0);
+    // Por cima do mapa, um fundo de pano: o que houver desenhado ali não atrapalha.
+    if (state.lone) { ctx.globalAlpha = 0.85; disc(ctx, x, y, BUTTON_RADIUS, '#f2e2bb'); }
+    ctx.globalAlpha = off ? OFF : held || bright ? 0.9 : (state.ready[name] ? 0.45 : 0.18) + (dark ? 0.12 : 0);
+    disc(ctx, x, y, BUTTON_RADIUS, ink, 1);
+    if (held) disc(ctx, x, y, Math.round(9 + (BUTTON_RADIUS - 9) * fill), fill < 1 ? (dark ? '#5d586a' : '#c9cddb') : ink);
+    icon(ctx, name === 'jump' ? JUMP_ICONS[state.jump] : name === 'attack' ? VERBS[state.verb] : state.grasp ? VERBS.hold : ICONS[state.stowed ? 'stow' : 'away'], x, y, held ? under : ink, name === 'jump' && state.jumpSide < 0);
   }
   ctx.globalAlpha = 1;
 }

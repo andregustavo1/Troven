@@ -1,6 +1,7 @@
 import { FACE, faceOf } from './faces';
 import type { State } from './cloud';
 import { disc, icon } from './hud';
+import { DEEP, type Contrast } from './contrast';
 import type { View } from './input';
 import { isApex, type Kind } from './life/species';
 import { ORDER, friendsOf, lines, type Line } from './stats';
@@ -147,12 +148,13 @@ export class Pause {
 
   // ------------------------------------------------------------------ o desenho
 
-  draw(ctx: CanvasRenderingContext2D) {
+  draw(ctx: CanvasRenderingContext2D, contrast?: Contrast) {
     const { view, page } = this;
     const { button, menu, ask, globe, prev, next } = this.spots();
     if (page === 'off') {
-      ctx.globalAlpha = 0.5;
-      icon(ctx, ICONS.pause, button.x, button.y, PALE);
+      const dark = contrast?.dark('pause', button.x, button.y, 5);
+      ctx.globalAlpha = dark ? 0.62 : 0.5;
+      icon(ctx, ICONS.pause, button.x, button.y, dark ? DEEP : PALE);
       ctx.globalAlpha = 1;
       return;
     }

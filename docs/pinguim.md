@@ -27,18 +27,16 @@ Mirando o arremesso, anda mais devagar.
   lado, sai para longe. Nenhuma passagem do mapa depende dele. Todo bicho que pula faz igual.
 - Na parede ele se agarra e desce devagar.
 
-## Deslize, bote e salto do deslize
+## Abaixar, deslize e salto do deslize
 
-- **Abaixar:** direcional para baixo (segurar para continuar). Numa plataforma, segurar para baixo a atravessa.
+- **Abaixar:** direcional para baixo (segurar para continuar). Soltar só o levanta. Para os bichos, quem se abaixa pede paz; não há mais bote. Numa plataforma, segurar para baixo a atravessa.
 - **Deslize:** diagonal para baixo. Sai a 280, dura 0,38 s, esbarra nos corpos; só se repete depois de 0,95 s.
 - **Salto do deslize:** pular no meio dele (após 0,18 s). É o salto mais longo, mais baixo (32) e quase não freia no ar.
   Virar para trás corta o embalo e dá um pulo comum.
-- **Bote:** abaixado, segurar pulo 0,35 s (as costas arqueiam, o botão enche) e soltar apontando para um lado. Sai a
-  360, rasteiro, e freia logo: é o mais rápido e dá mais dano que o deslize, sem ir mais longe.
 
 ## O que pesa no movimento
 
-- **A densidade da lança:** cada ponto acima de 1 tira 16% de corrida, altura do pulo, deslize e bote (abaixo, dá).
+- **A densidade da lança:** cada ponto acima de 1 tira 16% de corrida, altura do pulo e deslize (abaixo, dá).
   Arremessada, o peso sai até ele pegá-la de volta.
 - **Fome e ferida:** tiram velocidade e rapidez, nunca a altura do pulo (ver [ecologia.md](ecologia.md)).
 - **Levar alguém ou algo pesado.**
@@ -47,7 +45,7 @@ Mirando o arremesso, anda mais devagar.
 
 - Pulando perto de um cipó ou corda ele se agarra sozinho (menos apontando para baixo); de um para outro, gruda.
   Sobe a 92 e desce a 112. A planta que passa de uma sala a outra é a mesma nas duas.
-- Tocas: basta correr, pular ou deslizar contra a boca; precisa estar encostado nela (8 pixels), com o direcional mais para o lado do que para cima. Parado bem na entrada, segurar para cima 0,25 s também vale; para baixo, não. Agarrado
+- Tocas: só de propósito. Encostado na boca (8 pixels), é preciso insistir contra ela por 0,45 s, ou bater nela, soltar e bater de novo em até 0,8 s; esbarrar de passagem não entra. Parado bem na entrada, segurar para cima 0,45 s também vale; para baixo, não. Agarrado
   num cipó ao lado da boca, é só apontar para ela. Ao sair de uma, só se volta
   soltando o direcional ou se afastando. Cortam caminho por dentro da terra. Grandes não cabem.
 - **Nadar:** fôlego de 17 s; debaixo d'água o direcional manda em todas as direções, com braçadas; acabado o ar, afoga.

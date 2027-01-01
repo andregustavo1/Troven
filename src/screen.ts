@@ -488,6 +488,12 @@ export class Screen {
     }
   }
 
+  /** Quanto está claro neste ponto da tela, de 0 a 1, já com a luz. */
+  light(x: number, y: number) {
+    const c = this.px[Math.max(0, Math.min(this.height - 1, y)) * this.width + Math.max(0, Math.min(this.width - 1, x))]!;
+    return ((c & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + ((c >> 16) & 255) * 0.11) / 255;
+  }
+
   show(ctx: CanvasRenderingContext2D, shakeX = 0, shakeY = 0) {
     if (!this.image) return;
     ctx.putImageData(this.image, shakeX, shakeY);

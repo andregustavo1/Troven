@@ -376,20 +376,22 @@ export class Ink {
     this.grow(left, y0, right, y1);
   }
 
-  /** Passa para a tela, com o contorno em volta. */
+  /** Passa para a tela, com o contorno em volta do corpo; o que foi pintado como `BARE` não ganha contorno. */
   stamp(put: (x: number, y: number, color: number) => void, { outline = OUTLINE, flash, camo = 0, under, hide, tint, dull = 0, fresh, gone = 0 }: Stamp = {}) {
     const { px, ox, oy } = this;
     const [x0, y0, x1, y1] = [max(1, this.x0 - 1), max(1, this.y0 - 1), min(W - 1, this.x1 + 1), min(H - 1, this.y1 + 1)];
     const white = WHITE;
+    const body = (i: number) => px[i] !== 0 && px[i]! >>> 24 !== BARE;
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
       const i = y * W + x;
       let c = px[i]!;
       if (!c) {
-        if (!outline || (!px[i - 1] && !px[i + 1] && !px[i - W] && !px[i + W])) continue;
+        if (!outline || (!body(i - 1) && !body(i + 1) && !body(i - W) && !body(i + W))) continue;
         // Camuflado, o contorno some primeiro.
         if (camo > 0.5) continue;
         c = outline;
       } else if (flash) c = white;
+      else if (c >>> 24 === BARE) c = as(c, 255);
       else if (!fresh?.includes(c)) {
         if (dull) c = faded(c, dull);
         if (tint) c = blend(c, tint.color, tint.amount);
@@ -412,6 +414,9 @@ export class Ink {
     return { x0: this.x0 + this.ox, y0: this.y0 + this.oy, x1: this.x1 + this.ox, y1: this.y1 + this.oy };
   }
 }
+/** Marca a tinta do que se leva na mão, como a lança: aparece igual na mão de qualquer um, sem contorno. */
+const BARE = 251;
+export const bare = (color: number) => ((color & 0xffffff) | (BARE << 24)) >>> 0;
 const sin1 = (t: number) => Math.sin(t * Math.PI * 0.5);
 
 /** O desenho da pele cai neste ponto? `u` corre ao longo do corpo e `v`, de -1 a 1, de lado a lado. */

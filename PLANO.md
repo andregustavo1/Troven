@@ -481,3 +481,11 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 
 ### Versão 3.17: o rei lidera (do usuário)
 - **O rei não segue o jogador: ele é o líder e guia.** Seguia por amizade, como qualquer pinguim. *Nosso:* agora não segue ninguém; sai na frente, chama, e espera um pouco quem ficou para trás, seja do bando ou só amigo.
+
+### Versão 3.18: túneis, mapa e bote (do usuário)
+- **Túnel nunca no corredor:** só em cantos ou relevos em que não se precisa passar para chegar do outro lado. *Nosso:* canto, nicho na parede, vão debaixo do chão ou monte na ponta de um patamar; o resto do terreno não mudou. Uns túneis que só tinham uma boca ganharam a outra.
+- **Entrar é ter certeza:** bater e avançar de novo, ou insistir por algum tempo, para o jogador e para as criaturas.
+- **Mapa:** o jogador são só uns pontinhos; salas e regiões mais expressivas, com ícones, cores e identidade melhores. *Nosso:* cada sala é a miniatura do relevo dela, e cresce enquanto pouco se conhece.
+- **Botão de ação por cima do mapa**, para fechá-lo; **ícones cinza-escuros em fundo claro** e claros em fundo escuro.
+- **Sem bote:** agachar hoje é submissão, paz e amizade.
+- **Lança dos outros pinguins sem contorno**, igual à do jogador.

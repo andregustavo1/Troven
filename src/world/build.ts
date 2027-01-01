@@ -112,12 +112,15 @@ export class Maker {
     if (plan.style !== 'temple') this.tidy();
     this.flood();
     this.plant(true);
-    const nav = this.repair();
+    let nav = this.repair();
+    if (!nav) return null;
+    nav = this.tuck(nav);
     if (!nav) return null;
     this.plant(false);
     // O que o conserto abriu abaixo da linha d'água também se enche.
     if (plan.water !== undefined) { this.land.fill(Math.round(plan.water * this.rows)); this.bubbles(); nav.soak(); }
-    const floors = this.level();
+    // No fundo de uma toca não se põe marco nenhum.
+    const floors = this.level().filter((f) => !this.burrows.some((b) => Math.abs(f.y - b.y) < 9 && Math.abs(f.x - b.x) < f.wide / 2 + 9 && f.wide < 90));
     const beds = this.level(true);
     const marks = this.landmarks(SUNK.includes(plan.region) || plan.has?.includes('drowned') ? [...floors, ...beds] : floors);
     return { plan, land: this.land, nav, doors: this.doors, burrows: this.burrows, back: this.back, floors, beds, hollows: this.hollows, marks, trunks: this.trunks, caps: this.caps, air: this.air, wood: this.wood, props: this.props };
@@ -1099,6 +1102,129 @@ export class Maker {
       this.burrows.push({ key: `t${n}`, to: a === plan.id ? b : a, x: (spot.c + 0.5) * T, y: spot.r * T, side: spot.side });
       for (let c = spot.c - 3; c <= spot.c + 3; c++) this.kept[c] = 1;
     });
+  }
+
+  /** Por onde passa quem vai de uma saída a outra: os tijolos dos caminhos, nos dois sentidos. */
+  private trodden(nav: Nav): Set<number> {
+    const on = new Set<number>();
+    const ends = this.anchors().slice(0, this.doors.length);
+    for (const a of ends) for (const b of ends) if (a !== b) {
+      let q: { x: number; y: number } = a;
+      for (const leg of nav.path(a, b, PENGUIN_LEGS, 60000)?.legs ?? []) {
+        const n = Math.ceil(Math.hypot(leg.x - q.x, leg.y - q.y) / 6) + 1;
+        for (let i = 0; i <= n; i++) on.add(Math.floor((q.y + ((leg.y - q.y) * i) / n - 4) / T) * this.cols + Math.floor((q.x + ((leg.x - q.x) * i) / n) / T));
+        q = leg;
+      }
+    }
+    return on;
+  }
+
+  /**
+   * As bocas das tocas, no lugar em que ficam: nunca no meio da passagem. Serve um canto sem saída; se não houver, um nicho
+   * aberto na parede; no aberto, um vão debaixo do chão, com uma tampa em que se pisa. `digMouths` só reserva o lugar delas
+   * enquanto a sala é feita.
+   */
+  private tuck(nav: Nav): Nav | null {
+    const { plan, cols, rows, land } = this;
+    const wanted = BURROWS.flatMap(([a, b], n) => (a === plan.id || b === plan.id ? [{ key: `t${n}`, to: a === plan.id ? b : a }] : []));
+    if (!wanted.length) return nav;
+    const on = this.trodden(nav);
+    const deep = plan.lava === undefined ? rows - 2 : Math.floor(plan.lava * rows) - 2;
+    const wet = plan.water === undefined ? rows : Math.floor(plan.water * rows);
+    const open = (c: number, r: number) => this.at(c, r) === AIR;
+    const full = (c0: number, r0: number, c1: number, r1: number) => {
+      for (let r = r0; r <= r1; r++) for (let c = Math.min(c0, c1); c <= Math.max(c0, c1); c++) if (c < 1 || c > cols - 2 || r < 2 || r > rows - 1 || this.at(c, r) !== ROCK) return false;
+      return true;
+    };
+    /** Onde falta rocha, aceita-se a cada volta um vão menor e mais perto do caminho, nunca nele. */
+    let tight = 0;
+    const crossed = (c: number, r: number) => {
+      for (let y = tight > 2 ? -2 : tight ? -3 : -4; y <= (tight > 2 ? 2 : 3); y++) for (let x = tight - 5; x <= 5 - tight; x++) if (on.has((r + y) * cols + c + x)) return true;
+      return false;
+    };
+    const vined = (c: number, r: number, wide: number) => land.vines.some((v) => Math.abs(v.x / T - c - 0.5) < wide && v.y1 > (r - 5) * T && v.y0 < (r + 1) * T);
+    /** Quanto a parede sobe rente ao ar, a partir do chão: até o teto, não há como passar por cima. */
+    const face = (c: number, r: number, side: number) => { let h = 1; while (r - h > 0 && this.at(c + side, r - h) === ROCK && this.at(c, r - h) !== ROCK) h++; return this.at(c, r - h) === ROCK || r - h <= 0 ? 99 : h - 1; };
+    type Den = { c: number; r: number; side: 1 | -1; score: number; wall: boolean; carve: () => void };
+    const found: Den[] = [];
+    const gates = this.doors.filter((d) => d.side === 'left' || d.side === 'right');
+    const add = (c: number, r: number, side: 1 | -1, rank: number, carve: () => void) => {
+      if (crossed(c, r) || gates.some((d) => Math.abs((d.side === 'left' ? 0 : cols) - c) < (tight > 1 ? 3 : 14) && Math.abs(d.at - r) < 7)) return;
+      if (!found.some((f) => f.c === c && f.r === r && f.side === side && f.score % 5 - (rank % 5) < 1 && f.score % 5 >= rank % 5)) found.push({ c, r, side, score: rank + (r > wet ? 15 : 0) + chance(c, r, this.seed & 0xffff), wall: rank % 5 < 2 || rank % 5 === 3, carve });
+    };
+    const first = this.anchors()[0]!;
+    const ahead = nav.reach(first, PENGUIN_LEGS);
+    const reached = (c: number, r: number) => !!ahead[nav.tile((c + 0.5) * T, r * T)];
+    const search = () => { for (let r = 6; r <= deep; r++) for (let c = 2; c < cols - 2; c++) for (const side of [-1, 1] as const) {
+      const long = Math.max(3, 5 - tight);
+      const clear = open(c, r - 1) && open(c, r - 2) && open(c, r - 3);
+      if (!clear) continue;
+      const floor = this.at(c, r) === ROCK;
+      // Um canto: chão, parede alta, e ninguém precisa chegar até ele.
+      if (floor && reached(c, r) && this.at(c - side, r) === ROCK && open(c - side, r - 1) && full(c + side, r - 3, c + side * 2, r - 1) && !vined(c, r, 4) && face(c, r, side) >= 12) add(c, r, side, tight * 5, () => {});
+      // Um nicho na parede, no nível do chão ou um degrau acima.
+      let step = 0;
+      while (step < 5 && r + step < rows - 1 && this.at(c, r + step) !== ROCK) step++;
+      if (step < 5 && reached(c, r + step) && full(c + side, r - (tight ? 4 : 5), c + side * (long + (tight ? 2 : 3)), r + (tight ? 0 : 1)) && !vined(c, r, 2)) add(c + side * long, r, side, tight * 5 + (face(c, r, side) >= 12 ? 1 : 3), () => this.dig(Math.min(c + side, c + side * long), r - 3, Math.max(c + side, c + side * long), r - 1));
+      // Debaixo do chão, com tampa: quem passa anda por cima; quem quer, desce.
+      if (floor && reached(c, r) && full(c - 2, r, c + 2, r) && !vined(c, r, 4) && !this.doors.some((d) => (d.side === 'up' || d.side === 'down') && Math.abs(d.at - c) < 7) && [-2, -1, 1, 2].every((k) => open(c + k, r - 1) && open(c + k, r - 2))) for (const more of tight > 3 ? [-1, 0, 3, 6, 9] : tight ? [0, 3, 6, 9] : [0]) {
+        // Onde a terra começa estreita, o poço desce mais, com um cipó.
+        const base = r + 5 + more;
+        if (base > deep + (tight > 3 && plan.lava === undefined ? 1 : 0) || !full(c - 3, r + 1, c + 3, base - 4) || !full(c - side * 3, base - 4, c + side * (long + (tight ? 3 : 4)), Math.min(rows - 1, base + 1))) continue;
+        add(c + side * (long + 1), base, side, tight * 5 + 2 + Math.abs(more) * 0.1, () => {
+          this.dig(c - 2, r, c + 2, base - 1);
+          this.dig(Math.min(c, c + side * (long + 1)), base - 3, Math.max(c, c + side * (long + 1)), base - 1);
+          if (more > 0) land.vines.push({ x: (c + 0.5) * T, y0: r * T, y1: base * T - 9 });
+          else if (!more) this.fill(Math.min(c - side * 2, c - side), base - 3, Math.max(c - side * 2, c - side), base - 3, LEDGE);
+          for (let k = -2; k <= 2; k++) land.set(c + k, r, LEDGE);
+        });
+        break;
+      }
+      // Um monte de pedra na ponta de um patamar alto: do outro lado dele só há a queda.
+      const top = (x: number) => { const t = this.at(x, r); if (t !== ROCK && t !== LEDGE) return false; for (let y = 1; y <= 5; y++) if (!open(x, r - y)) return false; return true; };
+      const edge = c + side * 4;
+      let drop = 0;
+      while (drop < 5 && r + drop < rows && edge + side > 1 && edge + side < cols - 2 && open(edge + side, r + drop)) drop++;
+      if (drop >= 4 && reached(c, r) && open(edge + side, r - 1) && [-2, -1, 0, 1, 2, 3, 4].every((k) => top(c + side * k)) && !vined(c + side * 2, r, tight > 2 ? 2.5 : tight ? 3 : 4)) add(c, r, side, tight * 5 + 2.5, () => {
+        this.fill(Math.min(c + side, edge), r, Math.max(c + side, edge), r);
+        this.fill(Math.min(c + side, edge), r - 3, Math.max(c + side, edge), r - 1);
+        this.fill(Math.min(c + side, c + side * 3), r - 4, Math.max(c + side, c + side * 3), r - 4);
+      });
+    } };
+    for (; tight < 5; tight++) search();
+    found.sort((a, b) => a.score - b.score);
+    this.burrows = [];
+    /** Do outro lado da parede, perto, há chão a que se chega logo? Então é passagem, e a boca atrapalharia. */
+    const passes = (map: Nav, den: Den) => {
+      for (let k = 4; k <= 20; k += 2) for (let y = -9; y <= 5; y++) {
+        const [c, r] = [den.c + den.side * k, den.r + y];
+        if (c < 1 || c > cols - 2 || r < 2 || r >= rows || this.at(c, r - 1) === ROCK || (this.at(c, r) !== ROCK && this.at(c, r) !== LEDGE)) continue;
+        const way = map.path({ x: (den.c + 0.5) * T, y: den.r * T }, { x: (c + 0.5) * T, y: r * T }, PENGUIN_LEGS, 9000);
+        if (way?.whole && way.legs.reduce((m, l, i) => m + Math.hypot(l.x - (i ? way.legs[i - 1]!.x : (den.c + 0.5) * T), l.y - (i ? way.legs[i - 1]!.y : den.r * T)), 0) < 420) return true;
+      }
+      return false;
+    };
+    for (const b of wanted) {
+      let done: Nav | null = null;
+      // Duas na mesma sala ficam longe uma da outra; onde não cabem, menos.
+      for (const [apart, strict] of [[150, true], [80, true], [44, true], [44, false]] as const) for (let k = 0, tries = 0; k < found.length && tries < 30 && !done; k++) {
+        const den = found[k]!;
+        const [x, y] = [(den.c + 0.5) * T, den.r * T];
+        if (this.burrows.some((o) => Math.hypot(o.x - x, o.y - y) < apart)) continue;
+        tries++;
+        const [tiles, back, vines] = [land.tiles.slice(), this.back.slice(), land.vines.length];
+        den.carve();
+        const next = new Nav(land);
+        if (next.reach(first, PENGUIN_LEGS)[next.tile(x, y)] && next.path({ x, y }, first, PENGUIN_LEGS, 60000)?.whole && !(strict && den.wall && passes(next, den))) {
+          done = next;
+          this.burrows.push({ ...b, x, y, side: den.side });
+          for (let c = den.c - 3; c <= den.c + 3; c++) this.kept[c] = 1;
+        } else { land.tiles.set(tiles); this.back.set(back); land.vines.length = vines; }
+      }
+      if (!done) continue;
+      nav = done;
+    }
+    return nav;
   }
 
   /** Esconderijo: um quarto de rocha com uma entrada só, num paredão ou debaixo do chão. */

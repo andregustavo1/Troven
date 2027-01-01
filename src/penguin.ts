@@ -184,8 +184,6 @@ export class Penguin {
   }
 
   react(event: PlayerEvent, player: Player) {
-    // O impulso alonga o corpo na horizontal.
-    if (event === 'pounce') this.squashSpeed = -6;
     if (event === 'jump' || event === 'slideJump' || event === 'wallJump') {
       this.squashSpeed = 9;
       this.flip = { move: FLIPS[event], time: 0, direction: player.facing };

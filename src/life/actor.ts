@@ -578,7 +578,10 @@ export class Actor implements Dweller {
     if (intent.act === 'stalk') haste = min(haste, 0.3);
     body.update(dt, haste, false);
     const { exit } = intent;
-    if (exit?.to && this.near(exit)) stage.leave(this, exit);
+    // Num túnel ninguém entra de passagem: primeiro insiste um pouco na boca.
+    const at = !!exit?.to && this.near(exit);
+    this.insists = at && exit.kind === 'burrow' ? this.insists + dt : 0;
+    if (at && (exit.kind !== 'burrow' || this.insists > 0.45)) stage.leave(this, exit);
     if (carry) {
       // Não há caminho para quem o leva: o outro desce e vai a pé.
       if (body.lost) { body.lost = false; stage.dismount(rider); }
@@ -609,6 +612,8 @@ export class Actor implements Dweller {
       if (stage.random() < 0.16) stage.fx.sound(line !== null ? 'splash' : 'step', this.x, this.y, 0.14, 1.25);
     } else if (p.scratch > 0.6 && body.mode === 'ground' && !mind.intent.to && stage.random() < dt * 2.4 * often) stage.dust.burst(this.x - body.facing * this.half * 0.5, this.foot, 1, 20);
   }
+  /** Há quanto tempo está na boca de um túnel, querendo entrar. */
+  private insists = 0;
   protected near(exit: Haunt) {
     const [dx, dy] = [abs(exit.x - this.x), abs(exit.y - this.foot)];
     // Num buraco do teto ou do chão, vale a boca inteira: quem vai pela parede dele já chegou.

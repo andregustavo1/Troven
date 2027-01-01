@@ -7,7 +7,7 @@ import type { Plot } from '../penguin';
 import { Player, SWIM, TUNING, type Lead } from '../player';
 import { Slug, type Gesture, type Look } from '../slug';
 import { SpearView } from '../spear';
-import type { Ink, Spot } from './ink';
+import { bare as mark, type Ink, type Spot } from './ink';
 import type { Pulse, Signs } from './signs';
 import type { Puppet, Rig } from './puppet';
 import { ease, type Zone } from './rig';
@@ -153,7 +153,8 @@ export class SlugRig implements Rig {
     marks.length = 0;
     const put: Plot = (x, y, color) => ink.dot(x, y, pack(color));
     const fx: Plot = (x, y, color, alpha = 1) => { marks.push([x, y, color, alpha]); };
-    const held = view.held(put, 0, shadow, slug, combat, fx);
+    const bare: Plot = (x, y, color) => ink.dot(x, y, mark(pack(color)));
+    const held = view.held(bare, 0, shadow, slug, combat, fx);
     slug.draw(put, shadow.x, shadow.y, shadow, held);
   }
 

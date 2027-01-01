@@ -81,7 +81,8 @@ describe('o corpo dos outros pesa nas decisões', () => {
 describe('a luz da lanterna', () => {
   /** Até onde `kind` fica de quem está parado ali, com ou sem a lanterna acesa; e o que faz. */
   const beside = (kind: Kind, lit: boolean) => {
-    let [far, still_, came] = [0, 0, 0];
+    let [still_, came] = [0, 0];
+    const away: number[] = [];
     for (let n = 0; n < 6; n++) {
       const st = arena({ cols: 150 });
       st.time = 740;
@@ -94,8 +95,10 @@ describe('a luz da lanterna', () => {
       still(o);
       me.body.facing = 1;
       run(st, 7, undefined, {}, () => { const { act } = me.mind.intent; if (act === 'freeze') still_ += 1 / 840; if (act === 'inspect') came += 1 / 840; });
-      far += Math.abs(me.x - o.x) / 6;
+      away.push(Math.abs(me.x - o.x));
     }
+    // O do meio, e não a média: um só que foi passear por conta própria não conta como susto.
+    const far = away.sort((p, q) => p - q)[2]!;
     return { far, still: still_, came };
   };
   it('espanta uns, encolhe outros e chama uns poucos; quem não liga para ela, segue igual', () => {
