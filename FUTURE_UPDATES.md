@@ -52,7 +52,6 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - **Agarrar cadáver ou criatura.**
 
 ## Para o usuário decidir
-- [ ] O esquadrão negro ataca quem tem a alma das trevas **sempre**, ou só com a habilidade acordada?
 - [ ] O esquadrão negro encontra um filho das trevas: ataca ou evita?
 - [ ] Os quatro podem virar amigos do jogador?
 - [ ] O jeito e a velocidade do sem-rosto curvado, antes de levar aos outros gigantes. **Ele pediu para ser lembrado disto.**
@@ -465,7 +464,7 @@ Tudo sai de uma vez, na mesma versão.
 - **Evitam qualquer briga com um apex:** sabem que poderiam ganhar, mas que teriam baixas.
 - Aceitam **trocas**.
 - **Quem morre não nasce de novo.**
-- Quem carrega a **alma das trevas** é julgado uma ameaça ao mundo, e eles atacam (vale a partir da 4.5).
+- Quem está com a **alma das trevas ativa** é julgado uma ameaça ao mundo, e eles atacam (vale a partir da 4.5). Com ela adormecida, não.
 
 **Nosso**
 - **Desenho:** o slugpenguin aprovado, sem redesenhar, com o corpo, as patas e o cachecol em tons de preto. Os olhos brancos continuam, e cada um se reconhece por um detalhe discreto e pela lança.
@@ -479,7 +478,7 @@ Tudo sai de uma vez, na mesma versão.
 - **Como sabem quem é mais fraco:** pelo que se vê e pelo que viram nas andanças, como todos. Não leem o total de bichos do mundo.
 - Comem frutas e cadáveres, para não caçar quem defendem. Sentem fome, frio e dano como todos.
 - Caçar por fome não os irrita, nem no jogador. Maldade repetida, sim: matar sem comer, filhotes, os mais fracos.
-- **A alma das trevas se percebe por fora**, por um sinal que ela deixa no corpo: eles reagem ao sinal, não ao jogador. Atacam para matar, mas respeitam quem foge para longe.
+- **A alma ativa se percebe por fora**, por um sinal no corpo que some quando ela adormece: eles reagem ao sinal, não ao jogador. Adormeceu, param de caçá-lo, mas ficam desconfiados por um tempo.
 - Não têm filhotes nem herdeiros. Não contam como apex: não têm aura, alma nem reino.
 - Andam longe do jogador também, com a mesma cabeça. Encontrá-los é raro.
 - **Medir** o mundo por duas semanas com e sem eles: devem segurar as espécies fracas sem derrubar os caçadores.
@@ -530,7 +529,7 @@ Tudo sai de uma vez, na mesma versão.
 - Os que passeiam pelo mapa precisam bastar para mexer na barra antes de a primeira porta se abrir.
 - A região é dos filhos: bicho de fora quase não entra, e quem entra sai ou morre. Não pode virar um ralo que esvazia as salas vizinhas.
 - As habilidades dos deuses são segredo: só nas páginas de segredos.
-- **O esquadrão negro** (4.4) passa a atacar quem carrega a alma das trevas. Falta confirmar se vale só com a habilidade acordada ou sempre.
+- **O esquadrão negro** (4.4) ataca quem está com a alma das trevas **ativa** (decidido).
 
 ---
 
