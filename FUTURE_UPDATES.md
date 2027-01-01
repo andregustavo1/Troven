@@ -116,6 +116,7 @@ Tudo sai de uma vez, na mesma versão.
 | **Todas as outras, também as dos reis** | O agente que fizer a atualização inventa. O usuário só descobre jogando: **nunca contar a ele**, nem escrever aqui. |
 
 - **A aura que enfraquece:** um dos apex tem uma aura que deixa **lento e frágil** quem está perto. A alma dele dá isso ao jogador: **quem chega perto com intenção assassina, ou entra em combate com ele, fica lento e fragilizado**. De qual apex é, só em `docs/segredos.md`: **nunca contar ao usuário**.
+- **Primeira visão:** ao entrar em combate, **o primeiro golpe que iria acertar o jogador nunca acerta**. Só se gasta num golpe que acertaria mesmo: se ele desviou, ou se o golpe passou longe, ela continua guardada. De qual apex é, só em `docs/segredos.md`: **nunca contar ao usuário**.
 - **As habilidades que o agente inventar precisam ser fora da caixa e divertidas de jogar.** Nada genérico nem sem graça.
 - **Não têm limites: são OP, cada uma de um jeito diferente, e pronto.** Nada de enfraquecê-las por equilíbrio, resistência de apex, espera ou custo.
 - **Quadrado ao lado da bolsa**, que aparece depois da primeira alma consumida. Aberto, mostra as que se tem, cada uma com uma descrição bem breve, em inglês, que dá o clima e não entrega o que ela faz. É uma exceção, a pedido, à regra de ícones em vez de palavras.
@@ -139,6 +140,15 @@ Tudo sai de uma vez, na mesma versão.
 - **Cabe nos botões de hoje:** nenhum botão novo na tela.
 - Inventar pelo menos três ideias por alma, ficar com a mais divertida e experimentá-la em jogo antes de seguir. Se parece de outro jogo qualquer, recomeçar.
 - O mesmo vale para as almas dos dois deuses (versão 9) e dos apex das salas secretas (versão 8).
+
+**Nosso: a primeira visão**
+- **Decide-se no instante do contato,** e não quando o golpe começa: só quando o desenho do golpe toca a área que leva golpe e o dano já ia ser contado. Aí o dano, o empurrão e o agarrão não acontecem.
+- Golpe que o próprio jogador evitou, que bateu em rocha ou em outro bicho, que não daria dano ou que é só aviso não gasta nada.
+- **Um golpe inteiro conta como um:** se ele acerta várias vezes, ou são dois ao mesmo tempo, nenhum pega. Vale também para tiro, mordida, agarrão, investida e engolir.
+- Como se vê: o tempo prende por um piscar, os olhos do pinguim brilham, e o corpo escorre para o lado do golpe, que atravessa o vazio. O controle não sai da mão, e ele nunca é jogado para dentro de rocha ou de uma queda.
+- **Volta a cada combate novo.** O combate acaba quando ninguém mais o ataca nem o persegue por alguns segundos.
+- Fome, frio, queda, afogamento e lava não são golpes: não gastam nem são evitados.
+- Testes: desviar por conta própria não gasta; o primeiro que acertaria não tira vida; o segundo tira; golpe de vários acertos conta como um; volta no combate seguinte.
 
 **Nosso: a aura que enfraquece**
 - **Frágil** é levar bem mais dano e cambalear fácil. **Lento** pega o passo e a retomada entre golpes, e nunca o aviso do golpe, que não muda. O pulo mantém a altura.

@@ -3572,6 +3572,8 @@ do castelo. Só abre na mão e só mostra por onde você passou.
 - **Versão 5, aura que enfraquece:** é do apex `caveira`, e a alma dele dá a mesma aura ao jogador. Por que ele: é a própria
   morte, mora no cemitério dos gigantes e luta de perto, sem pressa, contra quem fraquejou. A regra está em
   `FUTURE_UPDATES.md`, sem o nome.
+- **Versão 5, primeira visão:** a alma é do apex `espiral`. Por que ele: muda de lugar num piscar, e quem o ataca primeiro
+  quase sempre acerta o vazio.
 
 ---
 
