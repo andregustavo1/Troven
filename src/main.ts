@@ -163,7 +163,7 @@ function draw() {
     grasp,
     lone: hero.unfold > 0 && !hero.dead,
   }, contrast);
-  if (!hero.dead) drawBag(ctx, view, hero, game.stage.time, contrast);
+  if (!hero.dead) drawBag(ctx, view, hero, game.stage.time);
   pause.draw(ctx, contrast);
 }
 

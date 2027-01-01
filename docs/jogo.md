@@ -23,7 +23,7 @@ Os princípios:
 | Bolsa | botão no alto | E abre, 1–7 trocam com a mão, Q devolve a lança à mão |
 | Pausa | botão no alto | P ou Esc (M tira o som) |
 
-Os botões e ícones são claros sobre fundo escuro e cinza-escuros sobre fundo claro (`src/contrast.ts`).
+Os botões e ícones são claros sobre fundo escuro e cinza-escuros sobre fundo claro (`src/contrast.ts`). A bolsa tem borda escura em qualquer fundo.
 Com o mapa aberto, só o botão de ação aparece, por cima dele, para fechá-lo.
 
 Direcional: a zona morta é de 4 pixels do jogo; dentro de 22,5° da vertical ele não anda, para mirar sem sair do lugar.
