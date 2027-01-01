@@ -4,6 +4,7 @@ import { between, chance, dice, pick } from '../world/random';
 import { reserveOf, strength } from './hunger';
 import type { FruitKey } from '../world/fruits';
 import { sizeAt, type Genes } from './brood';
+import { buildOf, plain, type Build } from './variety';
 import type { Place, Tactic } from './memory';
 import type { Trait } from './puppet';
 import type { Part } from './rig';
@@ -35,6 +36,8 @@ export interface Being {
   prime: number;
   size: number;
   heft: number;
+  /** As proporções, o tom e as marcas que são só dele. */
+  build: Build;
   swift: number;
   force: number;
   tough: number;
@@ -125,7 +128,7 @@ export function born({ id, kind, seed, room, pack = 0, grown = 1, rank, parent =
   const scars = own === 'elder' ? 2 + Math.floor(random() * 3) : own !== 'common' ? 1 + Math.floor(random() * 2) : random() < 0.22 ? 1 : 0;
   const being: Being = {
     id, kind, seed, coat: Math.floor(random() * s.coats), trait, grown,
-    prime: full, size: sizeAt(full, grown), heft,
+    prime: full, size: sizeAt(full, grown), heft, build: plain(),
     // Os magros correm mais, os pesados batem mais.
     swift: clamp(1 + bell(random) * 0.12 - (heft - 1) * 0.4 + (1 - grown) * 0.05, 0.78, 1.25),
     force: clamp(1 + bell(random) * 0.18 + (heft - 1) * 0.5, 0.7, 1.4) * (0.4 + 0.6 * grown) * (own === 'king' ? 1.5 : 1),
@@ -136,11 +139,15 @@ export function born({ id, kind, seed, room, pack = 0, grown = 1, rank, parent =
     life: 0, fuel: 0, flesh: 0, whole: 0, limbs: {}, scars: Array.from({ length: scars }, () => random()), room, x: NaN, y: NaN, trail: [], home: room, den: null,
     pack, rank: own, parent, dawn: 0, mate: 0, urge: grown < 1 ? 0 : random() * 0.8, brood: null, nest: null, company: 0.5, crowd: 0.3, dread: 0, bonds: new Map(), views: {}, signs: {}, places: {}, tastes: {}, skills: {}, errand: null, aim: '', sated: false, out: 0, carry: null, spear: null, bag: kind === 'penguin' ? Array<Item | null>(BAG).fill(null) : [], role, look, died: null,
   };
+  being.build = shapeOf(being);
   being.life = fullLife(being);
   // Cada um chega com a fome que calhar.
   being.fuel = (0.5 + random() * 0.45) * reserveOf(being);
   return being;
 }
+
+/** O corpo de quem nasce sem pais. Os apex são únicos e o desenho deles é um só; o do pinguim do jogador também. */
+export const shapeOf = (b: Being): Build => (b.rank === 'apex' || b.role === 'hero' ? plain() : buildOf(b.seed, SPECIES[b.kind].brood?.way !== 'bud', b.swift, b.force / (0.4 + 0.6 * b.grown)));
 
 export const fullLife = (b: Being) => SPECIES[b.kind].life * b.tough * b.size ** 1.4 * (b.kind === 'penguin' && b.rank !== 'king' ? b.size ** -1.4 / b.tough : 1);
 export const massOf = (b: Being) => SPECIES[b.kind].mass * b.size ** 2 * b.heft;

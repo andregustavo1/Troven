@@ -4,6 +4,7 @@ import { born, type Being } from './being';
 import { fed, lack, reserveOf } from './hunger';
 import type { Clutch } from './life';
 import { SPECIES, type Kind, type Temper } from './species';
+import { inherit, type Build } from './variety';
 
 /**
  * Como os bichos se multiplicam. Nada aqui conta quantos existem nem tenta repor quem morreu: nasce alguém quando dois
@@ -11,7 +12,7 @@ import { SPECIES, type Kind, type Temper } from './species';
  */
 
 /** O que passa de pais para filhos. */
-export interface Genes { kind: Kind; seed: number; coat: number; trait: Being['trait']; prime: number; heft: number; swift: number; force: number; tough: number; temper: Temper; parent: number; pack: number }
+export interface Genes { kind: Kind; seed: number; coat: number; trait: Being['trait']; prime: number; heft: number; swift: number; force: number; tough: number; temper: Temper; parent: number; pack: number; build?: Build }
 
 const { max, min } = Math;
 const clamp = (v: number, lo: number, hi: number) => max(lo, min(hi, v));
@@ -57,7 +58,7 @@ export function conceive(a: Being, b: Being, seed: number): Genes {
     prime: clamp(blend(a.prime, b.prime, 0.12), lo * 0.88, hi * 1.2), heft: clamp(blend(a.heft, b.heft, 0.1), 0.82, 1.2), swift: clamp(blend(a.swift, b.swift, 0.1), 0.76, 1.28),
     force: clamp(blend(a.force, b.force, 0.14), 0.66, 1.45), tough: clamp(blend(min(1.35, a.tough), min(1.35, b.tough), 0.14), 0.72, 1.35),
     temper: { brave: mood('brave'), fierce: mood('fierce'), curious: mood('curious'), tolerant: mood('tolerant'), loyal: mood('loyal'), greedy: mood('greedy') },
-    parent: a.id, pack: a.pack,
+    parent: a.id, pack: a.pack, build: inherit(a.build, b.build, seed),
   };
 }
 
@@ -85,6 +86,7 @@ export function bud(b: Being, now: number, random: () => number) {
 export function hatch(g: Genes, id: number, room: string, now: number): Being {
   const b = born({ id, kind: g.kind, seed: g.seed, room, pack: g.pack, parent: g.parent, grown: 0 });
   Object.assign(b, { coat: g.coat, trait: g.trait ?? b.trait, prime: g.prime, heft: g.heft, swift: g.swift, force: g.force * 0.6, tough: g.tough, temper: { ...g.temper }, scars: [], dawn: now });
+  if (g.build) b.build = g.build;
   b.size = sizeAt(b.prime, 0);
   b.life = SPECIES[b.kind].life * b.tough * b.size ** 1.4;
   b.fuel = reserveOf(b) * 0.8;

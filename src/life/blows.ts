@@ -66,7 +66,13 @@ export function suffer(b: Being, hurt: number, part: Part, random: () => number)
   const full = fullLife(b);
   const weight = Math.max(0, Math.min(1, hurt / Math.max(3, full * 0.16)));
   const changed = wound(b, part, hurt);
-  if (weight > 0.6 && b.scars.length < 7 && random() < 0.6) b.scars.push(random());
+  // O que se quebra cicatriza, mas não volta a ser o que era.
+  if (changed === BROKEN) {
+    const { lost } = b.build;
+    if (part === 'tail') lost.tail = Math.max(0.4, lost.tail * 0.68);
+    if (part === 'head') lost.horn = Math.max(0.3, lost.horn * 0.6);
+    if (b.scars.length < 7) b.scars.push(random());
+  } else if (weight > 0.6 && b.scars.length < 7 && random() < 0.6) b.scars.push(random());
   return { share: hurt / full, weight, changed };
 }
 

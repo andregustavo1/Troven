@@ -13,6 +13,9 @@ export interface Look {
   body: string; arm: string; eye: string; feet: string; beak: string; beakLow: string; scarf: string; scarfLow: string;
   /** 1 é o tamanho do protagonista. */
   size?: number;
+  /** Comprimento do rabo e gordura; 1 é o dele. */
+  tail?: number;
+  girth?: number;
   crown?: boolean;
   /** Capuz, chapéu, penacho ou barba, para se saber de longe quem é. */
   extra?: 'hood' | 'cap' | 'feather' | 'beard' | 'helm' | 'goggles';
@@ -277,7 +280,7 @@ export class Slug {
     this.tail = [];
     let from = at(player.x + pose.hip.x, player.y + pose.hip.y);
     pose.tail.forEach((way, i) => {
-      from = at(from.x + way.x * TAIL.long[i]! * this.size, Math.min(player.floorY - 1, from.y + way.y * TAIL.long[i]! * this.size));
+      from = at(from.x + way.x * TAIL.long[i]! * this.size * (this.look.tail ?? 1), Math.min(player.floorY - 1, from.y + way.y * TAIL.long[i]! * this.size * (this.look.tail ?? 1)));
       this.tail.push(node(from.x, from.y));
     });
     const nape = this.world(player, this.nape());
@@ -554,7 +557,7 @@ export class Slug {
     const wag = Math.sin(this.time * 1.7) * 0.12 + (this.still > 0 ? 0 : Math.sin(this.stride) * 0.25);
     let prev: Point = base;
     this.tail.forEach((n, i) => {
-      const long = TAIL.long[i]! * this.size;
+      const long = TAIL.long[i]! * this.size * (this.look.tail ?? 1);
       const way = turned(pose.tail[i]!, spin + wag * (i / 3) * player.facing);
       const size = Math.hypot(way.x, way.y);
       const k = player.sliding ? 1500 : TAIL.stiff[i]! * firm;
@@ -693,7 +696,7 @@ export class Slug {
       blob(put, from, to, SIZE.tail[i]! * s, SIZE.tail[i + 1]! * s, COLORS.body);
       from = to;
     });
-    blob(put, hip, chest, SIZE.hip * wide * s, SIZE.chest * wide * s, COLORS.body);
+    blob(put, hip, chest, SIZE.hip * wide * s * (this.look.girth ?? 1), SIZE.chest * wide * s * (0.5 + (this.look.girth ?? 1) * 0.5), COLORS.body);
     blob(put, chest, head, (SIZE.chest - 0.6) * s, (SIZE.head - 0.6) * s, COLORS.body);
     blob(put, head, head, SIZE.head * s, SIZE.head * s, COLORS.body);
     if (this.look.scars) this.drawScars(put, hip, chest, head);

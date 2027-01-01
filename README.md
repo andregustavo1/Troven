@@ -66,7 +66,7 @@ Adicionar à Tela de Início.
   - `species.ts`: as espécies; `drakes.ts`, `pods.ts`, `odds.ts`, `dreams.ts`, `serpents.ts` e vizinhos: os corpos e o desenho
   - `being.ts`: um indivíduo (tamanho, humor, cicatrizes, memória); `actor.ts`: ele de corpo inteiro; `folk.ts`: os pinguins; `hero.ts`: o do jogador
   - `senses.ts` → `society.ts` → `mind.ts`: perceber, conviver, decidir
-  - `hunger.ts`, `grip.ts`, `blows.ts`, `climate.ts`, `elements.ts`: fome, segurar, golpes, clima, raios e pedras
+  - `variety.ts` (o que é só de cada indivíduo), `hunger.ts`, `grip.ts`, `blows.ts`, `climate.ts`, `elements.ts`: fome, segurar, golpes, clima, raios e pedras
 - `src/chart.ts`: o mapa de pano, aberto na tela; `src/paint/season.ts`: as cores de cada época do ano.
 - `src/world/`: o mapa (`atlas.ts`), as salas (`build.ts`), quem mora onde (`settlers.ts`), o mundo longe do jogador (`ecology.ts`, `field.ts`), céu e estações (`sky.ts`), frutas, peças e lugares
 - `src/items.ts`, `src/materials.ts`, `src/forge.ts`, `src/bag.ts`, `src/souls.ts`: peças, lanças, forja, bolsa e almas

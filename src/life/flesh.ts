@@ -2,7 +2,8 @@ import { BROKEN } from '../living';
 import { chance } from '../world/random';
 import { GLOW, as, blend, pack, shaded, type Hide, type Ink, type Spot } from './ink';
 import { GLOWS, type Glow, type Puppet, type Rig } from './puppet';
-import { at, clamp, ease, lerp, wrap, type Zone } from './rig';
+import { Chain, at, clamp, ease, lerp, wrap, type Zone } from './rig';
+import type { Build } from './variety';
 
 /** O que os bichos de forma inventada têm em comum: piscar, olhar, abrir a boca, tremer e guardar as feridas. */
 export interface OddColor { hide: Hide; horn: Hide; eye: string }
@@ -35,6 +36,16 @@ export abstract class Flesh implements Rig {
   private blink = 2;
   protected readonly far: Hide;
   protected readonly farHorn: Hide;
+
+  private sight = 1;
+  private thick = 1;
+  /** As proporções do indivíduo: pescoço, braços e fios mais longos ou curtos, membros mais grossos, olho maior. */
+  vary(b: Build) {
+    this.sight = b.eye;
+    this.thick = 0.4 + b.limb * 0.6;
+    const long = (0.5 + b.tail * 0.5) * (0.5 + b.neck * 0.5);
+    for (const v of Object.values(this)) for (const c of Array.isArray(v) ? v : [v]) if (c instanceof Chain) c.scale(long);
+  }
 
   constructor(readonly color: OddColor) {
     this.far = shaded(color.hide);
@@ -89,7 +100,7 @@ export abstract class Flesh implements Rig {
   /** Olho aceso que segue o alvo, dentro da olheira escura; `r` é o tamanho dele. */
   protected peer(ink: Ink, p: Puppet, q: Spot, r: number, socket = true) {
     const [x, y] = [Math.floor(q.x), Math.floor(q.y)];
-    const n = max(1, round(r));
+    const n = max(1, round(r * this.sight));
     if (this.shut(p)) {
       for (let a = 0; a <= n; a++) ink.mark(x + a, y + (n >> 1), NIGHT);
       return;
@@ -112,6 +123,8 @@ export abstract class Flesh implements Rig {
 
   /** Curva macia entre três pontos. */
   protected tube(ink: Ink, a: Spot, c: Spot, b: Spot, ra: number, rb: number, use: Hide, ta: number, tb: number, steps = 5, u0 = 0) {
+    ra *= this.thick;
+    rb *= this.thick;
     let prev = a;
     for (let k = 1; k <= steps; k++) {
       const t = k / steps;

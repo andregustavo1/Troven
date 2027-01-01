@@ -1,11 +1,11 @@
 import type { Legs } from '../nav';
 import type { RegionKey } from '../world/atlas';
 import type { Phase } from '../world/sky';
-import { coloring } from './coats';
+import { coloring, type Coat } from './coats';
 import { Drake } from './drake';
 import { DRAKES, type DrakeKey } from './drakes';
 import { Dream, type DreamKind } from './dreams';
-import type { OddColor } from './flesh';
+import { Flesh, type OddColor } from './flesh';
 import { hide } from './ink';
 import { Cairn, Coil, Hand, Knot, Maw, Peeper, Squatter } from './odds';
 import { Pod } from './pod';
@@ -15,6 +15,7 @@ import { Beads, Buoy, Cog, Islet, Shears, Shoal, Tome } from './seas';
 import { Serpent } from './serpent';
 import { SnowRig } from './snowrig';
 import { SERPENTS } from './serpents';
+import { drakeShape, eyeOf, plain, podShape, recolor, serpentShape, type Build } from './variety';
 import { Cloak, Eclipse, Veil } from './skies';
 import { Parasol, Siphon, Stilt, Tower, Wheel } from './stilts';
 
@@ -75,10 +76,10 @@ export interface Brood {
 export interface Temper { brave: number; fierce: number; curious: number; tolerant: number; loyal: number; greedy: number }
 
 export interface Species {
-  rig(coat: number, seed: number): Rig;
+  rig(coat: number, seed: number, build?: Build): Rig;
   coats: number;
   /** As duas cores de cada pelagem, a escura e a viva: servem para os ovos. */
-  tone(coat: number): readonly [string, string];
+  tone(coat: number, build?: Build): readonly [string, string];
   /** Menor e maior tamanho de adulto. */
   size: readonly [number, number];
   mass: number;
@@ -169,29 +170,44 @@ const breeds = ({ mass, legs: l, rest = 'ground', diet = {} }: Life): Brood => (
   nest: l.swim === 'only' ? ['deep', 'water'] : rest === 'fly' ? ['high', 'hollow'] : l.walls ? ['hollow', 'roof'] : ['hollow', 'floor'],
 });
 const being = (rig: Species['rig'], tones: readonly (readonly [string, string])[], { voice, brood, ...life }: Life): Species => ({
-  ...DEFAULTS, thrift: thrifty(life.diet ?? DEFAULTS.diet), ...life, rig, coats: tones.length, tone: (n) => tones[n % tones.length]!, voice: voice ? { name: voice[0], rate: voice[1], loud: voice[2] ?? 1 } : null, brood: brood === null ? null : { ...breeds({ ...life, voice }), ...brood },
+  ...DEFAULTS, thrift: thrifty(life.diet ?? DEFAULTS.diet), ...life, rig, coats: tones.length, tone: (n, b) => { const [dark, tip] = tones[n % tones.length]!; return b ? [recolor(dark, b), recolor(tip, b)] : [dark, tip]; }, voice: voice ? { name: voice[0], rate: voice[1], loud: voice[2] ?? 1 } : null, brood: brood === null ? null : { ...breeds({ ...life, voice }), ...brood },
 });
+
+/** As cores da espécie no tom do indivíduo, com a marca de nascença de quem a tem. */
+function dyed<C extends { dark: string; tip: string; pattern?: OddCoat['pattern']; mark?: string; eye: string; horn?: readonly [string, string]; gore?: readonly [string, string]; sheen?: string }>(c: C, b: Build, kind: string): C {
+  const to = (hex: string) => recolor(hex, b, kind);
+  const both = (two?: readonly [string, string]) => two && ([to(two[0]), to(two[1])] as const);
+  const own = b.mark !== 'none' && (!c.pattern || c.pattern === 'none');
+  return { ...c, dark: to(c.dark), tip: to(c.tip), eye: eyeOf(c.eye, b), horn: both(c.horn), gore: both(c.gore), sheen: b.rare === 'shiny' ? '#fff6c0' : c.sheen && to(c.sheen), mark: c.mark ? to(c.mark) : undefined, pattern: own ? b.mark : c.pattern };
+}
 
 const drake = (key: DrakeKey, life: Life): Species => {
   const { shape, coats } = DRAKES[key];
-  return being((n, seed) => {
-    const c = coats[n % coats.length]! as { dark: string; tip: string; pattern?: OddCoat['pattern']; mark?: string; lit?: boolean; eye: string; horn?: readonly [string, string]; gore?: readonly [string, string]; sheen?: string };
+  return being((n, seed, b = plain()) => {
+    const own = coats[n % coats.length]! as { dark: string; tip: string; pattern?: OddCoat['pattern']; mark?: string; lit?: boolean; eye: string; horn?: readonly [string, string]; gore?: readonly [string, string]; sheen?: string };
+    const c = dyed(own, b, key);
     const horn = c.horn ?? [c.dark, c.tip];
-    return new Drake(shape, { hide: hide(c.dark, c.tip, seed, c.pattern, c.mark, c.lit, c.sheen), eye: c.eye, horn: hide(horn[0], horn[1], seed), gore: c.gore && hide(c.gore[0], c.gore[1], seed) });
+    return new Drake(drakeShape(shape, b, key), { hide: hide(c.dark, c.tip, seed, c.pattern, c.mark, c.lit, c.sheen), eye: c.eye, horn: hide(horn[0], horn[1], seed), gore: c.gore && hide(c.gore[0], c.gore[1], seed) });
   }, coats.map((c) => [c.dark, c.tip] as const), { ...life, likes: key === 'alfa' ? life.likes : { alfa: 0.35, ...life.likes } });
 };
 const tones = (coats: readonly OddCoat[]) => coats.map((c) => [c.dark, c.tip] as const);
-const color = (c: OddCoat, seed: number): OddColor => ({ hide: hide(c.dark, c.tip, seed, c.pattern, c.mark, c.lit), eye: c.eye, horn: hide(c.horn[0], c.horn[1], seed) });
+const color = (own: OddCoat, seed: number, b: Build, kind: string, c = dyed(own, b, kind)): OddColor => ({ hide: hide(c.dark, c.tip, seed, c.pattern, c.mark, c.lit, b.rare === 'shiny' ? '#fff6c0' : undefined), eye: c.eye, horn: hide(c.horn[0], c.horn[1], seed) });
 const pod = (key: PodKey, life: Life): Species => {
   const { shape, coats } = PODS[key];
-  return being((n, seed) => new Pod(shape, color(coats[n % coats.length]! as OddCoat, seed)), tones(coats as readonly OddCoat[]), life);
+  return being((n, seed, b = plain()) => new Pod(podShape(shape, b), color(coats[n % coats.length]! as OddCoat, seed, b, key)), tones(coats as readonly OddCoat[]), life);
 };
 const coat = (dark: string, tip: string, eye: string, a: string, b: string, pattern?: OddCoat['pattern'], mark?: string): OddCoat => ({ dark, tip, eye, horn: [a, b], pattern, mark });
-const odd = (make: (c: OddColor, seed: number) => Rig, coats: readonly OddCoat[], life: Life): Species => being((n, seed) => make(color(coats[n % coats.length]!, seed), seed), tones(coats), life);
+/** Nos de forma inventada, o indivíduo aparece no que é comprido, na grossura dos membros e no olho. */
+const shaped = (rig: Rig, b: Build): Rig => { if (rig instanceof Flesh) rig.vary(b); return rig; };
+const odd = (make: (c: OddColor, seed: number) => Rig, coats: readonly OddCoat[], life: Life): Species => being((n, seed, b = plain()) => shaped(make(color(coats[n % coats.length]!, seed, b, coats[0]!.dark), seed), b), tones(coats), life);
 const dream = (key: DreamKind, coats: readonly OddCoat[], life: Life) => odd((c) => new Dream(key, c), coats, { group: [1, 1], sight: 380, ears: 300, size: [1, 1.15], tame: 0.05, brood: null, ...life });
 const serpent = (key: keyof typeof SERPENTS, life: Life): Species => {
   const { shape, coats } = SERPENTS[key];
-  return being((n, seed) => new Serpent(shape, coloring(coats[n % coats.length]!, seed)), coats.map(() => ['#2a2430', '#b0a8b8'] as const), life);
+  return being((n, seed, b = plain()) => {
+    const c = { ...coats[n % coats.length]! } as Coat;
+    for (const k of ['colors', 'second', 'pale', 'mane', 'horn', 'sock'] as const) if (c[k]) c[k] = recolor(c[k], b, key);
+    return new Serpent(serpentShape(shape, b), coloring(c, seed));
+  }, coats.map(() => ['#2a2430', '#b0a8b8'] as const), life);
 };
 
 // ------------------------------------------------------------------ as espécies

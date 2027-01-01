@@ -33,7 +33,8 @@ export const around: { land: Terrain | null; wind: number; passers: Passer[] } =
 /** Corrente presa pela base: rabo, orelha caída, tentáculo, barba. */
 export class Chain {
   readonly nodes: Node[] = [];
-  constructor(readonly long: readonly number[]) {}
+  constructor(readonly long: number[]) {}
+  scale(by: number) { this.long.forEach((v, i) => { this.long[i] = v * by; }); }
 
   place(base: Spot, dx: number, dy: number) {
     this.nodes.length = 0;

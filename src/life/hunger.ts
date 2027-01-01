@@ -1,6 +1,7 @@
 import { FRUITS, type FruitKey } from '../world/fruits';
 import { massOf, type Being } from './being';
 import { SPECIES } from './species';
+import { fatten } from './variety';
 
 /**
  * A fome, igual para todos: o pinguim do jogador e qualquer criatura passam pelas mesmas contas. Não há fôlego de correr
@@ -49,6 +50,7 @@ export function spend(b: Being, effort: Effort, amount = 1) {
 /** O tempo passando. No frio ou no calor que o corpo dele não aguenta (`harsh`), viver custa mais. */
 export function burn(b: Being, dt: number, asleep = false, harsh = 0) {
   b.fuel = max(0, b.fuel - HUNGER.idle * (asleep ? HUNGER.asleep : 1) * (1 + min(HUNGER.harsh, abs(harsh) * 1.1)) * SPECIES[b.kind].thrift * massOf(b) ** HUNGER.idleGrows * dt);
+  fatten(b.build, fed(b), dt);
 }
 
 /** Quanto a fome já pesa, de 0 a 1: nada com mais de 20%, e daí para baixo cada vez mais. */

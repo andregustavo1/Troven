@@ -154,7 +154,7 @@ export class Stage extends Ground<Dweller> {
     const k = ebb(being);
     if (k < 0.2 || Math.random() > dt * k * (1.2 + min(2, hypot(l.vx, l.vy) / 60))) return;
     const { made, tone } = SPECIES[being.kind];
-    this.dust.spark(l.x + (Math.random() - 0.5) * l.half, l.y + l.tall * 0.2, 1, 14, Math.PI / 2, 0.8, made === 'meat' || made === 'fish' ? '#a8323a' : tone(being.coat)[1]);
+    this.dust.spark(l.x + (Math.random() - 0.5) * l.half, l.y + l.tall * 0.2, 1, 14, Math.PI / 2, 0.8, made === 'meat' || made === 'fish' ? '#a8323a' : tone(being.coat, being.build)[1]);
   }
 
   step(dt: number) {

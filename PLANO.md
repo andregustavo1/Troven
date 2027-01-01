@@ -325,3 +325,9 @@ pequeno fere em vez de derrubar; uma espécie pode sumir para sempre.
 
 O Alpha Dragon segue a imagem que ele mandou (**decidido**): preto, pescoço em S com barriga de placas vermelhas, chifres brancos para
 trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da cauda vermelha.
+
+### Variação individual, versão 1.0 (do usuário; feita)
+- Cada indivíduo é único: tom da cor, tamanho, peso, proporções (rabo, pernas, pescoço, membros, cabeça, chifres, olhos, asas), marcas de nascença e cicatrizes.
+- Há cores muito raras, cada raridade com a sua chance. Os filhos puxam aos pais; macho e fêmea têm diferenças, conforme a espécie.
+- O corpo muda com a vida: engorda, emagrece, e o que se quebra fica marcado para sempre, sem passar aos filhos.
+- *Decisões nossas:* os apex, únicos, e o pinguim do jogador guardam o desenho aprovado. O sexo só muda a aparência: por enquanto, não decide quem forma par.

@@ -824,7 +824,7 @@ export class Hero implements Dweller {
       if (weight > 0.5) dust.ring(x, y, 0.06);
       dust.spark(x, y, 8 + weight * 14, 140 + weight * 60, 0, PI, '#ffd25a');
     }
-    for (const color of SPECIES[o.badge.kind].tone(o.being.coat)) dust.spark(x, y, 2 + Math.round(weight * 5), 60 + weight * 60, angle, 1.2, color);
+    for (const color of SPECIES[o.badge.kind].tone(o.being.coat, o.being.build)) dust.spark(x, y, 2 + Math.round(weight * 5), 60 + weight * 60, angle, 1.2, color);
     stage.fought(this, o);
   }
 

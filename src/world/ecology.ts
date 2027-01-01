@@ -2,7 +2,7 @@ import { coldForge, type ForgeState } from '../items';
 import { mishap } from '../mishap';
 import { Actor } from '../life/actor';
 import { Folk } from '../life/folk';
-import { feel, type Being } from '../life/being';
+import { feel, type Being, shapeOf } from '../life/being';
 import { adult, hatch, ripe, type Genes } from '../life/brood';
 import type { Ground, Peer, Realm, Tow } from '../life/ground';
 import type { Call, Clutch, Haunt, Life, Mark, Self, Thing } from '../life/life';
@@ -413,6 +413,8 @@ export class World implements Realm {
     const crossing = new Map(data.passing.map((p) => [p.who, p]));
     for (const { bonds, ...rest } of data.beings) {
       const b: Being = { ...rest, bonds: new Map(bonds) };
+      // Mundos de antes das variações: cada um ganha o corpo que a semente dele daria.
+      b.build ??= shapeOf(b);
       w.beings.set(b.id, b);
       const p = crossing.get(b.id);
       if (p) w.passing.push({ ...p, who: b, mind: null });

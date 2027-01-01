@@ -112,7 +112,7 @@ export class Actor implements Dweller {
 
   /** O desenho que este indivíduo veste. */
   protected wear(): Rig {
-    return this.s.rig(this.being.coat, this.being.seed);
+    return this.s.rig(this.being.coat, this.being.seed, this.being.build);
   }
   /** Os golpes que sabe dar agora. */
   protected get attacks(): readonly Attack[] {
@@ -657,7 +657,7 @@ export class Actor implements Dweller {
   private shed(b: Blow, part: Part, harm: Harm) {
     const { stage, being } = this;
     const own = this.rig.shed?.(part, harm);
-    const [dark, light] = this.s.tone(being.coat);
+    const [dark, light] = this.s.tone(being.coat, being.build);
     const chip: Shape = { rows: ['.A.', 'ABA', '.B.'], colors: { A: light, B: dark }, sides: 4 };
     for (const [i, shape] of (own ?? (harm === BROKEN && this.s.made !== 'light' ? [chip, chip, chip] : [])).entries()) {
       stage.debris.toss(shape, b.x, b.y - 2, cos(b.angle) * 50 + (stage.random() - 0.5) * 90, -110 - stage.random() * 70 - i * 14, stage.random() * 6, being.id);
@@ -1070,7 +1070,7 @@ export class Actor implements Dweller {
     this.stoop = this.dead ? 0 : stoopOf(being);
     if (this.reel > 0 && !swing) p.crouch = max(p.crouch, 0.85);
     if (this.stoop > 0.05 && !swing) p.crouch = max(p.crouch, this.stoop * (0.42 + sin(p.time * (this.pant > 0 ? 9 : 3.4)) * 0.12));
-    p.heft = being.heft * (1 - weak * 0.2);
+    p.heft = being.heft * (1 - weak * 0.2) * (1 + being.build.fat * 0.13);
     if (pain.flinch > 0) p.fear = max(p.fear, 0.6);
     // O que está encostado no corpo agora: parede ao lado, teto em cima.
     const reach = this.half + 5;
