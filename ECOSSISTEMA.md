@@ -148,7 +148,7 @@ Alguns desses eventos acordam os maiores predadores do mundo (parte 17).
 | Inseto, planta, minério, luz | Cada um no seu lugar: no ar, no chão, nas paredes, perto do que brilha |
 | Fruta | Nove tipos, cada região com as suas |
 
-**Cadáver** cai e não se mexe mais: quem morre no ar desaba, quem morre na água desce até o fundo. É comida para quem chegar: dá para dividir, arrastar, guardar e brigar por ele. Com o tempo perde o valor e some.
+**Cadáver** cai e não se mexe mais: quem morre no ar desaba, quem morre na água sobe e fica boiando. É comida para quem chegar: dá para dividir, arrastar, guardar e brigar por ele. Com o tempo perde o valor e some.
 Pedra, neve e luz não alimentam ninguém ao morrer.
 
 **Fruta** cresce, amadurece, cai e apodrece. O pé esvaziado leva dias para dar outra. Há uma do fundo d’água que devolve o ar a quem
@@ -340,7 +340,7 @@ Com o jogo fechado, o mundo para. Ele volta de onde estava.
 - Ao morrer, tudo que levava fica no lugar. Você acorda no território de pinguins conhecido mais perto, e o mundo não volta atrás.
 - Come fruta, carne e peixe. Tem sete lugares na bolsa e uma mão.
 - O “nutt” chama atenção; segurando, com uma direção, vira gesto: ameaçar, pedir paz, apontar.
-- O botão secundário guarda a lança nas costas e a traz de volta; segurado, larga o que está na mão.
+- O botão secundário guarda a lança nas costas e a traz de volta; com um item ou comida na mão, um toque põe na bolsa; segurado, larga o que está na mão.
 
 **Na vila** há moradores, filhotes, guardas e o rei, um apex, que tem uma lança só dele e deixa uma alma. Ele anda com o bando pela terra dos seus
 e aparta à força as brigas entre eles. Exploradores andam pelo mundo e ajudam em luta. Exilados

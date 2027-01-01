@@ -44,7 +44,7 @@ Os princípios:
 - **O jogador é só mais um animal.** Mesma fome, mesmo dano, mesmo peso, e nenhuma cabeça sabe quem ele é.
 - **Ninguém lê o que o outro tem por dentro.** Cada um decide pelo que vê, ouve e lembra.
 - **Difícil e mecânico.** Golpes, tempos e recomeços não são facilitados.
-- **Todo texto do jogo é em inglês.** Na tela, ícones em vez de palavras e nenhum número (exceções: a balança do templo e a pausa).
+- **Todo texto do jogo é em inglês.** Na tela, ícones em vez de palavras e nenhum número (exceções: a balança do templo e a pausa, que mostra num canto, apagado, o número da versão).
 
 ### Controles
 
@@ -70,7 +70,7 @@ Segurando o "nutt" com o direcional, junta-se um gesto: para cima ameaça, para 
 #### Botão secundário
 
 Um toque guarda a lança nas costas, traz de volta ou põe na bolsa o item da mão. Segurar 0,4 s larga no chão o que
-está na mão (comida, um toque já larga). O parry, que morava nele, está fora do jogo por enquanto.
+está na mão (comida segue a mesma regra). O parry, que morava nele, está fora do jogo por enquanto.
 
 ### A tela
 
@@ -668,9 +668,9 @@ o eclipse 70 s e a cheia 0,3 dia (quase 4 min).
 - Água e lava são desenhadas por cima de quem está dentro; chuva, neve, cinza e areia só onde o céu alcança; neblina em
   véus da cor do céu.
 - Bichos: o corpo diz tudo (ferida, fome, sono, medo), com olhos e cabeça que acompanham (`INIMIGOS.md`). Ninguém tem X nos olhos.
-- Virar de lado é um giro (`src/life/spin.ts`): o desenho pronto ganha volume e roda em torno do eixo, passando de frente, a cabeça antes
-  do rabo. Leva de 0,18 a 0,9 s, conforme o comprimento, e menos em quem ataca. As caixas de acerto giram junto. Serpentes, colares e
-  cardumes viram pelo próprio rastro; pinguins e o boneco de neve têm o giro deles.
+- Virar de lado (`src/life/spin.ts`) nunca parece 3D: o desenho fica plano, encolhe-se para o meio, a cabeça antes do rabo, troca de
+  lado e se estica. Os redondos ou altos quase não encolhem; os compridos, até um terço. Leva de 0,18 a 0,9 s, conforme o comprimento, e menos em quem ataca. As caixas de acerto vão junto. Serpentes, colares e
+  cardumes viram pelo próprio rastro; pinguins e o boneco de neve têm a virada deles.
 - Rostos das estatísticas no estilo dos ícones dos chefes antigos (`faces.ts`).
 - Interface discreta, para toque e área segura do iPhone. Sem indicador de bateria (o Safari não informa).
 
@@ -742,7 +742,7 @@ está decidido, e `room(id)` quando só se olha uma sala. `tools/testar.mjs` emp
 - **Espécie nova:** corpo (nunca animal comum), linha em `species.ts`, nome em `names.ts`, rosto em `faces.ts`,
   `LUGARES=1 npm test -- places` se mudar `legs` ou o terreno, ficha no `ECOSSISTEMA.md`, `DOCS=1 npm test -- docs`.
   Comportamento novo funciona perto e longe.
-- **Sempre:** documentação no mesmo commit, linha em `PATCHES.md` por patch publicado, decisão nova em `PLANO.md`,
+- **Sempre:** documentação no mesmo commit, linha em `VERSOES.md` por versão publicada, decisão nova em `PLANO.md`,
   commit direto na `main` com `npm test` e `npm run build` passando.
 
 ---
@@ -2372,7 +2372,7 @@ Alguns desses eventos acordam os maiores predadores do mundo (parte 17).
 | Inseto, planta, minério, luz | Cada um no seu lugar: no ar, no chão, nas paredes, perto do que brilha |
 | Fruta | Nove tipos, cada região com as suas |
 
-**Cadáver** cai e não se mexe mais: quem morre no ar desaba, quem morre na água desce até o fundo. É comida para quem chegar: dá para dividir, arrastar, guardar e brigar por ele. Com o tempo perde o valor e some.
+**Cadáver** cai e não se mexe mais: quem morre no ar desaba, quem morre na água sobe e fica boiando. É comida para quem chegar: dá para dividir, arrastar, guardar e brigar por ele. Com o tempo perde o valor e some.
 Pedra, neve e luz não alimentam ninguém ao morrer.
 
 **Fruta** cresce, amadurece, cai e apodrece. O pé esvaziado leva dias para dar outra. Há uma do fundo d’água que devolve o ar a quem
@@ -2564,7 +2564,7 @@ Com o jogo fechado, o mundo para. Ele volta de onde estava.
 - Ao morrer, tudo que levava fica no lugar. Você acorda no território de pinguins conhecido mais perto, e o mundo não volta atrás.
 - Come fruta, carne e peixe. Tem sete lugares na bolsa e uma mão.
 - O “nutt” chama atenção; segurando, com uma direção, vira gesto: ameaçar, pedir paz, apontar.
-- O botão secundário guarda a lança nas costas e a traz de volta; segurado, larga o que está na mão.
+- O botão secundário guarda a lança nas costas e a traz de volta; com um item ou comida na mão, um toque põe na bolsa; segurado, larga o que está na mão.
 
 **Na vila** há moradores, filhotes, guardas e o rei, um apex, que tem uma lança só dele e deixa uma alma. Ele anda com o bando pela terra dos seus
 e aparta à força as brigas entre eles. Exploradores andam pelo mundo e ajudam em luta. Exilados

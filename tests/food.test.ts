@@ -69,13 +69,20 @@ describe('os botões', () => {
     expect(h.being.fuel).toBeGreaterThan(before);
     expect(h.being.carry).toBeNull();
   });
-  it('a fruta também só se come no segundo toque, e o secundário larga', () => {
+  it('a fruta também só se come no segundo toque, e o secundário a guarda na bolsa, ou larga se segurado', () => {
     const stage = arena();
     const h = hero(stage, 200);
     h.being.fuel *= 0.3;
     h.being.carry = fruit();
     run(stage, 0.05, h, { parryPressed: true, parryHeld: true });
     run(stage, 0.5, h);
+    expect(h.being.carry).toBeNull();
+    expect(h.being.bag.some((i) => i?.type === 'fruit')).toBe(true);
+    expect(stage.things.some((t) => t.item.type === 'fruit')).toBe(false);
+    h.being.carry = fruit();
+    run(stage, 0.05, h, { parryPressed: true, parryHeld: true });
+    run(stage, 0.9, h, { parryHeld: true });
+    run(stage, 0.3, h);
     expect(h.being.carry).toBeNull();
     expect(stage.things.some((t) => t.item.type === 'fruit')).toBe(true);
     run(stage, 0.05, h, TAP);

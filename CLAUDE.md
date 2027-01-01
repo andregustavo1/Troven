@@ -27,7 +27,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 ## Documentação (regra do usuário)
 
 - **Tudo que mexer no jogo mexe na documentação, no mesmo commit**: regra, número, criatura, sala, item, tempo, controle, tela, som ou guardar.
-- A documentação completa está em `docs/` (índice em `docs/README.md`), junto com `ECOSSISTEMA.md`, `INIMIGOS.md`, `README.md`, `PLANO.md` e `PATCHES.md`.
+- A documentação completa está em `docs/` (índice em `docs/README.md`), junto com `ECOSSISTEMA.md`, `INIMIGOS.md`, `README.md`, `PLANO.md` e `VERSOES.md`.
 - `doc.md` é tudo num arquivo só, montado desses textos pelo mesmo comando: não editar à mão.
 - `docs/tabelas/` sai do código: refazer com `DOCS=1 npm test -- docs`, nunca à mão; o `npm test` falha se estiver velha. Os textos não são conferidos sozinhos: ler o do assunto mexido e corrigir.
 - Segredos só em `docs/segredos.md`, `docs/tabelas/segredos.md` e na última parte do `ECOSSISTEMA.md`.
@@ -42,7 +42,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 
 - O parry saiu do jogo por enquanto, a pedido do usuário, para todos os pinguins; o código continua em `src/combat.ts`. As regras do parry abaixo só valem se
   ele voltar. No lugar dele há o botão secundário: um toque guarda a lança nas costas (ou a traz de volta), segurar larga no chão o que está na mão.
-  Com comida na mão, um toque já larga. Pegou algo, a lança vai para as costas; guardou o item na bolsa, ela volta para a mão.
+  Comida segue a mesma regra dos outros itens: um toque guarda na bolsa, segurar larga (decisão do usuário). Pegou algo, a lança vai para as costas; guardou o item na bolsa, ela volta para a mão.
 - Agarrar cadáver ou criatura está arquivado para todos (decisão do usuário): `HOLDING.on`, em `src/life/grip.ts`. O código e os testes ficam.
 - Nuvem (decisão do usuário: jogador único, mesmo mundo em todo aparelho): `src/cloud.ts`, no projeto **Troven** do Supabase (nunca mexer no Aula nem no Noted).
   O jogo vive do que está no aparelho; a nuvem é cópia. Separados, segue o mundo que andou mais; recomeçado num aparelho, o recomeço vale em todos. O que perde vai para `spares` (os seis últimos). Só a primeira
@@ -58,7 +58,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
   Ninguém come de barriga cheia. Nada em que se sobe flutua: ou pende da rocha, ou é planta que nasce do chão (`Vine.root`).
   A planta que passa de uma sala para outra é a mesma nas duas (`Vine.kin`). No ar, o pinguim se agarra sozinho ao cipó por que passa, menos apontando para baixo (decisões do usuário).
 
-- Cada patch publicado ganha um número e uma linha em `PATCHES.md`, sem segredos.
+- Cada publicação é uma **versão** (decisão do usuário: não se diz mais "patch"): soma 1 ao fim do número em `src/version.ts` e ganha uma linha em `VERSOES.md`, sem segredos. Ele aparece discreto na pausa.
 
 ## Git: sempre direto na `main`
 
@@ -107,9 +107,9 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
   ursos polares, criaturas normais, menores que os chefes de antes; o Urso Rei e o Skraev, apex. O desenho delas é o aprovado de lá (`wolf-art.ts`, `bear-art.ts`, `skraev-art.ts`): não redesenhar.
 - Quais se deixam amansar e quais servem de montaria é segredo: nunca contar. Montaria é rara (decisão do usuário): não aumentar a lista sem pedido.
 - O Alpha Dragon segue a imagem do usuário: preto, pescoço em S com placas vermelhas, chifres brancos para trás, olho vermelho e asas rasgadas.
-- Virar de lado é um giro (decisão do usuário; `src/life/spin.ts`): o desenho é girado pronto, com volume, e as caixas de acerto vão junto. Corpo novo já ganha isso;
+- Virar de lado é aos poucos, mas **nunca pode parecer 3D** (decisões do usuário; `src/life/spin.ts`): o desenho fica plano, encolhe-se para o meio, a cabeça antes, e se estica do outro lado; as caixas de acerto vão junto. Corpo novo já ganha isso;
   campo novo de um corpo que guarde ângulo ou inclinação entra em `ANGLES` ou `LEANS`, e quem dá a volta pelo próprio rastro diz `winds`.
-- Cadáver não se mexe (decisão do usuário): assentou, não muda nem um ponto, em nenhuma espécie (`tests/corpse.test.ts`).
+- Cadáver não se mexe (decisão do usuário): quem morre voando desaba, quem morre na água boia; assentou, não muda nem um ponto, em nenhuma espécie (`tests/corpse.test.ts`).
 - Ninguém some nem aparece de uma vez ao trocar de sala (decisão do usuário): `depart`, `pass` e `emerge`, em `src/life/actor.ts`. Para as regras, a saída continua imediata. `tests/spin.test.ts` cobra os dois.
 - A dor não interrompe ataque.
 - A pose de defesa não pode se parecer com a do aviso do golpe.

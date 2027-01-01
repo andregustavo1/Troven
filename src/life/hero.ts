@@ -522,8 +522,6 @@ export class Hero implements Dweller {
     }
     this.stow = -1;
     if (busy) return;
-    // Comida, o toque já larga: serve de isca, ou de agrado.
-    if (isFood(being.carry)) { this.lay(0, -6); return; }
     if (being.carry) {
       // Sem espaço na bolsa, um toque não joga nada fora.
       if (!being.bag.includes(null)) return;

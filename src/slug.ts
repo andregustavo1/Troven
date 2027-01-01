@@ -754,28 +754,28 @@ export class Slug {
       return at(Math.floor(head.x + p.x), Math.floor(head.y + p.y));
     };
     const shut = player.dead || this.time > this.blinkAt || this.asleep;
+    const marks: [Point, string][] = [];
     for (const side of [-1.7, 1.7]) {
       const across = clamp(look * 1.7 + side * (1 - Math.abs(look) * 0.05) + eyes.x, -3.3, 3.3);
       // Os olhos se inclinam menos que o bico e ficam sempre em pé, para não se quebrarem na grade de pixels.
       const level = -0.4 + eyes.y * 0.9 + (look * 1.7 + eyes.x) * bow;
       const eye = spot(across, level, spin);
       if (shut) {
-        put(eye.x, eye.y, COLORS.arm);
+        marks.push([eye, COLORS.arm]);
         continue;
       }
-      const up = spot(across, level - 1, spin);
-      put(eye.x, eye.y, COLORS.eye);
-      put(up.x, up.y, COLORS.eye);
+      // Sempre um ponto em cima do outro, colados, em qualquer tamanho.
+      marks.push([eye, COLORS.eye], [at(eye.x, eye.y - 1), COLORS.eye]);
     }
     // De lado o bico sai da cabeça; de frente, no meio da virada, fica no rosto.
+    const bill: Patch[] = [];
     for (let i = -1; i <= 1; i++) {
-      const top = spot(look * 4.7 + i, 1);
-      put(top.x, top.y, COLORS.beak);
-      if (i * Math.sign(look) <= 0) {
-        const low = spot(look * 4.7 + i, this.gesture?.kind === 'voice' && !shut ? 3 : 2);
-        put(low.x, low.y, COLORS.beakLow);
-      }
+      bill.push({ u: (look * 4.7 + i) * s, v: s, w: s, h: s, color: COLORS.beak });
+      if (i * Math.sign(look) <= 0) bill.push({ u: (look * 4.7 + i) * s, v: (this.gesture?.kind === 'voice' && !shut ? 3 : 2) * s, w: s, h: s, color: COLORS.beakLow });
     }
+    patches(put, head, spin + bow, bill);
+    // Os olhos por cima do bico, para ele nunca comer metade de um.
+    for (const [q, color] of marks) put(q.x, q.y, color);
   }
 
   /** Dormindo, só respira de olhos fechados. */
@@ -841,45 +841,28 @@ export class Slug {
     if (!extra && !crown) return;
     const s = this.size;
     const { turn } = this.gaze;
-    const spot = (u: number, v: number) => {
-      const p = turned(at(u, v), spin + this.tilt);
-      return at(Math.round(head.x + p.x - 0.5), Math.round(head.y + p.y - 0.5));
-    };
+    const list: Patch[] = [];
+    const add = (u: number, v: number, color: string, w = 1, h = 1) => list.push({ u, v, w, h, color });
     const top = -SIZE.head * s;
     if (crown) {
       const gold: Record<string, string> = { g: '#ffd75a', y: '#d89a2c', r: '#e8474a' };
-      CROWN.forEach((row, j) => [...row].forEach((c, i) => {
-        if (!gold[c]) return;
-        const p = spot((i - 2) * 1.02 * 1.25, top - 2 + j);
-        put(p.x, p.y, gold[c]!);
-        const q = spot((i - 2) * 1.02 * 1.25 + 0.7, top - 2 + j);
-        if (j) put(q.x, q.y, gold[c]!);
-      }));
+      CROWN.forEach((row, j) => [...row].forEach((c, i) => { if (gold[c]) add((i - 2) * 1.275 + (j ? 0.35 : 0), top - 2 + j, gold[c]!, j ? 1.7 : 1); }));
     }
-    if (extra === 'feather') for (let v = 0; v < 6; v++) for (const w of v < 4 ? [0, 1] : [0]) {
-      const p = spot(-1.5 - v * 0.7 * turn - w, top + 1 - v * 0.9);
-      put(p.x, p.y, v % 2 ? tint : '#f4e9d2');
-    }
+    if (extra === 'feather') for (let v = 0; v < 6; v++) add(-1.5 - v * 0.7 * turn - (v < 4 ? 0.5 : 0), top + 1 - v * 0.9, v % 2 ? tint : '#f4e9d2', v < 4 ? 2 : 1);
     if (extra === 'cap' || extra === 'helm' || extra === 'hood') {
       const steel = extra === 'helm';
       for (let v = -1; v < (extra === 'hood' ? 5 : 3); v++) for (let u = -5; u <= 5; u++) {
         const r = Math.hypot(u / (SIZE.head + 0.6), (v + top + 1.6) / (SIZE.head + 0.9) / 1);
         const cover = extra === 'hood' ? u * turn < 1.5 - v * 0.2 || v < 1 : v < 2;
         if (r > 1.02 || !cover) continue;
-        const p = spot(u * s, top + 0.5 + v * s);
-        put(p.x, p.y, steel ? (v < 0 ? '#dfe6ee' : v === 1 ? '#5c6474' : '#9aa6b6') : v < 0 ? '#ffffff' : tint);
+        add(u * s, top + 0.5 + v * s, steel ? (v < 0 ? '#dfe6ee' : v === 1 ? '#5c6474' : '#9aa6b6') : v < 0 ? '#ffffff' : tint, s, s);
       }
-      if (extra === 'cap') for (const [u, v] of [[0, -2.4], [1, -2.4], [0, -3.4]] as const) { const p = spot(u, top + v + 1); put(p.x, p.y, '#ffffff'); }
-      if (steel) for (let u = 2; u < 7; u++) { const p = spot(u * turn * s, top + 2.6 * s); put(p.x, p.y, '#5c6474'); }
+      if (extra === 'cap') for (const [u, v] of [[0, 0], [1, 0], [0, -1]] as const) add(u, top + 0.2 - 1.5 * s + v, '#ffffff');
+      if (steel) for (let u = 2; u < 7; u++) add(u * turn * s, top + 0.5 + 2 * s, '#5c6474', s, s);
     }
-    if (extra === 'beard') for (let v = 0; v < 5; v++) for (let u = -2 + (v >> 1); u <= 2 - (v >> 1); u++) {
-      const p = spot((u + turn * 2.4) * s, (3 + v) * s);
-      put(p.x, p.y, v > 2 ? '#c9cddb' : '#f6f4ef');
-    }
-    if (extra === 'goggles') for (let u = -4; u <= 4; u++) {
-      const p = spot(u * s, -3.4 * s);
-      put(p.x, p.y, Math.abs(u - turn * 2) < 2.2 ? '#ffd06a' : '#5a3a2a');
-    }
+    if (extra === 'beard') for (let v = 0; v < 5; v++) for (let u = -2 + (v >> 1); u <= 2 - (v >> 1); u++) add((u + turn * 2.4) * s, (3 + v) * s, v > 2 ? '#c9cddb' : '#f6f4ef', s, s);
+    if (extra === 'goggles') for (let u = -4; u <= 4; u++) add(u * s, -3.4 * s, Math.abs(u - turn * 2) < 2.2 ? '#ffd06a' : '#5a3a2a', s, s);
+    patches(put, head, spin + this.tilt, list);
   }
 
   private drawScarf(put: Plot, player: Player, chest: Point, head: Point, local: (n: Point) => Point) {
@@ -914,6 +897,23 @@ export class Slug {
     // Ao soltar a lança, ela parte de onde estava.
     if (held?.hand) this.hand = { ...this.around(to, -spin), vx: 0, vy: 0 };
     blob(put, chest, at(to.x + 0.5, to.y + 0.5), 1.9 * s, 1.2 * s, this.look.arm);
+  }
+}
+
+/** Um pedacinho do que vai na cabeça: o meio, a largura, a altura e a cor. */
+interface Patch { u: number; v: number; w: number; h: number; color: string }
+/** Pinta os pedacinhos em volta de `head`, no ângulo dado. Cada ponto da tela pergunta o que cai nele: girado ou crescido, não abre buraco. */
+function patches(put: Plot, head: Point, angle: number, list: readonly Patch[]) {
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  const far = list.reduce((m, q) => Math.max(m, Math.hypot(q.u, q.v) + q.w + q.h), 0);
+  for (let y = Math.floor(head.y - far); y <= head.y + far; y++) for (let x = Math.floor(head.x - far); x <= head.x + far; x++) {
+    const [dx, dy] = [x + 0.5 - head.x, y + 0.5 - head.y];
+    const [u, v] = [dx * c + dy * s, dy * c - dx * s];
+    for (let i = list.length - 1; i >= 0; i--) {
+      const q = list[i]!;
+      const [a, b] = [u - q.u + q.w / 2, v - q.v + q.h / 2];
+      if (a > 1e-6 && a <= q.w + 1e-6 && b > 1e-6 && b <= q.h + 1e-6) { put(x, y, q.color); break; }
+    }
   }
 }
 

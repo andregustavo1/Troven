@@ -5,6 +5,7 @@ import type { View } from './input';
 import { isApex, type Kind } from './life/species';
 import { ORDER, friendsOf, lines, type Line } from './stats';
 import type { World } from './world/ecology';
+import { RELEASE } from './version';
 import { DAY } from './world/sky';
 
 /**
@@ -166,6 +167,8 @@ export class Pause {
         icon(ctx, ICONS[what === 'sound' && this.muted ? 'mute' : what], x, y, (what === 'sound' && this.muted) || (what === 'cloud' && this.cloud.state === 'out') ? GRAY : PALE);
         if (what === 'cloud') this.news(ctx, x, y + 11);
       }
+      // A versão, apagada, no canto de baixo.
+      this.write(ctx, RELEASE, round(view.width - view.safe.right) - RELEASE.length * 4 - 6, round(view.height - view.safe.bottom) - 11, '#6f6a86');
       return;
     }
     icon(ctx, ICONS.back, button.x, button.y, PALE);

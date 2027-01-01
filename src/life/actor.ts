@@ -1,5 +1,5 @@
 import { hypot } from '../fast';
-import { Spin, reachOf } from './spin';
+import { Spin } from './spin';
 import { pack } from '../paint/surface';
 import { drawItem } from '../goods';
 import { isFood, type Item } from '../items';
@@ -122,9 +122,9 @@ export class Actor implements Dweller {
       this.dead = this.p.dead = true;
       this.still = 9;
       this.inert();
-      // Morreu longe, voando ou nadando: já está no chão ou no fundo quando alguém o vê.
+      // Morreu longe, voando ou nadando: já está no chão ou à tona quando alguém o vê.
       const { body } = this;
-      if (body.mode === 'swim') for (let k = 0; k < 900 && !body.founder(1 / 20); k++);
+      if (body.awash) for (let k = 0; k < 900 && !body.float(1 / 20); k++);
       else { const y = land.floor(body.cx, 4, body.cy, land.height); if (y !== null) body.place(body.cx, y, 'ground'); else { body.fall(); this.still = 0; } }
     }
     this.sync(1 / 60);
@@ -956,13 +956,17 @@ export class Actor implements Dweller {
     body.legs = { ...body.legs, fly: false, walls: false };
   }
 
+  /** A linha d'água em que o corpo parou de boiar. */
+  private tide: number | null = null;
   protected lieDead(dt: number) {
     const { body, p, stage } = this;
     // A carne se perde com o tempo, e o corpo some com ela.
     if (rot(this.being, dt)) { this.stage.vanish(this); return; }
+    // A água subiu ou baixou: quem boia vai com ela.
+    if (this.still >= 3 && body.mode === 'swim') { const line = stage.land.water(body.x, body.y); if (line === null || abs(line - (this.tide ?? line)) > 1.5) this.still = 0; this.tide ??= line; }
     if (this.still < 3 || this.captor) {
       let rests: boolean;
-      if (body.mode === 'swim' && stage.land.water(body.x, body.y) !== null) rests = body.founder(dt);
+      if (body.awash) { rests = body.float(dt); this.tide = stage.land.water(body.x, body.y); }
       else { body.update(dt, 0, true); rests = body.mode === 'ground' && body.speed < 3; }
       this.still = rests ? this.still + dt : max(0, this.still - dt);
     } else return;
@@ -1331,7 +1335,7 @@ export class Actor implements Dweller {
       if (off.y) p.vy = -sign(off.y) * way!.speed;
       else p.vx = -sign(off.x) * way!.speed;
     }
-    p.facing = this.spin.step(this.dead ? dt * 3 : dt, this.dead ? this.spin.facing : body.facing, p, this.rig, reachOf(this.raw));
+    p.facing = this.spin.step(this.dead ? dt * 3 : dt, this.dead ? this.spin.facing : body.facing, p, this.rig, this.raw);
     p.mode = body.tunnel && body.mode === 'burrow' ? 'burrow' : this.coming && this.off.y && body.mode === 'ground' ? 'air' : body.mode;
     p.nx = body.nx;
     p.ny = body.ny;
