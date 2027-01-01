@@ -1,23 +1,75 @@
 # Próximas atualizações
 
 O que vem pela frente no Troven, na ordem em que deve sair. **Nada daqui está no jogo ainda.** O que já foi feito está no `PLANO.md`
-e no `VERSOES.md`. Quando uma parte for publicada, ela sai daqui e vira uma seção no `PLANO.md`.
+e no `VERSOES.md`. Quando uma versão for publicada, ela sai daqui e vira uma seção no `PLANO.md`.
 
 Em cada assunto, **Decidido** é do usuário. **Nosso** é detalhe ou sugestão nossa: pode mudar, e ele pode recusar.
 Este arquivo não tem segredos: o que o usuário quer descobrir jogando fica só nas páginas de segredos.
 
-| Ordem | Atualização | Situação |
+O jogo está na **4.0.4**. Cada atualização grande é um número do meio (4.1, 4.2...); conserto e ajuste somam no fim (4.1.1, 4.1.2...).
+
+| Versão | Atualização | Situação |
 |---|---|---|
-| 1 | [Armas: pontas, almas e lendárias](#1-armas-pontas-almas-e-lendárias) | planejada, sai toda de uma vez |
-| 2 | [Exploração, parte 1: karma, mundo mais vivo, caçadas e gigantes](#parte-1-karma-mundo-mais-vivo-caçadas-e-gigantes) | planejada |
-| 3 | [Exploração, parte 2: segredos, trocas e lanternas vivas](#parte-2-segredos-trocas-e-lanternas-vivas) | ideias fechadas, falta detalhar |
-| 4 | [Exploração, parte 3: os dois deuses](#parte-3-os-dois-deuses) | ideias fechadas, falta detalhar |
-| 5 | [Coisas que caem e rolam](#3-coisas-que-caem-e-rolam) | pedida, sem data |
-| — | [O que ficou para trás](#4-o-que-ficou-para-trás) | defeitos, polimento e perguntas em aberto: resolver entre uma atualização e outra |
+| **4.0.x** | [O que ficou para trás](#40x-o-que-ficou-para-trás) | defeitos, polimento e perguntas em aberto, entre uma versão e outra |
+| **4.1** | [Armas: pontas, almas e lendárias](#41-armas-pontas-almas-e-lendárias) | planejada, sai toda de uma vez |
+| **4.2** | [Exploração: karma e mundo mais vivo](#42-karma-e-mundo-mais-vivo) | planejada |
+| **4.3** | [Exploração: caçadas e gigantes](#43-caçadas-e-gigantes) | planejada |
+| **4.4** | [Exploração: segredos, trocas e lanternas vivas](#44-segredos-trocas-e-lanternas-vivas) | ideias fechadas, falta detalhar |
+| **4.5** | [Exploração: os dois deuses](#45-os-dois-deuses) | ideias fechadas, falta detalhar |
+| **4.6** | [Coisas que caem e rolam](#46-coisas-que-caem-e-rolam) | pedida, falta detalhar |
+| **4.7** | [Pente fino](#47-pente-fino) | pedida, só depois de todas as grandes |
+
+*Nosso:* a divisão em versões. A da exploração vai da 4.2 à 4.5; karma e mundo mais vivo saem juntos, primeiro (decisão do usuário).
 
 ---
 
-# 1. Armas: pontas, almas e lendárias
+# 4.0.x O que ficou para trás
+
+Coisas que já estão no jogo e falta resolver, conferir ou lapidar. Resolveu uma, apagar a linha daqui.
+
+## Defeitos conhecidos
+- [ ] Alguns bichos ainda se enroscam em cantos apertados de água.
+- [ ] O sem-rosto ainda trava em umas 2 de cada 100 viagens, em cantos com água ou terreno muito quebrado. O canto da foto do usuário não foi reproduzido.
+- [ ] O sem-rosto circula por menos salas do que antes: ver se vale alargar passagens. No maior tamanho dele, a coroa encosta um pixel na pedra quando o teto é o mais baixo.
+- [ ] Ao trocar de sala, ainda aparece de uma vez quem chega carregando alguém e quem não cabe na passagem.
+- [ ] A troca de sala do jogador pode engasgar, se a próxima ainda não está pronta.
+- [ ] Uma sala alagada do pântano ficou escura e vazia demais: conferir como está hoje.
+
+## Guardar e nuvem
+- [ ] **Avisar na tela quando o aparelho não conseguir salvar.** Hoje falha calado, e o mundo ocupa boa parte do espaço que o iPhone dá ao app.
+- [ ] "Esqueci a senha": não existe.
+- [ ] Recuperar pelo próprio jogo um mundo da reserva. Hoje, só à mão.
+- [ ] O envio do diário para a nuvem só foi testado com uma nuvem simulada: conferir com uma conta de verdade.
+
+## Conferir num iPhone de verdade
+Nada disto foi testado por nós fora do navegador do computador.
+- [ ] Fluidez e calor: sala cheia, Skraev, criatura enorme virando, acerto pelo desenho e aura perto de um apex grande.
+- [ ] Toque: pulo parado (sai ao soltar), tempo de armar o bote, entrada nos túneis.
+- [ ] Teclado na tela da conta.
+- [ ] Sons de ouvido: regiões, vozes dos bichos e pancadas. Só foram medidos.
+
+## Conferir na tela
+Funcionam nos testes, mas faltou ver bem em jogo.
+- [ ] Filhotes, namoro e ninhos.
+- [ ] Emboscada e caça em grupo.
+- [ ] Bicho levando a alma de um apex como troféu.
+- [ ] Animação de cada criatura encostada em paredes e objetos, e vida debaixo d'água.
+
+## Arquivado
+Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pedir.**
+- **Parry.** Era pouco usado. Ideias de quando existia: devolver a força do golpe no acerto seguinte; atordoar por mais tempo.
+- **Agarrar cadáver ou criatura.**
+
+## Para o usuário decidir
+- [ ] O jeito e a velocidade do sem-rosto curvado, antes de levar aos outros gigantes.
+- [ ] Onde se acorda depois de morrer. Hoje, no território de pinguins conhecido mais perto: escolha nossa, que ele não confirmou.
+- [ ] As 17 lanças com a ponta mais fina e o cabo mais comprido. Gostou do desenho, mas não confirmou o tamanho.
+- [ ] O ritmo das lanças mais pesadas: passaram de um segundo entre golpes. Ficaram lentas demais?
+- [ ] As sugestões marcadas como **Nosso** nas atualizações acima.
+
+---
+
+# 4.1 Armas: pontas, almas e lendárias
 
 Tudo sai de uma vez, na mesma versão.
 
@@ -80,24 +132,16 @@ Tudo sai de uma vez, na mesma versão.
 
 ---
 
-# 2. Atualização da exploração
-
-Sai em três partes. Karma e mundo mais vivo saem juntos, primeiro (decisão do usuário).
-
-## Parte 1: karma, mundo mais vivo, caçadas e gigantes
-
-*Nosso:* as caçadas longas e os gigantes entram nesta parte, porque mexem nas mesmas cabeças, nos mesmos caminhos e na mesma medição de população.
+# 4.2 Karma e mundo mais vivo
 
 - [ ] Karma
-- [ ] Caçadas mais longas
-- [ ] Todos os gigantes se curvam
 - [ ] Menos aglomeração, mais fome e mais caça
 - [ ] Menos carne em cada corpo
 - [ ] Mais bichos que comem fruta
 - [ ] Amizade entre bonecos de neve e slugpenguins
 - [ ] Cenário que reage
 
-### Karma (só do jogador)
+## Karma (só do jogador)
 
 **Decidido**
 - Vai até 7 e **começa em 3**: enche-se matando.
@@ -123,7 +167,71 @@ Sai em três partes. Karma e mundo mais vivo saem juntos, primeiro (decisão do 
 - Espectador não tem corpo, ninguém o percebe e ele não mexe em nada. O mundo continua andando. Pode recomeçar pela pausa, sempre com confirmação: o mundo nunca se apaga sozinho.
 - Karma e fim de jogo vão no mundo guardado e na nuvem. Mundo que já existe continua, com karma 3, sem aumentar `ERA`.
 
-### Caçadas mais longas
+## Menos aglomeração, mais fome e mais caça
+
+**Decidido**
+- **Menos bichos amontoados**, com o mundo ainda vivo. Referência: Rain World, num mapa menor que o dele.
+- **A intenção de ter menos criaturas é ter mais caçadas** e menos criaturas de barriga cheia.
+- **Cada corpo deixa um pouco menos de carne**, para uma morte não alimentar tanta gente por tanto tempo.
+
+**Medido** (três sementes, sem jogador): o mundo começa com uns 365 bichos em 116 salas e chega a uns 475 em dois dias; salas com 8 ou mais passam de 3 para umas 17.
+
+**Nosso**
+- Muitas salas vazias ou com um ou dois bichos, e encontro como acontecimento. Sala cheia, só de espécie de bando ou por um motivo: água, comida, migração.
+- Atacar as duas causas: o crescimento e o ajuntamento. Ninguém some nem renasce por ordem do sistema, e mundo já começado se acomoda sozinho.
+- Menos carne vale para todo cadáver, também para o jogador que come dele. É um corte pequeno, ajustado pela medição, e não mexe nos materiais que a criatura deixa.
+- O caçador passa mais tempo com fome e procurando, e a caçada longa, na 4.3, dá conta do resto. Quem está de barriga cheia continua sem caçar.
+- Medir, antes e depois: quanto tempo os caçadores passam de barriga cheia, quantas caçadas começam e terminam por dia, quantas mortes são de caça e quantas de fome.
+- O sinal de sucesso é mais caçada, e não só mais bicho morrendo de fome. Se a fome crescer sozinha, a carne volta um pouco.
+- O risco é a extinção, maior agora: menos bichos e menos carne, e depois mais caça, empurram para o mesmo lado. Ajustar um de cada vez e medir duas semanas, com sementes em paralelo.
+
+## Comida
+
+**Decidido**
+- **Nem todo bicho come carne:** alguns passam a comer e procurar fruta, com um pouco mais de fruta no mundo.
+- O boneco de neve só come fruta.
+
+**Nosso**
+- Escolher quem combina pelo corpo e pelo jeito. Alguns lembram do pé, disputam e defendem. Quais mudaram não se conta ao usuário.
+- Precisa haver fruta onde o boneco de neve mora. O aumento não pode deixar o jogo fácil. Apex não muda de dieta.
+
+## Bonecos de neve e slugpenguins
+
+**Decidido**
+- São **melhores amigos**, de verdade. O rei chega a defender os que estão em perigo.
+
+**Nosso**
+- Procuram-se, cumprimentam-se, descansam e brincam juntos, dividem comida e sentem a morte um do outro. Nunca se caçam nem se atacam, e um defende o outro.
+- Vale para o jogador como para qualquer pinguim. Quem os ataca perde a amizade daquele grupo.
+
+## Cenário que reage
+
+**Decidido**
+- **Pegadas** na neve, na lama e na areia.
+- **Marcas** de garra, lança, fogo e laser depois das lutas.
+- **Plantas que se fecham** quando alguém chega (já desenhadas, falta ligar).
+- **Mato que balança** quando alguém passa.
+- **Lugares que mudam** com o clima e o tempo.
+- Mais detalhes de personalidade no mundo.
+- Caçador não segue pegada.
+
+**Nosso**
+- Cada pegada tem a forma e o peso do bicho, e cada marca fica onde o golpe pegou. Nada de sangue.
+- Somem com o tempo; chuva, vento e neve apagam antes. Nenhum bicho as lê.
+- Sala em que houve luta longe do jogador mostra marcas dela.
+- Poças, água congelada, neve que acumula e derrete, terra rachada, flores de uma hora certa: só visual, sem mexer no terreno.
+- Limite de marcas por sala, para o iPhone não perder fluidez nem o mundo guardado inchar.
+
+---
+
+# 4.3 Caçadas e gigantes
+
+- [ ] Caçadas mais longas
+- [ ] Todos os gigantes se curvam
+
+*Nosso:* vem logo depois da 4.2, porque a caçada longa precisa do mundo já com menos bichos e menos carne, e mexer em tudo de uma vez esconderia a causa de uma extinção.
+
+## Caçadas mais longas
 
 **Decidido**
 - Hoje os predadores desistem muito rápido. Eles devem **caçar como em Rain World**, seguindo a presa de uma sala para outra.
@@ -147,12 +255,12 @@ Sai em três partes. Karma e mundo mais vivo saem juntos, primeiro (decisão do 
 - **Riscos:** mais mortes podem extinguir espécies, e o jogador pode nunca ter descanso. Medir duas semanas de mundo, antes e depois, junto com a mudança da aglomeração.
 - Testes: seguir por três salas ou mais, procurar antes de largar, desistir por cada motivo, o mesmo perto e longe, e presa que consegue despistar.
 
-### Todos os gigantes se curvam
+## Todos os gigantes se curvam
 
 **Decidido**
 - Num teto baixo, o gigante **se abaixa e passa devagar, com esforço visível**, e fica vulnerável ali.
 - Há um **aperto máximo**: em lugar difícil demais ele não entra. Mede-se pelo tamanho de verdade, e, se travar, desiste e tenta outro caminho.
-- O protótipo saiu na 4.4, num gigante só, o sem-rosto. Agora **vale para todos os bichos grandes**.
+- O protótipo saiu na 4.0.4, num gigante só, o sem-rosto. Agora **vale para todos os bichos grandes**.
 
 **Nosso**
 - *Quem entra:* todo bicho de chão cujo desenho em pé é bem mais alto que o espaço que o caminho lhe reserva (`legs.tall`). Sai de medir o desenho de cada espécie, e não só do nome "grande". Conferir à parte os que voam ou se penduram e também andam.
@@ -164,62 +272,9 @@ Sai em três partes. Karma e mundo mais vivo saem juntos, primeiro (decisão do 
 - Depois: refazer os lugares (`LUGARES=1 npm test -- places`), medir quantas viagens travam em cada espécie e conferir se todas ainda circulam pela sua região. Se alguma ficar presa em poucas salas, alargar passagens.
 - Falta a aprovação do usuário para o jeito e a velocidade do protótipo, antes de levar aos outros.
 
-### Menos aglomeração, mais fome e mais caça
+---
 
-**Decidido**
-- **Menos bichos amontoados**, com o mundo ainda vivo. Referência: Rain World, num mapa menor que o dele.
-- **A intenção de ter menos criaturas é ter mais caçadas** e menos criaturas de barriga cheia.
-- **Cada corpo deixa um pouco menos de carne**, para uma morte não alimentar tanta gente por tanto tempo.
-
-**Medido** (três sementes, sem jogador): o mundo começa com uns 365 bichos em 116 salas e chega a uns 475 em dois dias; salas com 8 ou mais passam de 3 para umas 17.
-
-**Nosso**
-- Muitas salas vazias ou com um ou dois bichos, e encontro como acontecimento. Sala cheia, só de espécie de bando ou por um motivo: água, comida, migração.
-- Atacar as duas causas: o crescimento e o ajuntamento. Ninguém some nem renasce por ordem do sistema, e mundo já começado se acomoda sozinho.
-- Menos carne vale para todo cadáver, também para o jogador que come dele. É um corte pequeno, ajustado pela medição, e não mexe nos materiais que a criatura deixa.
-- O caçador passa mais tempo com fome e procurando, e a caçada longa (acima) dá conta do resto. Quem está de barriga cheia continua sem caçar.
-- Medir, antes e depois: quanto tempo os caçadores passam de barriga cheia, quantas caçadas começam e terminam por dia, quantas mortes são de caça e quantas de fome.
-- O sinal de sucesso é mais caçada, e não só mais bicho morrendo de fome. Se a fome crescer sozinha, a carne volta um pouco.
-- O risco é a extinção, maior agora: menos bichos, menos carne e mais caça empurram para o mesmo lado. Ajustar um de cada vez e medir duas semanas, com sementes em paralelo.
-
-### Comida
-
-**Decidido**
-- **Nem todo bicho come carne:** alguns passam a comer e procurar fruta, com um pouco mais de fruta no mundo.
-- O boneco de neve só come fruta.
-
-**Nosso**
-- Escolher quem combina pelo corpo e pelo jeito. Alguns lembram do pé, disputam e defendem. Quais mudaram não se conta ao usuário.
-- Precisa haver fruta onde o boneco de neve mora. O aumento não pode deixar o jogo fácil. Apex não muda de dieta.
-
-### Bonecos de neve e slugpenguins
-
-**Decidido**
-- São **melhores amigos**, de verdade. O rei chega a defender os que estão em perigo.
-
-**Nosso**
-- Procuram-se, cumprimentam-se, descansam e brincam juntos, dividem comida e sentem a morte um do outro. Nunca se caçam nem se atacam, e um defende o outro.
-- Vale para o jogador como para qualquer pinguim. Quem os ataca perde a amizade daquele grupo.
-
-### Cenário que reage
-
-**Decidido**
-- **Pegadas** na neve, na lama e na areia.
-- **Marcas** de garra, lança, fogo e laser depois das lutas.
-- **Plantas que se fecham** quando alguém chega (já desenhadas, falta ligar).
-- **Mato que balança** quando alguém passa.
-- **Lugares que mudam** com o clima e o tempo.
-- Mais detalhes de personalidade no mundo.
-- Caçador não segue pegada.
-
-**Nosso**
-- Cada pegada tem a forma e o peso do bicho, e cada marca fica onde o golpe pegou. Nada de sangue.
-- Somem com o tempo; chuva, vento e neve apagam antes. Nenhum bicho as lê.
-- Sala em que houve luta longe do jogador mostra marcas dela.
-- Poças, água congelada, neve que acumula e derrete, terra rachada, flores de uma hora certa: só visual, sem mexer no terreno.
-- Limite de marcas por sala, para o iPhone não perder fluidez nem o mundo guardado inchar.
-
-## Parte 2: segredos, trocas e lanternas vivas
+# 4.4 Segredos, trocas e lanternas vivas
 
 - [ ] Segredos, quebra-cabeças e portas
 - [ ] Ruínas com vestígios
@@ -239,7 +294,9 @@ Sai em três partes. Karma e mundo mais vivo saem juntos, primeiro (decisão do 
 - Sete variações de lanterna viva. Ao morrer o dono, ela espera junto do corpo.
 - Soluções, lugares e espécies que trocam são descoberta do jogador: escrever só nas páginas de segredos.
 
-## Parte 3: os dois deuses
+---
+
+# 4.5 Os dois deuses
 
 - [ ] O do bem e a sua região
 - [ ] O oni e a sua região
@@ -256,7 +313,7 @@ Sai em três partes. Karma e mundo mais vivo saem juntos, primeiro (decisão do 
 
 ---
 
-# 3. Coisas que caem e rolam
+# 4.6 Coisas que caem e rolam
 
 - [ ] Árvores que caem, pedras que rolam, estruturas que desabam
 
@@ -269,57 +326,62 @@ Sai em três partes. Karma e mundo mais vivo saem juntos, primeiro (decisão do 
 
 ---
 
-# 4. O que ficou para trás
+# 4.7 Pente fino
 
-Coisas que já estão no jogo e falta resolver, conferir ou lapidar. Resolveu uma, apagar a linha daqui.
+**Decidido:** só começa **depois de todas as grandes atualizações**, com o mundo já completo.
 
-## Equilíbrio do mundo
-- [ ] **Regiões esgotadas** por um tempo depois de grandes eventos (do usuário).
-- [ ] **Espécies invasoras** que prejudicam as populações locais (do usuário).
-- [ ] **O ecossistema se autorregular** (do usuário). Espécies de poucos indivíduos ainda somem: na última medição, de 0 a 2 das 81 em duas semanas de mundo, e já foram mais. Falta medir períodos bem mais longos.
-- [ ] Ver se os apex morrem na medida certa: no começo, quase nunca morriam; depois, chegaram a sumir 2 ou 3 em duas semanas.
-- [ ] Brigas entre dois bichos muito resistentes demoram demais.
+- [ ] Área de acerto igual ao corpo desenhado
+- [ ] Combate inteiro
+- [ ] Como as criaturas se relacionam
+- [ ] Equilíbrio do mundo
 
-## Defeitos conhecidos
-- [ ] Alguns bichos ainda se enroscam em cantos apertados de água.
-- [ ] O sem-rosto ainda trava em umas 2 de cada 100 viagens, em cantos com água ou terreno muito quebrado. O canto da foto do usuário não foi reproduzido.
-- [ ] O sem-rosto circula por menos salas do que antes: ver se vale alargar passagens. No maior tamanho dele, a coroa encosta um pixel na pedra quando o teto é o mais baixo.
-- [ ] Ao trocar de sala, ainda aparece de uma vez quem chega carregando alguém e quem não cabe na passagem.
-- [ ] A troca de sala do jogador pode engasgar, se a próxima ainda não está pronta.
-- [ ] Uma sala alagada do pântano ficou escura e vazia demais: conferir como está hoje.
+## Área de acerto
 
-## Guardar e nuvem
-- [ ] **Avisar na tela quando o aparelho não conseguir salvar.** Hoje falha calado, e o mundo ocupa boa parte do espaço que o iPhone dá ao app.
-- [ ] "Esqueci a senha": não existe.
-- [ ] Recuperar pelo próprio jogo um mundo da reserva. Hoje, só à mão.
-- [ ] O envio do diário para a nuvem só foi testado com uma nuvem simulada: conferir com uma conta de verdade.
+**Decidido**
+- Conferir se a área de acerto das criaturas bate com o corpo desenhado.
 
-## Conferir num iPhone de verdade
-Nada disto foi testado por nós fora do navegador do computador.
-- [ ] Fluidez e calor: sala cheia, Skraev, criatura enorme virando, acerto pelo desenho e aura perto de um apex grande.
-- [ ] Toque: pulo parado (sai ao soltar), tempo de armar o bote, entrada nos túneis.
-- [ ] Teclado na tela da conta.
-- [ ] Sons de ouvido: regiões, vozes dos bichos e pancadas. Só foram medidos.
+**Nosso**
+- Todas as espécies, uma a uma, em cada pose: parada, andando, golpeando, virando, curvada, caída. Também filhotes e os tamanhos extremos, partes quebradas e as criaturas que entrarem até lá.
+- Dos dois lados: o que machuca a criatura e o golpe dela em quem apanha.
 
-## Conferir na tela
-Funcionam nos testes, mas faltou ver bem em jogo.
-- [ ] Filhotes, namoro e ninhos.
-- [ ] Emboscada e caça em grupo.
-- [ ] Bicho levando a alma de um apex como troféu.
-- [ ] Todos os apex lutando, cada um na sua sala.
-- [ ] Animação de cada criatura encostada em paredes e objetos, e vida debaixo d'água.
+## Combate
 
-## Arquivado
-Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pedir.**
-- **Parry.** Era pouco usado. Ideias de quando existia: devolver a força do golpe no acerto seguinte; atordoar por mais tempo.
-- **Agarrar cadáver ou criatura.**
+**Decidido**
+- Procurar erros e bugs no combate.
+- Conferir se as lanças fazem nas criaturas os efeitos que deviam.
+- Conferir se os apex e **todas as outras criaturas** têm as partes que quebram.
 
-## Para o usuário decidir
-- [ ] O jeito e a velocidade do sem-rosto curvado, antes de levar aos outros gigantes.
-- [ ] Onde se acorda depois de morrer. Hoje, no território de pinguins conhecido mais perto: escolha nossa, que ele não confirmou.
-- [ ] As 17 lanças com a ponta mais fina e o cabo mais comprido. Gostou do desenho, mas não confirmou o tamanho.
-- [ ] O ritmo das lanças mais pesadas: passaram de um segundo entre golpes. Ficaram lentas demais?
-- [ ] As sugestões marcadas como **Nosso** nas atualizações acima.
+**Nosso**
+- Cada ponta (cortar, esmagar, fisgar), cada peso e cada lança lendária contra cada tipo de corpo. As habilidades das almas também, sozinhas e somadas.
+- Cada parte: recebe dano, nunca quebra num golpe só, mostra no corpo que está ferida ou quebrada e muda o jeito de lutar.
+- Ponto fraco, tontura, aviso do golpe, empurrão, arremesso e som da pancada em toda espécie. Ver todos os apex lutando, cada um na sua sala.
+- Brigas entre dois bichos muito resistentes demoram demais.
+
+## Como as criaturas se relacionam
+
+**Decidido**
+- Pente fino nas decisões de como as criaturas interagem entre si. **É a alma do jogo.**
+
+**Nosso**
+- Assistir a muitas cenas inteiras, perto e longe, e perguntar a cada decisão: dá para entender o motivo só olhando? Combina com a espécie, com o indivíduo e com o que os dois já viveram?
+- Passar por tudo: aviso e ameaça, briga, fuga, rendição, caça, bando, filhotes e namoro, amizade, presentes, roubo, território, luto, pedido de ajuda, montaria, lazer e trocas.
+- Caçar o que quebra a ilusão: mudar de ideia toda hora, ignorar quem está na frente, repetir o mesmo gesto, atacar sem motivo, ficar parado sem fazer nada.
+- Comparar perto e longe: a mesma situação deve acabar parecida nos dois.
+- Continua valendo que ninguém lê o que o outro tem por dentro, nada é roteirizado e o jogador é só mais um animal.
+
+## Equilíbrio
+
+**Decidido**
+- Depois de vários dias, os bichos passam mais fome, e em alguns mundos uma ou outra espécie quase some: resolver.
+- **O ecossistema se autorregula.**
+- **Regiões esgotadas** por um tempo depois de grandes eventos.
+- **Espécies invasoras** que prejudicam as populações locais.
+
+**Nosso**
+- Na última medição, de 0 a 2 das 81 espécies sumiam em duas semanas de mundo, quase todas de poucos indivíduos. Falta medir períodos bem mais longos, um ano de mundo ou mais, com várias sementes.
+- Separar a fome boa, que gera caçada, da ruim, que só mata devagar.
+- Ver se os apex morrem na medida certa: no começo, quase nunca morriam; depois, chegaram a sumir 2 ou 3 em duas semanas.
+- As versões 4.2 e 4.3 já medem o mundo antes e depois, para não o deixar quebrar até aqui. Este é o acerto final.
 
 ---
 

@@ -60,7 +60,8 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
   Ninguém come de barriga cheia. Nada em que se sobe flutua: ou pende da rocha, ou é planta que nasce do chão (`Vine.root`).
   A planta que passa de uma sala para outra é a mesma nas duas (`Vine.kin`). No ar, o pinguim se agarra sozinho ao cipó por que passa, menos apontando para baixo (decisões do usuário).
 
-- Cada publicação é uma **versão** (decisão do usuário: não se diz mais "patch"): soma 1 ao fim do número em `src/version.ts` e ganha uma linha em `VERSOES.md`, sem segredos. Ele aparece discreto na pausa.
+- Cada publicação é uma **versão** (decisão do usuário: não se diz mais "patch"): muda o número em `src/version.ts` e em `package.json` e ganha uma linha em `VERSOES.md`, sem segredos.
+  O número tem três partes (decisão do usuário): a do meio é uma atualização grande, das planejadas em `FUTURE_UPDATES.md` (4.1, 4.2...), e a última, um conserto ou ajuste (4.0.4, 4.1.1...). Nunca subir a do meio por um conserto. Ele aparece discreto na pausa.
 
 ## Git: sempre direto na `main`
 

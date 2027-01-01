@@ -5,10 +5,12 @@ na pausa, num canto (`src/version.ts`). Os textos e commits de antes falam em "p
 
 ## Versão 4
 
-- **4.4** · Experiência com um gigante só, o guerreiro sem rosto das ruínas: em teto baixo ele se curva e passa devagar, com esforço e mais exposto. Não entra onde não cabe nem onde não teria volta, e, se entalar, recua e tenta por outro lado.
-- **4.3** · O que se vê é o que se acerta: cabeça, corpo e partes valem exatamente onde estão desenhados, para a lança e para as mordidas. Bichos sabem sair debaixo de pedras na água, e quem nada também leva pisada. Quem é apex tem uma aura leve na sua cor. Consertado um travamento quando certos bichos morriam na água.
-- **4.2** · O bote voltou: parado, segure o botão de pulo e solte. Serve para atacar ou fugir, e os bichos entendem assim. Os outros pinguins também o usam.
-- **4.1** · O pinguim não descansa mais a lança no meio da luta: só uns segundos depois que ela acaba.
+Daqui em diante, o número do meio é uma atualização grande, e o último, um conserto ou ajuste. A 4.0.1 a 4.0.4 saíram com os nomes 4.1 a 4.4.
+
+- **4.0.4** · Experiência com um gigante só, o guerreiro sem rosto das ruínas: em teto baixo ele se curva e passa devagar, com esforço e mais exposto. Não entra onde não cabe nem onde não teria volta, e, se entalar, recua e tenta por outro lado.
+- **4.0.3** · O que se vê é o que se acerta: cabeça, corpo e partes valem exatamente onde estão desenhados, para a lança e para as mordidas. Bichos sabem sair debaixo de pedras na água, e quem nada também leva pisada. Quem é apex tem uma aura leve na sua cor. Consertado um travamento quando certos bichos morriam na água.
+- **4.0.2** · O bote voltou: parado, segure o botão de pulo e solte. Serve para atacar ou fugir, e os bichos entendem assim. Os outros pinguins também o usam.
+- **4.0.1** · O pinguim não descansa mais a lança no meio da luta: só uns segundos depois que ela acaba.
 - **4.0** · O quanto se empurra o direcional volta a regular o passo. Bichos leem aproximações, ameaças e recuos, podem morder o ar ou preparar um disparo de aviso. Uma voz por espécie e um círculo por chamado. O resto se entende pelo corpo e pela cena.
 
 ## Versão 3

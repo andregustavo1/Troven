@@ -476,22 +476,26 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 ### Próximas atualizações (nada feito)
 - As armas (pontas, almas e lendárias) e, depois, a exploração estão inteiras em [`FUTURE_UPDATES.md`](FUTURE_UPDATES.md). O que for publicado sai de lá e vira uma seção aqui.
 
-### Versão 4.1 (do usuário)
+### Versão 4.0.1 (do usuário)
 - **A pose de descanso só entra vários segundos depois da luta**, nunca na espera entre espetos. *Nosso:* vale para todos os pinguins.
 
-### Versão 4.2: o bote de volta (do usuário)
+### Versão 4.0.2: o bote de volta (do usuário)
 - **Segurar o botão de pulo dá o bote**, em todos os slugpenguins. Não pode se confundir com a linguagem de submissão: bote é, às claras, atacar ou fugir.
 - *Nosso:* só parado, para o pulo de quem corre continuar saindo na hora; a pose é de cabeça alta, lança à frente e rabo erguido; os outros pinguins o usam para atacar e fugir.
 
-### Versão 4.3: o acerto é o desenho, a água e a aura (do usuário)
+### Versão 4.0.3: o acerto é o desenho, a água e a aura (do usuário)
 - **As áreas de acerto da cabeça, do corpo e das partes são as que estão desenhadas**, em todo bicho.
 - **Animal não pode ficar preso na água** sem saber sair.
 - **Apex tem uma aura leve**, para se distinguir de um predador comum.
 - *Nosso:* vale também para a boca de quem morde; os pinguins seguem com a área aprovada antes. Pisada acerta quem nada aos pés. Golpe que erra várias vezes seguidas deixa de ser a primeira escolha. Quem boia só passa por baixo d'água quando não há outra saída.
   Morto embaixo de uma pedra é levado até o céu antes de sossegar. A aura tem a cor da alma dele, não muda na hora do golpe, some com quem se camufla e com a morte, e vale para o rei.
 
-### Versão 4.4: o gigante que se curva, protótipo (do usuário)
+### Versão 4.0.4: o gigante que se curva, protótipo (do usuário)
 - **Só no sem-rosto por enquanto.** Num teto baixo, o gigante se abaixa e passa devagar, com esforço visível, e fica vulnerável ali.
 - **Há um aperto máximo:** em lugar difícil demais ele não entra. Mede-se pelo tamanho de verdade dele, e, se travar, desiste e tenta outro caminho.
 - **Falta levar isto a todos os bichos grandes**, pedido do usuário: está na atualização da exploração, em `FUTURE_UPDATES.md`.
 - *Nosso:* ele também não desce aonde não há volta; se já está num buraco, faz um esforço maior que o normal para sair. Curvado, não investe nem bate no chão, demora mais a se recompor e quase não escapa de mordidas. Ficaram de fora, por serem só sugestão: quebrar plataformas finas e alargar passagens.
+
+### Números de versão (do usuário)
+- **As próximas atualizações são a 4.1, a 4.2, a 4.3 e assim por diante**, e a de agora é a 4.0.4, não a 4.4. *Nosso:* conserto e ajuste somam no último número; as quatro publicadas depois da 4.0 viraram 4.0.1 a 4.0.4.
+- **O pente fino vem por último** (área de acerto, combate, relações entre as criaturas e equilíbrio), só depois das grandes atualizações. *Nosso:* ficou como 4.7.
