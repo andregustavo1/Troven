@@ -720,7 +720,7 @@ export class Slug {
     if (!player.dead) this.drawIlls(put, hip, chest, head, f, true);
   }
 
-  /** Costelas de quem passa fome, e os cortes de quem apanhou: no corpo preto, a única coisa que muda de cor. */
+  /** Costelas de quem passa fome, e as marcas de quem apanhou: no corpo preto, a única coisa que muda de cor. */
   private drawIlls(put: Plot, hip: Point, chest: Point, head: Point, f: number, cuts: boolean) {
     const s = this.size;
     const [gaunt, gore] = cuts ? [0, this.gore] : [this.gaunt, 0];
@@ -734,7 +734,7 @@ export class Slug {
       if (gore < 0.1 + i * 0.15) break;
       const q = up ? on(chest, head, t, across * s) : on(hip, chest, t, across * s);
       const long = gore > 0.5 ? 3 : 2;
-      for (let k = 0; k < long; k++) put(Math.round(q.x + (i & 1 ? k : -k) * f * 0.7), Math.round(q.y) + k, k === long - 1 ? '#8a1c30' : '#e0485a');
+      for (let k = 0; k < long; k++) put(Math.round(q.x + (i & 1 ? k : -k) * f * 0.7), Math.round(q.y) + k, k === long - 1 ? '#6e2436' : '#b04a56');
     }
   }
 

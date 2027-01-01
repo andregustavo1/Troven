@@ -7,10 +7,10 @@ import type { World } from './world/ecology';
 import { DAY } from './world/sky';
 
 /**
- * A pausa: um botão pequeno no canto e, com o jogo parado, três botões grandes (voltar, som e estatísticas). As
+ * A pausa: um botão pequeno no canto e, com o jogo parado, quatro botões grandes (voltar, som, estatísticas e recomeçar o mundo). As
  * estatísticas são o único lugar do jogo, fora do templo, em que há números: o usuário os pediu aqui.
  */
-type Page = 'off' | 'menu' | number;
+type Page = 'off' | 'menu' | 'anew' | number;
 
 const ICONS = {
   pause: ['##.##', '##.##', '##.##', '##.##', '##.##', '##.##', '##.##'],
@@ -19,6 +19,9 @@ const ICONS = {
   mute: ['....#......', '...##......', '.####.#...#', '#####..#.#.', '#####...#..', '#####..#.#.', '.####.#...#', '...##......', '....#......'],
   stats: ['........##.', '........##.', '....##..##.', '....##..##.', '....##..##.', '.##.##..##.', '.##.##..##.', '.##.##..##.', '...........', '###########'],
   back: ['...#....', '..##....', '.#######', '########', '.#######', '..##....', '...#....'],
+  anew: ['....####...', '..###..##..', '.##.....##.', '##....#####', '#......###.', '#.......#..', '#..........', '##.......##', '.##.....##.', '..##...##..', '...#####...'],
+  yes: ['.........#', '........##', '.......##.', '......##..', '##...##...', '.##.##....', '..###.....', '...#......'],
+  world: ['...#####...', '.###.#####.', '.#...####.#', '##...#####.', '#.....###..', '##.#...#...', '####.......', '.###....##.', '.##.....#..', '...#####...'],
   prev: ['...##', '..##.', '.##..', '##...', '.##..', '..##.', '...##'],
   next: ['##...', '.##..', '..##.', '...##', '..##.', '.##..', '##...'],
   skull: ['.###.', '#.#.#', '#####', '.###.', '.#.#.'],
@@ -77,7 +80,7 @@ export class Pause {
   private friends = -1;
 
   /** `changed` avisa quando o jogo parou, voltou ou mudou de som. */
-  constructor(private view: View, private world: World, private changed: (pause: Pause) => void) {
+  constructor(private view: View, private world: World, private changed: (pause: Pause) => void, private anew: () => void = () => {}) {
     try { this.muted = localStorage.getItem(QUIET) === '1'; } catch { /* sem guardar, começa com som */ }
   }
   get on() { return this.page !== 'off'; }
@@ -87,7 +90,9 @@ export class Pause {
     const mid = round((safe.left + width - safe.right) / 2);
     return {
       button: { x: round(safe.left) + 20, y: round(safe.top) + 15 },
-      menu: (['play', 'sound', 'stats'] as const).map((what, i) => ({ what, x: mid + (i - 1) * 56, y: round(height / 2) })),
+      menu: (['play', 'sound', 'stats', 'anew'] as const).map((what, i) => ({ what, x: mid + round((i - 1.5) * 54), y: round(height / 2) })),
+      // Recomeçar o mundo não tem volta: pergunta de novo, com o sim longe de onde o dedo estava.
+      ask: (['yes', 'back'] as const).map((what, i) => ({ what, x: mid + (i ? 34 : -34), y: round(height / 2) + 30 })), globe: { x: mid, y: round(height / 2) - 26 },
       prev: { x: round(safe.left) + 18, y: round(height / 2) }, next: { x: round(width - safe.right) - 18, y: round(height / 2) },
     };
   }
@@ -114,13 +119,18 @@ export class Pause {
       const hit = s.menu.find((m) => on(m, 27));
       if (hit?.what === 'play') this.go('off');
       else if (hit?.what === 'sound') this.mute();
+      else if (hit?.what === 'anew') this.go('anew');
       else if (hit) this.go(0);
+    } else if (this.page === 'anew') {
+      const hit = s.ask.find((m) => on(m, 27));
+      if (hit?.what === 'yes') this.anew();
+      else if (hit) this.go('menu');
     } else if (x < s.prev.x + 22) this.turn(-1);
     else if (x > s.next.x - 22) this.turn(1);
     return true;
   }
   key(code: string): boolean {
-    if (code === 'Escape' || code === 'KeyP') { this.go(typeof this.page === 'number' ? 'menu' : this.on ? 'off' : 'menu'); return true; }
+    if (code === 'Escape' || code === 'KeyP') { this.go(typeof this.page === 'number' || this.page === 'anew' ? 'menu' : this.on ? 'off' : 'menu'); return true; }
     if (code === 'KeyM') { this.mute(); return true; }
     if (!this.on) return false;
     if (this.page === 'menu') { if (code === 'Enter' || code === 'Space') this.go('off'); else if (code === 'Tab') this.go(0); }
@@ -133,7 +143,7 @@ export class Pause {
 
   draw(ctx: CanvasRenderingContext2D) {
     const { view, page } = this;
-    const { button, menu, prev, next } = this.spots();
+    const { button, menu, ask, globe, prev, next } = this.spots();
     if (page === 'off') {
       ctx.globalAlpha = 0.5;
       icon(ctx, ICONS.pause, button.x, button.y, PALE);
@@ -153,6 +163,16 @@ export class Pause {
       return;
     }
     icon(ctx, ICONS.back, button.x, button.y, PALE);
+    if (page === 'anew') {
+      icon(ctx, ICONS.world, globe.x, globe.y, PALE);
+      icon(ctx, ICONS.anew, globe.x, globe.y + 22, GOLD);
+      for (const { what, x, y } of ask) {
+        disc(ctx, x, y, 21, '#2b2233');
+        disc(ctx, x, y, 21, what === 'yes' ? '#e0485a' : GRAY, 1);
+        icon(ctx, ICONS[what], x, y, PALE);
+      }
+      return;
+    }
     icon(ctx, ICONS.prev, prev.x, prev.y, PALE);
     icon(ctx, ICONS.next, next.x, next.y, PALE);
     const mid = round((prev.x + next.x) / 2);

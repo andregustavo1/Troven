@@ -333,8 +333,33 @@ export abstract class Society extends Senses {
   /** Por qual sala vizinha se vai até lá: pelo que lembra, longe dos sustos; sem lembrar, pelo faro de casa. */
   private wayTo(scene: Scene, to: string) {
     const { being } = this.me;
-    return route(being, this.s.legs, being.room, to) ?? scene.way(being, to);
+    const way = route(being, this.s.legs, being.room, to) ?? scene.way(being, to);
+    return way && this.shunned(way, scene.time) ? null : way;
   }
+  /** Saídas que ele tentou alcançar e não conseguiu: por um bom tempo, pensa em outras. */
+  private shun = new Map<string, number>();
+  private shunned(to: string, now: number) {
+    return (this.shun.get(`${this.me.being.room}>${to}`) ?? 0) > now;
+  }
+  private trek = { key: '', left: 0 };
+  /** A caminho de uma saída. Demorando muito mais do que a distância pede, vê que por ali não vai. */
+  protected trudge(dt: number, far: number, now: number) {
+    const { being } = this.me;
+    if (!being.errand) return;
+    const key = `${being.room}>${being.errand.to}`;
+    if (this.trek.key !== key) this.trek = { key, left: 30 + (far * 6) / this.s.walk };
+    if ((this.trek.left -= dt) < 0) this.giveUp(now);
+  }
+  /** Desiste desta saída e, parado para pensar um instante, escolhe outra. */
+  protected giveUp(now: number) {
+    const { being } = this.me;
+    if (being.errand) this.shun.set(`${being.room}>${being.errand.to}`, now + 260 + this.random() * 200);
+    this.trek.key = '';
+    being.errand = null;
+    being.aim = '';
+    this.rethink = true;
+  }
+  protected rethink = false;
   /** Ainda não chegou aonde queria: segue para a próxima sala. */
   private onward(scene: Scene) {
     const { being } = this.me;
@@ -398,12 +423,12 @@ export abstract class Society extends Senses {
         if (k > top) [goal, top] = [id, k];
       }
       const to = goal && route(being, this.s.legs, being.room, goal);
-      if (to) { [being.errand, being.aim] = [{ to, at: scene.time }, goal]; return true; }
+      if (to && !this.shunned(to, scene.time)) { [being.errand, being.aim] = [{ to, at: scene.time }, goal]; return true; }
     }
     let best: string | null = null;
     let top = 0;
     const open = exitsOf(this.s.legs, being.room);
-    for (const { to } of scene.haunts) if (to && to !== best && inside(to) && (open.includes(to) || scene.way(being, to) === to)) {
+    for (const { to } of scene.haunts) if (to && to !== best && inside(to) && !this.shunned(to, scene.time) && (open.includes(to) || scene.way(being, to) === to)) {
       const kindly: number = range ? 1 : bound(being) ? (plan(to).region === plan(being.home).region ? 1 : 0.12) : being.role ? 1 : this.s.homes[plan(to).region] ? 1 : 0.3;
       const lure: number = being.places[to] ? max(0.05, 0.9 + worthOf(being, to, hunger) * 1.4) : 0.55 + temper.curious;
       // Há lugares por onde quase ninguém passa.

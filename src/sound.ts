@@ -4,7 +4,7 @@ import { Ambience, type Mix } from './ambience';
 
 export type SoundName =
   | 'step' | 'turn' | 'jump' | 'dash' | 'duck' | 'flip' | 'land' | 'landHard'
-  | 'stab' | 'aim' | 'full' | 'throw' | 'stick' | 'drop' | 'pickup'
+  | 'stab' | 'aim' | 'full' | 'throw' | 'stick' | 'drop' | 'pickup' | 'pluck' | 'stash'
   | 'guard' | 'whirl' | 'block' | 'perfect' | 'hurt' | 'revive'
   | 'hit' | 'critical' | 'crumble' | 'rebuild' | 'toss' | 'snowman-strike' | 'snowman-wound' | 'snowman-fall'
   // O mundo e as vozes de quem mora nele.

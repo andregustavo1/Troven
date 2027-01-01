@@ -108,6 +108,7 @@ export class Maker {
     this.digMouths();
     this.shelter();
     this.exits();
+    this.seal();
     if (plan.style !== 'temple') this.tidy();
     this.flood();
     this.plant(true);
@@ -120,6 +121,17 @@ export class Maker {
     const beds = this.level(true);
     const marks = this.landmarks(SUNK.includes(plan.region) ? [...floors, ...beds] : floors);
     return { plan, land: this.land, nav, doors: this.doors, burrows: this.burrows, back: this.back, floors, beds, hollows: this.hollows, marks, trunks: this.trunks, caps: this.caps, air: this.air, wood: this.wood, props: this.props };
+  }
+
+  /** Plataforma fina colada em outra, ou no chão, prende quem quer descer: sai. */
+  private unstack() {
+    for (let c = 0; c < this.cols; c++) for (let r = this.rows - 2; r > 0; r--) if (this.at(c, r) === LEDGE && (this.at(c, r - 1) === LEDGE || this.at(c, r + 1) >= ROCK && this.at(c, r + 1) !== LEDGE)) this.land.set(c, r, AIR);
+  }
+
+  /** No lado sem passagem o mundo acaba: um paredão de cima a baixo, sem vão nenhum. */
+  private seal() {
+    const { cols, rows } = this;
+    for (const side of ['left', 'right'] as const) if (!this.side(side).length) for (const c of side === 'left' ? [0, 1] : [cols - 1, cols - 2]) this.fill(c, 0, c, rows - 1);
   }
 
   // ------------------------------------------------------------------ ferramentas
@@ -337,7 +349,7 @@ export class Maker {
     for (let c = 0; c < cols; c++) this.fill(c, line[c]!, c, rows - 1);
     // Do lado sem saída, um paredão.
     for (const side of [-1, 1] as const) {
-      if (this.side(side < 0 ? 'left' : 'right').length || (plan.water !== undefined && plan.style === 'open')) continue;
+      if (this.side(side < 0 ? 'left' : 'right').length) continue;
       const s = this.seed + side;
       for (let r = 0; r < rows; r++) {
         const w = 2 + Math.round(noise(r / 7, 0, s % 999) * 5 + smooth((r - line[side < 0 ? 4 : cols - 5]! + 7) / 7) * 3);
@@ -1258,6 +1270,8 @@ export class Maker {
   /** Confere, com o corpo do pinguim, se todas as saídas se ligam nos dois sentidos; onde não, abre caminho. */
   private repair(): Nav | null {
     for (let round = 0; round < 14; round++) {
+      this.seal();
+      this.unstack();
       const nav = new Nav(this.land);
       const list = this.anchors();
       let broken: [typeof list[0], typeof list[0]] | null = null;

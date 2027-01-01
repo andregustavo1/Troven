@@ -16,6 +16,8 @@ export interface Goal { x: number; y: number }
 
 const { abs, cos, max, min, sin, hypot, sign, floor, PI } = Math;
 const approach = (v: number, to: number, by: number) => (v < to ? min(to, v + by) : max(to, v - by));
+/** Meia largura dos pés: menos que meio tijolo, para quem se põe no meio de um vão estreito cair por ele. */
+const FOOT = 3;
 
 export class Body {
   /** No chão, os pés; na parede, onde se segura; no resto, o meio do corpo. */
@@ -61,6 +63,8 @@ export class Body {
   /** O ponto livre que ele segue rente à parede. */
   private q = { x: 0, y: 0 };
   private vine: Vine | null = null;
+  /** Segundos sem encostar em nada, passando de uma quina a outra. */
+  private loose = 0;
   /** Nadando dentro da terra. */
   tunnel = false;
   private roam = Math.random() * 100;
@@ -94,6 +98,8 @@ export class Body {
     return min(this.half, 3.9 + this.legs.wide * 3.5);
   }
   private get low() {
+    // Quem anda em paredes se achata para passar rente à rocha.
+    if (this.legs.walls && this.leg?.way === 'crawl') return min(this.tall * 0.8, 2 * T - 5);
     return min(this.tall * 0.8, this.legs.tall * T - 5);
   }
   get jumping() {
@@ -113,7 +119,7 @@ export class Body {
     this.ny = mode === 'cling' ? this.ny : -1;
     this.q = { x, y: y - 4 };
     this.halt();
-    if (mode === 'ground') this.y = this.land.floor(x, 4, y - 12, y + 40) ?? y;
+    if (mode === 'ground') this.y = this.land.floor(x, FOOT, y - 12, y + 40) ?? y;
   }
 
   halt() {
@@ -162,6 +168,14 @@ export class Body {
     this.leap = null;
   }
 
+  /** Desce pela plataforma fina em que pisa. */
+  private sink() {
+    this.through = 0.25;
+    this.fall();
+    this.y += 1;
+    this.vy = 30;
+  }
+
   /** Levado por um puxão: anda isto, até onde a rocha deixar, e ganha este embalo. */
   tug(dx: number, dy: number, dvx: number, dvy: number) {
     const { land } = this;
@@ -169,7 +183,7 @@ export class Body {
     this.vx += dvx;
     if (this.mode === 'ground') {
       this.x = land.slide(this.x, this.x + dx, this.slim, this.y, this.low, 8);
-      const y = land.floor(this.x, 4, this.y - 9, this.y + 9);
+      const y = land.floor(this.x, FOOT, this.y - 9, this.y + 9);
       if (y === null) this.fall(); else this.y = y;
       return;
     }
@@ -177,7 +191,7 @@ export class Body {
     if (!land.solid(this.x + dx + sign(dx) * min(this.half, 5), this.y)) this.x += dx; else this.vx *= 0.5;
     const from = this.foot;
     if (dy > 0 && this.mode === 'air') {
-      const y = land.floor(this.x, 4, from - 0.5, from + dy);
+      const y = land.floor(this.x, FOOT, from - 0.5, from + dy);
       if (y !== null) { this.leap = null; this.vy = max(0, this.vy); this.touch(y); return; }
     }
     if (!land.solid(this.x, this.y + dy + sign(dy) * min(this.tall / 2, 6))) this.y += dy; else this.vy *= 0.5;
@@ -229,7 +243,7 @@ export class Body {
       this.bumped = abs(x - to) > 0.01;
       if (this.bumped) this.vx = 0;
       this.x = x;
-      const y = this.land.floor(x, 4, this.y - 9, this.y + 9);
+      const y = this.land.floor(x, FOOT, this.y - 9, this.y + 9);
       if (y === null) this.fall();
       else { this.y = y; this.wade(); }
       if ((this.mode as Mode) === 'air') this.vx = vx;
@@ -249,12 +263,16 @@ export class Body {
     const { goal } = this;
     if (!goal || this.leap || this.wait > 0 || this.tunnel) return;
     if (this.mode === 'air' && !this.legs.fly) return;
+    // Espremido entre a rocha e uma plataforma fina: escorrega para baixo.
+    if (this.mode === 'ground' && this.land.solid(this.x, this.y - 6) && this.land.thin(this.x, FOOT, this.y)) { this.sink(); return; }
     // Quem não sabe nadar, caindo na água, se debate até a margem.
     const legs = this.mode === 'swim' && this.legs.swim === 'no' ? (this.wetLegs ??= { ...this.legs, swim: 'float' }) : this.legs;
     const found = this.ways.path(this.mode === 'cling' ? this.q : { x: this.cx, y: this.mode === 'ground' || this.mode === 'climb' ? this.y : this.cy }, goal, legs);
     if (found === undefined) return;
     this.wait = 0.7 + Math.random() * 0.5;
     this.route = found?.legs ?? [];
+    // Meio pé para fora da beira, e o destino logo embaixo: o último passo é cair.
+    if (this.mode === 'ground' && found?.whole && !this.route.length && goal.y > this.y + 12) this.route = [{ way: 'drop', x: (floor(this.x / T) + 0.5) * T, y: goal.y, h: 0, tile: 0 }];
     this.lost = !found || (!found.whole && this.route.length < 2);
     this.step = 0;
     if (!this.route.length) this.goal = null;
@@ -319,12 +337,13 @@ export class Body {
         want = sign(d) * pace * slow;
         if (abs(d) < (last ? 2 : 4) || (this.step < k && (leg.x - this.x) * sign(want || 1) < 2)) { if (abs(d) < 2 && last) want = 0; this.next(); }
       } else if (way === 'drop') {
-        want = sign(dx || this.facing) * max(24, min(pace, 60));
+        // Vãos de um tijolo só: põe-se bem no meio, e o chão some.
+        if (abs(dx) < 2.5) { this.x = leg.x; this.vx = 0; }
+        else want = sign(dx) * max(24, min(pace, 60));
       } else if (way === 'sink') {
-        this.through = 0.25;
-        this.fall();
-        this.y += 1;
-        this.vy = 30;
+        // Meio pé na rocha ao lado não deixa descer: antes, ajeita-se.
+        if (abs(dx) > 1 && land.floor(this.x, FOOT, this.y - 1, this.y + 9, true) !== null) want = sign(dx) * 24;
+        else this.sink();
       } else if (way === 'climb') {
         if (abs(dx) < 4 && leg.vine) { this.grab(leg.vine); return; }
         want = sign(dx) * min(pace, 60);
@@ -332,12 +351,26 @@ export class Body {
       } else if (way === 'swim') {
         // Já com água para isso: larga o fundo.
         if (this.depth(this.x, this.y) > min(10, this.tall * 0.4)) { this.dip(); return; }
+        // A água está por baixo da plataforma fina em que ele pisa: desce por ela.
+        if (abs(dx) < 4) {
+          if (leg.y <= this.y + 2) this.next();
+          else if (land.floor(this.x, FOOT, this.y - 1, this.y + 9, true) === null) { this.sink(); return; }
+        }
         want = sign(dx || this.facing) * pace;
       } else if (way === 'hole') {
         this.hole = leg.h;
         this.next();
       }
-    } else this.coil = max(0, this.coil - dt * 6);
+    } else {
+      this.coil = max(0, this.coil - dt * 6);
+      // Parado com metade do corpo dentro da parede: afasta-se dela, se do outro lado houver lugar.
+      const side = (s: number) => land.solid(this.x + s * this.half * 0.85, this.y - max(12, this.tall * 0.45));
+      const [left, right] = [side(-1), side(1)];
+      if (this.half > 6 && left !== right) {
+        const x = land.slide(this.x, this.x + (left ? 16 : -16) * dt, this.slim, this.y, this.low, 8);
+        if (land.floor(x, 0, this.y - 9, this.y + 9) !== null) this.x = x;
+      }
+    }
     if (leg?.way !== 'jump') this.windup = 0;
     if (this.mode !== 'ground') return;
     const grip = (want ? 520 : 640) * this.grit * clamp(1.3 - this.tall / 90, 0.5, 1.2);
@@ -351,7 +384,7 @@ export class Body {
     }
     this.jammed(dt, !want || abs(x - this.x) > abs(this.vx * dt) * 0.2);
     this.x = x;
-    const y = land.floor(this.x, 4, this.y - 9, this.y + 9);
+    const y = land.floor(this.x, FOOT, this.y - 9, this.y + 9);
     if (y === null) {
       const { vx } = this;
       this.fall();
@@ -436,7 +469,7 @@ export class Body {
     }
     this.y = feet - this.tall / 2;
     if (this.wet()) return;
-    const hit = this.vy > 0 && (!leap || leap.t > leap.time * 0.55) ? land.floor(this.x, 4, from - 0.5, feet, this.through > 0) : null;
+    const hit = this.vy > 0 && (!leap || leap.t > leap.time * 0.55) ? land.floor(this.x, FOOT, from - 0.5, feet, this.through > 0) : null;
     if (hit !== null) {
       this.leap = null;
       this.touch(hit);
@@ -464,10 +497,11 @@ export class Body {
     if (!this.soaked) this.splashed = max(20, abs(this.vy));
     this.soaked = true;
     // Raso: cai de pé no fundo.
-    if (this.land.floor(this.x, 4, this.foot - 4, line + this.ford) !== null) { this.vy = min(this.vy, 160); return false; }
+    if (this.land.floor(this.x, FOOT, this.foot - 4, line + this.ford, this.through > 0) !== null) { this.vy = min(this.vy, 160); return false; }
     this.mode = 'swim';
     this.leap = null;
     this.vy *= 0.4;
+    if (this.through > 0) this.through = 0.5;
     this.route = [];
     this.wait = 0.1;
     return true;
@@ -491,7 +525,8 @@ export class Body {
       this.vy = sign(d) * min(max(26, pace * 0.7), 90);
       this.y += clamp(this.vy * dt, -abs(d), abs(d));
       if (abs(leg.y - this.y) < 1.5) this.next();
-    } else if (leg.way === 'jump') {
+    } else if (leg.way === 'swim') { this.through = 0.25; this.fall(); }
+    else if (leg.way === 'jump') {
       this.windup += dt;
       this.coil = min(1, this.windup / 0.13);
       if (this.windup >= 0.16 && pace > 0) this.launch(leg);
@@ -536,7 +571,9 @@ export class Body {
       this.jammed(dt, step > 0.01 || pace === 0);
     } else this.vx = this.vy = 0;
     const hold = this.contact(q.x, q.y);
-    if (!hold) { this.fall(); return; }
+    // Entre duas quinas ele passa um instante sem apoio: só cai se não achar a outra.
+    if (!hold) { if (!leg || (this.loose += dt) > 0.25) this.fall(); return; }
+    this.loose = 0;
     const k = ease(16, dt);
     const [ox, oy] = [this.x, this.y];
     const turn = wrap(Math.atan2(hold.ny, hold.nx) - Math.atan2(this.ny, this.nx));
@@ -684,7 +721,7 @@ export class Body {
     }
     this.drift(dt, only);
     if (land.water(this.x, this.y) === null) this.leaveWater();
-    else if (!only && this.route.length === 0) {
+    else if (!only && this.route.length === 0 && this.through <= 0) {
       const y = land.floor(this.x, 3, this.y, this.y + this.tall);
       if (y !== null && y - (line ?? y) < this.low * 0.7) { this.mode = 'ground'; this.y = y; }
     }

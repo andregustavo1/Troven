@@ -7,7 +7,7 @@ import { legsKey, placesOf } from '../world/spots';
 import { badgeOf, carries, claimOf, massOf, might, type Being } from './being';
 import type { Genes } from './brood';
 import { growth, strain } from './climate';
-import { GRIP, loosen, type Tie } from './grip';
+import { GRIP, HOLDING, loosen, type Tie } from './grip';
 import { ages, spend } from './hunger';
 import type { Call, Clutch, Haunt, Life, Mark, Scene, Self, Thing } from './life';
 import type { Mind } from './mind';
@@ -276,7 +276,7 @@ export abstract class Ground<P extends Peer = Peer> implements Scene {
 
   /** `by` agarra `who`, vivo ou morto. Quem já segura alguém, ou está na mão dele, não pode. */
   clasp(by: P, who: P, firm = 1): boolean {
-    if (by === who || by.grip || by.dead || by.steed === who || who.steed === by || who.grip === by || who.hidden >= 1) return false;
+    if (!HOLDING.on || by === who || by.grip || by.dead || by.steed === who || who.steed === by || who.grip === by || who.hidden >= 1) return false;
     this.ties.push({ by, who, firm, taut: 0, since: this.time });
     by.grip = who;
     who.captor = by;

@@ -11,6 +11,9 @@ export function store(world: World): boolean {
     return false;
   }
 }
+export function forget() {
+  try { localStorage.removeItem(KEY); } catch { /* não havia nada guardado */ }
+}
 export function load(): World | null {
   try {
     const text = localStorage.getItem(KEY);

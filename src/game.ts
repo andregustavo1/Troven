@@ -19,7 +19,7 @@ import { turnOf } from './paint/season';
 import { DAY } from './world/sky';
 import { pack } from './paint/surface';
 import { Scenery, type Scene } from './scenery';
-import { Screen } from './screen';
+import { RIM, Screen } from './screen';
 import { meet } from './stats';
 import { SOULS } from './souls';
 import { drawBones, drawClutch } from './traces';
@@ -359,8 +359,10 @@ export class Game implements Fx {
       }
     }
     const { width, height } = stage.land;
-    const at = (c: number, view: number, room: number, below: number) => (room + below <= view ? round((room + below - view) / 2) : round(clamp(c - view / 2, 0, room + below - view)));
-    screen.x = at(cam.x, screen.width, width, 0);
+    const at = (c: number, view: number, room: number, below: number, above = 0) => (room + below + above <= view ? round((room + below - above - view) / 2) : round(clamp(c - view / 2, -above, room + below - view)));
+    // Onde não há passagem o mundo acaba ali: a câmera vai um pouco além da beira e mostra o paredão.
+    const rim = (side: 'left' | 'right') => (stage.site.doors.some((d) => d.side === side) ? 0 : RIM);
+    screen.x = at(cam.x, screen.width, width, rim('right'), rim('left'));
     screen.y = at(cam.y + 6, screen.height, height, BELOW);
   }
 

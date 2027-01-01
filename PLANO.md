@@ -77,7 +77,7 @@ O que está decidido. O primeiro piloto já está no jogo; o que ficou para depo
 - Se um grupo matar um apex do outro lado do mapa, a alma cai e fica lá até o jogador pegar, ou alguém a carrega como troféu.
 - Por enquanto as almas não fazem nada. Depois vão transformar a lança em **arma lendária**, com habilidade especial.
 
-### Segurar (do usuário)
+### Segurar (do usuário; arquivado por ele: "é inútil")
 - Segurar o botão secundário (antes era o de ação) num cadáver ou numa criatura, sem nada nas mãos, agarra até soltar o botão.
 - Vale para todos os que conseguem segurar: podem agarrar outros e o jogador, e quem está preso sabe que está.
 - O peso decide: o mais pesado puxa o outro. Puxando para lados opostos, um resiste ao outro.
@@ -401,3 +401,15 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 - *Decisões nossas:* quais são de cada grupo; cada híbrido nasce pendendo para o dia ou para a noite; fome de verdade passa por cima da hora; quem é do dia enxerga mal no escuro.
 - De pé no chão, o direcional para baixo bate para baixo (**decidido**; antes o golpe virava para a frente, só no jogador). *Nosso:* reto para baixo sai em diagonal, para alcançar quem está à frente,
   e a ponta finca no chão. A lança dos outros pinguins fere pelo comprimento todo, como a do jogador: antes, só a ponta.
+
+### Lista de bugs e correções (do usuário; feita)
+- Sons próprios para fruta e para guardar na bolsa; a lança que foi para as costas fica lá até um toque de mão vazia.
+- Menos gore: nada pinga nem espirra; as feridas ficam como marcas no corpo.
+- Segurar foi arquivado para todos, não só para o jogador. *Interpretação nossa, dita a ele.*
+- Neblina em véus lisos, da cor do céu da hora, no lugar do pontilhado que virava uma rede na tela.
+- Território das cabeças: caminhos na água, por plataformas finas, tetos baixos e paredes corrigidos para todos os corpos; quem não
+  alcança uma saída desiste dela por um tempo e pensa em outra (`trudge` e `giveUp`, em `src/life/society.ts`).
+- Atacar e sair andando era erro: um acerto apagava a raiva na hora. Agora fica de olho em quem continua ali (`wary`, em `src/life/mind.ts`).
+- Antes do golpe, vê quem está na frente (`crowds` e `spares`) e dá a volta; rixa entre iguais espera enquanto há um inimigo de fora (`battle`).
+- Fim do mundo com paredão, e a câmera vai até ele.
+- Mundo novo pela pausa, com confirmação. *Interpretação nossa, dita a ele.*

@@ -1,11 +1,15 @@
-import { describe, expect, it } from 'vitest';
-import { burden, loosen, tether, type Tied } from '../src/life/grip';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { HOLDING, burden, loosen, tether, type Tied } from '../src/life/grip';
 import { massOf } from '../src/life/being';
 import { gapOf } from '../src/life/life';
 import type { Mode } from '../src/life/puppet';
 import { Field } from '../src/world/field';
 import { Ghost } from '../src/world/field';
 import { arena, floorOf, hero, put, run, someone, still } from './arena';
+
+// A mecânica está arquivada: aqui ela se liga só para o código guardado não apodrecer.
+beforeAll(() => { HOLDING.on = true; });
+afterAll(() => { HOLDING.on = false; });
 
 /** Um corpo qualquer, só com o que o puxão usa. */
 class Block implements Tied {
@@ -149,5 +153,19 @@ describe('longe do jogador', () => {
     for (let t = 201; t < 206; t += 0.9) field.step(t);
     expect(small.x).toBeGreaterThan(x + 60);
     expect(field.ties[0]?.firm ?? 0).toBeLessThan(1);
+  });
+});
+
+describe('arquivada', () => {
+  it('ninguém agarra ninguém: nem o botão, nem os bichos', () => {
+    HOLDING.on = false;
+    const stage = arena();
+    const h = hero(stage, 200);
+    const prey = put(stage, someone('penguin'), 214);
+    prey.die(null);
+    run(stage, 0.5, h);
+    run(stage, 0.5, h, { parryPressed: true, parryHeld: true });
+    expect([h.grip, h.graspable, stage.clasp(prey, h)]).toEqual([null, null, false]);
+    HOLDING.on = true;
   });
 });

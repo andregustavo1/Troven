@@ -5,7 +5,7 @@ import { drawHud } from './hud';
 import { Input, type View } from './input';
 import { mishap } from './mishap';
 import { Pause } from './pause';
-import { load, store } from './saved';
+import { forget, load, store } from './saved';
 import { Sound } from './sound';
 import { TurnScreen, isUpright } from './turn';
 import { World } from './world/ecology';
@@ -43,7 +43,13 @@ const pause: Pause = new Pause(view, world, () => {
   game.hush();
   hush();
   if (pause.on) keep();
+}, () => {
+  // Outro mundo, do nada: esquece o guardado e abre o jogo de novo, sem deixar o de agora se guardar na saída.
+  ended = true;
+  forget();
+  location.replace(location.pathname);
 });
+let ended = false;
 input.menu = pause;
 const hush = () => sound.hush(upright || pause.on || pause.muted);
 
@@ -146,7 +152,7 @@ function draw() {
 
 // O mundo fica guardado no aparelho: de tempos em tempos e sempre que o jogo sai da tela.
 let unsaved = 0;
-const keep = () => { unsaved = 0; store(game.world); };
+const keep = () => { unsaved = 0; if (!ended) store(game.world); };
 addEventListener('pagehide', keep);
 document.addEventListener('visibilitychange', () => { if (document.hidden) keep(); });
 

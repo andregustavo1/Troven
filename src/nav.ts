@@ -299,8 +299,9 @@ export class Nav {
     if (legs.fly) return SKY * this.n + at;
     if (legs.swim === 'only') return this.nearest(at, (i) => this.land.flood[i] === WATER, 6, WET);
     if (legs.walls) return this.nearest(at, (i) => this.clings(i), 5, CLING);
-    if (legs.vines && this.vineAt.has(at) && !this.feet[at]) return VINE * this.n + at;
+    // Dentro d'água nada, mesmo com um cipó do lado.
     if (legs.swim !== 'no' && this.land.flood[at] === WATER && !this.feet[at]) return WET * this.n + at;
+    if (legs.vines && this.vineAt.has(at) && !this.feet[at]) return VINE * this.n + at;
     // No ar, vale o chão em que vai cair.
     for (let j = at; j < this.n; j += cols) {
       if (this.land.tiles[j] === ROCK) break;
@@ -340,6 +341,11 @@ export class Nav {
     const [c, r] = [i % cols, Math.floor(i / cols)];
     const fit = this.fit(legs.wide, legs.tall);
     const dry = (j: number) => land.flood[j] !== LAVA || legs.lava;
+    /** Cabe passar de pé para esta coluna, na altura em que está? Um teto baixo logo ali segura o corpo. */
+    const clear = (k: number) => {
+      if (k !== c) for (let up = 0; up < legs.tall; up++) if (land.at(k, r - up) === ROCK) return false;
+      return true;
+    };
     if (mode === GROUND) {
       for (const d of [-1, 1]) {
         if (c + d < 0 || c + d >= cols) continue;
@@ -351,7 +357,7 @@ export class Nav {
         }
       }
       if (legs.swim !== 'no') for (const d of [0, -1, 1]) {
-        if (c + d < 0 || c + d >= cols) continue;
+        if (c + d < 0 || c + d >= cols || !clear(c + d)) continue;
         for (let j = i + d; j < n && land.tiles[j] !== ROCK; j += cols) {
           if (land.flood[j] !== WATER) continue;
           if (j - i > cols * 20) break;
@@ -359,9 +365,9 @@ export class Nav {
           break;
         }
       }
-      if (legs.vines) for (const d of [0, -1, 1]) if (c + d >= 0 && c + d < cols) for (const k of [0, 1, -1]) {
+      if (legs.vines) for (const d of [0, -1, 1]) if (c + d >= 0 && c + d < cols && clear(c + d)) for (const k of [0, 1, -1]) {
         const j = i + d + k * cols;
-        const vine = j >= 0 && j < n ? this.vineAt.get(j) : undefined;
+        const vine = j >= 0 && j < n && !(legs.swim === 'dive' && land.flood[j] === WATER) ? this.vineAt.get(j) : undefined;
         // O de cima só vale se a ponta dele chegar à altura da mão.
         if (vine && (k >= 0 || vine.y1 > this.feet[i]! - 13)) { go(VINE * n + j, 10 + Math.abs(k) * 6, null); break; }
       }
@@ -375,6 +381,7 @@ export class Nav {
         const j = i + d + k * cols;
         if (j >= 0 && this.feet[j] && fit[j] && dry(j) && !(k && this.vineAt.get(j) === vine && !d)) { go(j, 10, null); break; }
       }
+      if (legs.swim !== 'no' && land.flood[i] === WATER) go(WET * n + i, 4, null);
     } else if (mode === CLING) {
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if ((!dx && !dy) || c + dx < 0 || c + dx >= cols || r + dy < 0 || r + dy >= land.rows) continue;
@@ -383,12 +390,23 @@ export class Nav {
         if (this.room[j]! < Math.min(2, legs.tall) && land.at(c + dx, r + dy + 1) === ROCK) continue;
         go(CLING * n + j, T * Math.hypot(dx, dy) * (land.at(c + dx, r + dy + 1) === ROCK ? 1 : 1.35), null);
       }
+      // Solta-se e cai até onde der para se segurar de novo.
+      for (let j = i + cols, k = 1; j < n && k * T <= legs.drop && land.tiles[j] !== ROCK && !land.flood[j]; j += cols, k++) if (this.clings(j)) {
+        if (k > 1) go(CLING * n + j, 20 + k * 4, { to: j, mode: CLING, way: 'drop', h: k * T, v: 0, cost: 20 + k * 4 });
+        break;
+      }
     } else if (mode === WET) {
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if ((!dx && !dy) || c + dx < 0 || c + dx >= cols || r + dy < 0 || r + dy >= land.rows) continue;
         const j = i + dx + dy * cols;
         if (land.tiles[j] === ROCK || land.flood[j] !== WATER) continue;
         if (dx && dy && (land.at(c + dx, r) === ROCK || land.at(c, r + dy) === ROCK)) continue;
+        // No raso ele anda, não nada: um bicho alto não passa por baixo de um teto baixo.
+        if (legs.tall > 3 && legs.swim !== 'only') {
+          let low = j;
+          for (let k = 0; k < legs.tall && low + cols < n && !this.feet[low]; k++) low += cols;
+          if (this.feet[low] && this.deep[low]! <= legs.tall && !fit[low]) continue;
+        }
         const surface = this.deep[j] === 1;
         if (legs.swim === 'float' && !surface) continue;
         if (legs.swim === 'only' && surface) continue;
@@ -409,15 +427,19 @@ export class Nav {
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         if ((!dx && !dy) || c + dx < 0 || c + dx >= cols || r + dy < 0 || r + dy >= land.rows) continue;
         const j = i + dx + dy * cols;
-        if (land.tiles[j] === ROCK || (land.flood[j] && !legs.lava) || (dx && dy && (land.at(c + dx, r) === ROCK || land.at(c, r + dy) === ROCK))) continue;
+        if (land.tiles[j] === ROCK || (land.flood[j] && !(legs.lava && land.flood[j] === LAVA)) || (dx && dy && (land.at(c + dx, r) === ROCK || land.at(c, r + dy) === ROCK))) continue;
         // Rente às paredes custa mais: voa pelo meio.
         go(SKY * n + j, T * Math.hypot(dx, dy) * (fit[j] ? 1 : 1.8), null);
       }
     }
     const links = mode === GROUND || (mode === VINE && legs.vines) ? this.links.get(node) : undefined;
-    if (links) for (const link of links) {
+    // Em água funda não se pula nem se cai: nada-se.
+    const sunk = (j: number) => legs.swim !== 'no' && this.deep[j]! > legs.tall;
+    if (links && !(mode === GROUND && sunk(i))) for (const link of links) {
+      if (link.mode === GROUND && link.way !== 'jump' && sunk(link.to)) continue;
       if (link.way === 'jump' && (link.h > legs.jump || link.v > legs.leap || (link.mode === VINE && !legs.vines))) continue;
       if ((link.way === 'drop' || link.way === 'sink') && link.h > legs.drop) continue;
+      if (link.way === 'drop' && !clear(link.to % cols)) continue;
       if (link.mode === GROUND && (!fit[link.to] || !dry(link.to) || (legs.swim === 'no' && this.deep[link.to]! > legs.tall))) continue;
       go(link.mode * n + link.to, link.cost, link);
     }
@@ -441,7 +463,9 @@ export class Nav {
     const aim = goal === null ? this.tile(to.x, to.y) : goal % n;
     const [gx, gy] = [this.x(aim), (Math.floor(aim / this.land.cols) + 1) * T];
     const guess = (node: number) => Math.hypot(this.x(node % n) - gx, (Math.floor((node % n) / this.land.cols) + 1) * T - gy);
-    const found = this.search(start, legs, limit, guess, (node) => node % n === aim);
+    let found = this.search(start, legs, limit, guess, (node) => node % n === aim);
+    // Nos labirintos o caminho dá muita volta: procura mais, antes de achar que não há.
+    if (found.short && limit < 20000) found = this.search(start, legs, 20000, guess, (node) => node % n === aim);
     const whole = found.end % n === aim;
     const nodes: number[] = [];
     for (let at = found.end; at !== start; at = this.prev[at]!) nodes.push(at);
@@ -483,9 +507,10 @@ export class Nav {
     heap.push(start, guess(start));
     let end = start;
     let near = guess(start);
+    let short = true;
     for (let k = 0; k < limit; k++) {
       const node = heap.pop();
-      if (node < 0) break;
+      if (node < 0) { short = false; break; }
       // Já fechado por um caminho melhor.
       if (open[node] === round + 1) continue;
       open[node] = round + 1;
@@ -494,6 +519,7 @@ export class Nav {
       if (left < near) [near, end] = [left, node];
       if (done(node)) {
         end = node;
+        short = false;
         break;
       }
       this.expand(node, legs, (to, step, link) => {
@@ -507,7 +533,7 @@ export class Nav {
         heap.push(to, total + guess(to));
       });
     }
-    return { end };
+    return { end, short };
   }
 }
 

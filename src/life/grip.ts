@@ -17,6 +17,12 @@ export interface Tie<P> {
   since: number;
 }
 
+/**
+ * Segurar saiu do jogo, para todos, a pedido do usuário: o código fica guardado aqui, e nada se agarra enquanto isto estiver
+ * desligado. Montar usa outro laço e continua.
+ */
+export const HOLDING = { on: false };
+
 export const GRIP = {
   /** De beira a beira, até onde dá para agarrar. */
   reach: 8,

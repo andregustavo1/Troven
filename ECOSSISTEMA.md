@@ -263,7 +263,7 @@ Quem chama ajuda também pode estar chamando um caçador.
 
 **Coisas.** Criaturas pegam, levam, usam, roubam, disputam e dão objetos. As que têm mãos usam lança e lanterna.
 
-**Segurar.** Quem tem boca ou mão agarra presa, cadáver ou filhote e puxa. O mais pesado leva, e o preso se debate.
+**Segurar (arquivado).** Por enquanto ninguém agarra nem arrasta ninguém. O código ficou guardado.
 
 **Carregar.** Umas poucas espécies aceitam alguém nas costas, e uns poucos sabem subir. Só acontece com confiança (parte 19).
 
@@ -289,7 +289,7 @@ se medem: corpo erguido, boca aberta, avanço curto. Só depois vem o golpe, e q
 ## 11. Corpo, ferida e morte
 
 - **Não há barra de vida para ninguém.** Tudo aparece no corpo.
-- **Ferida é aberta e molhada:** cortes, pingos, mão no lugar que dói.
+- **Ferida é marca no corpo:** cortes, arranhões, mão no lugar que dói. Nada pinga.
 - **Fome é seca:** corpo fino, costelas à mostra, cor sem viço, barriga que ronca.
 - **Morrendo:** curva-se, cambaleia, para para respirar, evita briga.
 
@@ -325,7 +325,7 @@ Com o jogo fechado, o mundo para. Ele volta de onde estava.
 - Ao morrer, tudo que levava fica no lugar. Você acorda no território de pinguins conhecido mais perto, e o mundo não volta atrás.
 - Come fruta, carne e peixe. Tem sete lugares na bolsa e uma mão.
 - O “nutt” chama atenção; segurando, com uma direção, vira gesto: ameaçar, pedir paz, apontar.
-- O botão secundário guarda a lança, larga o que está na mão ou, segurado de mão vazia junto de um corpo, agarra.
+- O botão secundário guarda a lança nas costas e a traz de volta; segurado, larga o que está na mão.
 
 **Na vila** há moradores, filhotes, guardas e o rei, que tem uma lança só dele. Exploradores andam pelo mundo e ajudam em luta. Exilados
 moram nas ruínas e não gostam de ninguém de lá.

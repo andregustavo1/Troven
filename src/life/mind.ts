@@ -8,7 +8,7 @@ import { bondOf, ebb, feel, fullLife, massOf, regard, whim } from './being';
 import { ripe } from './brood';
 import { omen, pelting, stirs, strain } from './climate';
 import { alert, nocturnal, prowl } from './clock';
-import { GRIP } from './grip';
+import { GRIP, HOLDING } from './grip';
 import { caloriesOf, craves, fed, full, grazes, hunts, lack, reserveOf } from './hunger';
 import type { Haunt, Life, Scene, Self, Thing } from './life';
 import { heed, judge, learn, note, recall, relish, skill, taste, turfOf, type Tactic } from './memory';
@@ -151,7 +151,7 @@ export class Mind extends Leisure {
     const { intent, me: { being } } = this;
     const { act, who } = intent;
     const mass = massOf(being);
-    if (!who || who.life !== o || has(being.kind, 'rooted')) return false;
+    if (!HOLDING.on || !who || who.life !== o || has(being.kind, 'rooted')) return false;
     if (o.dead) {
       const house = this.house(o);
       if (o.bulk > mass * 1.15 || !house || hypot(house.x - o.x, house.y - o.y) < 80) return false;
@@ -215,8 +215,7 @@ export class Mind extends Leisure {
     }
     if (this.intent.act === 'fetch' || this.intent.act === 'pick') { this.vain = this.intent.fruit ?? this.intent.thing; this.treat = null; }
     if (this.intent.act === 'travel' && ++this.balks > 5) {
-      this.me.being.errand = null;
-      this.me.being.aim = '';
+      this.giveUp(this.clock);
       this.balks = 0;
     }
   }
@@ -278,6 +277,24 @@ export class Mind extends Leisure {
     this.feet = now + rest * (0.6 + this.random() * 0.8);
   }
 
+  /** Com quem acabou de trocar golpes, e até quando fica de olho nele. */
+  private wary: { id: number; since: number; until: number } | null = null;
+  /** Não quer acertar este: é do bando, é amigo, ou é um igual que enfrenta o mesmo inimigo. */
+  spares(l: Life): boolean {
+    const { being } = this.me;
+    const { who, act } = this.intent;
+    if (l.dead || (l === who?.life && (act === 'fight' || act === 'hunt' || act === 'stalk' || act === 'ambush'))) return false;
+    if (being.pack && l.badge.clan === being.pack) return true;
+    const t = this.tracks.get(l.badge.id);
+    return !!t && (t.like > 0.3 || (l.badge.kind === being.kind && t.like > -0.4 && (this.battle || (!!who && t.after === who.life.badge.id))));
+  }
+  /** Há um perigo de fora por perto, e a briga é com ele: as rixas entre iguais esperam. */
+  private battle = false;
+  /** Um dos seus está na frente: dá a volta antes de atacar. */
+  crossed(now: number) {
+    this.tactic = { kind: 'flank', until: now + 0.6 + this.random() * 0.6, side: this.random() < 0.5 ? -1 : 1 };
+  }
+
   /** O golpe acabou: decide se insiste, recua ou dá a volta. */
   struckOut(landed: boolean, now: number) {
     const { temper } = this.me.being;
@@ -288,6 +305,8 @@ export class Mind extends Leisure {
     this.tactic = { kind: landed && this.random() < 0.4 ? 'back' : kind, until: now + 0.45 + this.random() * 1.1, side: this.random() < 0.5 ? -1 : 1 };
     // Acertou: a raiva passa um pouco. Quem está com fome não desiste tão fácil.
     const { who, act } = this.intent;
+    // Um golpe não acaba a briga: enquanto o outro estiver ali, de pé e sem ceder, não lhe dá as costas.
+    if (who) this.wary = { id: who.life.badge.id, since: this.wary?.id === who.life.badge.id ? this.wary.since : now, until: now + 5 + this.random() * 5 };
     if (landed && who && !(act === 'hunt' && this.drive > 0.35)) {
       who.bored = min(0.95, who.bored + 0.24 + this.random() * 0.3);
       who.heat *= 0.7;
@@ -320,6 +339,8 @@ export class Mind extends Leisure {
       if (far) being.out = max(being.out, now + far * DAY);
       being.sated = now >= being.out || (being.sated ? left > 0.8 && now > this.startled : left > 0.97);
     } else if (range === 'hunter' || range === 'roamer') being.sated = being.sated ? left > (range === 'hunter' ? 0.5 : 0.7) && now > this.startled : left > 0.82;
+    this.battle = false;
+    for (const t of this.tracks.values()) if (!t.life.dead && t.life.badge.kind !== being.kind && t.sure > 0.4 && t.gap < 260 && (t.heat > 0.08 || t.threat > 0.35 || this.wary?.id === t.life.badge.id)) this.battle = true;
     const loose = range === 'roamer' || range === 'hunter' || range === 'omen' ? !being.sated : false;
     if (now > this.felt) { this.felt = now + 0.8 + this.random() * 0.6; this.chill = scene.harsh(me); }
     const bad = min(1, abs(this.chill) * 1.6);
@@ -332,7 +353,7 @@ export class Mind extends Leisure {
     const ready = ripe(being);
     const list: Option[] = [];
     const put = (act: Act, score: number, who: Track | null = null, thing: Thing | null = null, fruit: Fruit | null = null, about?: Dispute) => {
-      if (score > 0.02) list.push({ act, score: score * (0.86 + 0.28 * whim(being, act.length * 13 + act.charCodeAt(0), now, 0.12)), who, thing, fruit, about });
+      if (score > 0.02 && (act !== 'haul' || HOLDING.on)) list.push({ act, score: score * (0.86 + 0.28 * whim(being, act.length * 13 + act.charCodeAt(0), now, 0.12)), who, thing, fruit, about });
     };
     // Alguém o chamou: responde.
     if (this.answers && now > this.answers) { this.answers = 0; if (!this.asleep) this.says ??= 'call'; }
@@ -451,6 +472,7 @@ export class Mind extends Leisure {
       // Encurralado, vira-se contra quem o encurrala, e não contra quem está passando. E quem é grande não liga para o miúdo.
       const pressed = (this.cornered > 1 || (this.trapped === 1 && t.gap < 44)) && t.threat > 0.2 && t.gap < 70 && (t.eyes > 0.35 || t.coming > 10);
       const matters = clamp(0.2 + (t.bulk / massOf(being)) * 1.6, 0.2, 1);
+      const truce = this.battle && badge.kind === being.kind && o !== captor ? 0.1 : 1;
       // O que já foi decidido entre os dois não se briga de novo tão cedo.
       const calm = now < t.settled ? 0.2 : 1;
       const reason = (aims && t.gap < 120 ? 0.42 * (0.5 + temper.brave * 0.8) : 0) + t.heat * (0.42 + temper.fierce * 0.66) + matters * max(0, -t.like - 0.34) * temper.fierce * 0.9 * awake * calm * (t.gap < 150 ? 1 : 0.35) + mine
@@ -458,10 +480,19 @@ export class Mind extends Leisure {
         + (t.called > 0.3 && t.like < 0.2 ? t.called * temper.loyal * temper.brave * 0.35 : 0);
       // Ganhou: quem vai embora, ou parece no fim e não ameaça mais, ele deixa ir. A briga era para isso.
       const won = aims ? 1 : t.yields ? 0.1 + temper.fierce * 0.25 : t.frail > 0.55 ? 0.25 : 1;
-      if (s.attacks.length || has(being.kind, 'spear')) put('fight', reason * won * (0.35 + t.odds * 1.15) * (0.55 + near * 0.45) * (pressed ? 1 : (1 - worn * 0.85) * (1 - max(0, -over) * 0.45)), t);
+      if (s.attacks.length || has(being.kind, 'spear')) put('fight', reason * won * (0.35 + t.odds * 1.15) * (0.55 + near * 0.45) * (pressed ? 1 : (1 - worn * 0.85) * (1 - max(0, -over) * 0.45)) * truce, t);
+
+      const { wary } = this;
+      if (wary?.id === badge.id) {
+        if (now > wary.until || t.gap > 210 || t.sure < 0.25 || (t.yields && t.gap > 90)) this.wary = null;
+        else {
+          if (aims && now - wary.since < 30) wary.until = max(wary.until, now + 3);
+          put(t.odds * (0.5 + temper.brave * 0.8) > 0.4 ? 'warn' : 'back', (0.5 + temper.fierce * 0.2) * truce, t);
+        }
+      }
 
       // Antes da briga, os dois se medem: quem se sente mais fraco cede, e ninguém se machuca.
-      const row = this.quarrel(t, scene);
+      const row = truce < 1 ? null : this.quarrel(t, scene);
       if (row) put('contest', row[1] * (this.feud?.id === badge.id ? 1.7 : 1) * awake ** 0.4, t, null, null, row[0]);
       if (this.cowed && this.cowed.id === badge.id) { if (now > this.cowed.until) this.cowed = null; else put('bow', 0.95, t); }
       else if (vassal(being.kind, badge.kind) && t.known < 9 && t.gap < 210 && awake > 0.25) put('bow', (1.3 - temper.brave * 0.8) * 0.95, t);
@@ -530,6 +561,7 @@ export class Mind extends Leisure {
       const chosen = !kin && this.chosen(t);
       if (leads || chosen || badge.id === being.parent) put('follow', temper.loyal * (0.12 + smooth(50, 210, t.gap) * 0.7) + (chosen ? 0.24 + t.like * 0.1 : 0), t);
     }
+    if (this.rethink) { this.rethink = false; this.depart(scene); }
     if (being.errand && being.errand.at < now) put('travel', (being.sated || this.led ? 0.62 : 0.34 + awake * 0.2 + drive * 0.12) * (suitor > 0.12 ? 0.3 : 1));
     // Com fome, quem caça sai procurando; com a presa à vista, para de passear.
     const stroll = list.find((o) => o.act === 'roam');
@@ -748,6 +780,10 @@ export class Mind extends Leisure {
         }
         const { haunt } = this.spot;
         const d = hypot(haunt.x - me.x, haunt.y - me.y);
+        if (intent.act === 'travel') {
+          this.trudge(dt, d, now);
+          if (!being.errand) { this.spot = null; this.rest(scene, dt); break; }
+        }
         if (rooted) intent.to = null;
         else if (d > 24) this.go(haunt.x, haunt.y, intent.act === 'shelter' ? 0.55 : intent.act === 'travel' ? 0.35 : 0.05 + whim(being, 21, now, 0.2) * 0.22);
         else {

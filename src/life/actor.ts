@@ -304,7 +304,6 @@ export class Actor implements Dweller {
 
     this.toil(dt);
     this.ailing(dt);
-    stage.drip(this, being, dt);
     if (!this.hot) mend(being, this.full, dt, mind.asleep ? 160 : 420);
 
     this.sync(dt);
@@ -356,7 +355,7 @@ export class Actor implements Dweller {
     this.chew = 0.42 + stage.random() * 0.4;
     this.noise = max(this.noise, 0.3);
     stage.fx.sound('chew', this.x, this.y, 0.3, clamp(1.4 - this.mass * 0.04, 0.55, 1.4));
-    stage.dust.spark(clamp(rig.mouth.x, prey.x - prey.half, prey.x + prey.half), prey.y, 3, 46, -PI / 2, 1, '#a8323a');
+    stage.dust.spark(clamp(rig.mouth.x, prey.x - prey.half, prey.x + prey.half), prey.y, 3, 46, -PI / 2, 1, crumbs({ type: 'meat', from: prey.being.kind, food: 1 }));
   }
 
   /** As viradas de saúde e as fisgadas aparecem no corpo inteiro: o que escorre, o que ronca, o alívio de quem melhora. */
@@ -368,7 +367,6 @@ export class Actor implements Dweller {
     const beat = pulse.step(dt, this.signs, stage.random);
     const k = clamp(this.mass / 12, 0.1, 1);
     if (beat === 'hurt') {
-      dust.spark(this.x, this.y, 4 + Math.round(k * 8), 60, -PI / 2, 1.4, bloodOf(being)[0]);
       if (body.mode === 'ground') this.reel = max(this.reel, 0.35);
       this.say('hurt');
     } else if (beat === 'better') {
@@ -379,7 +377,6 @@ export class Actor implements Dweller {
       fx.sound('purr', this.x, this.y, 0.1 + k * 0.14, clamp(0.72 - k * 0.3, 0.4, 0.75));
       if (ribbed(being)) dust.spark(rig.mouth.x, rig.mouth.y + 2, 2, 10, PI / 2, 0.5, '#cfe6ee');
     } else if (beat === 'ache') {
-      dust.spark(this.x, this.y + this.tall * 0.1, 2, 20, PI / 2, 0.8, bloodOf(being)[0]);
       if (!asleep && being.kind !== 'penguin' && stage.random() < 0.6) fx.sound('wheeze', this.x, this.y, 0.08 + k * 0.1, clamp(1.35 - k * 0.6, 0.6, 1.4));
     }
     this.relief = max(0, this.relief - dt);
@@ -516,6 +513,8 @@ export class Actor implements Dweller {
   }
   protected near(exit: Haunt) {
     const [dx, dy] = [abs(exit.x - this.x), abs(exit.y - this.foot)];
+    // Num buraco do teto ou do chão, vale a boca inteira: quem vai pela parede dele já chegou.
+    if (exit.kind === 'door' && exit.x > 10 && exit.x < this.stage.land.width - 10) return dx < exit.wide / 2 + 14 + this.half && dy < 34 + this.half;
     return exit.kind === 'burrow' ? dx < 14 && dy < 16 : dx < 18 + this.half && dy < 34 + this.half;
   }
 
@@ -535,6 +534,7 @@ export class Actor implements Dweller {
     const [dx, dy] = [o.x - this.x, o.y - this.y];
     let best: Attack | null = null;
     let top = 0;
+    let crossed = false;
     for (const a of this.attacks) {
       if (a.in ? !a.in.includes(body.mode) : body.mode === 'climb') continue;
       if (gap < a.near * 0.9 || gap > this.reach(a)) continue;
@@ -544,13 +544,32 @@ export class Actor implements Dweller {
       if (a.kind === 'leap' && (dy < -90 || body.tunnel === false && body.mode === 'swim')) continue;
       if (a.kind === 'dive' && dy < 6) continue;
       if (a.by === 'shot' && !stage.clear(this.x, this.y, o.x, o.y)) continue;
+      if (this.crowds(a, o)) { crossed = true; continue; }
       const harm = lame(this.being, a);
       const score = a.odds * (0.55 + stage.random() * 0.9) * (harm === BROKEN ? 0.25 : harm === HURT ? 0.75 : 1);
       if (score > top) [best, top] = [a, score];
     }
-    if (!best) return;
+    if (!best) { if (crossed) { this.cool = 0.25; this.mind.crossed(stage.time); } return; }
     this.swing = { attack: best, phase: 'warn', age: 0, time: warning(stage.random), angle: Math.atan2(dy, dx), at: o, done: new Set(), shots: 0, landed: false, x: this.x, y: this.y };
     if (body.tunnel) this.surface(o);
+  }
+
+  /** Com este golpe, pegaria um dos seus: na linha do tiro ou da investida, ou perto demais da pancada no chão. */
+  private crowds(a: Attack, o: Life): boolean {
+    const shot = a.by === 'shot';
+    const quake = a.by === 'ground';
+    if (!shot && !quake && a.kind !== 'charge' && a.kind !== 'leap' && a.kind !== 'dive') return false;
+    const [dx, dy] = [o.x - this.x, o.y - this.y];
+    const d = hypot(dx, dy) || 1;
+    for (const l of this.stage.lives) {
+      if (l === this || l === o || l === this.rider || l === this.steed || !this.mind.spares(l)) continue;
+      const [ox, oy] = [l.x - this.x, l.y - this.y];
+      if (quake) { if (hypot(ox - sign(dx) * 10, oy) < a.r * (0.5 + 0.5 * this.being.size) + l.half) return true; continue; }
+      const along = (ox * dx + oy * dy) / d;
+      // O tiro que erra segue adiante: conta também quem está logo atrás do alvo.
+      if (along > 0 && along < d + (shot ? 36 : 0) && abs(ox * dy - oy * dx) / d < l.tall / 2 + (shot ? 7 : 2)) return true;
+    }
+    return false;
   }
 
   protected strike(dt: number) {
@@ -573,6 +592,8 @@ export class Actor implements Dweller {
       // O outro já ia embora, e a briga era só para isso: o golpe fica na ameaça.
       const { act } = this.mind.intent;
       if (act !== 'hunt' && act !== 'stalk' && act !== 'ambush' && this.mind.tracks.get(o.badge.id)?.yields && gapOf(this, o) > 8) { this.swing = null; this.cool = 0.8; return; }
+      // Alguém dos seus entrou na frente durante o aviso: segura o golpe.
+      if (this.crowds(a, o)) { this.swing = null; this.cool = 0.3; this.mind.crossed(stage.time); return; }
       w.phase = 'act';
       w.age = 0;
       w.time = a.act;
@@ -659,7 +680,7 @@ export class Actor implements Dweller {
     for (const l of stage.lives) {
       if (l === this || l.dead || w.done.has(l) || abs(l.x - this.x) > 220) continue;
       // Entre os do bando, um sai da frente do outro.
-      if (l === this.rider || l === this.steed || (l !== w.at && being.pack && l.badge.clan === being.pack)) continue;
+      if (l === this.rider || l === this.steed || (l !== w.at && this.mind.spares(l))) continue;
       const zones = l.zones();
       let part: Zone | null = null;
       for (const q of spots) for (const z of zones) if (!part && q.x0 < z.x1 && q.x1 > z.x0 && q.y0 < z.y1 && q.y1 > z.y0) part = z;
@@ -703,7 +724,7 @@ export class Actor implements Dweller {
     this.noise = 1;
     for (const s of [-1, 1]) stage.dust.burst(x + s * r * 0.4, y, 9, 60 + r * 1.6, s);
     for (const l of stage.lives) {
-      if (l === this || l.dead || abs(l.x - x) > r + l.half || abs(l.foot - y) > 12 || l.mode !== 'ground' || (being.pack && l.badge.clan === being.pack && l !== w.at)) continue;
+      if (l === this || l.dead || abs(l.x - x) > r + l.half || abs(l.foot - y) > 12 || l.mode !== 'ground' || (l !== w.at && this.mind.spares(l))) continue;
       const did = l.take({ from: this, hurt: hurtOf(being, a), x: l.x, y: l.foot - 3, angle: l.x < x ? PI + 0.9 : -0.9, push: a.push, how: 'quake', kind: a.kind });
       if (did === 'hit') { w.landed = true; stage.fought(this, l); }
     }

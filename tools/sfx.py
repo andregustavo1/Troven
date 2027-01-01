@@ -45,6 +45,9 @@ SFX = {
     'stick': (-19, [[L(K + 'chop.ogg', 0), L(C + 'wood_hit_03.ogg', -3), L(WET % n, -6, .01, 1.1, .2)] for n in (4, 7)]),
     'drop': (-23, [[L(C + 'wood_hit_01.ogg', 0), L(C + 'metal_hit_06.ogg', -5, .02), L(B + 'wood_02.ogg', -4, .13, .9)]]),
     'pickup': (-21, [[L(R + 'battle/sword-unsheathe4.wav', 0, 0, 1.1, .35), L(K + 'metalLatch.ogg', -3)], [L(R + 'battle/sword-unsheathe2.wav', 0, 0, 1.1, .35), L(K + 'metalLatch.ogg', -3)]]),
+    # Coisas que não são lança: a fruta que se solta do pé, e o que vai para a mão ou para a bolsa de couro
+    'pluck': (-29, [[L(A + 'plop_02.ogg', 0, 0, 1.05, .2), L(K + 'cloth4.ogg', -7, .03, 1.2, .18)], [L(A + 'plop_01.ogg', 0, 0, 1.05, .2), L(K + 'cloth4.ogg', -7, .03, 1.3, .18)]]),
+    'stash': (-30, [[L(K + f'handleSmallLeather{n}.ogg', 0, 0, 1.1, .32)] for n in ('', '2')]),
     # Golpes
     'hit': (-17, [[L(PUNCH % p, 0), L(WET % w, -3, 0, 1, .3), L(C + 'hit_08.ogg', -4)] for p, w in ((10, 4), (23, 7), (15, 1))]),
     'critical': (-14, [[L(PUNCH % 31, 0), L(SHIELD % 8, -1, 0, .8), L(ICE % '', -5), L('ding/ding.4.ogg', -6, 0, 1.2, .6)]]),

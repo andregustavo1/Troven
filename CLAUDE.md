@@ -34,7 +34,10 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 
 - O parry saiu do jogo por enquanto, a pedido do usuário, para todos os pinguins; o código continua em `src/combat.ts`. As regras do parry abaixo só valem se
   ele voltar. No lugar dele há o botão secundário: um toque guarda a lança nas costas (ou a traz de volta), segurar larga no chão o que está na mão.
-  Com comida na mão, um toque já larga.
+  Com comida na mão, um toque já larga. Pegou algo, a lança vai para as costas e só volta com um toque de mão vazia (`Being.slung`).
+- Agarrar cadáver ou criatura está arquivado para todos (decisão do usuário): `HOLDING.on`, em `src/life/grip.ts`. O código e os testes ficam.
+- Mundo novo: último botão da pausa, com confirmação. Nunca apagar o mundo do usuário sozinho.
+- Fim do mundo (decisão do usuário): lado sem passagem é paredão inteiro (`seal`, em `src/world/build.ts`), e a câmera passa um pouco da beira (`RIM`).
 - Comida é item (decisão do usuário): o botão principal pega a fruta ou arranca um pedaço do cadáver, e outro toque come; segurar diante de alguém dá. Apodrece.
   Ninguém come de barriga cheia. Nada em que se sobe flutua: ou pende da rocha, ou é planta que nasce do chão (`Vine.root`).
 
@@ -55,8 +58,8 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - O dano da lança vem da velocidade do encontro, na direção do golpe e na hora do acerto, com ×1,5 no ponto fraco (`src/damage.ts`). "Ponto fraco", não "cabeça": na maioria é a cabeça, mas cada inimigo define o seu.
 - Na luta, o dano nunca aparece em números: só na pausa, no tranco, nas partículas e no som.
 - Ninguém tem barra de vida (decisão do usuário). Quem está morrendo se reconhece pelo corpo e pelo jeito de agir (`ebb`, em `src/life/being.ts`): curva-se,
-  cambaleia, para para respirar, pinga, evita briga. Os outros bichos só têm esses mesmos sinais para saber uns dos outros.
-- Saúde e fome se veem no corpo de todos, em degraus, cada uma do seu jeito (`src/life/signs.ts`): ferida é aberta e molhada (cortes, pingos, fisgada); fome é seca
+  cambaleia, para para respirar, evita briga. Os outros bichos só têm esses mesmos sinais para saber uns dos outros.
+- Saúde e fome se veem no corpo de todos, em degraus, cada uma do seu jeito (`src/life/signs.ts`): ferida é marca no corpo (cortes, arranhões, fisgada), sem sangue pingando nem espirrando (decisão do usuário: menos gore); fome é seca
   (corpo fino, costelas, cor sem viço, barriga que ronca). `Ink.ail` marca qualquer desenho: bicho novo já ganha os sinais. Sem X nos olhos.
 - Atordoado, o inimigo mostra três estrelas em volta da cabeça.
 - O aviso de todo golpe inimigo é sorteado a cada vez, de 0,45 a 0,7 s reais (`src/pace.ts`), para não dar para decorar o ritmo. A pose aparece inteira logo no começo, e é o único aviso: sem brilho nem outro sinal da hora do golpe.

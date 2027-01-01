@@ -4,7 +4,7 @@ import { SPECIES } from './species';
 
 /**
  * O que o corpo mostra de como ele está, igual para todos. Ferida e fome têm cada uma o seu jeito, para não se confundirem:
- * a ferida é aberta e molhada (cortes, pingos, mancar, gemer); a fome é seca e funda (corpo fino, costelas, cor sem viço,
+ * a ferida é um corte que fica no corpo (sem sangue pingando: decisão do usuário), mancar e gemer; a fome é seca e funda (corpo fino, costelas, cor sem viço,
  * boca que pinga, barriga que ronca, tremor). As duas crescem aos poucos, e cada virada tem o seu momento.
  */
 export interface Signs {
@@ -23,10 +23,10 @@ export const goreOf = (b: Being) => clamp((0.9 - b.life / fullLife(b)) / 0.78);
 export const gauntOf = (b: Being) => clamp((0.45 - fed(b)) / 0.42);
 export const signsOf = (b: Being): Signs => ({ gore: goreOf(b), gaunt: gauntOf(b), ebb: ebb(b), lack: lack(b) });
 
-/** De que é feito o que escorre: a cor viva e a funda. Pedra racha, luz se abre em escuro. */
+/** De que cor é a ferida: a beira e o fundo. Pedra racha, luz se abre em escuro. */
 export function bloodOf(b: Being): readonly [string, string] {
   const { made, tone } = SPECIES[b.kind];
-  if (made === 'meat' || made === 'fish') return ['#e0485a', '#5e0f22'];
+  if (made === 'meat' || made === 'fish') return ['#b04a56', '#4e1420'];
   if (made === 'bug') return ['#d8e860', '#3c4a12'];
   if (made === 'plant' || made === 'fruit') return ['#f0c860', '#4a3212'];
   if (made === 'light') return ['#1a1430', '#0a0714'];

@@ -330,8 +330,8 @@ export class Ink {
           this.mark(x + k * slant * 0.7, y + dy + k, a.blood[0]);
           this.mark(x + k * slant * 0.7 + 1, y + dy + k, a.blood[1]);
         }
-        // Os fundos escorrem.
-        if (gore > 0.55 && i % 2 === 0) for (let k = 0; k < 2 + gore * 4 * min(2, size); k++) this.mark(x + (long - 1) * slant * 0.7, y + dy + long + k, a.blood[k & 1]!);
+        // Os fundos se abrem no meio.
+        if (gore > 0.55 && i % 2 === 0) this.mark(x + (long >> 1) * slant * 0.7 - slant, y + dy + (long >> 1), a.blood[1]);
       }
     }
     // Sem forças, a pálpebra pesa: o olho aceso perde a linha de cima.

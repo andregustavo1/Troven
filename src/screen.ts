@@ -13,6 +13,8 @@ import type { Rgb, Sky } from './world/sky';
 /** Lado da célula de luz, em pixels: o mesmo do pontilhado. */
 const CELL = 4;
 const LEVELS = 9;
+/** Quanto do paredão se vê depois da beira da sala, no lado em que o mundo acaba. */
+export const RIM = 22;
 const BAYER = Float32Array.from({ length: 16 }, (_, i) => (dither(i & 3, i >> 2) - 1 / 32) * 0.8);
 const WHITE = pack('#ffffff');
 
@@ -86,6 +88,12 @@ export class Screen {
       }
       if (from) px.fill(void0, at, at + from);
       if (to < width) px.fill(void0, at + to, at + width);
+      // Nos lados, igual: no fim do mundo o paredão ainda se vê por um pedaço, e depois é só escuro.
+      for (const [c0, c1, edge] of [[Math.max(0, from - RIM), from, 0], [to, Math.min(width, to + RIM), pic.width - 1]] as const) for (let c = c0; c < c1; c++) {
+        const past = edge ? x + c - edge : -(x + c);
+        const v = pic.back[row * pic.width + (edge ? edge - past + 1 : past - 1)]!;
+        if (v >>> 24 === LIT) px[at + c] = blend(v, void0, past / RIM);
+      }
       px.set(pic.back.subarray(row * pic.width + x + from, row * pic.width + x + to), at + from);
     }
   }
@@ -307,13 +315,26 @@ export class Screen {
     if (force < 0.05 || weather === 'clear' || weather === 'cloud') return;
     const { roof, width, height } = this;
     if (weather === 'fog') {
-      const fog = this.pic.theme.sky[this.pic.theme.sky.length - 2]!;
+      // Da cor do céu desta hora: de noite, a neblina também é escura.
+      const base = this.pic.theme.sky[this.pic.theme.sky.length - 2]!;
+      const hue = (shift: number, k: number) => Math.min(255, ((base >>> shift) & 255) * k) << shift;
+      const fog = (0xff000000 | hue(0, sky.tint[0]) | hue(8, sky.tint[1]) | hue(16, sky.tint[2])) >>> 0;
+      const { cols, rows } = this.land;
+      const cell = (c: number, r: number) => this.pic.open[(r < 0 ? 0 : r >= rows ? rows - 1 : r) * cols + (c < 0 ? 0 : c >= cols ? cols - 1 : c)]!;
+      const open = (x: number, y: number) => {
+        const [fx, fy] = [x / T - 0.5, y / T - 0.5];
+        const [c, r] = [Math.floor(fx), Math.floor(fy)];
+        const [u, v] = [fx - c, fy - r];
+        return (cell(c, r) * (1 - u) + cell(c + 1, r) * u) * (1 - v) + (cell(c, r + 1) * (1 - u) + cell(c + 1, r + 1) * u) * v;
+      };
       for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
         const [wx, wy] = [x + this.x, y + this.y];
-        const c = Math.max(0, Math.min(this.land.cols - 1, (wx / T) | 0));
-        const r = Math.max(0, Math.min(this.land.rows - 1, (wy / T) | 0));
-        const thick = this.pic.open[r * this.land.cols + c]! * force * (0.12 + 0.5 * wave(wx / 60 + time * 0.16 + wy / 90, 3) * wave(wy / 26 + wave(wx / 45 - time * 0.1, 8), 4));
-        if (thick > dither(wx, wy) * 0.5) this.px[y * width + x] = blend(this.px[y * width + x]!, fog, 0.34);
+        const air = open(wx, wy) * force;
+        if (air < 0.05) continue;
+        const thick = air * (0.14 + 0.62 * wave(wx / 60 + time * 0.16 + wy / 90, 3) * wave(wy / 26 + wave(wx / 45 - time * 0.1, 8), 4));
+        // Véus lisos, um por cima do outro. Só a beira de cada um é pontilhada, e de leve: pontos fortes viravam uma rede na tela.
+        const veil = Math.min(6, Math.floor(thick * 11 + dither(wx, wy) * 0.7));
+        if (veil > 0) this.px[y * width + x] = blend(this.px[y * width + x]!, fog, veil * 0.075);
       }
       return;
     }
