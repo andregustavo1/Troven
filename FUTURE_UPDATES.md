@@ -1,0 +1,253 @@
+# Próximas atualizações
+
+O que vem pela frente no Troven, na ordem em que deve sair. **Nada daqui está no jogo ainda.** O que já foi feito está no `PLANO.md`
+e no `VERSOES.md`. Quando uma parte for publicada, ela sai daqui e vira uma seção no `PLANO.md`.
+
+Em cada assunto, **Decidido** é do usuário. **Nosso** é detalhe ou sugestão nossa: pode mudar, e ele pode recusar.
+Este arquivo não tem segredos: o que o usuário quer descobrir jogando fica só nas páginas de segredos.
+
+| Ordem | Atualização | Situação |
+|---|---|---|
+| 1 | [Armas: pontas, almas e lendárias](#1-armas-pontas-almas-e-lendárias) | planejada, sai toda de uma vez |
+| 2 | [Exploração, parte 1: karma, mundo mais vivo, caçadas e gigantes](#parte-1-karma-mundo-mais-vivo-caçadas-e-gigantes) | planejada |
+| 3 | [Exploração, parte 2: segredos, trocas e lanternas vivas](#parte-2-segredos-trocas-e-lanternas-vivas) | ideias fechadas, falta detalhar |
+| 4 | [Exploração, parte 3: os dois deuses](#parte-3-os-dois-deuses) | ideias fechadas, falta detalhar |
+
+---
+
+# 1. Armas: pontas, almas e lendárias
+
+Tudo sai de uma vez, na mesma versão.
+
+## Lança comum
+
+**Decidido**
+- O **cabo** é o peso e o ritmo. A **ponta** é o que acontece quando acerta:
+
+| Ponta | O que faz |
+|---|---|
+| **Cortar** | quebra partes do corpo mais rápido |
+| **Esmagar** | tonteia mais fácil e empurra mais |
+| **Fisgar** | crava no arremesso e atrasa o bicho |
+
+- Perfurar foi recusada.
+
+**Nosso**
+- As três pontas dão o mesmo dano: muda só o efeito.
+- Os outros pinguins de lança têm os mesmos efeitos.
+- Material comum continua sem queimar nem congelar.
+
+## Lança lendária
+
+**Decidido**
+- Dá o **dobro do dano** de uma comum do mesmo peso, e só isso. A ponta também corta, esmaga ou fisga. Um poder em cada peça foi recusado.
+- **Cada apex deixa dois materiais lendários:** um para o cabo e outro para a ponta da sua lança. O do rei dos pinguins faz a lança dele.
+- **Peça lendária só se une a peça lendária**, de qualquer apex.
+- A lança se desmonta com a **resina especial**, e as peças voltam.
+- Materiais e armas lendários têm um efeito diferente no chão e **borda dourada na bolsa**.
+
+**Nosso**
+- No chão, um brilho dourado que sobe devagar. O círculo do item na mão muda de cor, para o dourado significar só lendário.
+- Peça lendária nunca se destrói, porque só existe uma de cada.
+- O rei passa a deixar as duas peças no lugar da lança pronta que deixa hoje.
+
+## Almas
+
+**Decidido**
+- São materiais lendários, mas não vão na lança: **o jogador as consome**.
+- Cada uma dá uma habilidade, conforme o seu apex, que **dura mesmo depois da morte** e **só vale para o jogador**. É uma exceção, a pedido, à regra de que ele é só mais um animal: os apex são fortes, e o pinguim, fraco.
+- As habilidades são roubadas e fora da caixa, e **se somam sem limite**: é assim que o jogador sai de presa para o topo da cadeia alimentar.
+
+| Alma | Habilidade |
+|---|---|
+| **Spear Master** (*nosso:* o Spearkin, `zagaia`) | Lança infinita: arremessa a que segura sem ficar sem ela. Não duplica: as que caem ou acertam se desintegram depois de um tempo. |
+| **Skraev** | O tempo passa mais devagar quando o jogador acerta o alvo. |
+| **Todas as outras, também as dos reis** | O agente que fizer a atualização inventa. O usuário só descobre jogando: **nunca contar a ele**, nem escrever aqui. |
+
+- **Quadrado ao lado da bolsa**, que aparece depois da primeira alma consumida. Aberto, mostra as que se tem, cada uma com uma descrição bem breve, em inglês, que dá o clima e não entrega o que ela faz. É uma exceção, a pedido, à regra de ícones em vez de palavras.
+
+**Nosso**
+- Só "mundo novo" apaga as habilidades.
+
+## O novo rei
+
+**Decidido**
+- Quem consome a alma de um **rei declarado** (o dos pinguins ou o Urso Rei) vira o novo rei para os da mesma espécie. É consequência de ter a alma, além da habilidade dela.
+- Eles o veneram, cumprimentam e **nunca mais o atacam**, nem atacados. Se percebem a intenção de matar, fogem.
+- Não vale para apex sem reino, como o Alpha Dragon: os dragões são várias espécies.
+
+---
+
+# 2. Atualização da exploração
+
+Sai em três partes. Karma e mundo mais vivo saem juntos, primeiro (decisão do usuário).
+
+## Parte 1: karma, mundo mais vivo, caçadas e gigantes
+
+*Nosso:* as caçadas longas e os gigantes entram nesta parte, porque mexem nas mesmas cabeças, nos mesmos caminhos e na mesma medição de população.
+
+- [ ] Karma
+- [ ] Caçadas mais longas
+- [ ] Todos os gigantes se curvam
+- [ ] Menos aglomeração
+- [ ] Mais bichos que comem fruta
+- [ ] Amizade entre bonecos de neve e slugpenguins
+- [ ] Cenário que reage
+
+### Karma (só do jogador)
+
+**Decidido**
+- Vai até 7 e **começa em 3**: enche-se matando.
+
+| O que acontece | Karma |
+|---|---|
+| Matar um predador, mesmo debilitado | ganha 1 |
+| Matar um apex | vai ao máximo |
+| Matar presa, pacífico ou frágil por natureza | nada |
+| Morrer, seja como for, até para uma presa | perde 1 |
+| Morrer com o último ponto | é o fim |
+
+- No fim, resta **recomeçar** ou ver o mundo como **espectador**, só nas áreas já abertas.
+- Ao morrer, uma **animação do karma descendo**, inspirada em Rain World.
+- Os itens continuam ficando no lugar da morte. O karma é a única consequência nova.
+
+**Nosso**
+- O karma é de quem dá o golpe final. Filhote e pinguim comum não dão nada.
+- "Predador" é fixo por espécie (quem caça outros bichos para viver), definido num lugar só do código, depois de mudar as dietas.
+- Nenhuma cabeça lê o karma.
+- Aparece só ao ganhar, ao morrer, na pausa e, mais tarde, nas portas dos deuses. Sem número nem texto: um símbolo nosso, com estados fáceis de distinguir, sem copiar os de Rain World.
+- Ao ganhar, a mesma animação sobe, curta, sem parar a luta; a de um apex é especial.
+- Espectador não tem corpo, ninguém o percebe e ele não mexe em nada. O mundo continua andando. Pode recomeçar pela pausa, sempre com confirmação: o mundo nunca se apaga sozinho.
+- Karma e fim de jogo vão no mundo guardado e na nuvem. Mundo que já existe continua, com karma 3, sem aumentar `ERA`.
+
+### Caçadas mais longas
+
+**Decidido**
+- Hoje os predadores desistem muito rápido. Eles devem **caçar como em Rain World**, seguindo a presa de uma sala para outra.
+
+**Por que desistem hoje**
+- O interesse (`bored`, em `src/life/mind.ts`) se gasta em poucos segundos de perseguição, e também a cada caminho que falha.
+- Só passa de sala quem viu por onde a presa saiu, e ainda assim por sorteio (`lost`).
+- Do outro lado, a caça recomeça do zero: se não vê a presa logo, esquece.
+
+**Nosso**
+- A caçada vira um **compromisso**: o caçador guarda quem persegue, onde o viu por último e para onde ele ia, e isso vale por várias salas, não só na primeira porta.
+- Perdeu de vista, **procura**: vai até o último lugar, fareja, olha em volta, escuta, confere esconderijos e saídas. Só depois de procurar é que larga.
+- Segue pelo que percebe: visão, barulho e cheiro. **Pegada não:** caçador seguir pegada foi recusado pelo usuário.
+- **Cada espécie caça do seu jeito:** quem corre cansa e volta a alcançar; quem espreita segue de longe e espera; bando cerca e corta o caminho; quem é preso ao seu território para na divisa.
+- O quanto insiste depende da fome, do temperamento, de quanto já feriu a presa e do que já gastou nela. Presa ferida vale mais insistência.
+- **Desistir continua existindo, com motivo que se vê:** cansaço, ferida, presa num lugar aonde não chega, rival mais forte, filhote em perigo ou comida mais fácil no caminho.
+- A presa precisa ter resposta: despistar quebrando a linha de visão, subir, entrar em túnel, nadar, ficar quieta no escuro, largar comida.
+- Vale igual entre os bichos e contra o jogador: nenhuma cabeça sabe quem ele é. Ao entrar numa sala fugindo, o caçador chega alguns instantes depois, pela mesma porta, sem surgir de repente.
+- Funciona perto (`Stage`) e longe (`Field`), e uma caçada pode passar de um para o outro no meio.
+- **Riscos:** mais mortes podem extinguir espécies, e o jogador pode nunca ter descanso. Medir duas semanas de mundo, antes e depois, junto com a mudança da aglomeração.
+- Testes: seguir por três salas ou mais, procurar antes de largar, desistir por cada motivo, o mesmo perto e longe, e presa que consegue despistar.
+
+### Todos os gigantes se curvam
+
+**Decidido**
+- Num teto baixo, o gigante **se abaixa e passa devagar, com esforço visível**, e fica vulnerável ali.
+- Há um **aperto máximo**: em lugar difícil demais ele não entra. Mede-se pelo tamanho de verdade, e, se travar, desiste e tenta outro caminho.
+- O protótipo saiu na 4.4, num gigante só, o sem-rosto. Agora **vale para todos os bichos grandes**.
+
+**Nosso**
+- *Quem entra:* todo bicho de chão cujo desenho em pé é bem mais alto que o espaço que o caminho lhe reserva (`legs.tall`). Sai de medir o desenho de cada espécie, e não só do nome "grande". Conferir à parte os que voam ou se penduram e também andam.
+- *O que já existe e serve a todos:* o caminho que evita aperto e lugar sem volta (`stand`, em `legs`; `free` e `loop`, em `src/nav.ts`), recuar quando entala (`retreat`, em `src/life/body.ts`), curvar-se antes do teto, andar devagar e perder os golpes pesados (`duck` e `pick`, em `src/life/actor.ts`).
+- *O que falta em cada um:* a **sua pose curvada** (`Puppet.bow`), com o jeito daquele corpo. Quem tem quatro patas se agacha e arrasta a barriga; quem tem pescoço longo o recolhe; quem tem chifres os deita para trás.
+- O desenho inteiro precisa caber no vão, em qualquer tamanho do indivíduo, virando de lado e andando. A pose não pode parecer o aviso do golpe nem a submissão.
+- Desenho aprovado (lobos, ursos, Skraev, Alpha Dragon) não se refaz: só se dobra o que já existe.
+- Quais golpes sobram a quem está curvado depende do corpo: quem só tem golpes pesados precisa de um possível ali, ou de preferir fugir.
+- Depois: refazer os lugares (`LUGARES=1 npm test -- places`), medir quantas viagens travam em cada espécie e conferir se todas ainda circulam pela sua região. Se alguma ficar presa em poucas salas, alargar passagens.
+- Falta a aprovação do usuário para o jeito e a velocidade do protótipo, antes de levar aos outros.
+
+### Menos aglomeração
+
+**Decidido**
+- **Menos bichos amontoados**, com o mundo ainda vivo. Referência: Rain World, num mapa menor que o dele.
+
+**Medido** (três sementes, sem jogador): o mundo começa com uns 365 bichos em 116 salas e chega a uns 475 em dois dias; salas com 8 ou mais passam de 3 para umas 17.
+
+**Nosso**
+- Muitas salas vazias ou com um ou dois bichos, e encontro como acontecimento. Sala cheia, só de espécie de bando ou por um motivo: água, comida, migração.
+- Atacar as duas causas: o crescimento e o ajuntamento. Ninguém some nem renasce por ordem do sistema, e mundo já começado se acomoda sozinho.
+- O risco é a extinção: medir duas semanas, com sementes em paralelo.
+
+### Comida
+
+**Decidido**
+- **Nem todo bicho come carne:** alguns passam a comer e procurar fruta, com um pouco mais de fruta no mundo.
+- O boneco de neve só come fruta.
+
+**Nosso**
+- Escolher quem combina pelo corpo e pelo jeito. Alguns lembram do pé, disputam e defendem. Quais mudaram não se conta ao usuário.
+- Precisa haver fruta onde o boneco de neve mora. O aumento não pode deixar o jogo fácil. Apex não muda de dieta.
+
+### Bonecos de neve e slugpenguins
+
+**Decidido**
+- São **melhores amigos**, de verdade. O rei chega a defender os que estão em perigo.
+
+**Nosso**
+- Procuram-se, cumprimentam-se, descansam e brincam juntos, dividem comida e sentem a morte um do outro. Nunca se caçam nem se atacam, e um defende o outro.
+- Vale para o jogador como para qualquer pinguim. Quem os ataca perde a amizade daquele grupo.
+
+### Cenário que reage
+
+**Decidido**
+- **Pegadas** na neve, na lama e na areia.
+- **Marcas** de garra, lança, fogo e laser depois das lutas.
+- **Plantas que se fecham** quando alguém chega (já desenhadas, falta ligar).
+- **Mato que balança** quando alguém passa.
+- **Lugares que mudam** com o clima e o tempo.
+- Mais detalhes de personalidade no mundo.
+- Caçador não segue pegada.
+
+**Nosso**
+- Cada pegada tem a forma e o peso do bicho, e cada marca fica onde o golpe pegou. Nada de sangue.
+- Somem com o tempo; chuva, vento e neve apagam antes. Nenhum bicho as lê.
+- Sala em que houve luta longe do jogador mostra marcas dela.
+- Poças, água congelada, neve que acumula e derrete, terra rachada, flores de uma hora certa: só visual, sem mexer no terreno.
+- Limite de marcas por sala, para o iPhone não perder fluidez nem o mundo guardado inchar.
+
+## Parte 2: segredos, trocas e lanternas vivas
+
+- [ ] Segredos, quebra-cabeças e portas
+- [ ] Ruínas com vestígios
+- [ ] Trocas
+- [ ] Lanternas vivas
+
+**Decidido**
+- **Segredos, quebra-cabeças e portas** que se abrem com itens específicos.
+- **Ruínas com vestígios** do que aconteceu.
+- **Trocas com algumas espécies**, sistema completo.
+- **Lanternas vivas**, de 5 a 10 variações: seguem o dono, o reconhecem e ocupam o lugar da lanterna.
+
+**Nosso**
+- As ruínas contam tudo pelo cenário, sem texto.
+- Sete variações de lanterna viva. Ao morrer o dono, ela espera junto do corpo.
+- Soluções, lugares e espécies que trocam são descoberta do jogador: escrever só nas páginas de segredos.
+
+## Parte 3: os dois deuses
+
+- [ ] O do bem e a sua região
+- [ ] O oni e a sua região
+- [ ] O caminho aberto pelo karma
+
+**Decidido**
+- **Apex Gods, um do bem (em cima) e um do mal (o oni, embaixo).** São só esses dois.
+- Cada um com região, salas e criaturas novas. Mantêm o equilíbrio entre os dois lados.
+- Podem ser mortos e são um pouco mais difíceis que os outros apex.
+- **O karma abre o caminho:** cheio, o do bem; baixo, o do oni.
+
+**Nosso**
+- Matar um deles desequilibra o mundo para o lado do outro.
+
+---
+
+# Ao fazer qualquer parte
+
+- Ler `CLAUDE.md`, `PLANO.md` e `ECOSSISTEMA.md` antes. Todo comportamento novo funciona perto e longe.
+- Uma atualização de cada vez, para dois agentes não mexerem nos mesmos arquivos.
+- Mudou briga, fome, caça ou nascimento: medir duas semanas de mundo, antes e depois.
+- Conferir no navegador, no tamanho do iPhone; testes, build e documentação no mesmo commit.
+- Ao terminar, contar por cima, sem surpresas, e dizer o que não foi testado.
