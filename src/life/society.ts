@@ -470,7 +470,7 @@ export abstract class Society extends Senses {
     }
     // A voz do bando: quem está só vai até ela.
     if (call.kind === 'here') {
-      if (being.pack && being.pack === badge.clan && !this.friends() && this.random() < 0.35 + being.temper.loyal * 0.5) { being.errand = { to: from, at: now + 0.5 + this.random() * 2 }; this.led = true; }
+      if (being.pack && being.pack === badge.clan && !this.me.crowned && !this.friends() && this.random() < 0.35 + being.temper.loyal * 0.5) { being.errand = { to: from, at: now + 0.5 + this.random() * 2 }; this.led = true; }
       return;
     }
     // O rugido do Alfa chama os dragões, e quem tem brio vai atrás dele.

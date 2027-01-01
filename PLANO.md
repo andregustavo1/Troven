@@ -478,3 +478,6 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 
 ### Versão 3.16: túnel sem querer (do usuário)
 - **Entrar em túnel tinha ficado fácil demais:** de longe, um toque para cima já entrava. *Nosso:* só encostado na boca e empurrando contra ela; para cima, só parado bem nela e segurando um pouco; para baixo deixou de entrar.
+
+### Versão 3.17: o rei lidera (do usuário)
+- **O rei não segue o jogador: ele é o líder e guia.** Seguia por amizade, como qualquer pinguim. *Nosso:* agora não segue ninguém; sai na frente, chama, e espera um pouco quem ficou para trás, seja do bando ou só amigo.
