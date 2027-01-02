@@ -386,6 +386,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - [ ] Luta lendária: o cérebro dos apex
 - [ ] De 2 a 3 habilidades especiais para cada apex
 - [ ] As três almas que caem do céu: caçador de dragões, caçador e predador
+- [ ] O corpo do apex vira paisagem
 - [ ] Aura mais impactante
 - [ ] Trilha de combate de cada apex
 - [ ] Virar o dono: herdar o terreno e os servos de um apex
@@ -437,6 +438,24 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - Parte quebrada pode tirar ou mudar uma habilidade. Quem é calmo só as usa se for atacado.
 - **Surpresa:** quais são fica só em `docs/segredos.md`. Não contar ao usuário.
 - **Cuidado:** apex mais fortes matam mais. Medir duas semanas de mundo, para não acabarem uns com os outros nem com as espécies em volta. Conferir cada habilidade dentro de sala apertada, na água e com a sala cheia no iPhone.
+
+## O corpo do apex vira paisagem
+
+**Decidido**
+- O apex morto **não some: vira um marco permanente** do lugar onde caiu, com ossos, terra, musgo, plantas crescendo e **bichos morando ali**. Inspirado em Shadow of the Colossus.
+- **Cada um reage de um jeito:** um perde a cor, de outro ficam só os ossos, e assim por diante.
+
+**Nosso**
+- **Aos poucos, em etapas,** ao longo de alguns dias do mundo: o corpo recém-caído, o que o tempo faz com ele, e o marco pronto. Ao voltar, o jogador vê a diferença.
+- **O fim de cada um nasce do que ele era:** pedra, gelo, brasa que esfria, madeira que brota, ossos limpos, cristal. Dois nunca acabam iguais. Quais são os fins é surpresa: só em `docs/segredos.md`.
+- **Continua sendo comida** enquanto há carne, com as regras de hoje. Quem o come deixa marcas, e o que sobra é o marco.
+- **Cadáver não se mexe** (regra de hoje): muda a cor e o que cresce nele, nunca a pose. O marco nasce exatamente de como ele caiu.
+- **Quem morre na água ou no ar:** o marco se forma onde o corpo assentou, no fundo ou boiando, como parte do lugar.
+- **Vira lugar de verdade:** sombra, esconderijo, toca para os pequenos, planta que dá fruta. Os bichos o escolhem pelas regras de sempre, e nada nasce ali por ordem do sistema.
+- **Nunca fecha um caminho:** não é chão nem parede, a menos que se confira que a sala continua passável para todos. Não tapa boca de túnel, passagem nem item caído.
+- **Vale para qualquer morte de apex,** por jogador, bicho ou fome, perto ou longe. Vale também para o rei e, na versão 9, para os dois deuses.
+- Aparece no mapa, na sala dele, só depois de visto. A região do Apex Predator (versão 9) usa os mesmos marcos.
+- **Guardar:** só quem, onde, a pose e o dia da morte; o resto se calcula. Testes: fechar e abrir o jogo em cada etapa, duas mortes na mesma sala e a sala cheia no iPhone.
 
 ## Almas que caem do céu
 
