@@ -63,6 +63,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 
 # 5.2 Diário dos deuses
 
+- [ ] Antes do diário: consertar o que o julgamento da 5.1 achou
 - [ ] O diário como item, escondido no castelo
 - [ ] O lugar dele ao lado da mochila
 - [ ] A página de cada dia
@@ -109,6 +110,17 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - As próximas versões escrevem nele: o esquadrão negro (8), os deuses e as portas (9), sempre depois de acontecer.
 - Testes: antes de achado não aparece; sobrevive à morte e ao fechar o app; mundo antigo o recebe uma vez só; nada não descoberto sai com nome; nada do futuro. Conferir a tela em iPhone pequeno e grande.
 - Ao publicar: atualizar a documentação, o `CLAUDE.md` e os segredos, com o lugar escolhido.
+
+## O que o julgamento da 5.1 achou
+
+*Nosso*, medido em lutas simuladas com os apex. Quais almas são, só em `docs/segredos.md`.
+
+- **Defeito:** com uma das almas, não dá para largar a própria lança: ela volta para a mão na hora. Largar de propósito precisa largar.
+- **Duas almas prendem qualquer apex para sempre**, repetindo um gesto simples. Ele não dá nem um golpe.
+- **Uma alma torna quase intocável quem fica parado**, sem apertar nada.
+- **Muitas acabam no mesmo efeito:** atordoar. A causa mudou, mas o resultado se repete.
+- **Falta decidir (usuário):** como resolver sem enfraquecer nenhuma. Sugestão: os apex aprendem. Preso de novo em seguida, ele se solta mais rápido a cada vez, e quem vê o golpe voltar para de bater e espera. A primeira vez continua com a força toda.
+- Os testes de hoje só conferem que cada alma faz algo uma vez. Faltam lutas inteiras, sozinhas e em trios, contra todos os apex.
 
 ---
 
