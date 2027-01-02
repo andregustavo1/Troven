@@ -63,6 +63,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - [ ] Pontas que cortam, esmagam e fisgam
 - [ ] Lanças lendárias
 - [ ] Almas e o novo rei
+- [ ] A forja no subsolo do castelo
 - [ ] Bote também em movimento
 
 Tudo sai de uma vez, na mesma versão.
@@ -81,7 +82,7 @@ Tudo sai de uma vez, na mesma versão.
 - Perfurar foi recusada.
 - **O peso é gosto do jogador:** leve e pesada dão quase o mesmo dano ao longo do tempo. As **pesadas ganham um pequeno bônus de dano**, porque nelas errar custa caro.
 - Os **outros pinguins** também têm os efeitos das pontas.
-- O ritmo das lanças pesadas está bom, e o tamanho das 17 lanças está aprovado: as peças lendárias seguem essa medida.
+- O ritmo das lanças pesadas está bom, e o tamanho das 17 lanças está aprovado.
 
 **Nosso**
 - *Conferido no código:* o dano e a espera crescem na mesma proporção do peso, e a espera conta desde o começo do golpe. Batendo sem parar, dá no mesmo. A pesada perde um pouco por andar mais devagar, já que o dano vem também da velocidade.
@@ -94,6 +95,8 @@ Tudo sai de uma vez, na mesma versão.
 
 **Decidido**
 - Dá o **dobro do dano** de uma comum do mesmo peso, e só isso. A ponta também corta, esmaga ou fisga. Um poder em cada peça foi recusado.
+- É **um pouco maior** que as lanças comuns.
+- **Os materiais lendários não vêm só dos apex.** Muito raramente, também se acham pela exploração, em **condições raras** e em **lugares difíceis e fora do convencional**.
 - **Cada apex deixa dois materiais lendários:** um para o cabo e outro para a ponta da sua lança. O do rei dos pinguins faz a lança dele.
 - **Peça lendária só se une a peça lendária**, de qualquer apex.
 - A lança se desmonta com a **resina especial**, e as peças voltam.
@@ -104,6 +107,12 @@ Tudo sai de uma vez, na mesma versão.
 **Nosso**
 - **A aura na arma:** um fio da mesma energia, na cor e no jeito do apex, que sobe do espeto na mão, nas costas, no arremesso e fincada. Com cabo de um e ponta de outro, cada parte tem a sua. É só para ver: não dá poder, não ilumina como lanterna nem encobre a ponta. Acompanha a aura nova dos apex, da versão 7.
 - No chão, um brilho dourado que sobe devagar. O círculo do item na mão muda de cor, para o dourado significar só lendário.
+- **Maior** é uns 10% a 15% em relação à comum do mesmo tipo. Como o golpe acerta até onde a ponta aparece, ela alcança um pouco mais. Conferir de novo o acerto e as paredes apertadas.
+- **Materiais lendários do mundo:** poucos, próprios, sem repetir os dos apex, e um só de cada. Sem apex de origem, a aura deles é dourada.
+- **Onde se acham:** o topo que só se alcança com bote e cipó, o fundo sem ar, dentro de uma toca de predador, atrás da lava, no que só a seca descobre ou a cheia alcança.
+- **Quando:** em horas que quase não se repetem, como um eclipse, a maior tempestade do ano ou depois de um terremoto. O lugar dá um sinal discreto para quem presta atenção.
+- Nenhum bicho comum deixa um, e nenhum fica no caminho normal. A maioria dos mundos termina sem o jogador achar todos. Uma criatura curiosa pode achar antes e carregá-lo.
+- Quais são, onde e quando é segredo: só nas páginas de segredos. Na versão 8, alguns vão para trás das portas.
 - O rei passa a deixar as duas peças no lugar da lança pronta que deixa hoje.
 
 ## Almas
@@ -169,6 +178,23 @@ Tudo sai de uma vez, na mesma versão.
 - Eles o veneram, cumprimentam e **nunca mais o atacam**, nem atacados. Se percebem a intenção de matar, fogem.
 - Não vale para apex sem reino, como o Alpha Dragon: os dragões são várias espécies.
 - Na versão 7, a ideia cresce: herda-se também o terreno e os servos de outros apex.
+
+## A forja no subsolo do castelo
+
+**Decidido**
+- O templo da forja **muda para o subsolo do castelo** dos slugpenguins.
+- É um **lugar sagrado**: se um pinguim vê outra espécie lá, **ameaça, expulsa ou até mata**.
+- **O rei prefere proteger o castelo e o templo**, que é o seu dever. Pode passear e caçar em outras salas, mas na maioria das vezes está por ali.
+
+**Nosso**
+- Mudam as duas salas de hoje, a entrada e a forja do último fogo, com o desenho aprovado. Desce-se de dentro do castelo, pela sala do trono. As passagens que ligavam o templo às cavernas de cristal se fecham ou viram outro caminho, sem isolar nenhuma sala.
+- **Passo a passo:** primeiro o aviso, no corpo e no "nutt"; depois cercam e empurram para fora; quem insiste ou ataca, eles matam. Nunca caçam quem já está saindo.
+- Vale para qualquer espécie, e a amizade pesa: um amigo é avisado com mais paciência, mas também precisa sair. Bicho amigo do jogador espera do lado de fora.
+- O jogador entra porque é slugpenguin. Briga ou matança lá dentro é ofensa grave para todos.
+- O rei faz ronda entre o trono e a forja, dorme por ali e, com fome, sai para caçar e volta. Longe, um pinguim toma o lugar dele na guarda.
+- **Sem rei**, a guarda enfraquece, e outro bicho pode acabar se instalando lá. O novo rei herda o lugar.
+- A forja fica mais perto de onde se nasce: o começo anda mais rápido. Se ficar fácil demais, a distância dos materiais é que aumenta.
+- Refazer `places` e `minis`, o mapa na tela e as rotas dos exploradores.
 
 ## Bote em movimento
 
@@ -385,7 +411,7 @@ Tudo sai de uma vez, na mesma versão.
 - **Mexe com o lugar:** poeira e folhas se agitam por onde ele passa, e no escuro o clarão chega antes dele.
 - **Acompanha a vida dele:** dormindo, baixa e lenta; ferido, falha e treme; incapacitado, quase se apaga; morto, recolhe-se na alma. É mais um sinal do corpo, sem barra.
 - **Continua sem avisar golpe:** não cresce, não pisca e não muda quando ele vai atacar. A pose é o único aviso, e a aura nunca a encobre.
-- A do deus da luz e a do oni são as maiores do jogo (versão 9).
+- A do deus da luz e a do deus das trevas são as maiores do jogo (versão 9).
 - Em pixel art, na mesma grade, sem borrão. Fica atrás do corpo, para o desenho continuar nítido.
 - Não muda a área de acerto.
 - **Cuidado:** num apex enorme, pode pesar no iPhone. Conferir em aparelho de verdade.
@@ -633,7 +659,7 @@ Tudo sai de uma vez, na mesma versão.
 
 - [ ] Os servos da luz e os das trevas
 - [ ] O deus do bem e a sua região
-- [ ] O oni e a sua região
+- [ ] O deus das trevas e a sua região
 - [ ] A barra escondida
 - [ ] Expansão do mapa, com regiões novas
 - [ ] As duas almas
@@ -641,7 +667,8 @@ Tudo sai de uma vez, na mesma versão.
 - [ ] A entrada dos dois deuses
 
 **Decidido**
-- **Dois Apex Gods:** o da luz, em cima, e o das trevas (o oni), embaixo. São só esses dois. Podem ser mortos e são um pouco mais difíceis que os outros apex.
+- **Dois Apex Gods:** o da luz, em cima, e o das trevas, embaixo. São só esses dois. Podem ser mortos e são um pouco mais difíceis que os outros apex.
+- **O deus das trevas não é mais um oni:** é **inspirado no Yveltal**, o Pokémon lendário da imagem que o usuário mandou.
 - Cada lado com região, salas e **cinco servos de conceitos diferentes**, mais o apex.
 - **Uma barra entre a luz e as trevas**, só do jogador, que começa **meio a meio**.
   - Só se mexe ao matar servos. A alma do servo entra sozinha no jogador e pesa na barra.
@@ -666,6 +693,13 @@ Tudo sai de uma vez, na mesma versão.
 - **Depois dos dois deuses mortos, o mundo continua**, sem tela de fim, com um **sinal permanente** do que o jogador fez.
 - **A abertura das portas é épica:** os karmas entram na porta, um a um, o portão se abre numa grande animação, e a sala inteira se ativa.
 
+**O corpo do deus das trevas** (da imagem; *nosso* no que difere dela)
+- Ave de rapina colossal em forma de Y: as duas asas e a cauda terminam iguais, em **mãos abertas com garras longas**, pretas por fora e vermelho-vivo por dentro, com veios mais claros.
+- Corpo preto e vermelho, garras e espinhos roxo-escuros, e um **colar e um penacho cinza-azulados** que sobem da nuca para trás. Cabeça pequena e afiada, bico curvo, olho claro. Pernas finas, com garras cinzentas.
+- **Inspirado, e não copiado:** a silhueta e as cores guiam, mas a cabeça, o penacho, as marcas e os movimentos são nossos, com nome próprio do Troven. O nome Pokémon não aparece no jogo.
+- Voa devagar e pesado, agarra com as asas como se fossem mãos, pendura-se pela cauda e se fecha nas asas para dormir.
+- Pixel art na grade do jogo, com a área de acerto igual ao desenho. Refazer do zero, sem usar a imagem, que é um gráfico de bordado de outra pessoa.
+
 **Nosso**
 - No meio a meio exato, nenhuma das duas funciona. Mudar de lado leva várias mortes, para a escolha ter peso, e os extremos têm limite, para sempre dar para voltar.
 - A barra não cai ao morrer, e volta ao meio só no mundo novo.
@@ -682,7 +716,7 @@ Tudo sai de uma vez, na mesma versão.
 - **A entrada do deus,** uns 5 segundos, sem parar o jogo nem tirar o controle do jogador:
   - Ao entrar na sala dele, os sons morrem aos poucos, e os filhos em volta param e se curvam.
   - A aura se acende antes do corpo e enche a sala. Só então ele se mostra inteiro, e a câmera se abre para caber o tamanho dele.
-  - O da luz desce do alto, devagar, e a sala clareia com ele. O oni se levanta do escuro: primeiro os olhos, depois o resto.
+  - O da luz desce do alto, devagar, e a sala clareia com ele. O das trevas está pendurado no escuro, fechado nas próprias asas: primeiro se abrem os olhos, depois as asas, que tomam a tela inteira.
   - Só na primeira vez em cada mundo. Nunca encobre o aviso de um golpe: atacado, ele responde, e a entrada acaba na hora.
 - **O sinal permanente:** no céu e no templo. Cada deus morto muda um pouco os dois para sempre: o da luz e o das trevas deixam marcas diferentes, e com os dois mortos elas se completam. Só o mundo novo apaga. É só para ver: não muda regra, luz de jogo nem bicho nenhum.
 - **A porta é um risco de propósito:** quem a atravessa fica com um ponto só de karma, e morrer assim é o fim. Ela fica aberta, então dá para sair, encher o karma e voltar, ou enchê-lo lá dentro, matando filhos, antes de encarar o deus.
