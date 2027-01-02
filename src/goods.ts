@@ -1,3 +1,4 @@
+import { relics } from './relics';
 import { material, staleness, type Item, type LampKey, type Trinket } from './items';
 import { drawFruit } from './paint/fruit';
 import { drawMeat } from './paint/meat';
@@ -51,7 +52,7 @@ export function drawPiece(plot: Plot, part: 'shaft' | 'tip', of: string, x: numb
   const cut = m.head.from - 17;
   const tip = part === 'tip';
   // O meio da peça, contado do meio da lança inteira.
-  const middle = tip ? (cut + 17) / 2 : (cut - 24) / 2;
+  const middle = tip ? (cut + (relics.has(of) ? 22 : 17)) / 2 : (cut - 24) / 2;
   const [ox, oy] = [Math.round(x - dx * middle), Math.round(y - dy * middle)];
   for (const [px, py, color] of lanceCells(m, m, angle, time, tip)) {
     const along = (px + 0.5) * dx + (py + 0.5) * dy;
@@ -62,7 +63,21 @@ export function drawPiece(plot: Plot, part: 'shaft' | 'tip', of: string, x: numb
 /** (x, y) é o meio. `angle` só conta para o que tem ponta. */
 export function drawItem(plot: Plot, item: Item, x: number, y: number, angle: number, time: number, edge = false) {
   if (item.type === 'spear') drawLance(plot, x, y, angle, material(item.shaft), material(item.tip), time);
-  else if (item.type === 'raw') art(plot, RAWS[item.of] ?? RAWS.madeira!, x, y, edge);
+  else if (item.type === 'raw') {
+    const part = relics.get(item.of);
+    if (!part) art(plot, RAWS[item.of] ?? RAWS.madeira!, x, y, edge);
+    else {
+      const stem = part.side === 'shaft';
+      const seen = new Set<number>();
+      drawPiece((u, v, color) => {
+        const dx = Math.round((u - x) * (stem ? 0.46 : 0.9)), dy = Math.round((v - y) * (stem ? 0.46 : 0.9));
+        const key = dx * 100 + dy;
+        if (seen.has(key)) return;
+        seen.add(key);
+        plot(x + dx, y + dy, color);
+      }, part.side, item.of, x, y, -Math.PI / 4, time);
+    }
+  }
   else if (item.type === 'fruit') drawFruit(plot, item.of, x, y, 1, Math.max(0, staleness(item) - 0.35));
   else if (item.type === 'meat') drawMeat(plot, item.from, item.food, x, y, staleness(item));
   else if (item.type === 'resin') art(plot, RESIN, x, y, edge);

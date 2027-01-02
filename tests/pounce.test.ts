@@ -43,10 +43,12 @@ describe('bote', () => {
       expect(Math.round(top)).toBe(TUNING.jumpHeight);
     }
   });
-  it('correndo, o pulo sai na hora; para baixo, abaixa; soltar para baixo desiste; para cima, pula', () => {
+  it('correndo, o pulo sai ao soltar; para baixo, abaixa; soltar para baixo desiste; para cima, pula', () => {
     const p = new Player();
     for (let i = 0; i < 60; i++) p.step(DT, { axis: 1, jumpPressed: false }, flat(-2000, 2000));
-    expect(p.step(DT, { axis: 1, jumpPressed: true, jumpHeld: true }, flat(-2000, 2000))).toContain('jump');
+    expect(p.step(DT, { axis: 1, jumpPressed: true, jumpHeld: true }, flat(-2000, 2000))).not.toContain('jump');
+    expect(p.step(DT, { axis: 1, jumpPressed: false }, flat(-2000, 2000))).toContain('jump');
+    expect(press(0.9, {aimX:1}, {axis:1,aimX:1}).seen).toContain('pounce');
     expect(press(0.7, {}, { aimY: 1 }).ducked).toBe(true);
     expect(press(0.7, { aimY: 1 }).seen.filter((e) => e !== 'coil')).toEqual([]);
     expect(press(0.7, { aimY: -1 }).seen).toContain('jump');

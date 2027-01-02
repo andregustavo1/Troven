@@ -1,3 +1,4 @@
+import type { Edge } from '../relics';
 import { hypot } from '../fast';
 import type { Item } from '../items';
 import type { Legs } from '../nav';
@@ -25,6 +26,9 @@ export type Weapon = 'none' | 'back' | 'held' | 'aimed' | 'thrown';
 export interface Life {
   /** Quem é, para quem já o conhece: o indivíduo, a espécie e o bando. */
   readonly badge: Badge;
+  /** A coroa que este indivíduo reconhece à vista. */
+  rules?(kind: Kind): boolean;
+  landedShot?(target: Life): void;
   /** O meio do corpo. */
   readonly x: number;
   readonly y: number;
@@ -87,6 +91,8 @@ export interface Life {
 export interface Self extends Life { readonly being: Being }
 
 export interface Blow {
+  source?: object;
+  edge?: Edge;
   from: Life | null;
   hurt: number;
   x: number;
@@ -132,6 +138,7 @@ export interface Thing {
   age: number;
   /** Caiu de quem morreu e vai voltar para buscar: ninguém mais leva. */
   kept: boolean;
+  pin?: { id: number; dx: number; dy: number; until: number };
   /** Para onde vai pousando, se for uma alma. */
   goal?: { x: number; y: number };
 }

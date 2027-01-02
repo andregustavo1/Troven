@@ -25,7 +25,7 @@ const LODES: Readonly<Record<RegionKey, readonly Lode[]>> = {
   crystal: [['ametista', 3], ['pedra', 1], ['diamante', 0.22, 'hard']],
   volcano: [['obsidiana', 2], ['pyro', 2]],
   crater: [['pedra', 1.4], ['meteorito', 0.8, 'hard'], ['ferro', 0.6]],
-  temple: [['pedra', 1.6], ['ouro', 0.5, 'hard']],
+  temple: [],
   salt: [['pedra', 1.6], ['concha', 1.2], ['madeira', 1], ['osso', 0.6]],
   abyss: [['coral', 2, 'sea'], ['concha', 1, 'sea'], ['obsidiana', 0.5, 'sea'], ['meteorito', 0.12, 'sea']],
   mine: [['ferro', 3], ['pedra', 2], ['madeira', 1.2], ['ouro', 0.4, 'hard'], ['diamante', 0.18, 'hard']],
@@ -45,7 +45,7 @@ export const TREASURES: readonly (readonly [room: string, item: Item])[] = [
 /** Lanças que alguém deixou para trás. Cada lugar tem a sua, mas quase nunca ela está lá. */
 export const RELICS: readonly (readonly [room: string, shaft: string, tip: string])[] = [
   ['re2', 'coral', 'concha'], ['os2', 'osso', 'chifre'], ['ru3', 'ferro', 'obsidiana'], ['pi4', 'gelo', 'ametista'], ['bo5', 'bambu', 'chifre'], ['cr2', 'meteorito', 'pedra'],
-  ['vu3', 'obsidiana', 'pyro'], ['ct5', 'ametista', 'diamante'], ['te1', 'pedra', 'ouro'], ['pa4', 'madeira', 'espinha'],
+  ['vu3', 'obsidiana', 'pyro'], ['ct5', 'ametista', 'diamante'], ['pa4', 'madeira', 'espinha'],
 ];
 /** Quantas há no começo de um mundo, e a chance de uma aparecer num desses lugares a cada vez que a terra repõe o que dá. */
 export const RELICS_AT_FIRST = 2;
@@ -64,12 +64,19 @@ export const mined = () => new Set([...Object.values(LODES).flat().map(([of]) =>
 /** Do meio de uma coisa cravada até o chão, mais o que fica enterrado: a lança espera de ponta para baixo. */
 export const halfOf = (item: Item) => (item.type === 'spear' ? 17 : 4);
 /** Quantas peças uma sala tem quando ninguém mexeu nela. */
-export const plenty = (id: string) => { const { w, h } = plan(id); return Math.max(1, Math.round(w * h * 0.75)); };
+export const plenty = (id: string) => {
+  const { w, h, region, x, y } = plan(id);
+  if (region === 'temple') return 0;
+  if (id === 'vi1' || id === 'co2') return 2;
+  if ((x * 7 + y * 3 + id.charCodeAt(2)) % 5 < 2) return 0;
+  return w * h >= 4 ? 2 : 1;
+ };
 export const isPiece = (t: Thing) => t.item.type === 'raw' || t.item.type === 'resin' || t.item.type === 'amber';
 
 /** Um material brotado num canto desta sala, ou uma lança cravada, à espera de quem a arranque. */
 export function sprung(id: string, things: readonly Thing[], random: Dice, item: Item | null = null): Thing | null {
   const lodes = LODES[plan(id).region];
+  if (!lodes.length) return null;
   let where: Lode[2] = item ? 'hard' : undefined;
   if (!item) {
     let left = random() * lodes.reduce((s, [, w]) => s + w, 0);
@@ -89,7 +96,7 @@ export function sprung(id: string, things: readonly Thing[], random: Dice, item:
   for (let i = 0; i < 9 && spots.length; i++) {
     const h = spots[Math.floor(random() * spots.length)]!;
     const x = Math.round(h.x + (random() - 0.5) * Math.max(0, h.wide - 26));
-    if (things.some((t) => Math.hypot(t.x - x, t.y - h.y) < 30)) continue;
+    if (things.some((t) => Math.hypot(t.x - x, t.y - h.y) < (isPiece(t) ? 185 : 30))) continue;
     return { item: found, x, y: h.y - (slim ? halfOf(found) - 4 : 0), vx: 0, vy: 0, angle: slim ? Math.PI / 2 + (random() - 0.5) * 0.7 : 0, still: true, stuck: true, root: slim || found.type === 'raw', by: 0, age: 0, kept: false };
   }
   return null;

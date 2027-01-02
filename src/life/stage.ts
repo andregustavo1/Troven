@@ -1,3 +1,5 @@
+import { legendary, snag } from '../relics';
+import { precious } from '../items';
 import { hypot } from '../fast';
 import { Elements } from './elements';
 import { mishap } from '../mishap';
@@ -171,7 +173,7 @@ export class Stage extends Ground<Dweller> {
     const whose: Dweller[] = [];
     if (!near) return { boxes, whose };
     for (const l of this.lives) {
-      if (l === except || l.dead || l === except.steed) continue;
+      if (l === except || l.dead || l === except.steed || l.rules?.(except.badge.kind)) continue;
       // O ponto fraco vem antes: quando os dois se sobrepõem, vale ele.
       const zones = l.zones(near);
       for (const z of zones) if (z.part === 'head') { boxes.push(z); whose.push(l); }
@@ -185,6 +187,7 @@ export class Stage extends Ground<Dweller> {
   /** `dt` em segundos de jogo. */
   step(dt: number) {
     this.ticks++;
+    this.wither(dt);
     this.time += dt;
     if (this.ticks % 4 === 0) this.searches = min(3, this.searches + 1);
     if (this.ticks % 12 === 0) {
@@ -235,12 +238,37 @@ export class Stage extends Ground<Dweller> {
     return null;
   }
 
+  /** A haste real continua sendo o mesmo item enquanto acompanha a ferida. */
+  pin(lance: { shaft: string; tip: string }, target: Dweller, at: { x: number; y: number; angle: number }, by: number, hurt: number) {
+    const { angle } = at;
+    const back = legendary(lance.shaft) ? 18 : 13;
+    const x = at.x - back * Math.cos(angle), y = at.y - back * Math.sin(angle);
+    const t = this.drop({ type: 'spear', ...lance }, x, y, 0, 0, by);
+    t.angle = angle;
+    t.pin = { id: target.badge.id, dx: x - target.x, dy: y - target.y, until: this.time + snag(hurt) };
+    if (!target.dead) target.being.snaggedUntil = Math.max(target.being.snaggedUntil ?? 0,t.pin.until);
+  }
+
   private settle(t: Thing, dt: number) {
     t.age += dt;
+    if (t.pin) {
+      const pin = t.pin;
+      const l = this.lives.find(o => o.badge.id === pin.id);
+      if (l && !l.dead && this.time < pin.until) {
+        t.x = l.x + pin.dx;
+        t.y = l.y + pin.dy;
+        return;
+      }
+      t.pin = undefined;
+      t.still = false;
+      t.vx = -Math.cos(t.angle) * 32;
+      t.vy = -34;
+      if (this.land.solid(t.x, t.y)) Object.assign(t, this.landing(t.x, t.y));
+    }
     if (t.still) return;
     // A alma não cai: desce devagar, como uma brasa, até um lugar a que se chega.
-    if (t.item.type === 'soul') {
-      const to = (t.goal ??= this.landing(t.x, t.y));
+    if (precious(t.item)) {
+      const to = (t.goal ??= this.safePlace(t.item, t.x, t.y));
       const [dx, dy] = [to.x - t.x, to.y - t.y];
       const d = hypot(dx, dy);
       const k = min(1, (min(90, 14 + d * 0.9) * dt) / (d || 1));

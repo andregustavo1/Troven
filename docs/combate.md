@@ -17,7 +17,9 @@ Empunhada por uma nadadeira só, recuada. Mede 34 (7 a mais de cabo atrás, que 
 
 ## Dano
 
-`1 × (1 + velocidade de encontro ÷ 225) × 1,5 no ponto fraco × densidade do cabo`
+`1 × (1 + velocidade de encontro ÷ 225) × 1,5 no ponto fraco × densidade do cabo × bônus de peso × classe`
+
+O bônus vai de 1 até 1,08 acima do peso comum. A classe vale 1 para a comum e 2 para a lendária. A ponta só altera o efeito do impacto.
 
 A velocidade de encontro soma o embalo de quem bate e de quem leva na direção do golpe, na hora do acerto; afastando-se
 vale só a base. O arremesso soma a força da carga. Força e fome de quem bate também entram. Referências com a lança de

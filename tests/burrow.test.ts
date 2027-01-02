@@ -19,7 +19,7 @@ function mouth(side: 1 | -1, far: number): { h: Hero; go: (pad: Partial<Pad>, se
 describe('entrar num túnel', () => {
   for (const side of [1, -1] as const) {
     it(`correndo contra a boca, sem soltar o direcional desde longe (${side})`, () => expect(mouth(side, 90).go({ axis: side, aimX: side })).toBe(true));
-    it(`pulando contra ela (${side})`, () => expect(mouth(side, 40).go({ axis: side, aimX: side, jumpPressed: true, jumpHeld: true })).toBe(true));
+    it(`pulando contra ela (${side})`, () => expect(mouth(side, 40).go({ axis: side, aimX: side, jumpPressed: true, jumpHeld: false })).toBe(true));
     it(`parado bem na boca, segurando para cima; um toque, ou para baixo, não entra (${side})`, () => {
       const m = mouth(side, 0);
       m.go({}, 0.1);

@@ -94,7 +94,8 @@ export class Shots {
       const hit = s.gone ? null : near(s);
       if (hit) {
         // Quem defende devolve; o resto acaba aqui.
-        const did = hit.take({ from: s.from, hurt: s.hurt, x: s.x, y: s.y, angle: Math.atan2(s.vy, s.vx), push: s.push, how: 'shot', kind: 'spit', shot: s.kind });
+        const did = hit.take({ source: s, from: s.from, hurt: s.hurt, x: s.x, y: s.y, angle: Math.atan2(s.vy, s.vx), push: s.push, how: 'shot', kind: 'spit', shot: s.kind });
+        if (did === 'hit') s.from?.landedShot?.(hit);
         if (did === 'parry') {
           const back = s.from;
           const speed = hypot(s.vx, s.vy) * 1.25;

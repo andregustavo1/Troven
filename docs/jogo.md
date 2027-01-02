@@ -10,7 +10,7 @@ Os princípios:
 - **O jogador é só mais um animal.** Mesma fome, mesmo dano, mesmo peso, e nenhuma cabeça sabe quem ele é.
 - **Ninguém lê o que o outro tem por dentro.** Cada um decide pelo que vê, ouve e lembra.
 - **Difícil e mecânico.** Golpes, tempos e recomeços não são facilitados.
-- **Todo texto do jogo é em inglês.** Na tela, ícones em vez de palavras e nenhum número (exceções: a balança do templo e a pausa, que mostra num canto, apagado, o número da versão).
+- **Todo texto do jogo é em inglês.** Na tela, ícones em vez de palavras (exceto as frases da coleção) e nenhum número (exceções: a balança do templo e a pausa, que mostra num canto, apagado, o número da versão).
 
 ## Controles
 
@@ -18,7 +18,7 @@ Os princípios:
 |---|---|---|
 | Andar e mirar | direcional fixo à esquerda | A D W S / setas |
 | Pular, abaixar, deslizar | botão da seta | espaço |
-| Bote | parado, segurar o botão da seta e soltar | segurar espaço |
+| Bote | parado ou correndo, segurar o botão da seta e soltar | segurar espaço |
 | Ação (o desenho diz o que fará) | botão do meio | J / F |
 | Secundário | botão da lança com a seta | K / G |
 | Bolsa | botão no alto | E abre, 1–7 trocam com a mão, Q devolve a lança à mão |

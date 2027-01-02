@@ -1,3 +1,4 @@
+import { relics } from '../relics';
 import type { Mood } from './acts';
 import { hypot } from '../fast';
 import { isFood, type Item } from '../items';
@@ -127,6 +128,24 @@ export abstract class Ground<P extends Peer = Peer> implements Scene {
 
   abstract light(x: number, y: number): number;
   abstract roofed(x: number, y: number): boolean;
+  /** O mesmo alcance ao longe e na sala. A ira precisa de um alvo. */
+  protected wither(dt: number) {
+    if (!this.lives.some(l => l.being.weakness || l.being.kind === 'caveira' || l.being.souls?.includes('caveira'))) return;
+    const sources = this.lives.filter(l => !l.dead && (l.being.kind === 'caveira' || l.being.souls?.includes('caveira')));
+    for (const l of this.lives) {
+      const b = l.being;
+      if (!sources.length && !b.weakness) continue;
+      const i = l.mind?.intent;
+      const exposed = !l.dead && sources.some(o => {
+        if (o === l || hypot(o.x-l.x,o.y-l.y) > 112 + o.half + l.half) return false;
+        const aggressive = i ? i.who?.life === o && (i.act === 'hunt' || i.act === 'fight' || i.strike)
+          : (l.striking || l.tense >= 1) && (o.x-l.x)*l.facing >= -o.half;
+        return (aggressive || (b.fightingUntil ?? 0) > this.time && b.foe === o.being.id)
+          && this.clear(o.x,o.y,l.x,l.y);
+      });
+      b.weakness = Math.max(0, Math.min(1, (b.weakness ?? 0) + dt * (exposed ? 0.75 : -1.6)));
+    }
+  }
   abstract clear(ax: number, ay: number, bx: number, by: number): boolean;
 
   /** Quão quente está aqui: a céu aberto manda o tempo; debaixo da terra é sempre parecido; a água esfria, e um fogo aquece quem chega perto. */
@@ -319,7 +338,7 @@ export abstract class Ground<P extends Peer = Peer> implements Scene {
 
   /** `by` agarra `who`, vivo ou morto. Quem já segura alguém, ou está na mão dele, não pode. */
   clasp(by: P, who: P, firm = 1): boolean {
-    if (!HOLDING.on || by === who || by.grip || by.dead || by.steed === who || who.steed === by || who.grip === by || who.hidden >= 1) return false;
+    if (who.rules?.(by.being.kind) || !HOLDING.on || by === who || by.grip || by.dead || by.steed === who || who.steed === by || who.grip === by || who.hidden >= 1) return false;
     this.ties.push({ by, who, firm, taut: 0, since: this.time });
     by.grip = who;
     who.captor = by;
@@ -360,6 +379,7 @@ export abstract class Ground<P extends Peer = Peer> implements Scene {
 
   /** Todos os que `by` bateu ou deixou de bater são vistos pelos outros. */
   fought(by: Life, who: Life) {
+    for (const l of this.lives) if (l === by || l === who) { l.being.foe = (l === by ? who : by).badge.id; l.being.fightingUntil = this.time + 3; }
     this.strife = Math.min(4, this.strife + 0.05);
     this.realm?.fought(by.badge.kind, who.badge.kind);
     for (const l of this.lives) if (l !== by && l !== who && !l.dead) l.saw(by, who);
@@ -369,6 +389,17 @@ export abstract class Ground<P extends Peer = Peer> implements Scene {
     const thing: Thing = { item, x, y, vx, vy, angle: item.type === 'spear' ? (vx < 0 ? Math.PI : 0) : 0, still: false, by, age: 0, kept: false };
     this.things.push(thing);
     return thing;
+  }
+  /** Separam-se no pouso, mesmo quando o corpo esconde as três peças. */
+  safePlace(item: Item, x: number, y: number) {
+    const place = this.landing(x, y);
+    const side = item.type === 'raw' && relics.get(item.of);
+    if (side) {
+      const dx = side.side === 'shaft' ? -1 : 1;
+      const spot = this.reachable(SPECIES.penguin.legs).find(h => h.x === place.x && h.y === place.y);
+      place.x += dx * Math.min(17, Math.max(0, ((spot?.wide ?? 0) - 6) / 2));
+    }
+    return place;
   }
   /** Onde uma alma pousa: o mais perto possível de onde caiu, mas só onde um pinguim chega. */
   landing(x: number, y: number) {
@@ -383,6 +414,10 @@ export abstract class Ground<P extends Peer = Peer> implements Scene {
   }
   /** Uma coisa que já parou: a lança cravada, no ângulo em que ficou. */
   rest(item: Item, x: number, y: number, angle: number, by = 0): Thing {
+    if (item.type === 'spear' && relics.has(item.shaft)) {
+      const p = this.landing(x,y);
+      if (hypot(p.x-x,p.y-y) > 32) { x = p.x; y = p.y; angle = 0; }
+    }
     const thing = this.drop(item, x, y, 0, 0, by);
     thing.angle = angle;
     thing.still = thing.stuck = true;
@@ -390,6 +425,7 @@ export abstract class Ground<P extends Peer = Peer> implements Scene {
   }
   /** Alguém leva uma coisa. Se era do tesouro de quem está vendo, ele não perdoa; se alguém a deixou ali para ele, agradece. */
   take(thing: Thing, by?: P) {
+    if (thing.pin) return false;
     const i = this.things.indexOf(thing);
     if (i < 0) return false;
     this.things.splice(i, 1);

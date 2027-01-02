@@ -110,6 +110,13 @@ export class Maker {
     this.exits();
     this.seal();
     if (plan.style !== 'temple') this.tidy();
+    // A rua do mercado termina no portão, no mesmo pavimento do trono.
+    if (plan.id === 'vi1' || plan.id === 'ca1') {
+      const row = this.doors.find(d => d.key === 'vi1-ca1')!.at;
+      const start = plan.id === 'vi1' ? this.cols - 23 : 0;
+      this.fill(start,row-7,this.cols-1,row-1,AIR);
+      this.fill(start,row,this.cols-1,row,ROCK);
+    }
     this.flood();
     this.plant(true);
     let nav = this.repair();
@@ -1475,7 +1482,12 @@ export class Maker {
       const [top, base] = [Math.min(best.r, goal.r), Math.max(best.r, goal.r)];
       this.dig(c - 1, Math.max(0, top - 4), c + 1, base - 1);
       this.dig(Math.min(c, c1, c0), Math.max(0, top - 4), Math.max(c, c1, c0), top - 1);
-      this.land.vines.push({ x: (c + 0.5) * T, y0: Math.max(0, (top - 2) * T), y1: base * T - 9 });
+      const x = (c + 0.5) * T;
+      const y0 = Math.max(0, (top - 2) * T);
+      // A subida para a rua pode continuar a planta da passagem de baixo.
+      const lower = this.land.vines.find(v => v.kin && v.x === x && v.y0 === base * T);
+      if (lower) lower.y0 = Math.min(lower.y0, y0);
+      else this.land.vines.push({ x, y0, y1: base * T - 9 });
       return;
     }
     const steps = Math.abs(c1 - c0);
@@ -1547,6 +1559,10 @@ export class Maker {
         const tall = outer ? this.headroom(x, f.y, wide) : f.tall;
         let score = wide / need * 3 + Math.min(1, tall / 90) * (outer ? 2 : 1) - Math.abs(x / w - 0.5) * (mark === 'arena' ? 1.5 : 0.4);
         if (mark === 'nest' || mark === 'shrine') score += (outdoor(this.plan) ? 1 - f.y / h : f.y / h) * 1.6;
+        if ((mark === 'market' || mark === 'gate') && (this.plan.id === 'vi1' || this.plan.id === 'ca1')) {
+          const road = this.doors.find(d => d.key === 'vi1-ca1')!;
+          if (f.y === road.at*T) score += 25 - Math.abs(x - (mark === 'gate' ? 88 : w-144))/30;
+        }
         if (mark === 'throne') score += x / w * 3;
         if (mark === 'gate') score += (1 - x / w) * 2;
         if (mark === 'oasis') score -= Math.abs(f.y / T - this.plan.water! * this.rows) * 0.3;

@@ -44,7 +44,7 @@ Os princípios:
 - **O jogador é só mais um animal.** Mesma fome, mesmo dano, mesmo peso, e nenhuma cabeça sabe quem ele é.
 - **Ninguém lê o que o outro tem por dentro.** Cada um decide pelo que vê, ouve e lembra.
 - **Difícil e mecânico.** Golpes, tempos e recomeços não são facilitados.
-- **Todo texto do jogo é em inglês.** Na tela, ícones em vez de palavras e nenhum número (exceções: a balança do templo e a pausa, que mostra num canto, apagado, o número da versão).
+- **Todo texto do jogo é em inglês.** Na tela, ícones em vez de palavras (exceto as frases da coleção) e nenhum número (exceções: a balança do templo e a pausa, que mostra num canto, apagado, o número da versão).
 
 ### Controles
 
@@ -52,7 +52,7 @@ Os princípios:
 |---|---|---|
 | Andar e mirar | direcional fixo à esquerda | A D W S / setas |
 | Pular, abaixar, deslizar | botão da seta | espaço |
-| Bote | parado, segurar o botão da seta e soltar | segurar espaço |
+| Bote | parado ou correndo, segurar o botão da seta e soltar | segurar espaço |
 | Ação (o desenho diz o que fará) | botão do meio | J / F |
 | Secundário | botão da lança com a seta | K / G |
 | Bolsa | botão no alto | E abre, 1–7 trocam com a mão, Q devolve a lança à mão |
@@ -144,9 +144,9 @@ Mirando o arremesso, anda mais devagar.
 
 ### Bote
 
-- **Parado no chão, segurar o botão de pulo** arma o bote, em 0,35 s depois do tempo de um toque (0,13 s); lança pesada demora mais. Soltar
+- **No chão, mesmo correndo, segurar o botão de pulo** arma o bote, em 0,35 s depois do tempo de um toque (0,13 s parado ou 0,175 s correndo); lança pesada demora mais. Soltar
   dispara rasteiro para o lado apontado ou, sem apontar, para a frente. Serve para atacar, com a lança somando o embalo, ou para fugir. Esbarra nos corpos.
-- **Um toque continua sendo o pulo**, da mesma altura. Parado, ele sai ao soltar o botão; correndo, na hora, e aí não há bote. Soltar antes de armar também é
+- **Um toque continua sendo o pulo**, da mesma altura. Ele sai ao soltar o botão ou ao passar da beira. Soltar antes de armar também é
   só o pulo. Com o direcional para baixo ao soltar, desiste; bem para cima, pula. Um golpe recebido desfaz.
 - **Não se parece com pedir paz:** o corpo se encolhe para trás, de cabeça alta, lança à frente e rabo erguido, e treme quando está pronto. Os bichos
   leem o bote apontado para eles como ataque, e o de costas como fuga. Nunca como submissão (`poised`, em `src/life/life.ts`).
@@ -205,7 +205,9 @@ Empunhada por uma nadadeira só, recuada. Mede 34 (7 a mais de cabo atrás, que 
 
 ### Dano
 
-`1 × (1 + velocidade de encontro ÷ 225) × 1,5 no ponto fraco × densidade do cabo`
+`1 × (1 + velocidade de encontro ÷ 225) × 1,5 no ponto fraco × densidade do cabo × bônus de peso × classe`
+
+O bônus vai de 1 até 1,08 acima do peso comum. A classe vale 1 para a comum e 2 para a lendária. A ponta só altera o efeito do impacto.
 
 A velocidade de encontro soma o embalo de quem bate e de quem leva na direção do golpe, na hora do acerto; afastando-se
 vale só a base. O arremesso soma a força da carga. Força e fome de quem bate também entram. Referências com a lança de
@@ -274,27 +276,23 @@ Materiais e onde se acham: tabelas/materiais.md. Frutas: tabelas/frutas.md.
 
 ### A lança
 
-Três partes: **cabo** (define o peso), **ponta** (só desenho, por enquanto) e **alma** (opcional). Sem níveis. Há 17
-materiais, um por densidade de 0,7 a 1,5, e qualquer cabo se mistura com qualquer ponta. O material só muda peso e
-desenho. Todo adulto pinguim carrega o **espeto** de madeira; o rei tem uma lança só dele, que cai quando ele morre.
-Lanças já prontas são raríssimas e só em lugares determinados.
+O cabo define peso e ritmo. Uma ponta de corte quebra partes mais depressa. Esmagar facilita a tontura e dá mais impulso. Fisgar prende a arma no arremesso e atrasa o alvo. Vale também para os outros pinguins.
+
+Os 17 materiais comuns podem ser combinados entre si. Uma lança lendária exige duas peças lendárias, um cabo e uma ponta de qualquer origem. Tem mais alcance e dá o dobro do dano no mesmo peso. A arma de um rei pode ser refeita com as peças dele.
 
 ### Materiais
 
 Nascem cada um no seu habitat ou caem de criaturas (ninho, troca, carcaça). Chifre e espinha só vêm do corpo de quem os
-tem; a pena de fênix, dela e do ninho. A terra repõe devagar o que levaram (de 0,4 em 0,4 dia, nunca na sala em que o
-jogador está); cada sala tem em média 0,75 peça por tela. Alguns são raros e ficam em poucos lugares, os difíceis.
+tem; a pena de fênix, dela e do ninho. A terra repõe devagar o que levaram, a cada 0,65 dia, longe do jogador. Há salas vazias e até duas peças naturais por sala. Nenhum material nasce no templo.
 
 ### A forja
 
-No centro do templo, sem menu; tudo é feito com o botão de ação, diante do lugar certo.
+Sob a sala do trono, sem menu, tudo é feito com o botão de ação, diante do lugar certo.
 
 1. Com o material na mão, põe-se no pedestal da **esquerda (cabo)** ou da **direita (ponta)**. De mão vazia, tira-se de volta.
 2. Com os dois, o fogo acende, e **três batidas** de mão vazia fazem a lança.
 3. De mão vazia se pega a lança pronta (a que ele já trazia fica no fogo). Também se pode devolver a própria lança ao fogo.
-4. A **alma** só entra depois da lança pronta.
-5. Uma **resina** desmonta a lança sem alma: as peças voltam aos pedestais. Com alma, primeiro a **resina especial**
-   (âmbar), que solta a alma para a mão.
+4. A resina desmonta uma lança comum. Para uma lendária, use âmbar. As duas peças voltam aos pedestais.
 
 O que fica na forja é guardado com o mundo.
 
@@ -305,22 +303,21 @@ dano de um espeto correndo e a espera entre espetos.
 ### Almas
 
 Cada predador apex, e o rei dos pinguins, deixa ao morrer a sua: uma só de cada, o rosto dele dentro de uma chama da sua
-cor. Ela desce devagar até um lugar alcançável e espera. Por enquanto as almas não dão poder; depois farão a lança
-lendária.
+cor. Ela desce até um lugar alcançável. Com a alma na mão, use o botão de ação. Um golpe interrompe a cena sem gastar a alma. As habilidades se somam e duram até o fim do mundo. Depois da primeira, o quadrado ao lado da bolsa abre a coleção.
 
 ### Bolsa, mão e cinto
 
-Sete lugares na bolsa da coxa, mais a mão, mais um lugar só para a **lanterna**. Com a mão ocupada, a lança vai para as
+Borda dourada e brilho no chão identificam lendários. Sete lugares na bolsa da coxa, mais a mão, mais um lugar só para a **lanterna**. Com a mão ocupada, a lança vai para as
 costas. Aberta pelo botão no alto, sem pausar; atacar a fecha. Os outros pinguins usam a mesma bolsa.
 
 ### Itens
 
 | Item | O que é | Valor de troca |
 |---|---|---|
-| Material | vira cabo ou ponta | do material |
-| Lança | cabo + ponta + alma | soma dos dois × 1,2, mais 9 com alma |
+| Material | vira cabo ou ponta | do material ou 9 se lendário |
+| Lança | cabo + ponta | soma dos dois × 1,2 ou 18 se lendária |
 | Resina | desmonta a lança | 2 |
-| Âmbar (resina especial) | solta a alma | 5 |
+| Âmbar (resina especial) | desmonta a lendária | 5 |
 | Alma | de um apex | 9 |
 | Lanterna | luz | 2,4 |
 | Mapa | mostra por onde se passou | 2 |
@@ -415,7 +412,7 @@ Ninguém é igual a outro (`being.ts`, `variety.ts`):
 
 ### Predadores apex
 
-Um só de cada no mundo, **não renasce**, não recua por estar ferido, deixa a alma e três materiais ao morrer.
+Um só de cada no mundo, **não renasce**, não recua por estar ferido, deixa a alma, duas peças lendárias e os materiais comuns ao morrer.
 
 | Jeito | Quem |
 |---|---|
@@ -500,6 +497,10 @@ Na sala do jogador o corpo é inteiro (`Stage`/`Actor`); fora dela, simplificado
 velocidade, e decide com passos maiores (0,9 s em ação, 2,6 a 3,8 acordado, 4,5 dormindo, 9 sala vazia), com chances no
 lugar das colisões. A cabeça é a mesma, e a identidade e a memória continuam. Todo comportamento novo precisa funcionar nos dois.
 
+### Templo e coroa
+
+Os pinguins defendem o templo contra outras espécies. Dão mais tempo a amigos e poupam quem já está saindo. Diante de um novo rei da espécie, saúdam e se curvam. Ameaçados por ele, fogem sem revidar.
+
 ---
 
 <a id="docs-ecologia"></a>
@@ -580,7 +581,7 @@ pixels. Sala a sala: tabelas/salas.md.
 | Volcano (vulcão) | lava | muito quente, cinza |
 | Crater (cratera) | o meteoro | cinza |
 | Crystal Caves (cristais) | cavernas | estável |
-| Temple (templo) | a forja | estável |
+| Temple (templo) | a forja sob a sala do trono | estável |
 | Salt Flats (salinas) | planícies brancas | seco |
 | Abyss (abismo) | o fundo do mar | escuro |
 | Mine (mina) | trilhos, elevador, broca | estável |
@@ -763,7 +764,7 @@ Publicado na Vercel a partir da `main`. PWA com service worker: a versão nova b
 | Vida | `src/life/` (ver o `README.md`) |
 | Mundo | `src/world/` |
 | Pintura | `src/screen.ts`, `src/paint/` |
-| Itens, forja, bolsa, almas | `src/items.ts`, `src/materials.ts`, `src/forge.ts`, `src/bag.ts`, `src/souls.ts` |
+| Itens, forja, bolsa, almas | `src/items.ts`, `src/materials.ts`, `src/forge.ts`, `src/bag.ts`, `src/souls.ts`, `src/relics.ts`, `src/life/gifts.ts`, `src/album.ts` |
 | Pausa, contas, diário, nomes | `src/pause.ts`, `src/stats.ts`, `src/diary.ts`, `src/world/chronicle.ts`, `src/names.ts` |
 | Som | `src/sound.ts`, `src/ambience.ts` |
 | Guardar e nuvem | `src/saved.ts`, `src/cloud.ts`, `src/login.ts` |
@@ -1677,31 +1678,31 @@ Quantos há no começo de um mundo (sorteado entre o mínimo e o máximo), até 
 
 ## Materiais
 
-A densidade vem só do cabo e multiplica o dano, a espera entre espetos e a carga do arremesso; o movimento muda ao contrário. Espeto (o de todo pinguim) e a lança do rei não se forjam.
+O cabo define o ritmo e o peso, com até 8% de bônus nas pesadas. A ponta define o efeito. As lendárias dão o dobro do dano e exigem duas peças lendárias.
 
 ### Os materiais
 
-| Material | Densidade | Entre espetos (s) | Carga cheia (s) | Movimento (×) | Valor de troca | História (no jogo) |
-|---|---|---|---|---|---|---|
-| **Bamboo** `bambu` | 0,7 | 0,49 | 0,35 | 1,05 | 1 | Cut green, hardened in fire. Still sprouting. |
-| **Phoenix feather** `fenix` | 0,75 | 0,52 | 0,38 | 1,04 | 4,6 | It fell burning and never went out. |
-| **Fishbone** `espinha` | 0,8 | 0,56 | 0,4 | 1,03 | 1,2 | A swordfish. The hook of whoever lost it is still there. |
-| **Ice crystal** `gelo` | 0,85 | 0,6 | 0,43 | 1,02 | 1,6 | Froze in a single winter, with a small berry inside. |
-| **Bone** `osso` | 0,9 | 0,63 | 0,45 | 1,02 | 1,2 | The jaw of an old wolf. What it bites, it keeps. |
-| **Horn** `chifre` | 0,95 | 0,66 | 0,48 | 1,01 | 1,8 | From the leader of the herd. The gold was a gift, the mane is its own. |
-| **Wood** `madeira` | 1 | 0,7 | 0,5 | 1 | 1 | The first one. Carved by knife, with a strip of the scarf. |
-| **Amethyst** `ametista` | 1,05 | 0,74 | 0,53 | 0,99 | 2,2 | An ugly stone outside. It split, and the color was within. |
-| **Coral** `coral` | 1,1 | 0,77 | 0,55 | 0,98 | 1,8 | A whole reef. The anemone still feels the tide. |
-| **Shell** `concha` | 1,15 | 0,81 | 0,57 | 0,98 | 1,5 | The snail points. The fan keeps a pearl. |
-| **Stone** `pedra` | 1,2 | 0,84 | 0,6 | 0,97 | 1,2 | A shard of an ancient stone. The mark still glows. |
-| **Pyro ore** `pyro` | 1,25 | 0,88 | 0,63 | 0,96 | 2,6 | It never cooled. Fire runs beneath the crust. |
-| **Obsidian** `obsidiana` | 1,3 | 0,91 | 0,65 | 0,95 | 2,4 | Volcano glass, chipped for a king no one remembers. |
-| **Diamond** `diamante` | 1,35 | 0,95 | 0,68 | 0,94 | 4 | The stone of a crown. Its wearer fell; it did not. |
-| **Iron** `ferro` | 1,4 | 0,98 | 0,7 | 0,94 | 2,4 | Every war. It broke once, and the mend is gold. |
-| **Gold** `ouro` | 1,45 | 1,01 | 0,73 | 0,93 | 3,6 | The sun of the temple. Now and then, the eye blinks. |
-| **Meteorite** `meteorito` | 1,5 | 1,05 | 0,75 | 0,92 | 4,2 | It fell in pieces. They still want to join. |
-| **Stick** `espeto` | 1 | 0,7 | 0,5 | 1 | 0,4 | A branch and a knife. Every penguin makes one. |
-| **King** `rei` | 1,55 | 1,09 | 0,78 | 0,91 | 5 | It belonged to every king. It changes hands only one way. |
+| Material | Ponta | Densidade | Entre espetos (s) | Carga cheia (s) | Movimento (×) | Valor de troca | História (no jogo) |
+|---|---|---|---|---|---|---|---|
+| **Bamboo** `bambu` | Cortar | 0,7 | 0,49 | 0,35 | 1,05 | 1 | Cut green, hardened in fire. Still sprouting. |
+| **Phoenix feather** `fenix` | Cortar | 0,75 | 0,52 | 0,38 | 1,04 | 4,6 | It fell burning and never went out. |
+| **Fishbone** `espinha` | Fisgar | 0,8 | 0,56 | 0,4 | 1,03 | 1,2 | A swordfish. The hook of whoever lost it is still there. |
+| **Ice crystal** `gelo` | Cortar | 0,85 | 0,6 | 0,43 | 1,02 | 1,6 | Froze in a single winter, with a small berry inside. |
+| **Bone** `osso` | Fisgar | 0,9 | 0,63 | 0,45 | 1,02 | 1,2 | The jaw of an old wolf. What it bites, it keeps. |
+| **Horn** `chifre` | Fisgar | 0,95 | 0,66 | 0,48 | 1,01 | 1,8 | From the leader of the herd. The gold was a gift, the mane is its own. |
+| **Wood** `madeira` | Cortar | 1 | 0,7 | 0,5 | 1 | 1 | The first one. Carved by knife, with a strip of the scarf. |
+| **Amethyst** `ametista` | Esmagar | 1,05 | 0,74 | 0,53 | 0,99 | 2,2 | An ugly stone outside. It split, and the color was within. |
+| **Coral** `coral` | Fisgar | 1,1 | 0,77 | 0,55 | 0,98 | 1,8 | A whole reef. The anemone still feels the tide. |
+| **Shell** `concha` | Fisgar | 1,15 | 0,81 | 0,57 | 0,98 | 1,5 | The snail points. The fan keeps a pearl. |
+| **Stone** `pedra` | Esmagar | 1,2 | 0,84 | 0,6 | 0,97 | 1,2 | A shard of an ancient stone. The mark still glows. |
+| **Pyro ore** `pyro` | Esmagar | 1,25 | 0,88 | 0,63 | 0,96 | 2,6 | It never cooled. Fire runs beneath the crust. |
+| **Obsidian** `obsidiana` | Cortar | 1,3 | 0,91 | 0,65 | 0,95 | 2,4 | Volcano glass, chipped for a king no one remembers. |
+| **Diamond** `diamante` | Cortar | 1,35 | 0,95 | 0,68 | 0,94 | 4 | The stone of a crown. Its wearer fell; it did not. |
+| **Iron** `ferro` | Cortar | 1,4 | 0,98 | 0,7 | 0,94 | 2,4 | Every war. It broke once, and the mend is gold. |
+| **Gold** `ouro` | Esmagar | 1,45 | 1,01 | 0,73 | 0,93 | 3,6 | The sun of the temple. Now and then, the eye blinks. |
+| **Meteorite** `meteorito` | Esmagar | 1,5 | 1,05 | 0,75 | 0,92 | 4,2 | It fell in pieces. They still want to join. |
+| **Stick** `espeto` | Cortar | 1 | 0,7 | 0,5 | 1 | 0,4 | A branch and a knife. Every penguin makes one. |
+| **King** `rei` | Cortar | 1,55 | 1,09 | 0,78 | 0,91 | 9 | It belonged to every king. It changes hands only one way. |
 
 ### Onde se acham
 
@@ -1719,7 +1720,7 @@ A densidade vem só do cabo e multiplica o dano, a espera entre espetos e a carg
 | Volcano | obsidiana 2, pyro 2 |
 | Crater | pedra 1,4, meteorito 0,8 (difícil), ferro 0,6 |
 | Crystal Caves | ametista 3, pedra 1, diamante 0,22 (difícil) |
-| Temple | pedra 1,6, ouro 0,5 (difícil) |
+| Temple | — |
 | Salt Flats | pedra 1,6, concha 1,2, madeira 1, osso 0,6 |
 | Abyss | coral 2 (no fundo), concha 1 (no fundo), obsidiana 0,5 (no fundo), meteorito 0,12 (no fundo) |
 | Mine | ferro 3, pedra 2, madeira 1,2, ouro 0,4 (difícil), diamante 0,18 (difícil) |
@@ -1756,7 +1757,7 @@ Madura, uma fruta passa do ponto depois de 1,7 dia, cai, e apodrece em 0,6 dia; 
 
 ## Salas
 
-116 salas em 22 regiões, numa grade só (uma tela = 48 × 24 tijolos de 8 pixels). Há 15 quedas d'água e 55 tocas.
+116 salas em 22 regiões, numa grade só (uma tela = 48 × 24 tijolos de 8 pixels). Há 15 quedas d'água e 52 tocas.
 
 ### Coast `coast`
 
@@ -1764,7 +1765,7 @@ Madura, uma fruta passa do ponto depois de 1,7 dia, cai, e apodrece em 0,6 dia; 
 |---|---|---|---|---|---|---|---|---|
 | `co1` | 0, 8 | 3 × 1 | open | wreck | água 0,72 | dir. `co2`, baixo `co4` (queda d’água), cima `sa5` | `vi1` | esconderijo |
 | `co2` | 3, 8 | 3 × 1 | open | lighthouse | — | esq. `co1`, dir. `vi2`, cima `co3`, baixo `co5` | `re3` | esconderijo |
-| `co3` | 3, 6 | 2 × 2 | cliff | bridge | — | baixo `co2`, dir. `vi1`, cima `sa1`, esq. `sa5` | `ca1` | — |
+| `co3` | 3, 6 | 2 × 2 | cliff | bridge | — | baixo `co2`, dir. `vi1`, cima `sa1`, esq. `sa5` | — | — |
 | `co4` | 0, 9 | 2 × 1 | flood | — | água 0,7 | cima `co1` (queda d’água), dir. `co5`, baixo `re1` (queda d’água) | `ab3` | — |
 | `co5` | 2, 9 | 4 × 1 | cave | camp | — | esq. `co4`, cima `co2`, baixo `re5`, dir. `cr5` | `re2` | esconderijo |
 
@@ -1782,20 +1783,20 @@ Madura, uma fruta passa do ponto depois de 1,7 dia, cai, e apodrece em 0,6 dia; 
 
 | Sala | Posição (x, y) | Telas | Estilo | Marcos | Água / lava | Passagens | Tocas | Notas |
 |---|---|---|---|---|---|---|---|---|
-| `vi1` | 5, 7 | 4 × 1 | open | igloos, market, hearth | — | esq. `co3`, baixo `vi2`, cima `ca1`, dir. `va1` | `co1`, `cr5` | — |
-| `vi2` | 6, 8 | 3 × 1 | cave | camp | — | esq. `co2`, cima `vi1`, baixo `cr5`, dir. `va4` | `ca2` | esconderijo |
-| `ca1` | 5, 5 | 3 × 2 | built | gate, statues | — | baixo `vi1`, dir. `ca2`, cima `ca3`, esq. `sa1` | `co3`, `sa7` | — |
-| `ca2` | 8, 5 | 2 × 2 | built | throne | — | esq. `ca1`, dir. `va3` | `vi2` | — |
+| `vi1` | 5, 5 | 2 × 3 | open | igloos, market, hearth | — | esq. `co3`, baixo `vi2`, dir. `ca1`, esq. `sa1` | `co1`, `cr5` | — |
+| `vi2` | 6, 8 | 2 × 1 | cave | camp | — | esq. `co2`, cima `vi1`, baixo `cr5` | `ca2` | esconderijo |
+| `ca1` | 7, 5 | 1 × 3 | built | gate, statues | — | esq. `vi1`, dir. `ca2`, cima `ca3` | — | — |
+| `ca2` | 8, 5 | 2 × 2 | built | throne | — | esq. `ca1`, dir. `va3`, baixo `te1` | `vi2` | — |
 | `ca3` | 7, 2 | 1 × 3 | shaft | tower | — | baixo `ca1`, dir. `pi6`, esq. `sa3`, esq. `sa7` | — | — |
 
 ### Valley `valley`
 
 | Sala | Posição (x, y) | Telas | Estilo | Marcos | Água / lava | Passagens | Tocas | Notas |
 |---|---|---|---|---|---|---|---|---|
-| `va1` | 9, 7 | 3 × 1 | open | totem | — | esq. `vi1`, dir. `va2`, cima `va3`, baixo `va4` | `pi6`, `pi2` | esconderijo |
-| `va2` | 12, 7 | 3 × 2 | open | arena | — | esq. `va1`, esq. `va4`, cima `va5`, dir. `bo1`, dir. `bo4`, baixo `ct2` | `va3`, `te1` | — |
+| `va1` | 10, 7 | 2 × 1 | open | totem | — | dir. `va2`, cima `va3`, baixo `va4` | `pi6`, `pi2` | esconderijo |
+| `va2` | 12, 7 | 3 × 2 | open | arena | — | esq. `va1`, esq. `va4`, cima `va5`, dir. `bo1`, dir. `bo4`, baixo `ct2` | `va3` | — |
 | `va3` | 10, 5 | 3 × 2 | open | graves | — | esq. `ca2`, baixo `va1`, dir. `va5`, cima `pi1` | `va2` | esconderijo |
-| `va4` | 9, 8 | 3 × 1 | cave | nest | — | esq. `vi2`, cima `va1`, dir. `va2`, baixo `ct1` | `ct3`, `mi1` | esconderijo |
+| `va4` | 10, 8 | 2 × 1 | cave | nest | — | cima `va1`, dir. `va2`, baixo `ct1` | `ct3`, `mi1` | esconderijo |
 | `va5` | 13, 5 | 3 × 2 | open | lake | — | esq. `va3`, baixo `va2`, dir. `bo2`, cima `pi2` | `pi4` | — |
 
 ### Peaks `peaks`
@@ -1874,28 +1875,28 @@ Madura, uma fruta passa do ponto depois de 1,7 dia, cai, e apodrece em 0,6 dia; 
 | `ct1` | 9, 9 | 3 × 2 | cave | crystalHeart | — | cima `va4`, esq. `cr5`, dir. `ct2`, esq. `ct3`, dir. `ct4`, baixo `ct5` | — | esconderijo |
 | `ct2` | 12, 9 | 3 × 1 | cave | — | — | cima `va2`, esq. `ct1`, baixo `ct4`, dir. `ct6` | `bo1` | esconderijo |
 | `ct3` | 7, 10 | 2 × 3 | shaft | — | água 0,78 | cima `cr5`, dir. `ct1`, dir. `ct5`, baixo `ab5` (queda d’água) | `va4`, `re4` | — |
-| `ct4` | 12, 10 | 3 × 2 | cave | web, nest | — | esq. `ct1`, cima `ct2`, esq. `ct5`, dir. `te1`, baixo `mi1` | — | esconderijo |
+| `ct4` | 12, 10 | 3 × 2 | cave | web, nest | — | esq. `ct1`, cima `ct2`, esq. `ct5`, baixo `mi1` | — | esconderijo |
 | `ct5` | 9, 11 | 3 × 2 | flood | lake | água 0,66 | cima `ct1`, esq. `ct3`, dir. `ct4`, dir. `mi1`, baixo `mi3` | `re5` | — |
-| `ct6` | 15, 9 | 3 × 1 | cave | camp | — | cima `bo4`, dir. `pa3`, esq. `ct2`, baixo `te1` | `os1`, `mi5`, `fu3` | esconderijo |
+| `ct6` | 15, 9 | 3 × 1 | cave | camp | — | cima `bo4`, dir. `pa3`, esq. `ct2` | `os1`, `mi5`, `fu3` | esconderijo |
 
 ### Temple `temple`
 
 | Sala | Posição (x, y) | Telas | Estilo | Marcos | Água / lava | Passagens | Tocas | Notas |
 |---|---|---|---|---|---|---|---|---|
-| `te1` | 15, 10 | 3 × 1 | built | mural, gate | — | cima `ct6`, esq. `ct4`, baixo `te2` | `va2` | — |
-| `te2` | 15, 11 | 2 × 1 | temple | forge | — | cima `te1` | — | — |
+| `te1` | 8, 7 | 2 × 1 | built | mural, gate | — | cima `ca2`, baixo `te2` | — | — |
+| `te2` | 8, 8 | 2 × 1 | temple | forge | — | cima `te1` | — | — |
 
 ### Salt Flats `salt`
 
 | Sala | Posição (x, y) | Telas | Estilo | Marcos | Água / lava | Passagens | Tocas | Notas |
 |---|---|---|---|---|---|---|---|---|
-| `sa1` | 1, 5 | 4 × 1 | open | pier | — | baixo `co3`, dir. `ca1`, cima `sa2`, cima `sa3`, baixo `sa4` | — | esconderijo |
+| `sa1` | 1, 5 | 4 × 1 | open | pier | — | baixo `co3`, dir. `vi1`, cima `sa2`, cima `sa3`, baixo `sa4` | — | esconderijo |
 | `sa2` | 0, 3 | 4 × 2 | open | ark | — | baixo `sa1`, dir. `sa3`, cima `sa6` | `sa4` | vazia |
 | `sa3` | 4, 3 | 3 × 2 | open | — | água 0,86 | baixo `sa1`, esq. `sa2`, dir. `ca3`, cima `sa7` | — | calma, vazia |
 | `sa4` | 0, 6 | 3 × 1 | cave | saltmen | — | cima `sa1`, baixo `sa5` | `sa2` | esconderijo |
 | `sa5` | 0, 7 | 3 × 1 | cave | — | — | cima `sa4`, baixo `co1`, dir. `co3` | — | calma |
 | `sa6` | 1, 1 | 4 × 2 | open | — | — | baixo `sa2`, dir. `sa7` | `pi6` | esconderijo, calma |
-| `sa7` | 5, 1 | 2 × 2 | cliff | nest | — | baixo `sa3`, esq. `sa6`, dir. `ca3` | `ca1` | — |
+| `sa7` | 5, 1 | 2 × 2 | cliff | nest | — | baixo `sa3`, esq. `sa6`, dir. `ca3` | — | — |
 
 ### Abyss `abyss`
 
@@ -2455,7 +2456,7 @@ Com isso ela monta uma ideia do outro: o tamanho, se está armado, se vem na dir
 A ideia pode estar velha ou errada.
 Quem corre de passagem assusta menos que quem vem direto. Para ler uma arma ou um gesto o bicho precisa olhar.
 O alvo da mira ou da mordida no ar se sente mais ameaçado que uma testemunha. Um golpe para cima também intimida.
-Pinguim encolhido para o bote não está pedindo paz: virado para alguém, vai atacar; de costas, vai fugir, e todos leem assim. Abaixar o corpo, guardar a arma ou recuar pode evitar a luta. Quem insiste em blefar vai perdendo o efeito naquele encontro.
+Mesmo correndo, o pinguim pode armar o bote. Pinguim encolhido para o bote não está pedindo paz: virado para alguém, vai atacar; de costas, vai fugir, e todos leem assim. Abaixar o corpo, guardar a arma ou recuar pode evitar a luta. Quem insiste em blefar vai perdendo o efeito naquele encontro.
 
 Ao investigar ou espreitar, encurta o passo perto do outro. Pode recuar de frente e acompanhar o ritmo de um amigo. Vale também para as salas distantes.
 
@@ -2646,9 +2647,9 @@ descobriu e quantas matou, além de tempo, mortes, quem o matou, almas, amizades
 
 ### 15. Lanças, forja e almas
 
-- Lança é **cabo, ponta e alma**. São 17 materiais, cada um com desenho próprio, e dá para misturar. O cabo define o peso: leve é
-  rápida, densa bate mais forte e demora mais.
-- No chão só há **material bruto**, cada um no seu lugar, e a terra repõe devagar:
+- Os 17 materiais comuns podem virar cabo ou ponta. O cabo dá peso e ritmo, com bônus de até 8% para as mais pesadas. A ponta corta, esmaga ou fisga. Veja lanças e itens.
+- A vila dá no portão do castelo. Sob o trono, o templo é sagrado para os pinguins. Os guardas intimidam intrusos e atacam quem insiste. O rei dá preferência à ronda por ali.
+- Muitas salas não dão material. Nas demais, até duas peças naturais afastadas. Nada nasce na forja.
 
 | Material | Onde nasce |
 |---|---|
@@ -2656,22 +2657,22 @@ descobriu e quantas matou, além de tempo, mortes, quem o matou, almas, amizades
 | Concha, coral | concha na costa e no recife; coral só no recife |
 | Cristal de gelo | vale e picos |
 | Bambu, resina | bosque e pântano |
-| Pedra | vila, vale, picos, ruínas, cemitério, cavernas, cratera, templo |
+| Pedra | vila, vale, picos, ruínas, cemitério, cavernas, cratera |
 | Osso | cemitério dos gigantes, e muitas criaturas |
 | Ferro | ruínas e cratera |
 | Ametista | cavernas de cristal |
 | Obsidiana, pyro ore | vulcão |
 | Meteorito | cratera |
-| Ouro, diamante | raros: ouro no templo e nas ruínas, diamante nas cavernas de cristal |
+| Ouro, diamante | raros: ouro nas minas e nas ruínas, diamante nas cavernas de cristal |
 | Chifre, espinha de peixe | só de criaturas |
 | Pena de fênix | só da Fênix, e uma no ninho dela |
 
 - Quase toda criatura grande também deixa material ao morrer (veja em cada uma).
 - Na forja do templo, o material do pedestal da **esquerda vira o cabo**; o da **direita, a ponta**. Bater termina a lança.
 - A espera entre golpes acompanha o peso do cabo: 0,7 s no peso 1,0.
-- Bem raramente se acha uma lança já pronta, deixada por alguém. Resina a desmonta; só a resina rara solta a alma.
-- Cada apex deixa **uma alma**, única no mundo. Se ele morrer longe, ela fica lá, ou alguém a leva. Hoje a alma só
-  muda o fogo da forja: ainda não dá poder.
+- A resina desmonta a lança comum. A lendária exige âmbar e devolve as duas peças. A arma pronta é maior e dá o dobro do dano de outra do mesmo peso.
+- Cada apex deixa uma alma única e duas peças lendárias. As peças se misturam com outras lendárias. Se ele morrer longe, o que cair espera lá ou alguém leva.
+- O jogador consome as almas e conserva as habilidades até o próximo mundo. Os súditos de um rei reconhecem quem consumiu a alma dele, saúdam e fogem de ameaças sem revidar.
 
 ### 16. Todas as criaturas comuns
 
@@ -3496,7 +3497,6 @@ Um nó de tentáculos sem olho nenhum. Vem nas noites sem lua ou de tempo muito 
 - Cenário que reage: pegadas, marcas de luta, plantas que se fecham, lugares que mudam com o tempo (a seguir).
 - Ruínas com vestígios de acontecimentos antigos, e criaturas curiosas investigando o que foi abandonado (a seguir).
 - Coisas que caem, rolam e desabam, objetos de empurrar e cenário que se quebra em luta (adiado).
-- Poder das almas e lanças lendárias.
 - Trocas com os pinguins.
 - Parry (fora do jogo por enquanto).
 
@@ -3557,12 +3557,12 @@ do castelo. Só abre na mão e só mostra por onde você passou.
 
 **Pare aqui se quer descobrir o jogo jogando.** Nada disto se conta em conversa.
 
-- A última parte do `ECOSSISTEMA.md`: montarias, cavaleiros, confiança, onde está o mapa, as dez
+- A última parte do `ECOSSISTEMA.md`: montarias, cavaleiros, confiança, onde está o mapa, as nove
   lanças esquecidas, as lanternas e as catástrofes.
 - tabelas/segredos.md: montarias, cavaleiros, canibais, quanto cada espécie aceita confiar, as
   lanças esquecidas e os tesouros, direto do código.
 - **Mapas:** começam na bolsa de dois exploradores e em dois cantos, nas salas `bo4` e `ca3`.
-- **Lanternas:** com os exploradores e em `vi2`, `co5` e `te1`.
+- **Lanternas:** com os exploradores e em `vi2`, `co5` e `va4`.
 - **Âmbar:** `bo5` e `pi5`. **Materiais únicos:** `vu4`, `cr4`, `ct5`, `ca3`.
 - **Montar** pede que o bicho goste muito de quem sobe (mais de 0,6), seja adulto, esteja bem e seja pesado o bastante
   para carregá-lo.
@@ -3574,6 +3574,32 @@ do castelo. Só abre na mão e só mostra por onde você passou.
   `FUTURE_UPDATES.md`, sem o nome.
 - **Versão 5, primeira visão:** a alma é do apex `espiral`. Por que ele: muda de lugar num piscar, e quem o ataca primeiro
   quase sempre acerta o vazio.
+
+### Heranças da quinta era
+
+Cada par tem uma história gravada em `src/relics.ts`. As duas metades retêm o desenho e a cor de sua origem mesmo em pares mistos. O cabo do relógio solar aparece no alto de `pi5` durante o auge de um eclipse. A ponta surge nas profundezas de `ab6` depois de um abalo de intensidade acima de 0,76. Cada descoberta fica marcada no mundo para nunca voltar.
+
+| Origem | Gesto e consequência |
+|---|---|
+| zagaia | Arremessar solta uma imagem da arma, que se desfaz sem virar item. |
+| skraev | Acertar desacelera o mundo. |
+| caveira | A intenção agressiva perto do portador pesa nos passos e torna o agressor vulnerável. |
+| espiral | O primeiro contato ofensivo de cada luta atravessa o corpo. |
+| coral | Uma braçada repele quem nada ao redor. |
+| mato | Agachar atrai objetos soltos pelo chão. |
+| cebola | Pular durante o atordoamento descarta uma camada e espalha goma em todas as direções. |
+| fardo | A voz traz de volta a própria lança caída se as mãos estão livres. |
+| colosso | Um pouso pesado vira uma onda de choque. |
+| semrosto | Abaixar sem atacar apaga a presença. |
+| fenix | Um golpe fatal vira uma explosão de brasas e o corpo renasce. |
+| ursorei | O bote lança uma frente de gelo. |
+| alfa | O chamado abre um leque de fogo. |
+| leviata | Nadar permite mergulhar sem respirar e se impulsionar com o direcional. |
+| verme | O deslize abre caminho com um golpe à frente. |
+| torre | Abaixar devolve projéteis ao atirador. |
+| eclipse | Saltar da parede solta luas em todas as direções. |
+| penguin | Bater as asas em pleno ar permite continuar voando. |
+| nocego | A voz revela presenças mesmo atrás da pedra. |
 
 ---
 
@@ -3679,7 +3705,6 @@ Há 2 no começo de um mundo; as outras aparecem raramente.
 | `cr2` | meteorito | pedra |
 | `vu3` | obsidiana | pyro |
 | `ct5` | ametista | diamante |
-| `te1` | pedra | ouro |
 | `pa4` | madeira | espinha |
 
 ### Tesouros que só há num lugar

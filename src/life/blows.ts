@@ -1,3 +1,4 @@
+import { keyOf, multiplier, type Edge } from '../relics';
 import { BROKEN, HURT, type Harm } from '../living';
 import { material, type Item } from '../items';
 import { ebb, fullLife, harmOf, reigns, wound, type Being } from './being';
@@ -45,7 +46,8 @@ export function lame(b: Being, a: Attack): Harm {
 export function hurtOf(b: Being, a: Attack): number {
   const worn = a.by === 'shot' || a.by === 'ground' ? 0 : lame(b, a);
   // O cabo é o que pesa na lança.
-  const heavy = a.kind === 'spear' && b.spear ? material(b.spear.shaft).density : 1;
+  const shaft = (a.kind === 'spear' || a === POUNCE) && b.spear ? material(b.spear.shaft) : null;
+  const heavy = shaft ? shaft.density * multiplier(shaft.key, shaft.density) : 1;
   return a.hurt * heavy * b.force * b.size * strength(b) * (worn === BROKEN ? 0.55 : worn === HURT ? 0.8 : 1);
 }
 
@@ -60,14 +62,14 @@ export function felt(b: Being, hurt: number, how: Blow['how'], part: Part, dodge
   if (how !== 'spear' && how !== 'throw' && how !== 'burn' && how !== 'drown') left *= HIDE;
   // A casca segura quase tudo, até quebrar.
   if (part === 'shell' && harmOf(b, 'shell') < BROKEN) left *= SHELL;
-  return left * frailty(b);
+  return left * frailty(b) * (1 + (b.weakness ?? 0));
 }
 
 /** O golpe no corpo: quanto tirou, com que peso, o que mudou na parte, e às vezes uma cicatriz. */
-export function suffer(b: Being, hurt: number, part: Part, random: () => number): { share: number; weight: number; changed: Harm | null } {
+export function suffer(b: Being, hurt: number, part: Part, random: () => number, edge?: Edge): { share: number; weight: number; changed: Harm | null } {
   const full = fullLife(b);
   const weight = Math.max(0, Math.min(1, hurt / Math.max(3, full * 0.16)));
-  const changed = wound(b, part, hurt);
+  const changed = wound(b, part, hurt, edge === 'cut' ? 1.7 : 1);
   // O que se quebra cicatriza, mas não volta a ser o que era.
   if (changed === BROKEN) {
     const { lost } = b.build;
@@ -84,7 +86,7 @@ export function gait(b: Being): number {
   return (leg === BROKEN ? 0.5 : leg === HURT ? 0.78 : 1) * (harmOf(b, 'shell') === BROKEN ? 1.35 : 1) * (SPECIES[b.kind].legs.fly && wing === HURT ? 0.8 : 1);
 }
 /** Quanto o corpo mostra fraqueza, de 0 a 1, venha ela de fome, de ferida ou de perna quebrada: de fora não dá para saber. */
-export const stoopOf = (b: Being) => Math.max(0, Math.min(1, lack(b) * 0.7 + (1 - Math.min(1, gait(b))) * 0.7 + ebb(b) * 0.78));
+export const stoopOf = (b: Being) => Math.max(0, Math.min(1, (b.weakness ?? 0) * 0.7 + lack(b) * 0.7 + (1 - Math.min(1, gait(b))) * 0.7 + ebb(b) * 0.78));
 
 /** O que cai de quem morre: o que levava, a lança e o que o corpo dele tem de bom. */
 export function leftovers(b: Being, random: () => number): Item[] {
@@ -94,12 +96,13 @@ export function leftovers(b: Being, random: () => number): Item[] {
   b.carry = null;
   if (b.belt) out.push(b.belt);
   b.belt = null;
-  if (b.spear) out.push({ type: 'spear', ...b.spear });
+  if (b.spear && !(b.rank === 'king' && b.spear.shaft === 'rei')) out.push({ type: 'spear', ...b.spear });
   else if (has(b.kind, 'spear') && b.kind !== 'penguin' && (b.limbs.arm ?? 0) < 1) out.push({ type: 'spear', shaft: gives[0] ?? 'madeira', tip: gives[1] ?? 'madeira' });
   b.spear = null;
   for (const [i, item] of b.bag.entries()) if (item) { out.push(item); b.bag[i] = null; }
   // Um predador apex deixa a alma: só existe uma de cada.
-  if (reigns(b)) out.push({ type: 'soul', of: b.kind });
+  if (reigns(b)) out.push({ type: 'soul', of: b.kind },
+    { type: 'raw', of: keyOf(b.kind, 'shaft') }, { type: 'raw', of: keyOf(b.kind, 'tip') });
   const n = reigns(b) ? 3 : b.rank === 'elder' ? 2 : b.grown > 0.6 && random() < 0.75 ? 1 : 0;
   for (let i = 0; i < n && gives.length; i++) out.push({ type: 'raw', of: gives[Math.floor(random() * gives.length)]! });
   return out;

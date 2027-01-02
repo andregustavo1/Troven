@@ -1,9 +1,10 @@
+import { accepts, edgeOf, legendary, multiplier, relics } from './relics';
 import { drawPiece } from './goods';
 import { COMBAT } from './combat';
 import { damageOf } from './damage';
 import type { Lance } from './life/being';
 import type { Bench, Hero } from './life/hero';
-import type { Kind } from './life/species';
+
 import type { Stage } from './life/stage';
 import { coldForge, material, type ForgeState } from './items';
 import { BURN, flame, motes, type Ramp } from './paint/flame';
@@ -12,12 +13,16 @@ import { GLOW, as, pack } from './paint/surface';
 import type { Plot } from './penguin';
 import { TUNING } from './player';
 import type { Screen } from './screen';
-import { SOULS, drawSoul } from './souls';
+import { hue } from './relics';
 import { drawLance } from './spear';
 
 const { abs, floor, max, min, round, sin, PI } = Math;
 /** Batidas na bigorna para as duas peças virarem uma lança. */
 const BLOWS = 3;
+function fireOf(key: string) {
+  const part = relics.get(key);
+  return part ? { ramp: hue(part.of) } : BURN[key] ?? BURN.madeira!;
+}
 export const DIG: Record<string, string[]> = {
   0: ['.##.', '#..#', '#..#', '#..#', '#..#', '#..#', '.##.'], 1: ['.#..', '##..', '.#..', '.#..', '.#..', '.#..', '###.'], 2: ['.##.', '#..#', '...#', '..#.', '.#..', '#...', '####'],
   3: ['###.', '...#', '...#', '.##.', '...#', '...#', '###.'], 4: ['#..#', '#..#', '#..#', '####', '...#', '...#', '...#'], 5: ['####', '#...', '###.', '...#', '...#', '#..#', '.##.'],
@@ -31,11 +36,7 @@ const SIGNS = [
   ['..###..', '.#...#.', '#..#..#', '#..##.#', '#.....#', '.#...#.', '..###..'],
 ];
 
-/**
- * A forja do templo: o material posto no pedestal da esquerda vira o cabo, e no da direita, a ponta; o fogo do meio é das
- * almas. Nada de menu: cada um é posto com a mão no seu lugar, o fogo responde a ele, e são as batidas na bigorna que fazem a lança. Pronta, ela
- * espera no fogo; ali a resina a desfaz, e uma alma entra nela. Alma presa, só a resina rara solta.
- */
+/** Os dois pedestais aceitam peças da mesma classe. O âmbar solta somente as lendárias. */
 export class Forge implements Bench {
   private readonly cx: number;
   private readonly floor: number;
@@ -60,18 +61,22 @@ export class Forge implements Bench {
     const { carry } = being;
     for (const part of ['shaft', 'tip'] as const) {
       if (abs(dx - (part === 'shaft' ? -FORGE.stand : FORGE.stand)) > 15 || state.done) continue;
-      if (carry?.type === 'raw' && !state[part]) return () => { state[part] = carry.of; state.blows = 0; being.carry = null; this.spark(part === 'shaft' ? -FORGE.stand : FORGE.stand, carry.of); };
+      if (carry?.type === 'raw' && !state[part] && accepts(part, carry.of, part === 'shaft' ? state.tip : state.shaft)) return () => { state[part] = carry.of; state.blows = 0; being.carry = null; this.spark(part === 'shaft' ? -FORGE.stand : FORGE.stand, carry.of); };
       if (!carry && state[part]) return () => { being.carry = { type: 'raw', of: state[part]! }; if (combat.owned) combat.stowed = true; state[part] = null; state.blows = 0; this.sound('stash'); };
     }
     if (abs(dx) > 22) return null;
     if (state.done) {
-      const { shaft, tip, soul } = state as { shaft: string; tip: string; soul: Kind | null };
-      if (carry?.type === 'soul' && !soul) return () => { state.soul = carry.of; being.carry = null; this.blaze('full'); };
-      if (carry?.type === 'resin' && !soul) return () => { being.carry = null; state.done = false; state.blows = 0; this.blaze('crumble'); };
-      if (carry?.type === 'amber' && soul) return () => { being.carry = { type: 'soul', of: soul }; state.soul = null; this.blaze('crumble'); };
+      const { shaft, tip } = state;
+      if (!shaft || !tip) return null;
+      if (carry?.type === (legendary(shaft) ? 'amber' : 'resin')) return () => {
+        being.carry = null;
+        state.done = false;
+        state.blows = 0;
+        this.blaze('crumble');
+      };
       if (carry) return null;
       return () => {
-        const old = hero.equip({ shaft, tip, ...(soul ? { soul } : {}) }, cx, this.floor - 70, -PI / 2);
+        const old = hero.equip({ shaft, tip }, cx, this.floor - 70, -PI / 2);
         Object.assign(state, coldForge());
         // A que ele trazia nas costas fica no fogo.
         if (old) this.take(old);
@@ -80,7 +85,8 @@ export class Forge implements Bench {
       };
     }
     if (carry) return null;
-    if (state.shaft && state.tip) return () => this.beat(hero);
+    if (state.shaft && state.tip && accepts('shaft', state.shaft, state.tip) &&
+      accepts('tip', state.tip, state.shaft)) return () => this.beat(hero);
     if (!state.shaft && !state.tip && combat.owned) return () => { const own = hero.surrender(); if (own) { this.take(own); this.blaze('stick'); } };
     return null;
   }
@@ -93,14 +99,14 @@ export class Forge implements Bench {
     go();
   }
 
-  private take({ shaft, tip, soul }: Lance) { Object.assign(this.state, { shaft, tip, soul: soul ?? null, done: true, blows: BLOWS }); }
+  private take({ shaft, tip }: Lance) { Object.assign(this.state, { shaft, tip, soul: null, done: true, blows: BLOWS }); }
   private beat(hero: Hero) {
     const { state, stage, cx } = this;
     const { dust, fx } = stage;
     this.wait = 0.32;
     this.flash = 0.8;
     state.blows++;
-    const [a, b] = [BURN[state.shaft!] ?? BURN.madeira!, BURN[state.tip!] ?? BURN.madeira!];
+    const [a, b] = [fireOf(state.shaft!), fireOf(state.tip!)];
     dust.spark(cx, this.floor - 17, 9, 130, -PI / 2, 1.2, a.ramp[2]);
     dust.spark(cx, this.floor - 17, 9, 130, -PI / 2, 1.2, b.ramp[2]);
     dust.star(cx, this.floor - 17, 8, '#fff0a8');
@@ -122,7 +128,7 @@ export class Forge implements Bench {
   }
   private spark(dx: number, of: string) {
     this.flash = 0.7;
-    this.stage.dust.spark(this.cx + dx, this.floor - FORGE.top - 4, 12, 80, -PI / 2, 1.1, (BURN[of] ?? BURN.madeira!).ramp[2]);
+    this.stage.dust.spark(this.cx + dx, this.floor - FORGE.top - 4, 12, 80, -PI / 2, 1.1, fireOf(of).ramp[2]);
     this.sound('stick', 1.2);
   }
   private sound(name: string, rate = 1) { this.stage.fx.sound(name, this.cx, this.floor - 20, 0.9, rate); }
@@ -142,8 +148,8 @@ export class Forge implements Bench {
     const { plot } = screen;
     if (!screen.sees(cx + 30, G - 60, 260)) return;
     const hot: Plot = (x, y, color, alpha = 1) => (alpha < 1 ? screen.mist(x, y, pack(color), alpha) : screen.put(round(x), round(y), as(pack(color), GLOW)));
-    const { shaft, tip, soul, done } = state;
-    const lit = (key: string | null) => (key ? (BURN[key] ?? BURN.madeira!) : null);
+    const { shaft, tip, done } = state;
+    const lit = (key: string | null) => (key ? fireOf(key) : null);
     const [a, b] = [lit(shaft), lit(tip)];
     // Os cravos da borda e os sulcos do degrau levam a cor de cada peça até o fogo.
     for (const pin of pins(cx, G - 58)) { const c = (pin.left ? a : b)?.ramp[2]; if (c) for (const [u, v] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) hot(pin.x + u, pin.y + v, c); }
@@ -166,15 +172,15 @@ export class Forge implements Bench {
     if (done) {
       const over = G - 72 + round(sin(time * 1.8) * 1.5);
       const lance = () => drawLance(plot, cx, over, -PI / 2, material(shaft!), material(tip!), time);
-      if (soul) { lance(); drawSoul(hot, soul, cx, G - 62, time, 1.75 * blaze); }
-      else { this.pyre(hot, y, time, blaze, a!.ramp, b!.ramp); lance(); }
+      this.pyre(hot, y, time, blaze, a!.ramp, b!.ramp);
+      lance();
     } else if (a && b) this.pyre(hot, y, time, blaze, a.ramp, b.ramp);
     else {
       // Apagado: brasas mortas e um fio de fumaça. Só as duas peças juntas o acordam.
       for (let i = 0; i < 7; i++) for (let v = 0; v < 3 + ((i * 3) % 4); v++) for (let u = 0; u < 4; u++) plot(cx - 15 + round(i * 4.4) + u, y - 2 - v, i % 2 ? '#4a3a42' : '#5f4c52');
       for (let i = 0; i < 9; i++) { const u = (time / 3.4 + i / 9) % 1; plot(cx + sin(u * 7 + i) * (1 + u * 4), y - 5 - u * 30, u < 0.6 ? '#6f5660' : '#54404a'); }
     }
-    const heart = soul ? SOULS[soul]!.ramp : done || (a && b) ? a!.ramp : null;
+    const heart = done || (a && b) ? a!.ramp : null;
     if (heart) {
       const beat = 0.05 * sin(time * 9);
       screen.glows.push({ x: cx, y: G - 60, r: 150 * blaze, power: 0.75 + beat + flash * 0.2, color: tone(heart[1]) }, { x: cx, y: G - 45, r: 60, power: 0.35, color: tone(heart[2]) });
@@ -212,13 +218,22 @@ export class Forge implements Bench {
     const d = material(examined).density;
     const top = G - FORGE.floor + 39;
     // O peso, a força de um espeto correndo e quanto se espera até o próximo.
-    for (const [i, v] of [d, damageOf(TUNING.runSpeed, false) * d, COMBAT.stabCooldown * d].entries()) {
+    for (const [i, v] of [d, damageOf(TUNING.runSpeed, false) * d * multiplier(examined, d), COMBAT.stabCooldown * d].entries()) {
       SIGNS[i]!.forEach((row, j) => [...row].forEach((c, k) => { if (c === '#') hot(ex - 15 + k, top + i * 11 + j, '#ff9a30'); }));
       let x = ex - 4;
       for (const ch of v.toFixed(2).replace('.', ',')) { DIG[ch]!.forEach((row, j) => [...row].forEach((c, k) => { if (c === '#') hot(x + k, top + i * 11 + j, '#fff0a8'); })); x += DIG[ch]![0]!.length + 1; }
     }
     screen.glows.push({ x: ex, y: G - 78, r: 50, power: 0.55, color: [1.2, 1, 0.75] });
-    void hero;
+    // A gravação da ponta não precisa de palavras.
+    const tip = hero.being.carry?.type === 'raw' ? examined : hero.being.spear?.tip;
+    if (tip && relics.get(tip)?.side !== 'shaft') {
+      const mark = {
+        cut: ['......#','.....##','....##.','...##..','..##...','.#.....','#......'],
+        hook: ['...#...','...##..','...#.#.','...#...','#..#...','#..#...','.##....'],
+        crush: ['.#####.','#######','.#####.','...#...','...#...','...#...','...#...'],
+      }[edgeOf(tip)];
+      mark.forEach((row,j) => [...row].forEach((c,i) => { if (c === '#') hot(ex - 3 + i, top - 10 + j, '#ffe598'); }));
+    }
   }
 }
 /** A luz que uma cor de fogo joga na sala. */

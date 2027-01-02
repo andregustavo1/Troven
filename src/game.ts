@@ -1,3 +1,4 @@
+import { precious } from './items';
 import { setGrit } from './dust';
 import { Forge } from './forge';
 import type { Bed, Mix } from './ambience';
@@ -169,17 +170,19 @@ export class Game implements Fx {
       return;
     }
     const { hero, stage, world } = this;
-    this.quake = max(0, this.quake - STEP);
+    // Relógio único para a sala, a física, as partículas e os vizinhos.
+    const dt = STEP * (hero.dead ? 1 : 1 - 0.67 * min(1, hero.gifts.slow / 0.17));
+    this.quake = max(0, this.quake - dt);
     if (!this.quake) this.jolt = 0;
     hero.pad = this.phase === 'shut' ? IDLE : this.join(pad);
-    stage.step(STEP);
-    stage.dust.update(STEP);
-    stage.debris.update(STEP, stage.land);
-    this.forge?.step(STEP, hero);
+    stage.step(dt);
+    stage.dust.update(dt);
+    stage.debris.update(dt, stage.land);
+    this.forge?.step(dt, hero);
     world.step(stage.time, 1);
     this.jot();
     this.stir();
-    this.sway.update(STEP, stage.fruits, stage.lives);
+    this.sway.update(dt, stage.fruits, stage.lives);
     this.brush();
     // A terra tremendo se sente na sala inteira.
     const { tremor } = stage.sky;
@@ -319,7 +322,7 @@ export class Game implements Fx {
     const [cx, cy] = [screen.x + screen.width / 2, screen.y + screen.height / 2];
     // Fora da tela, o som some com a distância.
     const far = max(0, abs(x - cx) - screen.width / 2, (abs(y - cy) - screen.height / 2) * 1.2);
-    const loud = volume * fade(far, carries) * (hero.player.submerged ? 0.6 : 1);
+    const loud = volume * (hero.gifts.busy && (x !== hero.x || y !== hero.y) ? 0.22 : 1) * fade(far, carries) * (hero.player.submerged ? 0.6 : 1);
     if (loud < 0.03) return;
     this.ears(name, { volume: loud, fixed, rate: !fixed && hero.player.submerged ? rate * 0.82 : rate, pan: clamp((x - cx) / screen.width, -1, 1) * 1.1 });
   }
@@ -412,7 +415,7 @@ export class Game implements Fx {
     const near = hero.next.thing;
     for (const t of stage.things) {
       // A alma se vê por cima de tudo, até do cadáver de quem a deixou.
-      if (!sees(t.x, t.y) || t.item.type === 'soul') continue;
+      if (!sees(t.x, t.y) || precious(t.item)) continue;
       const y = t.angle && t.item.type === 'spear' ? t.y : t.y - lift(t.item);
       drawItem(plot, t.item, t.x, y, t.angle, time, t === near);
       // O que serve para fazer lança pisca de vez em quando, para quem procura.
@@ -425,10 +428,20 @@ export class Game implements Fx {
     for (const l of order) {
       try { l.draw(screen, ink); } catch (error) { mishap(error); }
     }
-    for (const t of stage.things) if (t.item.type === 'soul' && sees(t.x, t.y, 60)) {
-      const y = t.y - lift(t.item);
-      drawItem(plot, t.item, t.x, y, 0, time, t === near);
-      const c = SOULS[t.item.of];
+    for (const t of stage.things) if (precious(t.item) && sees(t.x, t.y, 60)) {
+      const soul = t.item.type === 'soul';
+      const y = t.angle && t.item.type === 'spear' ? t.y : t.y - lift(t.item);
+      const c = t.item.type === 'soul' ? SOULS[t.item.of] : null;
+      // Poeira de ouro sobe em duas voltas desencontradas.
+      for (let i = 0; i < 9; i++) {
+        const u = (time * 0.62 + i / 9 + t.x * 0.01) % 1;
+        const x = t.x + Math.sin(u * 5 + i * 2.4) * (soul ? 10 : 7);
+        const h = y + 4 - u * (soul ? 28 : 19);
+        plot(x, h, u < 0.48 ? '#ffbd38' : '#fff0a0', Math.sin(u * Math.PI));
+        if (u > 0.42 && u < 0.49) for (const d of [-1, 1]) { plot(x+d,h,'#ffc84f'); plot(x,h+d,'#ffc84f'); }
+      }
+      drawItem(plot, t.item, t.x, y, t.angle, time, t === near);
+      if (!c) screen.glows.push({ x: t.x, y, r: 38, power: 0.42 + Math.sin(time * 4) * 0.09, color: [1.3, 0.93, 0.36] });
       if (c) screen.glows.push({ x: t.x, y: y - 6, r: 70, power: 0.7, color: rgb(pack(c.ramp[1])) });
     }
     stage.shots.draw(put);
