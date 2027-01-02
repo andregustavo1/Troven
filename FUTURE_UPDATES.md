@@ -19,6 +19,7 @@ O jogo está na **5.0**. Cada atualização nova é um número inteiro (5, 6, 7.
 | **10** | [Corpo vivo](#10-corpo-vivo) | pedida; sai de uma vez, em todos os bichos |
 | **11** | [Cada espécie, única](#11-cada-espécie-única) | pedida; o agente avalia e refaz as genéricas |
 | **12** | [Pente fino](#12-pente-fino) | pedida, só depois de todas as grandes |
+| **13** | [Cabeças afiadas](#13-cabeças-afiadas) | pedida; só polir o cérebro e as decisões das criaturas |
 
 **Cada atualização (5, 6, 7...) começa um mundo novo** (decisão do usuário): aumentar `ERA`, em `src/saved.ts`, ao publicá-la. Conserto depois do ponto não recomeça nada.
 
@@ -873,6 +874,38 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - Medir o que mais pesa, com a sala cheia e no iPhone, e acelerar só isso. Encurtar também o tempo dos testes, sem tirar nenhum.
 - Atualizar `docs/tecnico.md` e `README.md` com a arrumação nova.
 - Fazer **por último**, depois do equilíbrio. Uma limpeza pequena no fim de cada versão, antes disso, evita que tudo se acumule aqui.
+
+---
+
+# 13 Cabeças afiadas
+
+- [ ] Achar as decisões ruins
+- [ ] Polir como cada criatura decide
+- [ ] Decisão que se entende de fora
+- [ ] Conferir o mundo depois
+
+**Decidido**
+- Uma atualização **só para polir a tomada de decisão e o cérebro das criaturas**.
+
+**Nosso**
+- **Só isso:** nenhuma espécie, sala, item ou sistema novo. Vem depois da 12, com o código já arrumado e todos os sistemas no lugar.
+- **Achar antes de mexer:** acompanhar cada espécie em mundos inteiros, perto e longe do jogador, e anotar as decisões sem sentido:
+  - ficar indeciso, trocando de ideia a toda hora;
+  - insistir no que já falhou, ou desistir do que estava dando certo;
+  - ignorar perigo, comida, filhote ou amigo bem à vista;
+  - brigar sem motivo, ou ficar parado sem estar descansando.
+- **Polir:**
+  - *Firmeza:* quem decide vai até o fim, a não ser que algo mude de verdade.
+  - *Pesar tudo junto:* fome, medo, ferida, distância, hora, clima e companhia entram na mesma conta, sem uma regra atropelar a outra.
+  - *Memória e aprendizado* que mudam a próxima escolha.
+  - *Prever:* para onde a presa vai, quem chega primeiro, se dá para voltar.
+  - *Grupo:* dividir papéis e reagir quando o plano falha.
+  - *Jeito próprio:* duas espécies na mesma situação escolhem diferente, e dois indivíduos da mesma espécie também.
+- **Esperto não é perfeito:** elas erram, hesitam e se enganam, pelo que não viram ou pela pressa.
+- **Decisão que se entende de fora:** antes de agir, o corpo mostra a intenção. Se não dá para entender vendo, parece sorte.
+- As regras de sempre valem: nenhuma cabeça sabe quem é o jogador nem lê o que o outro tem por dentro, e a mesma cabeça serve perto e longe.
+- **Não facilita nem dificulta de propósito:** os avisos, o dano e a regra 80/20 ficam.
+- Conferir: as mesmas situações antes e depois, duas semanas de mundo com várias sementes (extinção, fome, causas de morte) e o peso no iPhone.
 
 ---
 
