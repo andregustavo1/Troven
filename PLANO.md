@@ -498,7 +498,7 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 
 ### Números de versão (do usuário)
 - **A versão de agora é a 4.4, e cada atualização nova é um número inteiro: 5, 6, 7...** Conserto e ajuste somam depois do ponto (4.5, 5.1...). Por um tempo, elas se chamaram 4.1 a 4.6, e a de agora, 4.0.4: o usuário voltou atrás.
-- **O pente fino vem por último** (área de acerto, combate, relações entre as criaturas e equilíbrio), só depois das grandes atualizações. *Nosso:* ficou como versão 10.
+- **O pente fino vem por último** (área de acerto, combate, relações entre as criaturas e equilíbrio), só depois das grandes atualizações. *Nosso:* ficou como versão 11, depois da 10, que torna cada espécie única.
 
 ### Limpeza da lista de pendências (do usuário)
 - Saíram, por estarem bons ou não valerem o esforço: os poucos travamentos que restam no sem-rosto e as salas que ele perdeu, a chegada de quem carrega alguém, o engasgo ao trocar de sala, a sala escura do pântano, o aviso de falha ao salvar (há a nuvem), "esqueci a senha" e recuperar mundo da reserva pelo jogo.
