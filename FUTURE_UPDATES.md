@@ -64,6 +64,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - [ ] Lanças lendárias
 - [ ] Almas e o novo rei
 - [ ] A forja no subsolo do castelo
+- [ ] Menos materiais comuns espalhados
 - [ ] Bote também em movimento
 
 Tudo sai de uma vez, na mesma versão.
@@ -195,6 +196,23 @@ Tudo sai de uma vez, na mesma versão.
 - **Sem rei**, a guarda enfraquece, e outro bicho pode acabar se instalando lá. O novo rei herda o lugar.
 - A forja fica mais perto de onde se nasce: o começo anda mais rápido. Se ficar fácil demais, a distância dos materiais é que aumenta.
 - Refazer `places` e `minis`, o mapa na tela e as rotas dos exploradores.
+
+## Menos materiais comuns
+
+**Decidido**
+- **Menos materiais comuns espalhados:** às vezes se encontram muitos juntos.
+- **Nenhum material nasce na forja.**
+
+**Por que acontece hoje**
+- Toda sala tem pelo menos uma peça, e as grandes, várias (`plenty`, em `src/world/lodes.ts`). O templo conta como região que dá pedra e ouro (`LODES.temple`).
+
+**Nosso**
+- Cortar perto da metade e deixar muitas salas sem nenhuma peça. As que têm, no máximo duas, longe uma da outra.
+- Repor mais devagar o que foi levado, e nunca na sala em que o jogador está.
+- Nas duas salas do templo não nasce nada: lá só há o que alguém levou ou largou.
+- Cada material continua no seu habitat, e **fazer a primeira lança precisa continuar possível** sem volta ao mundo: as regiões perto do começo ainda dão cabo e ponta.
+- As criaturas que deixam materiais continuam iguais: caçar passa a valer mais do que catar.
+- Os outros pinguins disputam as mesmas peças. Medir se ainda conseguem se armar.
 
 ## Bote em movimento
 
