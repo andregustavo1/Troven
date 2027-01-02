@@ -378,6 +378,7 @@ Tudo sai de uma vez, na mesma versão.
 
 **Decidido**
 - O jogo fica **mais difícil**. **80% das criaturas predam os slugpenguins**; os outros **20% são aliados ou parecidos** com eles.
+- **Os slugpenguins podem se extinguir**, naturalmente, como qualquer espécie. Nada os salva por ordem do sistema.
 
 **Medido:** hoje, 47 das 81 espécies veem o slugpenguin como presa, 58%. Muitas quase não tentam, pela fome ou pela distância.
 
@@ -387,7 +388,8 @@ Tudo sai de uma vez, na mesma versão.
 - Umas 18 espécies mudam de lado. Primeiro as que já comem um pouco de carne, depois as que combinam com emboscada, bando ou veneno. Espécie pequena preda em bando, ou só quem está ferido, sozinho ou dormindo.
 - As mansas, montarias e amigas ficam entre os 20%. Espécie que já é amiga do jogador num mundo começado não vira inimiga do nada: amizade feita continua valendo.
 - Vale para **todos os slugpenguins**, e não para o jogador: nenhuma cabeça sabe quem é ele. Ele sente porque é um deles.
-- **Risco: acabar com os pinguins.** Eles precisam de resposta: andar mais em bando, vigias, fugir para a vila, defender-se com a lança. Medir duas semanas e cuidar para a vila não sumir sozinha.
+- **Quem segura a extinção:** o rei defende a vila, e o esquadrão negro (versão 8) defende os mais fracos, pinguins também. Nenhum deles tem filhotes, e eles não estão em todo lugar: quem mantém a espécie viva são os casais da vila.
+- **Risco: acabar com os pinguins cedo demais.** Entre a versão 7 e a 8 ainda não há esquadrão. Eles precisam de resposta: andar mais em bando, vigias, fugir para a vila, defender-se com a lança. Medir duas semanas: a vila deve aguentar na maioria dos mundos, e cair só em alguns.
 - Mudar a dieta muda o equilíbrio inteiro: fazer em partes, e não junto com o aumento de fome.
 - Quais espécies mudaram é descoberta do jogador: contar só por cima.
 
@@ -673,6 +675,7 @@ Tudo sai de uma vez, na mesma versão.
 
 **Nosso**
 - Hoje são 116 salas em 22 regiões: entram de 25 a 35 salas, em 3 ou 4 regiões novas. As da luz e das trevas somam-se a isso.
+- **Os temas das regiões novas são surpresa** para o usuário (decidido): não contar nem escrever aqui.
 - **Cada região tem cara e regra próprias,** e muda o jeito de andar, de se esconder ou de sobreviver. Nada de repetir neve, caverna ou floresta com outra cor.
 - **Espalha quem já existe,** sem aumentar a população, como já decidido. Espécie nova, só se a região pedir.
 - **Ligadas em vários pontos** às regiões de hoje, por cima, por baixo e pelos lados, com atalhos, e nunca como um corredor no fim do mapa. Pelo menos uma fica no caminho de cada porta dos deuses.
