@@ -82,7 +82,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - **No máximo uma habilidade pode ser um ataque em volta.** As outras mudam de ideia, e não só de desenho: mexer no lugar, no tempo, no peso, no corpo, no que os bichos percebem ou acreditam, em quem briga com quem.
 - Para cada uma, três ideias, e fica a que mais muda o que o jogador faz. Duas que se descrevem com a mesma frase não servem.
 - **Escolher as três** no quadrado das almas: um toque acende ou apaga. As ativas queimam em cores, e as outras ficam em brasa. Com três acesas, acender outra pede apagar uma antes. Sem palavras nem números.
-- **Trocar só fora de luta:** assim a escolha importa, e o combate não vira menu. A escolha fica guardada e sobrevive à morte.
+- **Trocar só fora de luta**, enquanto não existe o sono. Na versão 6, passa a ser só na manhã, no abrigo. A escolha fica guardada e sobrevive à morte.
 - As três primeiras acendem sozinhas ao serem consumidas; da quarta em diante, chegam apagadas. Num mundo da 5.0 com mais de três, ficam acesas as três últimas.
 - **Fênix:** renasce com a vida cheia, e por uns 12 segundos bate mais forte e anda mais rápido, com o corpo em brasa. O pulo mantém a altura, e a lança, o alcance. Some aos poucos, com as brasas.
   - **Volta a acender ao amanhecer.** Apagada, a chama dela no quadrado das almas mostra só cinzas. Trocar de alma, morrer ou fechar o app não a reacende: a hora fica guardada com o mundo.
@@ -102,7 +102,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 # 6 Karma e mundo mais vivo
 
 - [ ] Karma
-- [ ] Dormir em abrigo
+- [ ] Dormir em abrigo, e trocar de alma só na manhã
 - [ ] Menos criaturas no começo
 - [ ] Primeira parte do mapa maior (detalhes na versão 9)
 - [ ] O retorno das espécies extintas
@@ -150,10 +150,18 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - **De dia também se deita, só para marcar o renascer:** o timelapse é só à noite.
 - **Quem nunca marcou abrigo** renasce no território em que começou o jogo.
 - Amigos não avisam do perigo: não precisa.
+- **Almas só se equipam e se trocam na manhã, depois de uma noite inteira de sono.** Há uma **janela** entre acordar e sair do abrigo. Assim ninguém gasta a Fênix, a descarta e põe outra no lugar.
 - **Abrigo comum não tem dono.** O que tem dono são as **estruturas**, grandes, em que os seus moradores dormem em qualquer ponto de uma área larga: uma **caverna de gelo** nova, onde os ursos dormem onde quiserem, e o **castelo do reizinho** (o sem-rosto).
 - O jogador **pode marcar o renascer dentro de uma estrutura com dono**, por sua conta e risco.
 
 **Nosso**
+- **A janela da manhã:** ao acordar depois da noite completa, o quadrado das almas acende e se pode escolher as três. **Fecha ao sair do abrigo**, e a escolha vale até a próxima noite dormida. No resto do dia, ele abre só para olhar.
+  - Noite interrompida não conta: quem acordou com um ataque, ou se levantou antes, precisa voltar a dormir até amanhecer. Cochilo de dia também não.
+  - Se um ataque vier durante a janela, ela não fecha, mas não se troca no meio da luta.
+  - Alma consumida no meio do dia espera a próxima manhã para ser equipada, mesmo com lugar livre.
+  - Morrer não abre a janela: acorda no abrigo com as mesmas três, e a Fênix gasta continua gasta até amanhecer.
+  - Fechar o app dentro da janela a mantém aberta ao voltar.
+  - Testes: fora da janela nada troca; noite interrompida não abre; sair fecha; morrer não abre.
 - *Por que aqui:* anda junto com o karma. Cada morte custa caro, e escolher onde renascer vira parte da exploração.
 - **Onde:** o botão de deitar aparece quando ele está num abrigo, no lugar do botão de ação. Abrigo é o que o mundo já tem de coberto e protegido, reconhecido pelo lugar, sem placa nem ícone de longe.
 - **Marcar:** só o último abrigo conta. Um sinal discreto no lugar mostra que é o dele.
