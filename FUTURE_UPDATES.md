@@ -233,6 +233,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 | Morrer, seja como for, até para uma presa | perde 1 |
 | Morrer com o último ponto | é o fim |
 
+- **O karma não é reputação.** Não mede bondade nem maldade, e **só cai ao morrer**. Matar, seja quem for, amigo também, nunca tira karma. A única outra saída é o que se entrega de propósito nas portas dos deuses (versão 9).
 - O karma é de **quem dá o golpe final**. Filhote e pinguim comum não dão nada.
 - No fim, resta **recomeçar** ou ver o mundo como **espectador**, só nas áreas já abertas.
 - Ao morrer, uma **animação do karma descendo**, inspirada em Rain World.
@@ -453,7 +454,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - **O céu:** a luz da sala muda, as nuvens se abrem, um rastro da cor da alma corta o céu e cai perto do jogador. Os bichos em volta param e olham. Uns 6 segundos, sem tirar o controle nem encobrir um golpe. Dentro de caverna, a luz desce por uma fresta ou pela água. Cada uma tem a sua cor e o seu desenho no céu.
 - A alma espera por ele: ninguém a leva, e não se perde ao fechar o jogo.
 - Nas estatísticas, um sinal discreto mostra quem já foi morto. Nada anuncia que existe uma recompensa nem quanto falta.
-- **Choca com o karma e com o esquadrão negro de propósito:** quem mata tudo paga por isso. Amigos, súditos e bichos mansos também contam como criaturas, e essa é a escolha difícil da alma de predador.
+- **Choca com o esquadrão negro de propósito** (versão 8): ele persegue quem mata demais. O karma não pune: matar nunca o faz cair. Amigos, súditos e bichos mansos também contam como criaturas, e essa é a escolha difícil da alma de predador.
 - O dragão manso também é dragão. Testes: cada alma cai uma vez só por mundo, na sala certa, mesmo matando o último dentro da água ou num túnel.
 
 ## Aura mais impactante
