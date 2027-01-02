@@ -393,6 +393,7 @@ Tudo sai de uma vez, na mesma versão.
 
 - [ ] Luta lendária: o cérebro dos apex
 - [ ] Aura mais impactante
+- [ ] Trilha de combate de cada apex
 - [ ] Virar o dono: herdar o terreno e os servos de um apex
 - [ ] Hostis que caçam até sem fome, apex e predadores
 - [ ] Um pouco mais de fome para todos
@@ -438,6 +439,25 @@ Tudo sai de uma vez, na mesma versão.
 - Em pixel art, na mesma grade, sem borrão. Fica atrás do corpo, para o desenho continuar nítido.
 - Não muda a área de acerto.
 - **Cuidado:** num apex enorme, pode pesar no iPhone. Conferir em aparelho de verdade.
+
+## Trilha de combate dos apex
+
+**Decidido**
+- Cada apex tem a **sua trilha sonora de combate, bem discreta**. A dos dois deuses é **mais épica** (versão 9).
+- **Nada inventado:** as músicas saem de uma biblioteca pronta.
+
+**Nosso**
+- **De onde:** só músicas **CC0**, de bibliotecas como o OpenGameArt, com autor, endereço e licença em `src/sfx/CREDITOS.md`. Conferir a licença na página de cada uma. Nada sintetizado nem gerado por IA.
+- **Discreta de verdade:** baixa, por baixo dos sons do mundo. Passos, vozes e pancadas se ouvem sempre por cima, e ela abaixa um pouco a cada golpe.
+- **Combina com quem é:** pesada e lenta para os gigantes, tensa e rápida para os caçadores, quase só um som grave para quem vem do escuro. Um mesmo autor ou estilo, para parecerem do mesmo jogo.
+- **Quando toca:** só quando a briga com o apex é com o jogador. Entra aos poucos, sai aos poucos quando um dos dois desiste, cai ou some, e não recomeça do zero se a luta volta logo. Ver um apex ao longe não toca nada.
+- **Não denuncia nada:** não muda na hora do golpe, e não avisa de um apex que o jogador ainda não viu.
+- Os bichos não a ouvem: é só para quem joga.
+- Com dois apex ao mesmo tempo, fica a do que está mais perto.
+- **Os deuses:** música maior, que cresce em partes conforme a luta avança, e silêncio antes da entrada deles. Uma clara e solene, a outra escura e pesada.
+- **No iPhone:** trechos curtos que se repetem sem emenda audível, comprimidos e baixados só quando preciso, para o jogo não ficar pesado. Obedece ao controle de som do jogo e ao canal que o iPhone às vezes perde.
+- Apex novos das salas secretas (versão 8) também ganham a sua.
+- O agente não ouve: escolhe por descrição e medida. Por isso, pedir ao usuário que as aprove de ouvido, sem dizer de qual apex é cada uma.
 
 ## Virar o dono
 
@@ -693,6 +713,7 @@ Tudo sai de uma vez, na mesma versão.
 - [ ] As duas almas
 - [ ] A abertura das portas
 - [ ] A entrada dos dois deuses
+- [ ] A trilha épica dos dois deuses (detalhes na versão 7)
 
 **Decidido**
 - **Dois Apex Gods:** o da luz, em cima, e o das trevas, embaixo. São só esses dois. Podem ser mortos e são um pouco mais difíceis que os outros apex.
