@@ -190,6 +190,8 @@ Tudo sai de uma vez, na mesma versão.
 
 - [ ] Karma
 - [ ] Dormir em abrigo
+- [ ] Menos criaturas no começo
+- [ ] O retorno das espécies extintas
 - [ ] Estruturas com dono: caverna de gelo dos ursos e castelo do sem-rosto
 - [ ] Menos aglomeração, mais fome e mais caça
 - [ ] Menos carne em cada corpo
@@ -257,6 +259,8 @@ Tudo sai de uma vez, na mesma versão.
 **Decidido**
 - **Menos bichos amontoados**, com o mundo ainda vivo. Referência: Rain World, num mapa menor que o dele.
 - **Alvo: algo em torno de 0,5 criatura por sala na média, com bastante sala vazia**, sem número fixo. Espécie de bando continua enchendo a sala em que está. Com a regra 80/20, não se pode esbarrar em alguém a toda hora.
+- **Como chegar lá:** um **mapa maior** e **menos criaturas no começo**. As novas regras de caça ajudam.
+- **Nenhuma espécie é cortada.** Recusado também disfarçar: nada de esconder bichos só para o mundo parecer vazio.
 - **A intenção de ter menos criaturas é ter mais caçadas** e menos criaturas de barriga cheia.
 - **Cada corpo deixa um pouco menos de carne**, para uma morte não alimentar tanta gente por tanto tempo.
 
@@ -266,11 +270,9 @@ Tudo sai de uma vez, na mesma versão.
 - **A conta do 0,5:** em 116 salas seriam 58 criaturas, menos do que as 81 espécies. Mesmo com o mapa maior, não sobraria um casal de cada.
 
 **Nosso**
-- **Como chegar perto, sem extinguir espécies:** contar o 0,5 pelo que se **encontra** ao entrar numa sala, acordado e à vista, e não por todos os vivos.
-  - Partir de umas 200 a 220 criaturas, e segurar o crescimento por aí. No mapa maior, dá perto de 1,4 por sala.
-  - Juntar os bandos em poucas salas, deixando **mais da metade vazia**.
-  - Quem descansa ou dorme some de vista: em toca, copa, fundo d'água ou abrigo, e não no meio da passagem.
-  - Cada espécie precisa de uns 3 a 4 vivos para não acabar por azar, e os solitários precisam conseguir se achar de longe.
+- **A conta:** partir de umas 180 criaturas, perto de metade de hoje, e um mapa com o dobro das salas, umas 240. Dá perto de 0,75 por sala, com mais da metade vazia. O resto do caminho até 0,5 fica com as mortes de caça e de fome.
+- Cada espécie precisa de uns 3 vivos para não acabar por azar, e os solitários precisam se achar de longe num mapa maior: cheiro, chamado e memória das terras dos seus.
+- **Segurar o crescimento:** hoje a população sobe uns 30% em dois dias. O limite do mundo desce junto com a partida.
 - Muitas salas vazias ou com um ou dois bichos, e encontro como acontecimento. Sala cheia, só de espécie de bando ou por um motivo: água, comida, migração.
 - Atacar as duas causas: o crescimento e o ajuntamento. Ninguém some nem renasce por ordem do sistema, e mundo já começado se acomoda sozinho.
 - Menos carne vale para todo cadáver, também para o jogador que come dele. É um corte pequeno, ajustado pela medição, e não mexe nos materiais que a criatura deixa.
@@ -278,6 +280,23 @@ Tudo sai de uma vez, na mesma versão.
 - Medir, antes e depois: quanto tempo os caçadores passam de barriga cheia, quantas caçadas começam e terminam por dia, quantas mortes são de caça e quantas de fome.
 - O sinal de sucesso é mais caçada, e não só mais bicho morrendo de fome. Se a fome crescer sozinha, a carne volta um pouco.
 - O risco é a extinção, maior agora: menos bichos e menos carne, e depois mais caça, empurram para o mesmo lado. Ajustar um de cada vez e medir duas semanas, com sementes em paralelo.
+
+## O retorno das espécies extintas
+
+**Decidido**
+- Um **evento especial ressuscita apenas espécies que já se extinguiram**. É a única exceção à regra de que ninguém renasce por ordem do sistema.
+- Elas voltam com **vários bônus aleatórios**: não para virar o topo da cadeia, mas para **sobreviver, se multiplicar e se estabelecer**.
+
+**Nosso**
+- **O evento:** uma noite rara em que o céu muda no mundo inteiro, com um sinal que se aprende a reconhecer. Só pode acontecer se alguma espécie estiver extinta há alguns dias, e nunca é certo quando vem.
+- **Uma espécie por vez**, sorteada entre as extintas. Voltam uns poucos, com pelo menos um casal, juntos, numa das suas terras e longe de quem os caçaria. Ninguém aparece diante do jogador de uma vez: eles despertam do chão, da água ou de ninhos antigos.
+- **Os bônus** são dois ou três, sorteados: pele mais dura, passo mais leve, menos fome, mais filhotes, cura mais rápida, olfato melhor, mais união, resistência ao frio. Nunca mais dano nem tamanho de predador maior.
+- **Passam para os filhotes** e enfraquecem a cada geração, até a espécie voltar ao normal já estabelecida.
+- **Vê-se no corpo:** um tom ou detalhe diferente nos que voltaram, que some com as gerações. Os outros bichos os tratam como sempre.
+- **Não vale para apex nem para o esquadrão negro**, que morrem de vez. Para os slugpenguins vale, como para qualquer espécie, mas sem trazer de volta o rei.
+- Sem truque: se a espécie se extinguir de novo, volta para a lista.
+- No diário, em amarelo.
+- Testes: só volta quem está extinto; nunca apex; os bônus somem com as gerações; em duas semanas de mundo, a maioria das que voltam se firma sem tomar o lugar das outras.
 
 ## Comida
 
@@ -679,11 +698,13 @@ Tudo sai de uma vez, na mesma versão.
 ## Expansão do mapa
 
 **Decidido**
-- O mapa cresce **de 20% a 30%**, com **regiões novas além das da luz e das trevas**, na mesma atualização dos deuses.
+- O mapa cresce **bem mais do que os 20% a 30%** pensados antes, para o mundo ficar vazio de verdade, com **regiões novas além das da luz e das trevas**.
 - Serve para **distribuir ainda mais as espécies**.
 
 **Nosso**
-- Hoje são 116 salas em 22 regiões: entram de 25 a 35 salas, em 3 ou 4 regiões novas. As da luz e das trevas somam-se a isso.
+- Hoje são 116 salas em 22 regiões. O alvo é **chegar perto de 240 salas**, com as da luz e das trevas: umas 10 regiões novas, e mais salas nas que já existem.
+- É muito trabalho de desenho. *Sugestão:* metade sai com a versão 6, junto com a redução das criaturas, e metade com os deuses, na 9. Falta ele confirmar.
+- O mapa na tela, o guardar e o mundo de longe precisam aguentar o dobro de salas: conferir no iPhone.
 - **Os temas das regiões novas são surpresa** para o usuário (decidido): não contar nem escrever aqui.
 - **Cada região tem cara e regra próprias,** e muda o jeito de andar, de se esconder ou de sobreviver. Nada de repetir neve, caverna ou floresta com outra cor.
 - **Espalha quem já existe,** sem aumentar a população, como já decidido. Espécie nova, só se a região pedir.
