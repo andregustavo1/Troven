@@ -63,7 +63,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - [ ] Pontas que cortam, esmagam e fisgam
 - [ ] Lanças lendárias
 - [ ] Almas e o novo rei
-- [ ] A forja no subsolo do castelo
+- [ ] A forja no subsolo do castelo, e a vila junto dele
 - [ ] Menos materiais comuns espalhados
 - [ ] Bote também em movimento
 
@@ -186,9 +186,14 @@ Tudo sai de uma vez, na mesma versão.
 - O templo da forja **muda para o subsolo do castelo** dos slugpenguins.
 - É um **lugar sagrado**: se um pinguim vê outra espécie lá, **ameaça, expulsa ou até mata**.
 - **O rei prefere proteger o castelo e o templo**, que é o seu dever. Pode passear e caçar em outras salas, mas na maioria das vezes está por ali.
+- **A vila fica bem perto do castelo**, porque também é território do rei. Hoje ela está meio longe e difícil de alcançar.
 
 **Nosso**
 - Mudam as duas salas de hoje, a entrada e a forja do último fogo, com o desenho aprovado. Desce-se de dentro do castelo, pela sala do trono. As passagens que ligavam o templo às cavernas de cristal se fecham ou viram outro caminho, sem isolar nenhuma sala.
+- **Vila, castelo e templo viram um lugar só:** a praça da vila dá direto no portão do castelo, por um caminho de chão, curto e largo, sem pulo difícil, água funda nem subida. Um filhote precisa conseguir ir e voltar. Da vila à forja, poucas salas.
+- Conferir por que é difícil hoje: o tamanho das salas entre uma e outra, a altura das passagens e a rota dos pinguins. As salas continuam com a cara aprovada; mudam o lugar delas no mapa e as ligações.
+- O rei passa pela vila na ronda, e chega a tempo quando ela é atacada. O bando se recolhe no castelo quando vê perigo grande.
+- As ligações da vila com as outras regiões continuam, mas quem vem de fora passa antes por uma entrada que os vigias enxergam.
 - **Passo a passo:** primeiro o aviso, no corpo e no "nutt"; depois cercam e empurram para fora; quem insiste ou ataca, eles matam. Nunca caçam quem já está saindo.
 - Vale para qualquer espécie, e a amizade pesa: um amigo é avisado com mais paciência, mas também precisa sair. Bicho amigo do jogador espera do lado de fora.
 - O jogador entra porque é slugpenguin. Briga ou matança lá dentro é ofensa grave para todos.
