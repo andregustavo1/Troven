@@ -86,11 +86,28 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 
 # 5.4 O rei imponente, e ajustes
 
+- [ ] **Defeito:** a onda da trombeta acerta várias vezes e mata de uma vez
+- [ ] **Defeito:** o rei fica preso entre a sala do trono e a entrada da forja
+- [ ] A lanterna lendária do rei
 - [ ] O rei dos pinguins com cara de apex
 - [ ] A voz grave do rei
 - [ ] Diário sem seta: a própria página vira
 - [ ] Ícone novo do diário, do lado direito da bolsa
 - [ ] Sarar sempre gasta calorias, também nas partes do corpo
+
+**Defeitos vistos pelo usuário na 5.2**
+- **Trombeta (Corneta):** um sopro só matou o jogador. *Reproduzido:* o disparo que atravessa corpos (`through`, em `src/life/shots.ts`) acerta de novo a cada passo enquanto encosta. Em campo aberto o empurrão afasta e acerta uma vez; contra uma parede foram 20 acertos, e um pinguim de vida cheia morreu. O disparo de poeira (`dust`) tem a mesma falha.
+  - Cada disparo acerta cada corpo **uma vez só**, para todos, e continua atravessando. Teste contra a parede, com `ring` e `dust`.
+- **Rei preso no cipó:** na sala do trono (`ca2`), ele desce e sobe sem parar pela passagem para `te1`, não aparece embaixo e não sai do lugar. *Ainda não reproduzido.* Olhar a ronda do rei (`king`, em `src/life/mind.ts`), a entrada e a saída por baixo (`depart`, `pass` e `emerge`, em `src/life/actor.ts`), o alçapão de uma via da 5.1 e o tamanho dele, maior que o dos outros.
+  - Conferir **com todo mundo**: qualquer bicho que use passagem por cipó, em todas as salas ligadas por cima e por baixo, chega, aparece e segue caminho. Num mundo já começado, quem está preso se solta sozinho.
+
+**A lanterna lendária do rei**, *decidido*
+- Ele a leva **na coxa**. É **única no mundo**, só ele tem, e **cai quando ele morre**.
+- *Nosso:* ferro negro e ouro velho, com uma coroa pequena no topo e uma chama roxa e dourada, a cor da alma dele. Borda dourada na bolsa, como as peças lendárias.
+- *Nosso:* ilumina mais longe que a comum, com luz mais quente, e **nunca se apaga nem se perde**: o que acontece com as lendárias vale para ela. Acende sozinha no escuro, como as outras.
+- *Nosso:* quem a pega a usa na coxa, no lugar da lanterna comum, que volta para a bolsa ou fica no chão. Os outros pinguins reconhecem a luz do rei de longe e olham para ela. Não dá ordem nem amizade.
+- Num mundo já começado, o rei vivo a recebe uma vez só. Se ele já morreu, ela aparece onde ficou o que era dele, ou no trono.
+- Na versão 8, com as lanternas vivas, ela continua sendo única.
 
 **O rei**, *decidido*
 - Hoje parece um pinguim normal, só maior. Passa a ter **cara de apex ruim**, com uma **cicatriz no olho**, e a ser **bem mais imponente**.
