@@ -150,6 +150,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - **De dia também se deita, só para marcar o renascer:** o timelapse é só à noite.
 - **Quem nunca marcou abrigo** renasce no território em que começou o jogo.
 - Amigos não avisam do perigo: não precisa.
+- **O dia continua com uns 14 minutos reais** (`DAY`, em `src/world/sky.ts`), mesmo com o mapa maior.
 - **Almas só se equipam e se trocam na manhã, depois de uma noite inteira de sono.** Há uma **janela** entre acordar e sair do abrigo. Assim ninguém gasta a Fênix, a descarta e põe outra no lugar.
 - **Abrigo comum não tem dono.** O que tem dono são as **estruturas**, grandes, em que os seus moradores dormem em qualquer ponto de uma área larga: uma **caverna de gelo** nova, onde os ursos dormem onde quiserem, e o **castelo do reizinho** (o sem-rosto).
 - O jogador **pode marcar o renascer dentro de uma estrutura com dono**, por sua conta e risco.
