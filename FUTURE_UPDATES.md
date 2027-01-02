@@ -93,7 +93,8 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - [ ] **Defeito:** o rei fica preso entre a sala do trono e a entrada da forja
 - [ ] **Defeito:** criatura vista dormindo não conta nas estatísticas
 - [ ] O rei dos pinguins entre os apex, nas estatísticas
-- [ ] A página dos apex: sem o olho, com folga, e o apex morto
+- [ ] A página dos apex: quantas vezes cada um matou o jogador, com folga, e o apex morto
+- [ ] As criaturas em ordem de força, da mais fraca à mais forte
 - [ ] A lanterna lendária do rei
 - [ ] O rei dos pinguins com cara de apex
 - [ ] A voz grave do rei
@@ -121,10 +122,14 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 
 - **A página dos apex**, *decidido:*
   - **Sem o ícone de quantos viu:** o rosto aceso já diz que foi encontrado. Nas páginas dos bichos comuns, ele continua.
-  - **1 pixel de folga** entre a borda dourada e o ícone de morte, que hoje encostam.
+  - **No lugar da conta de mortes, quantas vezes aquele apex matou o jogador.**
+  - *Nosso:* com um ícone próprio, uma lápide pequena, para não se confundir com a caveira dos bichos comuns, que continua sendo quantos o jogador matou. Zero fica apagado. Já existe a conta por espécie (`fell`, em `src/stats.ts`); a do rei precisa se separar da dos pinguins comuns.
+  - **1 pixel de folga** entre a borda dourada e o ícone de baixo, que hoje encostam.
   - **Apex morto tem outra aparência,** bem diferente do só visto.
-  - *Nosso:* morto, o quadro vira pedra escura rachada, a borda perde o ouro, e o rosto fica cinza com um fio da cor da alma ainda aceso. Se foi o jogador que o matou, a caveira acende; se foi outro bicho, fica apagada. Sem X nos olhos. Os três estados, não visto, visto e morto, se distinguem de relance, em iPhone pequeno.
+  - *Nosso:* morto, o quadro vira pedra escura rachada, a borda perde o ouro, e o rosto fica cinza com um fio da cor da alma ainda aceso. Se foi o jogador que o matou, a lança dele aparece cravada no quadro; se foi outro bicho, só a pedra. Sem X nos olhos. Os três estados, não visto, visto e morto, se distinguem de relance, em iPhone pequeno.
   - *Nosso:* apex que morreu sem nunca ter sido visto continua apagado, para não revelar quem era.
+- **Ordem das criaturas**, *decidido:* primeiro as fracas, subindo até os predadores mais fortes, e por fim os apex.
+  - *Nosso:* a força sai do próprio jogo (vida, dano, tamanho, bando e o que caça), e não de uma lista à mão: espécie nova ou mudada acha o seu lugar sozinha. A ordem é fixa dentro de uma versão. Os apex também vão do mais fraco ao mais forte, com os deuses no fim.
 - **A grade dos apex fecha em 21**, *decidido:* faltavam três lugares. São os 18 de hoje, **mais o rei** (nesta versão) e **os dois deuses** (versão 9). Os deuses não mostram lugar vazio nem pista antes de encontrados.
 
 **A lanterna lendária do rei**, *decidido*
@@ -376,6 +381,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 
 - [ ] Luta lendária: o cérebro dos apex
 - [ ] De 2 a 3 habilidades especiais para cada apex
+- [ ] As três almas que caem do céu: caçador de dragões, caçador e predador
 - [ ] Aura mais impactante
 - [ ] Trilha de combate de cada apex
 - [ ] Virar o dono: herdar o terreno e os servos de um apex
@@ -427,6 +433,26 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - Parte quebrada pode tirar ou mudar uma habilidade. Quem é calmo só as usa se for atacado.
 - **Surpresa:** quais são fica só em `docs/segredos.md`. Não contar ao usuário.
 - **Cuidado:** apex mais fortes matam mais. Medir duas semanas de mundo, para não acabarem uns com os outros nem com as espécies em volta. Conferir cada habilidade dentro de sala apertada, na água e com a sala cheia no iPhone.
+
+## Almas que caem do céu
+
+**Decidido**
+- **Alma de caçador de dragões:** ao matar todos os dragões, tirando os apex.
+- **Alma de caçador:** ao matar todos os predadores, tirando os apex.
+- **Alma de predador:** ao matar todas as criaturas do jogo, tirando os apex.
+- No último que faltava, **uma animação no céu, e a alma cai dele**.
+- A quarta, a de **Apex Predator**, está na versão 9.
+
+**Falta o usuário decidir:** o que é "matar todos". Um de **cada espécie** pelo menos uma vez, ou **acabar com todos os vivos** do mundo? *Sugestão:* um de cada espécie. Os bichos nascem o tempo todo, as espécies extintas podem voltar (versão 6), e um mundo sem ninguém acabaria com o jogo.
+
+**Nosso**
+- Conta só o que o jogador matou, e vale o que já matou antes naquele mundo. Espécie que se extinguiu sem ele ter matado uma não pode travar a conquista para sempre: ela deixa de ser exigida até voltar.
+- **Ocupam lugar entre as três ativas**, como as dos apex, e seguem a mesma régua: fortes em qualquer luta, únicas, sem limite inventado. O que fazem é surpresa, só em `docs/segredos.md`.
+- **O céu:** a luz da sala muda, as nuvens se abrem, um rastro da cor da alma corta o céu e cai perto do jogador. Os bichos em volta param e olham. Uns 6 segundos, sem tirar o controle nem encobrir um golpe. Dentro de caverna, a luz desce por uma fresta ou pela água. Cada uma tem a sua cor e o seu desenho no céu.
+- A alma espera por ele: ninguém a leva, e não se perde ao fechar o jogo.
+- Nas estatísticas, um sinal discreto mostra quem já foi morto. Nada anuncia que existe uma recompensa nem quanto falta.
+- **Choca com o karma e com o esquadrão negro de propósito:** quem mata tudo paga por isso. Amigos, súditos e bichos mansos também contam como criaturas, e essa é a escolha difícil da alma de predador.
+- O dragão manso também é dragão. Testes: cada alma cai uma vez só por mundo, na sala certa, mesmo matando o último dentro da água ou num túnel.
 
 ## Aura mais impactante
 
@@ -692,6 +718,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 
 # 9 Luz e Trevas
 
+- [ ] A região do Apex Predator e a sua alma
 - [ ] Os servos da luz e os das trevas
 - [ ] O deus do bem e a sua região
 - [ ] O deus das trevas e a sua região
@@ -770,6 +797,21 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - A região é dos filhos: bicho de fora quase não entra, e quem entra sai ou morre. Não pode virar um ralo que esvazia as salas vizinhas.
 - As habilidades dos deuses são segredo: só nas páginas de segredos.
 - **O esquadrão negro** (versão 8) ataca quem está com a alma das trevas **ativa** (decidido).
+
+## Apex Predator
+
+**Decidido**
+- Ao matar **todos os apex do jogo**, abre-se uma **região nova**, com um **segredo**. Lá se pega a alma de **Apex Predator**.
+- É uma **alma bônus:** não ocupa nenhum dos três lugares.
+
+**Nosso**
+- É o fim de tudo: conta os 21, com o rei e os dois deuses.
+- **Apex morto por outro bicho também conta**, desde que o jogador tenha consumido a alma dele. Sem isso, a conquista ficaria impossível no dia em que dois apex brigassem. Por isso nenhuma alma de apex pode sumir do mundo: a que alguém levou ou largou continua em algum lugar.
+- **A região:** pequena, silenciosa, sem nenhum bicho vivo. Guarda a lembrança de cada um dos 21, no lugar e do jeito como caiu naquele mundo. O jogador a atravessa sozinho. O caminho, o segredo e o poder da alma são surpresa, só em `docs/segredos.md`.
+- A entrada aparece no mundo como algo que sempre esteve ali. Não há aviso escrito: o céu e o diário mostram que algo mudou.
+- Fica ativa junto com a alma do deus que estiver acordada. Acima de todas as outras em força. Com todos mortos, ela serve para viver naquele mundo, e não para vencer alguém.
+- Conta nas 200 salas: umas 3 ou 4, tiradas das regiões novas.
+- Continua sem fim de jogo: o mundo segue.
 
 ## Expansão do mapa
 
