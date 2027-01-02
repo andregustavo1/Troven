@@ -13,7 +13,7 @@ O jogo está na **4.4**. Cada atualização nova é um número inteiro (5, 6, 7.
 | **4.x** | [O que ficou para trás](#4x-o-que-ficou-para-trás) | defeitos, polimento e perguntas em aberto, entre uma versão e outra |
 | **5** | [Armas: pontas, almas e lendárias](#5-armas-pontas-almas-e-lendárias) | **pronta para fazer**, sai toda de uma vez |
 | **6** | [Exploração: karma e mundo mais vivo](#6-karma-e-mundo-mais-vivo) | planejada |
-| **7** | [Exploração: caçadas, apex e gigantes](#7-caçadas-apex-e-gigantes) | planejada |
+| **7** | [Exploração: caçadas e apex](#7-caçadas-e-apex) | planejada |
 | **8** | [Exploração: segredos, trocas, lanternas vivas e o esquadrão negro](#8-segredos-trocas-e-lanternas-vivas) | regras fechadas; lugares e soluções ficam por conta do agente |
 | **9** | [Luz e Trevas, e o mapa maior](#9-luz-e-trevas) | regras fechadas; criaturas e salas ficam por conta do agente |
 | **10** | [Corpo vivo](#10-corpo-vivo) | pedida; sai de uma vez, em todos os bichos |
@@ -55,7 +55,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - **Agarrar cadáver ou criatura.**
 
 ## Para o usuário decidir
-- [ ] O jeito e a velocidade do sem-rosto curvado, antes de levar aos outros gigantes. **Ele pediu para ser lembrado disto.**
+- [ ] O jeito e a velocidade do sem-rosto curvado, antes de levar aos outros gigantes, na versão 10. **Ele pediu para ser lembrado disto.**
 - [ ] As sugestões marcadas como **Nosso** nas atualizações acima.
 
 ---
@@ -391,17 +391,16 @@ Tudo sai de uma vez, na mesma versão.
 
 ---
 
-# 7 Caçadas, apex e gigantes
+# 7 Caçadas e apex
 
 - [ ] Luta lendária: o cérebro dos apex
 - [ ] Aura mais impactante
 - [ ] Trilha de combate de cada apex
 - [ ] Virar o dono: herdar o terreno e os servos de um apex
 - [ ] Hostis que caçam até sem fome, apex e predadores
-- [ ] Um pouco mais de fome para todos
+- [ ] Calorias que gastam mais rápido, para todos
 - [ ] Jogo mais difícil: a regra 80/20
 - [ ] Sistema de perseguição: caçadas e brigas que não acabam à toa
-- [ ] Todos os gigantes se curvam
 
 *Nosso:* vem logo depois da versão 6, porque a caçada longa precisa do mundo já com menos bichos e menos carne, e mexer em tudo de uma vez esconderia a causa de uma extinção.
 
@@ -551,23 +550,6 @@ Tudo sai de uma vez, na mesma versão.
 - **Cuidado, já testado:** fazer quem tem fome caçar muito mais extinguia várias espécies em poucos dias. A caçada deve ficar mais longa, e não só mais frequente.
 - **Riscos:** mais mortes podem extinguir espécies, e o jogador pode nunca ter descanso. Medir duas semanas de mundo, antes e depois, junto com a mudança da aglomeração.
 - Testes: seguir por três salas ou mais, procurar antes de largar, desistir por cada motivo, o mesmo perto e longe, e presa que consegue despistar.
-
-## Todos os gigantes se curvam
-
-**Decidido**
-- Num teto baixo, o gigante **se abaixa e passa devagar, com esforço visível**, e fica vulnerável ali.
-- Há um **aperto máximo**: em lugar difícil demais ele não entra. Mede-se pelo tamanho de verdade, e, se travar, desiste e tenta outro caminho.
-- O protótipo saiu na 4.4, num gigante só, o sem-rosto. Agora **vale para todos os bichos grandes**.
-
-**Nosso**
-- *Quem entra:* todo bicho de chão cujo desenho em pé é bem mais alto que o espaço que o caminho lhe reserva (`legs.tall`). Sai de medir o desenho de cada espécie, e não só do nome "grande". Conferir à parte os que voam ou se penduram e também andam.
-- *O que já existe e serve a todos:* o caminho que evita aperto e lugar sem volta (`stand`, em `legs`; `free` e `loop`, em `src/nav.ts`), recuar quando entala (`retreat`, em `src/life/body.ts`), curvar-se antes do teto, andar devagar e perder os golpes pesados (`duck` e `pick`, em `src/life/actor.ts`).
-- *O que falta em cada um:* a **sua pose curvada** (`Puppet.bow`), com o jeito daquele corpo. Quem tem quatro patas se agacha e arrasta a barriga; quem tem pescoço longo o recolhe; quem tem chifres os deita para trás.
-- O desenho inteiro precisa caber no vão, em qualquer tamanho do indivíduo, virando de lado e andando. A pose não pode parecer o aviso do golpe nem a submissão.
-- Desenho aprovado (lobos, ursos, Skraev, Alpha Dragon) não se refaz: só se dobra o que já existe.
-- Quais golpes sobram a quem está curvado depende do corpo: quem só tem golpes pesados precisa de um possível ali, ou de preferir fugir.
-- Depois: refazer os lugares (`LUGARES=1 npm test -- places`), medir quantas viagens travam em cada espécie e conferir se todas ainda circulam pela sua região. Se alguma ficar presa em poucas salas, alargar passagens.
-- Falta a aprovação do usuário para o jeito e a velocidade do protótipo, antes de levar aos outros.
 
 ---
 
@@ -821,11 +803,19 @@ Tudo sai de uma vez, na mesma versão.
 - [ ] Partes que pensam um pouco
 - [ ] Espaço de verdade
 - [ ] Em todas as espécies, apex também
+- [ ] Corpo que se ajusta ao lugar: encolher, espremer, escalar
+- [ ] Planejar o caminho com o corpo de verdade
+- [ ] Bote do slugpenguin por passagens baixas
+- [ ] Todos os gigantes se curvam
 - [ ] Cenário com mais volume
 
 **Decidido**
 - Aproximar os corpos dos de Rain World, com todas as ideias abaixo, **antes da versão 11**, para cada espécie já ser refeita com o corpo novo.
 - **Sem protótipo:** sai de uma vez, para todos.
+- **Os bichos se encolhem e se espremem** para passar, e **alguns escalam**.
+- **Planejam com inteligência:** não ficam entalados onde um corpo rígido ficaria.
+- **Os slugpenguins também:** no bote, o corpo deita, e isso deve **abrir passagens**.
+- **Os gigantes que se curvam** saem nesta versão, e não mais na 7.
 
 **A ideia** (*nosso* daqui em diante)
 - Hoje o bicho decide o caminho e o corpo acompanha: a física quase só enfeita. Passa a ser **a cabeça quer, e o corpo tenta**.
@@ -851,6 +841,44 @@ Tudo sai de uma vez, na mesma versão.
 - Virar de lado continua sem parecer 3D. Cadáver assentado continua sem se mexer.
 - Agarrar cadáver ou criatura está arquivado para todos: a disputa usa só a mordida que prende, e não traz de volta o botão de agarrar.
 - Pesa no iPhone: medir com a sala cheia, num aparelho de verdade. Se pesar, diminui primeiro em quem está longe ou fora da tela.
+
+**Corpo que se ajusta ao lugar**
+- Cada espécie tem um **tamanho folgado e um apertado**, conforme o corpo: o mole quase escorre por uma fresta, o de casca não cede, o comprido passa em fila, o de asas as fecha.
+- Espremer-se custa: é devagar, cansa e deixa exposto. O tamanho apertado muda com a barriga cheia, a ferida na perna e o que leva na boca.
+- **Escalar** usa o corpo: garra, ventosa, abraço no tronco, apoio entre duas paredes. Só para quem combina, e cada um a seu modo.
+- Apertado, a área de acerto acompanha o desenho, e os golpes que não cabem não saem.
+
+**Planejar com o corpo de verdade**
+- Antes de ir, o bicho sabe **de que jeito passa em cada trecho**: em pé, encolhido, espremido ou escalando. Escolhe pelo custo, e só se espreme quando vale a pena.
+- **Só entra onde tem saída**, com o corpo que tem naquele momento. Não se vira onde não cabe virar: sai de ré.
+- **Percebe que entalou** em um instante e tem um plano: relaxa, recua, muda a pose, tenta por outro lado e guarda o lugar na memória. Nunca fica empurrando a parede.
+- Vale para a água também, inclusive os cantos que hoje enroscam. É a mesma conta, perto e longe do jogador.
+- Quem foge pensa em onde o caçador não cabe, e quem caça pensa em dar a volta e esperar na saída.
+
+**Bote do slugpenguin**
+- No voo do bote, o corpo deitado passa por **vãos baixos e estreitos** em que ele em pé não cabe. Vale para todos os slugpenguins, e eles sabem usar isso para fugir.
+- Se o bote acaba dentro do vão, ele fica deitado e se arrasta até sair, sem ser empurrado para dentro da rocha.
+- Abre atalhos, esconderijos e segredos. Nenhum caminho necessário depende dele.
+- Distância, altura e velocidade do bote não mudam. Abaixar e deslizar continuam como estão.
+- Espalhar esses vãos pelas salas, reconhecíveis pelo desenho, e refazer `places` e `minis`.
+- Testes: cada espécie atravessa o que cabe e recusa o que não cabe; ninguém preso em nenhuma sala depois de dois dias de mundo; o bote passa no vão certo e não passa no menor.
+
+## Todos os gigantes se curvam
+
+**Decidido**
+- Num teto baixo, o gigante **se abaixa e passa devagar, com esforço visível**, e fica vulnerável ali.
+- Há um **aperto máximo**: em lugar difícil demais ele não entra. Mede-se pelo tamanho de verdade, e, se travar, desiste e tenta outro caminho.
+- O protótipo saiu na 4.4, num gigante só, o sem-rosto. Agora **vale para todos os bichos grandes**.
+
+**Nosso**
+- *Quem entra:* todo bicho de chão cujo desenho em pé é bem mais alto que o espaço que o caminho lhe reserva (`legs.tall`). Sai de medir o desenho de cada espécie, e não só do nome "grande". Conferir à parte os que voam ou se penduram e também andam.
+- *O que já existe e serve a todos:* o caminho que evita aperto e lugar sem volta (`stand`, em `legs`; `free` e `loop`, em `src/nav.ts`), recuar quando entala (`retreat`, em `src/life/body.ts`), curvar-se antes do teto, andar devagar e perder os golpes pesados (`duck` e `pick`, em `src/life/actor.ts`).
+- *O que falta em cada um:* a **sua pose curvada** (`Puppet.bow`), com o jeito daquele corpo. Quem tem quatro patas se agacha e arrasta a barriga; quem tem pescoço longo o recolhe; quem tem chifres os deita para trás.
+- O desenho inteiro precisa caber no vão, em qualquer tamanho do indivíduo, virando de lado e andando. A pose não pode parecer o aviso do golpe nem a submissão.
+- Desenho aprovado (lobos, ursos, Skraev, Alpha Dragon) não se refaz: só se dobra o que já existe.
+- Quais golpes sobram a quem está curvado depende do corpo: quem só tem golpes pesados precisa de um possível ali, ou de preferir fugir.
+- Depois: refazer os lugares (`LUGARES=1 npm test -- places`), medir quantas viagens travam em cada espécie e conferir se todas ainda circulam pela sua região. Se alguma ficar presa em poucas salas, alargar passagens.
+- Falta a aprovação do usuário para o jeito e a velocidade do protótipo, antes de levar aos outros.
 
 **Cenário com mais volume**
 - Luz e sombra nas paredes, canos e plantas, sem sair do 2D, do pixel art nem da grade, e sem parallax. Vem por último, e só se sobrar desempenho no iPhone.
