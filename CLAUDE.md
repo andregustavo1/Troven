@@ -54,7 +54,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Túnel (decisões do usuário): a boca nunca fica na passagem, só em canto ou relevo à parte (`tuck`, em `src/world/build.ts`; `tests/burrow-real.test.ts` cobra). Entrar é de propósito, para todos: insistir contra a boca, ou bater de novo.
 - Diário do mundo: `src/world/chronicle.ts` registra, `src/diary.ts` mostra, `names.ts` dá os nomes (espécie nova precisa do seu). Com conta, vai para a tabela `logs` do Troven: é por ela, ou pelo texto do botão Copiar (gzip em base64), que se
   sabe o que aconteceu no jogo real. Nenhuma cabeça o lê, e a página não revela o que não foi descoberto.
-- `ERA`, em `src/saved.ts`, recomeça o mundo de todos uma vez: só aumentar a pedido do usuário.
+- `ERA`, em `src/saved.ts`, recomeça o mundo de todos uma vez: aumentar em cada atualização de número inteiro (5, 6, 7...; decisão do usuário), e fora disso só a pedido. Conserto nunca recomeça.
 - Mundo novo: último botão da pausa, com confirmação. Nunca apagar o mundo do usuário sozinho.
 - Fim do mundo (decisão do usuário): lado sem passagem é paredão inteiro (`seal`, em `src/world/build.ts`), e a câmera passa um pouco da beira (`RIM`).
 - Comida é item (decisão do usuário): o botão principal pega a fruta ou arranca um pedaço do cadáver, e outro toque come; segurar diante de alguém dá. Apodrece.
