@@ -95,6 +95,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - [ ] O rei dos pinguins entre os apex, nas estatísticas
 - [ ] A página dos apex: quantas vezes cada um matou o jogador, com folga, e o apex morto
 - [ ] As criaturas em ordem de força, da mais fraca à mais forte
+- [ ] A lápide como ícone de todas as mortes do jogador
 - [ ] A lanterna lendária do rei
 - [ ] O rei dos pinguins com cara de apex
 - [ ] A voz grave do rei
@@ -128,6 +129,8 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
   - **Apex morto tem outra aparência,** bem diferente do só visto.
   - *Nosso:* morto, o quadro vira pedra escura rachada, a borda perde o ouro, e o rosto fica cinza com um fio da cor da alma ainda aceso. Se foi o jogador que o matou, a lança dele aparece cravada no quadro; se foi outro bicho, só a pedra. Sem X nos olhos. Os três estados, não visto, visto e morto, se distinguem de relance, em iPhone pequeno.
   - *Nosso:* apex que morreu sem nunca ter sido visto continua apagado, para não revelar quem era.
+- **A lápide é a morte do jogador**, *decidido:* o total de quantas vezes ele morreu, que já existe nas estatísticas (`death`, em `src/stats.ts`), passa a usar a lápide.
+  - *Nosso:* é o mesmo desenho em todo lugar: no total, na página dos apex e na lista de quem o matou. A caveira fica só para quem o jogador matou. Assim, lápide é sempre "morri", e caveira, sempre "matei". Reconhecível no tamanho do jogo: pedra de topo redondo, com um montinho de terra.
 - **Ordem das criaturas**, *decidido:* primeiro as fracas, subindo até os predadores mais fortes, e por fim os apex.
   - *Nosso:* a força sai do próprio jogo (vida, dano, tamanho, bando e o que caça), e não de uma lista à mão: espécie nova ou mudada acha o seu lugar sozinha. A ordem é fixa dentro de uma versão. Os apex também vão do mais fraco ao mais forte, com os deuses no fim.
 - **A grade dos apex fecha em 21**, *decidido:* faltavam três lugares. São os 18 de hoje, **mais o rei** (nesta versão) e **os dois deuses** (versão 9). Os deuses não mostram lugar vazio nem pista antes de encontrados.
