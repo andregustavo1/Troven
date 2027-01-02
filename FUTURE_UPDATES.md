@@ -440,10 +440,9 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - **Alma de caçador de dragões:** ao matar todos os dragões, tirando os apex.
 - **Alma de caçador:** ao matar todos os predadores, tirando os apex.
 - **Alma de predador:** ao matar todas as criaturas do jogo, tirando os apex.
+- **"Todos" é pelo menos um de cada espécie**, e não acabar com os vivos.
 - No último que faltava, **uma animação no céu, e a alma cai dele**.
 - A quarta, a de **Apex Predator**, está na versão 9.
-
-**Falta o usuário decidir:** o que é "matar todos". Um de **cada espécie** pelo menos uma vez, ou **acabar com todos os vivos** do mundo? *Sugestão:* um de cada espécie. Os bichos nascem o tempo todo, as espécies extintas podem voltar (versão 6), e um mundo sem ninguém acabaria com o jogo.
 
 **Nosso**
 - Conta só o que o jogador matou, e vale o que já matou antes naquele mundo. Espécie que se extinguiu sem ele ter matado uma não pode travar a conquista para sempre: ela deixa de ser exigida até voltar.
