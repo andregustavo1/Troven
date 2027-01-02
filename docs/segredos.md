@@ -55,3 +55,20 @@ Lutas simuladas contra apex, com a alma sozinha.
 ## 5.2 — Diário dos Deuses
 
 No castelo dos slugpenguins, na galeria inferior acessível do portão (`ca1`), em x 275 com o chão em y 448. Desça pelas cordas e siga pela galeria até o pequeno brilho. Basta encostar. Há um único exemplar por mundo.
+
+### Para a versão 6: quem come o quê
+
+Não contar ao usuário quem mudou.
+
+- **Carnívoros, sem fruta nenhuma:**
+  - *Dragões:* magma, raio, folha, brejo, cego, radio, pulso, sombra, areia, costela, gelo, varal, navalha, pipa, tempestade, martelo, agulha.
+  - *Canibais:* furia, mandibula, abissal, bocarra.
+  - *Outros:* tripe, tesoura, lobo.
+  - *Perdem a fruta que comem hoje:* camaleao, salamandra, ovo, urso e o apex zagaia.
+  - *Todos os outros apex,* que já não a comem.
+- **Híbridos:** penguin (e o rei), casario, roda, capote, guelra e mao.
+- **De fruta e planta, sem carne:** chifre, jardim, libelula, mariposa, fita, coralino, lume, bule, corneta, fole, cilio, estirao, guardachuva,
+  arco, livro, colar, cardume, ilhota, saltim, veleiro. *Deixam a pouca carne que comem:* elo e sifao. *Passa a viver só de fruta:* snowman.
+  Insetos e luz continuam na dieta de quem já os come.
+- **De pedra ou de luz:** geodo, empilhado, candeeiro, veu, espia e boia.
+- Quem mais arrisca com a mudança: urso, camaleao, salamandra e ovo. São os primeiros a medir.

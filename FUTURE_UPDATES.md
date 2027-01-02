@@ -12,6 +12,7 @@ O jogo está na **5.2**. Cada atualização nova é um número inteiro (5, 6, 7.
 |---|---|---|
 | **4.x** | [O que ficou para trás](#4x-o-que-ficou-para-trás) | defeitos, polimento e perguntas em aberto, entre uma versão e outra |
 | **5.3** | [Almas, acabamento](#53-almas-acabamento) | **pronta para fazer**; não recomeça o mundo |
+| **5.4** | [O rei imponente, e ajustes](#54-o-rei-imponente-e-ajustes) | **pronta para fazer**; não recomeça o mundo |
 | **6** | [Exploração: karma e mundo mais vivo](#6-karma-e-mundo-mais-vivo) | planejada |
 | **7** | [Exploração: caçadas e apex](#7-caçadas-e-apex) | planejada |
 | **8** | [Exploração: segredos, trocas, lanternas vivas e o esquadrão negro](#8-segredos-trocas-e-lanternas-vivas) | regras fechadas; lugares e soluções ficam por conta do agente |
@@ -83,6 +84,38 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 
 ---
 
+# 5.4 O rei imponente, e ajustes
+
+- [ ] O rei dos pinguins com cara de apex
+- [ ] A voz grave do rei
+- [ ] Diário sem seta: a própria página vira
+- [ ] Sarar sempre gasta calorias, também nas partes do corpo
+
+**O rei**, *decidido*
+- Hoje parece um pinguim normal, só maior. Passa a ter **cara de apex ruim**, com uma **cicatriz no olho**, e a ser **bem mais imponente**.
+- A **voz dele é mais grave e grossa**.
+- **Com o seu povo, continua bonzinho.**
+
+*Nosso*
+- Corpo de guerreiro velho: peito largo, pescoço grosso, ombros altos, cabeça baixa de quem encara, olhar duro, bico marcado e manto pesado e gasto. Mantém a coroa, e continua claramente um slugpenguin.
+- A cicatriz corta o olho de cima a baixo. Esse olho fica mais fechado, mas aparece. É a única exceção à regra dos olhos inteiros dos pinguins.
+- Anda devagar, sem pressa, e pesa no chão. Parado, apoia a lança e vigia. Os outros abrem caminho.
+- **Duro por fora, manso com os seus:** perto dos súditos, baixa a lança, inclina a cabeça e deixa os filhotes chegarem. Diante de intruso, cresce e encara. Só o corpo mostra isso: as regras dele não mudam.
+- **Voz:** o mesmo "nutt" dos pinguins, da mesma gravação, bem mais grave e um pouco mais lento. Curta, para não virar rugido.
+- É só desenho, jeito e som: força, vida, alcance e golpes ficam iguais. A área de acerto acompanha o que mudar no desenho. O jogador que herda a coroa não muda de corpo.
+- Mostrar o desenho ao usuário antes de publicar, em pé, andando, lutando e com um filhote. Trocar também o rosto nas estatísticas e na alma.
+
+**Diário dos deuses**, *decidido*
+- **Sem seta.** Tocar na **página direita** avança; tocar na **esquerda** volta.
+- *Nosso:* arrastar continua valendo. Na primeira e na última página, a folha só ergue o canto e cai. A fita dos dias dourados e fechar o livro têm área própria, que não vira a folha.
+
+**Calorias e feridas**, *decidido*
+- **Sarar consome calorias**, e sem calorias ninguém se recupera.
+- *Conferido no código:* a vida já funciona assim, para todos, perto e longe (`mend`, em `src/life/hunger.ts`): recuperar o corpo inteiro custa um décimo da reserva, e de barriga vazia para. **Falha:** as partes feridas, como perna e asa, saram de graça, só dependem de não estar com fome.
+- *Nosso:* a parte ferida também passa a gastar, na proporção do estrago. O gasto para quando a reserva chega ao limite, sem matar ninguém de fome por sarar. Medir duas semanas de mundo, porque mexe na fome de todos.
+
+---
+
 # 6 Karma e mundo mais vivo
 
 - [ ] Karma
@@ -93,7 +126,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - [ ] Estruturas com dono: caverna de gelo dos ursos e castelo do sem-rosto
 - [ ] Menos aglomeração, mais fome e mais caça
 - [ ] Menos carne em cada corpo
-- [ ] Mais bichos que comem fruta
+- [ ] Separar as dietas: carnívoros, híbridos e os que vivem de fruta e planta
 - [ ] Amizade entre bonecos de neve e slugpenguins
 - [ ] Cenário que reage
 - [ ] Trocar o lugar onde o mundo fica guardado no aparelho (ver abaixo)
@@ -142,6 +175,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - **De dia também se deita, só para marcar o renascer:** o timelapse é só à noite.
 - **Quem nunca marcou abrigo** renasce no território em que começou o jogo.
 - Amigos não avisam do perigo: não precisa.
+- **Dormir recupera as feridas, se houver calorias.** Não é um poder novo: é a recuperação natural de sempre, que parece rápida porque o tempo passa depressa.
 - **O dia continua com uns 14 minutos reais** (`DAY`, em `src/world/sky.ts`), mesmo com o mapa maior.
 - **Almas só se equipam e se trocam na manhã, depois de uma noite inteira de sono.** Há uma **janela** entre acordar e sair do abrigo. Assim ninguém gasta a Fênix, a descarta e põe outra no lugar.
 - **Abrigo comum não tem dono.** O que tem dono são as **estruturas**, grandes, em que os seus moradores dormem em qualquer ponto de uma área larga: uma **caverna de gelo** nova, onde os ursos dormem onde quiserem, e o **castelo do reizinho** (o sem-rosto).
@@ -161,7 +195,8 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - **O timelapse é o mundo de verdade andando depressa,** e não um corte: céu, luz e clima correm, e os bichos da sala passam, dormem e caçam diante dele. O resto do mundo anda junto, com as mesmas regras.
 - **Acorda sozinho** quando amanhece, ou quando quiser, com um toque. De dia, fica deitado em tempo normal até se levantar.
 - **Acorda assustado** com golpe, barulho forte ou alguém chegando perto demais. Quem se aproxima com cuidado pode não acordá-lo a tempo. O tempo volta ao normal antes do primeiro golpe ou junto com ele, nunca depois: ninguém morre dentro do timelapse sem poder reagir.
-- **Dormir gasta fome** e cura devagar, como em todos. De barriga vazia, nada sara. Acorda com fome, e com muita fome mal dorme.
+- **Dormir gasta fome**, como em todos. De barriga vazia, nada sara. Acorda com fome, e com muita fome mal dorme.
+- **As feridas durante o sono:** hoje, quem descansa já sara bem mais depressa do que andando, e uma noite inteira bem alimentado basta para fechar quase tudo. É só conferir que o timelapse aplica a mesma conta do tempo normal: a mesma vida e as mesmas calorias no fim, sem bônus nem perda. As marcas somem do corpo aos poucos, e dá para ver. Com pouca comida, sara só até onde ela der.
 - **Os outros o leem dormindo** como leem qualquer um: presa fácil para o caçador.
 - **Estruturas com dono:** dar morada própria a mais algumas espécies, cada uma com a sua cara. O morador dorme espalhado por ela, e não sempre no mesmo ponto. 
 - **O que fica com ele:** dormir não guarda itens. Ao morrer, eles continuam ficando no lugar da morte, e o karma cai igual.
@@ -218,8 +253,20 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 **Decidido**
 - **Nem todo bicho come carne:** alguns passam a comer e procurar fruta, com um pouco mais de fruta no mundo.
 - O boneco de neve só come fruta.
+- **Bicho muito carnívoro não come fruta:** dragões que caçam, todos os apex e as criaturas canibais. Só as **híbridas**, como os slugpenguins, comem carne e fruta.
 
 **Nosso**
+- **Três dietas, e cada espécie em uma só:**
+  - **Carnívoros:** carne, peixe ou os dois. Não comem fruta nem morrendo de fome, não a colhem, não a guardam e não aceitam uma de presente. Precisam caçar ou achar cadáver.
+  - **Híbridos:** comem de tudo. São poucos, e aguentam melhor os dias ruins.
+  - **De fruta e planta:** não comem carne nenhuma. Procuram pés, lembram deles, disputam e defendem.
+  - À parte, os raros que vivem de pedra ou de luz continuam assim.
+- **O rei dos pinguins é a exceção entre os apex:** é um slugpenguin, e come como os seus.
+- Os dragões que já hoje vivem só de planta continuam com a dieta deles. A regra é para os que caçam.
+- **Dá para perceber de fora:** dentes, garras e olhos de um lado; bico, lábio e barriga do outro. O carnívoro cheira a fruta e vira a cara.
+- **Oferecer comida** segue a dieta: quem quer a confiança de um carnívoro precisa levar carne.
+- A separação, espécie por espécie, está em `docs/segredos.md`. Ao refazer, conferir com a regra 80/20 da versão 7.
+- **Cuidado:** quem perde a fruta perde a saída de emergência. Medir duas semanas de mundo, e espalhar mais pés para os que só vivem dela.
 - Escolher quem combina pelo corpo e pelo jeito. Alguns lembram do pé, disputam e defendem. Quais mudaram não se conta ao usuário.
 - Precisa haver fruta onde o boneco de neve mora. O aumento não pode deixar o jogo fácil. Apex não muda de dieta.
 
