@@ -39,6 +39,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Ele decide só os conceitos. Números, ajustes e detalhes ficam por nossa conta, sem perguntar.
 - Ele quer descobrir o jogo jogando, como um jogador novo: contar as mudanças só por cima, sem números, tabelas nem surpresas.
   Se algo precisa da decisão dele, perguntar pelo conceito. Defeito, risco ou coisa não testada, sempre dizer.
+- Falou de um documento, pôr o link dele no GitHub (`https://github.com/andregustavo1/troven/blob/main/...`), de preferência já na parte certa: ele abre pelo celular (pedido do usuário). Página de segredos, só com aviso.
 
 ## Pendente
 
