@@ -16,7 +16,8 @@ O jogo está na **4.4**. Cada atualização nova é um número inteiro (5, 6, 7.
 | **7** | [Exploração: caçadas, apex e gigantes](#7-caçadas-apex-e-gigantes) | planejada |
 | **8** | [Exploração: segredos, trocas, lanternas vivas e o esquadrão negro](#8-segredos-trocas-e-lanternas-vivas) | regras fechadas; lugares e soluções ficam por conta do agente |
 | **9** | [Luz e Trevas, e o mapa maior](#9-luz-e-trevas) | regras fechadas; criaturas e salas ficam por conta do agente |
-| **10** | [Pente fino](#10-pente-fino) | pedida, só depois de todas as grandes |
+| **10** | [Cada espécie, única](#10-cada-espécie-única) | pedida; o agente avalia e refaz as genéricas |
+| **11** | [Pente fino](#11-pente-fino) | pedida, só depois de todas as grandes |
 
 **Cada atualização (5, 6, 7...) começa um mundo novo** (decisão do usuário): aumentar `ERA`, em `src/saved.ts`, ao publicá-la. Conserto depois do ponto não recomeça nada.
 
@@ -810,7 +811,45 @@ Tudo sai de uma vez, na mesma versão.
 
 ---
 
-# 10 Pente fino
+# 10 Cada espécie, única
+
+- [ ] Avaliar cada espécie comum
+- [ ] Refazer as genéricas
+- [ ] Conferir todas juntas
+
+**Decidido**
+- Uma verificação em **cada espécie, menos os apex**, julga se ela é **única ou genérica**.
+- Se for genérica, descobre-se **por quê**, e ela passa por um processo que muda **comportamento, movimento, ataques, manias, jeitos, estilo** e o que mais for preciso.
+- Muda também **como as criaturas interagem com o ambiente**.
+- O fim é cada espécie ser **inconfundível**, e não mais uma genérica.
+
+**Nosso: a avaliação**
+- Uma ficha por espécie, com o que ela faz em jogo de verdade, e não com o que o código promete. Assistir a cada uma por alguns minutos, perto e longe: sozinha, com os seus, com fome, caçando, fugindo e à toa.
+- **Perguntas, com nota:**
+  - Só pela sombra parada, dá para saber quem é? E só pelo jeito de andar?
+  - Ataca, foge e caça de um modo que nenhuma outra usa?
+  - Tem uma mania que faz rir, assustar ou parar para olhar?
+  - Usa o lugar do seu jeito: água, teto, galho, areia, luz, toca?
+  - Muda o que o jogador faz ao encontrá-la?
+  - Em uma frase, sem falar da cor, o que só ela faz?
+- Sem resposta boa para a última pergunta, é genérica.
+- **Comparar aos pares:** medir quais espécies mais se parecem em corpo, golpes, velocidade, dieta, hora e decisões. Das muito parecidas, pelo menos uma muda.
+
+**Nosso: o processo**
+- Começar pela **ideia**: o que essa criatura é, do que vive e como resolve a vida. Movimento, golpe, mania e desenho saem dela. Trocar só números ou cor não vale.
+- Cada uma ganha, pelo menos, **um movimento, um jeito de caçar ou escapar, um uso do ambiente e uma mania que sejam só dela**.
+- **Interação com o ambiente,** para todas: cavar, tecer, empilhar, esconder comida, abrir caminho, marcar, apagar luz, usar corrente e vento. Deixa marca que outros percebem.
+- Uma de cada vez, com todas as fichas na mão, para a nova não ficar parecida com outra. As que já são únicas não se mexe.
+- **Não muda sem pedido:** o desenho aprovado do slugpenguin, dos bonecos de neve, dos lobos e dos ursos. Neles, só comportamento e manias.
+- Continuam valendo: a regra 80/20, a hostilidade dos dragões, aviso do golpe só na pose, área de acerto igual ao desenho, sons só da biblioteca, a mesma cabeça perto e longe, e quem é manso ou montaria.
+- É o maior trabalho do plano: são 63 espécies. Sai em partes se for preciso (10, 10.1, 10.2...), por região, sem baixar a qualidade das últimas.
+- **No fim,** teste cego: descrever só o comportamento de cada uma, sem nome nem aparência, e acertar quem é. As que se confundem voltam para o processo.
+- Medir o mundo: mudar tantos golpes e jeitos de caçar mexe no equilíbrio, que a versão 11 acerta.
+- Ao usuário, contar só por cima: o novo de cada espécie ele descobre jogando.
+
+---
+
+# 11 Pente fino
 
 **Decidido:** só começa **depois de todas as grandes atualizações**, com o mundo já completo.
 
