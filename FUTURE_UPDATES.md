@@ -21,6 +21,7 @@ O jogo está na **5.2**. Cada atualização nova é um número inteiro (5, 6, 7.
 | **11** | ***One of a Kind*** · [Cada espécie, única](#11-cada-espécie-única) | pedida; o agente avalia e refaz as genéricas |
 | **12** | ***The Finest Edge*** · [Pente fino](#12-pente-fino) | pedida, só depois de todas as grandes |
 | **13** | ***Wild Minds*** · [Cabeças afiadas](#13-cabeças-afiadas) | pedida; só polir o cérebro e as decisões das criaturas |
+| **sem número** | ***Epic Combat*** · [Combate refeito](#epic-combat) | **rascunho: falta o usuário dizer o que muda**; não começar |
 
 **Cada atualização tem um nome, em inglês** (decisão do usuário; ele escolheu *The Forge Update*, da 5.0, e *The Apex Legends*, da 7; os outros são nossos). Ao publicar, o nome vai junto no `VERSOES.md`. Atualização nova já nasce com o seu.
 
@@ -1002,6 +1003,20 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - As regras de sempre valem: nenhuma cabeça sabe quem é o jogador nem lê o que o outro tem por dentro, e a mesma cabeça serve perto e longe.
 - **Não facilita nem dificulta de propósito:** os avisos, o dano e a regra 80/20 ficam.
 - Conferir: as mesmas situações antes e depois, duas semanas de mundo com várias sementes (extinção, fome, causas de morte) e o peso no iPhone.
+
+---
+
+# Epic Combat
+
+- [ ] O usuário decidir o que muda
+
+**Decidido**
+- Uma atualização **pequena**, que **refaz o combate**. O usuário ainda não sabe o quê: ele vai dizer.
+
+**Nosso**
+- **Não começar nem inventar** antes de ele decidir. As ideias dele entram aqui.
+- *Número:* fica para quando houver o que fazer. Sugestão: logo depois da 7, com os apex já lutando com o cérebro e as habilidades novas, e antes da 10 e da 12, para o corpo vivo e o pente fino já pegarem o combate definitivo.
+- O que já foi decidido sobre o combate vale até ele dizer o contrário: difícil e mecânico, sem números nem barra de vida, aviso só na pose, dor que não interrompe ataque. O parry está arquivado, e pode voltar se ele quiser.
 
 ---
 
