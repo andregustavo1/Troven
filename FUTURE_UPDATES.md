@@ -324,7 +324,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - O cérebro deles é **especial**. São inteligentes: **adaptam-se, desviam, calculam, têm estratégia e sabem o que está acontecendo.** Por isso são super predadores.
 
 **Nosso**
-- **Aprende durante a luta.** Nota o que o adversário repete (sempre pelo mesmo lado, sempre o arremesso, sempre o bote) e passa a responder a isso. Mudar de jeito volta a surpreendê-lo.
+- **Aprende durante a luta.** Nota o que o adversário repete (sempre pelo mesmo lado, sempre o arremesso, sempre o bote) e passa a responder a isso. Mudar de jeito volta a surpreendê-lo. É a esperteza dele, igual contra qualquer um: **nunca uma resposta pronta para cada alma** (decisão do usuário).
 - **Desvia de propósito:** lê a lança armada, sai da linha do arremesso, recua do alcance do espeto e entra quando o adversário acabou de errar. Não desvia de tudo: cansa, e quem finge ou muda o tempo o engana.
 - **Calcula:** mede distância, vida que mostra o outro, cansaço, chão e saídas. Escolhe o golpe pelo que pode render, e não por sorteio.
 - **Usa o lugar:** corta a fuga, empurra para água, beira ou canto, toma o alto, espera na boca do túnel, apaga a vantagem de quem se esconde.
