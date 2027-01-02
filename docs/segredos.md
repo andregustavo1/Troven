@@ -53,3 +53,8 @@ Cada par tem uma história gravada em `src/relics.ts`. As duas metades retêm o 
   cumprimentar um amigo.
 - **Boas, não mexer na ideia:** leviata, semrosto, torre, fardo, nocego, penguin e mato, só nos gestos que se chocam.
 - **fenix:** o usuário conhece esta e decidiu: uma vez por dia do mundo, com bônus ao renascer.
+- **Nível de cada uma na 5.0, pela leitura do código (falta medir em luta):**
+  - *No alto, são a régua:* skraev, caveira, zagaia, penguin e fenix.
+  - *No meio, sobem um pouco:* espiral, torre, semrosto, alfa, ursorei, eclipse e colosso.
+  - *Embaixo, sobem muito:* coral e leviata, que só servem na água; cebola, que só serve a quem está atordoado ou preso;
+    fardo, mato, nocego e verme, úteis mas sem peso numa luta.
