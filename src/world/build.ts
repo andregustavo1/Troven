@@ -115,7 +115,8 @@ export class Maker {
       const row = this.doors.find(d => d.key === 'vi1-ca1')!.at;
       const start = plan.id === 'vi1' ? this.cols - 23 : 0;
       this.fill(start,row-7,this.cols-1,row-1,AIR);
-      this.fill(start,row,this.cols-1,row,ROCK);
+      // O castelo já tem piso, com alçapões de uma via sobre as cordas.
+      if (plan.id === 'vi1') this.fill(start,row,this.cols-1,row,ROCK);
     }
     this.flood();
     this.plant(true);

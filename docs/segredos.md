@@ -12,49 +12,32 @@
 - **Montar** pede que o bicho goste muito de quem sobe (mais de 0,6), seja adulto, esteja bem e seja pesado o bastante
   para carregá-lo.
 
-## Planejado, ainda fora do jogo
-
-- **Versão 5, aura que enfraquece:** é do apex `caveira`, e a alma dele dá a mesma aura ao jogador. Por que ele: é a própria
-  morte, mora no cemitério dos gigantes e luta de perto, sem pressa, contra quem fraquejou. A regra está em
-  `FUTURE_UPDATES.md`, sem o nome.
-- **Versão 5, primeira visão:** a alma é do apex `espiral`. Por que ele: muda de lugar num piscar, e quem o ataca primeiro
-  quase sempre acerta o vazio.
-
 ## Heranças da quinta era
 
 Cada par tem uma história gravada em `src/relics.ts`. As duas metades retêm o desenho e a cor de sua origem mesmo em pares mistos. O cabo do relógio solar aparece no alto de `pi5` durante o auge de um eclipse. A ponta surge nas profundezas de `ab6` depois de um abalo de intensidade acima de 0,76. Cada descoberta fica marcada no mundo para nunca voltar.
 
+### Almas da versão 5.1
+
 | Origem | Gesto e consequência |
 |---|---|
 | zagaia | Arremessar solta uma imagem da arma, que se desfaz sem virar item. |
-| skraev | Acertar desacelera o mundo. |
-| caveira | A intenção agressiva perto do portador pesa nos passos e torna o agressor vulnerável. |
-| espiral | O primeiro contato ofensivo de cada luta atravessa o corpo. |
-| coral | Uma braçada repele quem nada ao redor. |
-| mato | Agachar atrai objetos soltos pelo chão. |
-| cebola | Pular durante o atordoamento descarta uma camada e espalha goma em todas as direções. |
-| fardo | A voz traz de volta a própria lança caída se as mãos estão livres. |
-| colosso | Um pouso pesado vira uma onda de choque. |
-| semrosto | Abaixar sem atacar apaga a presença. |
-| fenix | Um golpe fatal vira uma explosão de brasas e o corpo renasce. |
-| ursorei | O bote lança uma frente de gelo. |
-| alfa | O chamado abre um leque de fogo. |
-| leviata | Nadar permite mergulhar sem respirar e se impulsionar com o direcional. |
-| verme | O deslize abre caminho com um golpe à frente. |
-| torre | Abaixar devolve projéteis ao atirador. |
-| eclipse | Saltar da parede solta luas em todas as direções. |
+| skraev | Acertar desacelera o mundo. A mão se recupera depressa durante a dilatação. |
+| caveira | A intenção agressiva perto do portador pesa nos passos e torna o agressor vulnerável. O apex faz o mesmo. |
+| espiral | O primeiro contato ofensivo de cada luta atravessa o corpo. A ponta guarda a força prevista e a devolve no próximo acerto. |
+| coral | A ponta semeia coral. O movimento ou o começo de uma agressão rompe o recife, prende e fere por dentro. Na água basta andar menos. |
+| mato | Guardar a lança nas costas atrai objetos. Raízes arrastam e imobilizam um perseguidor. |
+| cebola | Saltar preso ou atordoado descarta uma pele, devolve a pancada e abre uma janela de fuga sem dano. |
+| fardo | A própria lança caída volta sozinha para a mão livre. No caminho de volta atinge um perseguidor sem criar item. |
+| colosso | Cair sobre o adversário o esmaga e devolve o corpo para o alto. Dá para saltar de um para outro. |
+| semrosto | Abaixar sem atacar apaga a presença. O primeiro golpe ao sair da camuflagem embosca a vítima e deixa um vulto intocável. |
+| fenix | Uma vez entre dois amanheceres, um golpe fatal vira brasas e vida cheia. Ataque e velocidade aumentam por 12 segundos e decaem nos três finais. A chama vira cinza até o amanhecer sazonal. Trocar, morrer e recarregar não adiantam. Fogo, fome, frio e afogamento continuam fatais. |
+| ursorei | Bote de frente ou mira para cima fora do chão, com o pulo solto, congela o adversário à frente. |
+| alfa | Sustentar a mira sobre um agressor sopra fogo e derrete os disparos dele na linha do sopro. |
+| leviata | Nadar permite mergulhar sem respirar e se impulsionar. Recuar no aviso de um ataque inverte a corrente e arremessa o atacante para longe. |
+| verme | Deslizar ou mergulhar em velocidade passa por ataques e abre caminho através da guarda adversária. |
+| torre | Firmar-se parado sem atacar devolve projéteis e rebate o corpo a corpo. |
+| eclipse | Um ataque que passa no vazio deixa uma sombra. No fim do golpe ela rouba a vida do agressor para curar o pinguim. |
 | penguin | Bater as asas em pleno ar permite continuar voando. |
-| nocego | A voz revela presenças mesmo atrás da pedra. |
+| nocego | A voz revela presenças atrás da pedra. Enquanto o eco as marca, a lança encontra o ponto fraco e interrompe o ataque. |
 
-### Para a versão 5.1
-
-- **Repetem a mesma ideia, um ataque em volta:** coral, cebola, colosso, ursorei, alfa, verme e eclipse. No máximo uma fica assim.
-- **Gestos que se atropelam:** na voz, nocego, alfa e fardo; ao abaixar, torre, mato e semrosto. A voz do alfa solta fogo também ao
-  cumprimentar um amigo.
-- **Boas, não mexer na ideia:** leviata, semrosto, torre, fardo, nocego, penguin e mato, só nos gestos que se chocam.
-- **fenix:** o usuário conhece esta e decidiu: uma vez por dia do mundo, com bônus ao renascer.
-- **Nível de cada uma na 5.0, pela leitura do código (falta medir em luta):**
-  - *No alto, são a régua:* skraev, caveira, zagaia, penguin e fenix.
-  - *No meio, sobem um pouco:* espiral, torre, semrosto, alfa, ursorei, eclipse e colosso.
-  - *Embaixo, sobem muito:* coral e leviata, que só servem na água; cebola, que só serve a quem está atordoado ou preso;
-    fardo, mato, nocego e verme, úteis mas sem peso numa luta.
+A explosão da Fênix é a única em todas as direções. O gesto de chamar não dispara ataque. As defesas se resolvem por prioridade no contato. A visão não é consumida se outra defesa já resolveu o golpe.

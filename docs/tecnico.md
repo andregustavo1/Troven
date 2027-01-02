@@ -29,6 +29,7 @@ registrado uma vez (`mishap.ts`) e o jogo segue.
 
 - No `localStorage` (`troven.mundo`): o mundo inteiro, com bichos, memórias, salas, forja, contas e diário. Versão do formato em
   `ecology.ts` (`VERSION`); versão nova precisa saber abrir a antiga.
+- Na 5.1 o formato continua na versão 5. No indivíduo, `souls` guarda a coleção e `litSouls` guarda as escolhas. Na primeira leitura de um save sem a seleção, usam-se as três últimas. Uma seleção vazia fica vazia. Os prazos usam o relógio do mundo, inclusive na nuvem.
 - `ERA`, em `saved.ts`, recomeça o mundo de todos uma vez: só a pedido do usuário. O jogo nunca apaga o mundo sozinho.
 
 ## Nuvem

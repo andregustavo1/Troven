@@ -1,3 +1,4 @@
+import { room } from './arena';
 import { describe, expect, it } from 'vitest';
 import { stickAxis } from '../src/input';
 import { jumpKind, Player, TUNING, type Controls, type JumpKind } from '../src/player';
@@ -422,4 +423,23 @@ describe('o pulo atravessa inimigos', () => {
     }
     expect(p.x).toBeLessThanOrEqual(foe.x0 - TUNING.halfWidth);
   });
+});
+
+it('a rua do castelo mantém a descida pela corda do portão e a volta pelo mesmo vão', () => {
+  const { land, marks } = room('ca1');
+  const gate = marks.get('gate')!;
+  const rope = land.vines.find(v => v.y0 === gate.y && v.y1 > gate.y + 100)!;
+  const p = new Player();
+  p.x = rope.x;
+  p.y = gate.y;
+  p.grounded = true;
+  const go = (aimY:number, seconds:number) => {
+    for (let i=0; i < seconds/DT; i++) p.step(DT,{...idle,aimX:0,aimY},land);
+  };
+  go(1,2.5);
+  expect(p.y).toBeGreaterThanOrEqual(rope.y1);
+  expect(p.grounded).toBe(true);
+  go(-1,4);
+  expect(p.y).toBe(gate.y);
+  expect(p.grounded).toBe(true);
 });

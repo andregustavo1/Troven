@@ -92,6 +92,11 @@ export const seasonAt = (time: number): Season => SEASONS[floor(((time / YEAR) %
 export const summerAt = (time: number) => cos(2 * PI * (time / YEAR - 0.375));
 /** Horas em que o sol nasce e se põe: no inverno os dias são curtos. */
 const rises = (summer: number) => 6.2 - 1.3 * summer, sets = (summer: number) => 18.6 + 1.3 * summer;
+/** Mesmo amanhecer local do céu. Eclipses não iniciam outro dia. */
+export function dawnDay(seconds: number) {
+  const t = seconds / DAY;
+  return floor(t) - ((t % 1) * 24 < rises(summerAt(t)) - 1.2 ? 1 : 0);
+}
 const sunAt = (hour: number, summer: number) => ease((hour - rises(summer) + 1.2) / 2.4) * (1 - ease((hour - sets(summer) + 1) / 2.6));
 
 /** Dias de uma lua à outra. */

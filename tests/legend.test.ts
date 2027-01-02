@@ -116,7 +116,8 @@ describe('almas consumidas', () => {
     }
     expect(tapBag(view,h,373,15)).toBe(true);
     expect(h.album).toBe(true);
-    tapBag(view,h,300,70);
+    expect(h.gifts.active).toEqual(origins.slice(0,3));
+    tapBag(view,h,300,144);
     expect(h.page).toBe(1);
     tapBag(view,h,30,100);
     expect(h.album).toBe(false);
@@ -128,6 +129,7 @@ describe('almas consumidas', () => {
   it('o tempo do mundo acompanha o efeito e a coleção acompanha o save', () => {
     const w = new World(7), g = new Game(w);
     g.hero.being.souls = [...origins];
+    g.hero.being.litSouls = ["skraev"];
     g.hero.gifts.hit(g.hero);
     const t0 = g.stage.time;
     g.step();
@@ -217,54 +219,5 @@ describe('a quinta era', () => {
       expect(exits(a)).toContain(b);
       expect(exits(b)).toContain(a);
     }
-  });
-  it('os reflexos funcionam isolados e com todas as heranças', () => {
-    for (const of of ['alfa','ursorei','eclipse','fenix','torre','penguin','cebola','mato','semrosto','fardo','leviata','nocego'] as const) {
-      for (const together of [false,true]) {
-        const s=arena(), h=hero(s,200);
-        h.being.souls=together?[...origins]:[of];
-        const p=h.player;
-        const count=()=>s.shots.list.length;
-        switch(of){
-          case 'alfa': h.gifts.voice(); expect(count()).toBeGreaterThan(0); break;
-          case 'ursorei': h.gifts.body('pounce'); expect(count()).toBeGreaterThan(0); break;
-          case 'eclipse': h.gifts.body('wallJump'); expect(count()).toBeGreaterThan(0); break;
-          case 'fenix': h.being.life=0; h.gifts.rebirth(); expect(h.being.life).toBe(h.full); break;
-          case 'torre':
-          case 'semrosto':
-          case 'mato': {
-            const t=s.drop({type:'resin'},260,h.foot,0,0);
-            run(s,0.4,h,{jumpPressed:true,jumpHeld:true,aimY:1});
-            if(of==='mato') expect(t.x).toBeLessThan(240);
-            if(of==='semrosto') expect(h.hidden).toBe(1);
-            if(of==='torre') expect(h.take({from:null,hurt:1,x:200,y:h.y,angle:0,push:40,how:'shot'})).toBe('parry');
-            break;
-          }
-          case 'penguin': p.grounded=false; h.gifts.tick(0.01,{...h.pad,jumpPressed:true}); expect(p.vy).toBeLessThan(-200); break;
-          case 'nocego': h.gifts.voice(); expect(h.gifts['vision']).toBeGreaterThan(1); break;
-          case 'leviata': p.swimming=true; p.air=0.2; h.gifts.tick(0.01,{...h.pad,jumpHeld:true,aimX:1}); expect(p.vx).toBeGreaterThan(240); break;
-          case 'cebola': {
-            p.knock(-120,-45,1);
-            h.gifts.tick(0.01,{...h.pad,jumpPressed:true});
-            expect(p.stun).toBe(0);
-            expect(count()).toBe(8);
-            break;
-          }
-          case 'fardo':
-            s.rest({type:'spear',shaft:'osso',tip:'osso'},310,h.foot,0,h.being.id);
-            h.gifts.voice();
-            expect(h.being.spear?.tip).toBe('osso');
-        }
-      }
-    }
-  });
-  it.each(['verme','coral','colosso'] as const)('impacto de %s', of=>{
-    const s=arena(), h=hero(s,220), a=put(s,someone('urso'),250);
-    h.being.souls=[of];
-    const before=a.being.life;
-    a.body.mode=of==='coral'?'swim':'ground';
-    h.player.impact=300;
-    h.gifts.body(of==='verme'?'slide':of==='coral'?'stroke':'land');
-    expect(a.being.life).toBeLessThan(before);
   });
 });

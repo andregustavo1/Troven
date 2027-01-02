@@ -487,7 +487,7 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 - *Nosso:* ele também não desce aonde não há volta; se já está num buraco, faz um esforço maior que o normal para sair. Curvado, não investe nem bate no chão, demora mais a se recompor e quase não escapa de mordidas. Ficaram de fora, por serem só sugestão: quebrar plataformas finas e alargar passagens.
 
 ### Números de versão (do usuário)
-- **A versão de agora é a 5.0, e cada atualização nova é um número inteiro: 5, 6, 7...** Conserto e ajuste somam depois do ponto (4.5, 5.1...). Por um tempo, elas se chamaram 4.1 a 4.6, e a de agora, 4.0.4: o usuário voltou atrás.
+- **A versão de agora é a 5.1, e cada atualização nova é um número inteiro: 5, 6, 7...** Conserto e ajuste somam depois do ponto (4.5, 5.1...). Por um tempo, elas se chamaram 4.1 a 4.6, e a de agora, 4.0.4: o usuário voltou atrás.
 - **O pente fino vem por último** (área de acerto, combate, relações entre as criaturas e equilíbrio), só depois das grandes atualizações. *Nosso:* ficou como versão 12, depois da 10 (corpo vivo) e da 11 (cada espécie, única).
 
 ### Limpeza da lista de pendências (do usuário)
@@ -504,5 +504,17 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 - O cabo dita o ritmo e o peso. As pesadas têm um pequeno bônus progressivo de dano, até 8%. O efeito das pontas vale para todos os pinguins. Cortar desgasta partes mais depressa, esmagar tonteia e empurra, fisgar crava no arremesso e atrasa a vítima.
 - Cada apex deixa uma alma, um cabo e uma ponta lendários. Também existem descobertas raras por exploração. Só duas peças lendárias formam uma lança lendária, mesmo de origens diferentes. Ela é um pouco maior e dá o dobro do dano de uma comum de mesmo peso. O âmbar a desmonta sem perder as peças.
 - O brilho no chão e a borda dourada na bolsa identificam os lendários. Cada metade da lança leva a cor da sua origem. A aura da arma é visual.
-- Só o jogador consome almas. O ritual dura quatro segundos e pode ser interrompido. O efeito só entra ao concluir. As habilidades se acumulam, sobrevivem à morte e acabam com o mundo. A primeira libera o quadrado ao lado da bolsa, com frases curtas em inglês. As descobertas ficam nas páginas de segredos.
+- Só o jogador consome almas. O ritual dura quatro segundos e pode ser interrompido. O efeito só entra ao concluir. A coleção sobrevive à morte e acaba com o mundo. Para escolher as ativas, ver a 5.1. A primeira libera o quadrado ao lado da bolsa, com frases curtas em inglês. As descobertas ficam nas páginas de segredos.
 - Consumir a alma de um rei declarado também transfere a coroa. Os da espécie saúdam o novo rei e não revidam. Diante de intenção de matar, fogem. Apex sem reino não dão essa consequência.
+
+### Versão 5.1 — Almas que surpreendem
+
+**Decidido pelo usuário**
+- A coleção continua sem limite. Até três habilidades ficam ativas por vez. As antigas recebem as mudanças no mesmo mundo. A coroa acompanha o dono da alma, mesmo apagada.
+- Toda alma precisa fazer diferença numa luta contra um apex. Refazer as repetidas e separar os gestos, elevando as mais fracas. A regra diária pedida pelo usuário fica na documentação de segredos.
+- O mapa guarda referências dos lugares, como o castelo. Sem ícones de criaturas ou pistas de onde encontrar apex.
+
+**Implementação**
+- As três primeiras acendem ao entrar na coleção. Num mundo da 5.0, começa com as três últimas. Depois a escolha é manual, fora de combate. O rodapé mostra a seleção em todas as páginas. A escolha é guardada com o mundo.
+- O poder que só poderá existir na versão 9 terá espaço próprio, sem ocupar os três lugares. Não há pista dele na tela. A regra futura de troca pela manhã no abrigo depende do sono da versão 6.
+- A rua do castelo respeita a abertura da corda do portão. A descida pela sala do trono continua levando ao templo.

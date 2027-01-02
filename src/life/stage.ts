@@ -47,6 +47,7 @@ export interface Dweller extends Peer, Omit<Tied, 'mode' | 'vx' | 'vy'> {
   readonly menace: Threat | null;
   /** Um tranco de quem esbarrou nele. */
   nudge(dv: number): void;
+  bind?(seconds: number): void;
   /** De onde sai a pega dele, e até onde o braço ou o pescoço estica sem puxar. */
   readonly arm: { x: number; y: number; long: number };
   /** Em quem se esbarra: a caixa do corpo, se ele barrar a passagem. */
@@ -233,6 +234,7 @@ export class Stage extends Ground<Dweller> {
   private struck(s: { x: number; y: number; r: number; from: Life | null; age: number }): Life | null {
     for (const l of this.lives) {
       if (l === s.from || l.dead || (s.from && l === s.from.steed) || abs(l.x - s.x) > l.half + 60 + s.r || abs(l.y - s.y) > l.tall + 40 + s.r) continue;
+      if (s.from?.spare?.(l)) continue;
       for (const z of l.zones(beside(s.x, s.y, s.r))) if (s.x > z.x0 - s.r && s.x < z.x1 + s.r && s.y > z.y0 - s.r && s.y < z.y1 + s.r) return l;
     }
     return null;

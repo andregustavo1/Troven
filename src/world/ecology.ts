@@ -505,6 +505,7 @@ export class World implements Realm {
       b.build ??= shapeOf(b);
       // E de antes de a lanterna ir na coxa.
       b.belt ??= null;
+      if (b.souls) b.litSouls = [...new Set(b.litSouls ?? b.souls)].filter(k => b.souls!.includes(k)).slice(-3);
       gird(b);
       // O rei de antes de ser apex ganha a força de um, com a mesma parte da vida que tinha.
       if (b.rank === 'king' && b.tough < KING.tough * 0.7) {

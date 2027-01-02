@@ -915,6 +915,8 @@ export class Actor implements Dweller {
     }
   }
 
+  bind(seconds: number) { this.stun = max(this.stun,seconds); this.swing = null; }
+
   /** O golpe dele foi aparado. */
   parried() {
     this.swing = null;

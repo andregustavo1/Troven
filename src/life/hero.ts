@@ -92,7 +92,7 @@ export class Hero implements Dweller {
   private echoes: Echo[] = [];
   landedShot(target: Life) { this.gifts.hit(target); }
   rules(kind: Kind) {
-    return kind === 'penguin' ? this.gifts.has('penguin') : kind === 'urso' && this.gifts.has('ursorei');
+    return kind === 'penguin' ? this.gifts.owns('penguin') : kind === 'urso' && this.gifts.owns('ursorei');
   }
   noise = 0;
   readonly full: number;
@@ -190,6 +190,7 @@ export class Hero implements Dweller {
   enter(stage: Stage, x: number, y: number, more: Partial<Pick<Player, 'vx' | 'vy' | 'facing'>> = {}) {
     const { player } = this;
     this.stage = stage;
+    this.gifts.changeRoom();
     player.revive(x, more.facing ?? player.facing, y);
     Object.assign(player, more);
     player.land = this.view.land = stage.land;
@@ -217,6 +218,7 @@ export class Hero implements Dweller {
     this.rearm();
     this.hot = this.noise = 0;
     this.gifts.reset();
+    being.blazeUntil = 0;
     being.snaggedUntil = 0;
     this.says = this.gesture = this.deed = this.meal = null;
     this.waking = 1.6;
@@ -224,6 +226,7 @@ export class Hero implements Dweller {
 
   // ------------------------------------------------------------------ como os outros o veem
 
+  spare(target: Life) { return this.gifts.protect(target); }
   get x() { return this.player.x; }
   get y() { return this.player.y - this.tall / 2; }
   get foot() { return this.player.y; }
@@ -319,9 +322,9 @@ export class Hero implements Dweller {
     if (this.stage.time > this.felt) { this.felt = this.stage.time + 1; this.chill = this.stage.harsh(this); }
 
     burn(being, dt, false, this.chill);
-    combat.vigor = pace(being) * (1 - (being.weakness ?? 0)*0.55);
+    combat.vigor = (this.gifts.slow && this.gifts.has('skraev') ? 3 : 1) * pace(being) * (1 - (being.weakness ?? 0)*0.55);
     player.spring = springOf(being);
-    player.vigor = (1 - (being.weakness ?? 0) * 0.55) * pace(being) * ((being.snaggedUntil ?? 0) > stage.time ? 0.44 : 1) * min(1, gait(being)) * burden(this.mass, loadOf(this.grip, this.captor));
+    player.vigor = (1 + this.gifts.blaze * 0.65) * (1 - (being.weakness ?? 0) * 0.55) * pace(being) * ((being.snaggedUntil ?? 0) > stage.time ? 0.44 : 1) * min(1, gait(being)) * burden(this.mass, loadOf(this.grip, this.captor));
     this.squirm(dt, pad);
     player.weight = combat.owned ? combat.density : 1;
     if (this.gifts.busy || being.souls?.length) this.gifts.tick(dt, pad);
@@ -582,6 +585,7 @@ export class Hero implements Dweller {
       stage.fx.sound('stash', player.x, player.y, 0.8);
     } else if (combat.owned) {
       combat.stowed = !combat.stowed;
+      if (combat.stowed) this.gifts.sheath();
       stage.fx.sound(combat.stowed ? 'duck' : 'pickup', player.x, player.y, 0.65, 1.2);
     }
   }
@@ -1026,9 +1030,10 @@ export class Hero implements Dweller {
   private strike({ x, y, angle, speed, kind }: Extract<CombatEvent, { type: 'hit' }>, o: Dweller, weak: boolean, echo?: Echo) {
     const { stage, being, combat, player } = this;
     const { dust, fx } = stage;
+    if (echo && this.gifts.protect(o)) { echo.stop(); return; }
     const lance = echo?.lance ?? (kind === 'throw' ? this.away : being.spear);
     const edge = lance && edgeOf(lance.tip);
-    const hurt = lanceHurt(being, speed, o, angle, weak, echo?.flight.density ?? combat.density, lance);
+    const hurt = this.gifts.counter(o) + this.gifts.force(o) * lanceHurt(being, speed, o, angle, weak || this.gifts.located(o), echo?.flight.density ?? combat.density, lance);
     const weight = weightOf(hurt);
     const did = o.take({ from: this, edge: edge ?? undefined, hurt, x, y, angle, push: (kind === 'stab' ? 70 : 95) + weight * 110, how: kind === 'stab' ? 'spear' : 'throw', part: weak ? 'head' : partOf(o, x, y), kind: 'spear' });
     echo?.stop(o, { x, y, angle }, did === 'hit' && edge === 'hook', stage.time, hurt);
@@ -1039,6 +1044,7 @@ export class Hero implements Dweller {
     }
     this.stats.hits++;
     this.gifts.hit(o);
+    this.gifts.pierced(o, hurt);
     if (edge === 'hook' && kind === 'throw' && !echo && lance) {
       stage.pin(lance, o, { x, y, angle }, being.id, hurt);
       this.away = null;
@@ -1090,11 +1096,12 @@ export class Hero implements Dweller {
     const ward = this.gifts.defend(b);
     if (ward) return ward;
     this.gifts.interrupt();
+    this.gifts.wound(b);
     if (b.from) this.attacker = { who: b.from, at: stage.time };
     const hurt = felt(being, b.hurt, b.how, part, false);
     const { weight } = suffer(being, hurt, part, stage.random, b.edge);
     this.hot = 8;
-    if (b.how !== 'burn' && b.how !== 'drown') this.gifts.rebirth();
+    const revived = b.how !== 'burn' && b.how !== 'drown' && this.gifts.rebirth();
     if (this.grip && weight > 0.12) stage.release(this);
     this.deed = this.meal = null;
     this.stow = -1;
@@ -1102,7 +1109,7 @@ export class Hero implements Dweller {
     const push = min(310, b.push * (b.edge === 'crush' ? 1 + min(1.75, hurt * 0.4) : 1) / 1.1);
     // Um golpe forte o derruba de quem o leva; um fraco, não.
     if (this.steed && (weight > 0.3 || b.push > 150)) stage.dismount(this);
-    if (!this.steed) player.knock(cos(b.angle) * push || -from * push, min(-60, sin(b.angle) * push * 0.6 - 70), being.life <= 0 ? 0 : 0.2 + weight * 0.25 + (b.edge === 'crush' ? min(0.7,hurt*0.15) : 0));
+    if (!revived && !this.steed) player.knock(cos(b.angle) * push || -from * push, min(-60, sin(b.angle) * push * 0.6 - 70), being.life <= 0 ? 0 : 0.2 + weight * 0.25 + (b.edge === 'crush' ? min(0.7,hurt*0.15) : 0));
     this.combat.defenseAge = Infinity;
     fx.sound('hurt', player.x, player.y, 0.5 + weight * 0.5);
     fx.sound('hit', b.x, b.y, 0.5 + weight * 0.4, 1, true);
@@ -1111,7 +1118,7 @@ export class Hero implements Dweller {
     dust.spark(b.x, b.y, 8 + weight * 14, 90 + weight * 90, b.angle, 1);
     if (b.from) feel(being, b.from.badge.id, { like: -0.3, fear: weight * 0.3 }, stage.time);
     // Um golpe pesado arranca a lança da mão.
-    if (combat.armed && (weight > 0.45 || being.life <= 0)) this.lose();
+    if (!revived && combat.armed && (weight > 0.45 || being.life <= 0)) this.lose();
     if (!b.from) being.ache = b.how;
     if (being.life <= 0) this.die(b.from);
     return 'hit';

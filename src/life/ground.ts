@@ -7,7 +7,7 @@ import type { Terrain } from '../terrain';
 import { FALLEN, FRUITS, OVER, type Fruit } from '../world/fruits';
 import { DAY, type Sky } from '../world/sky';
 import { legsKey, placesOf } from '../world/spots';
-import { badgeOf, carries, claimOf, massOf, might, type Being } from './being';
+import { badgeOf, lit, carries, claimOf, massOf, might, type Being } from './being';
 import type { Genes } from './brood';
 import { growth, strain } from './climate';
 import { GRIP, HOLDING, loosen, type Tie } from './grip';
@@ -130,14 +130,14 @@ export abstract class Ground<P extends Peer = Peer> implements Scene {
   abstract roofed(x: number, y: number): boolean;
   /** O mesmo alcance ao longe e na sala. A ira precisa de um alvo. */
   protected wither(dt: number) {
-    if (!this.lives.some(l => l.being.weakness || l.being.kind === 'caveira' || l.being.souls?.includes('caveira'))) return;
-    const sources = this.lives.filter(l => !l.dead && (l.being.kind === 'caveira' || l.being.souls?.includes('caveira')));
+    if (!this.lives.some(l => l.being.weakness || l.being.kind === 'caveira' || l.being.souls && lit(l.being).includes('caveira'))) return;
+    const sources = this.lives.filter(l => !l.dead && (l.being.kind === 'caveira' || l.being.souls && lit(l.being).includes('caveira')));
     for (const l of this.lives) {
       const b = l.being;
       if (!sources.length && !b.weakness) continue;
       const i = l.mind?.intent;
       const exposed = !l.dead && sources.some(o => {
-        if (o === l || hypot(o.x-l.x,o.y-l.y) > 112 + o.half + l.half) return false;
+        if (o === l || hypot(o.x-l.x,o.y-l.y) > 112 + o.half + l.half || o.spare?.(l)) return false;
         const aggressive = i ? i.who?.life === o && (i.act === 'hunt' || i.act === 'fight' || i.strike)
           : (l.striking || l.tense >= 1) && (o.x-l.x)*l.facing >= -o.half;
         return (aggressive || (b.fightingUntil ?? 0) > this.time && b.foe === o.being.id)
