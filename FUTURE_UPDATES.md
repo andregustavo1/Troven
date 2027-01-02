@@ -17,7 +17,8 @@ O jogo está na **4.4**. Cada atualização nova é um número inteiro (5, 6, 7.
 | **8** | [Exploração: segredos, trocas, lanternas vivas e o esquadrão negro](#8-segredos-trocas-e-lanternas-vivas) | regras fechadas; lugares e soluções ficam por conta do agente |
 | **9** | [Luz e Trevas, e o mapa maior](#9-luz-e-trevas) | regras fechadas; criaturas e salas ficam por conta do agente |
 | **10** | [Cada espécie, única](#10-cada-espécie-única) | pedida; o agente avalia e refaz as genéricas |
-| **11** | [Pente fino](#11-pente-fino) | pedida, só depois de todas as grandes |
+| **11** | [Corpo vivo](#11-corpo-vivo) | pedida; começa por um protótipo numa espécie só |
+| **12** | [Pente fino](#12-pente-fino) | pedida, só depois de todas as grandes |
 
 **Cada atualização (5, 6, 7...) começa um mundo novo** (decisão do usuário): aumentar `ERA`, em `src/saved.ts`, ao publicá-la. Conserto depois do ponto não recomeça nada.
 
@@ -844,12 +845,58 @@ Tudo sai de uma vez, na mesma versão.
 - Continuam valendo: a regra 80/20, a hostilidade dos dragões, aviso do golpe só na pose, área de acerto igual ao desenho, sons só da biblioteca, a mesma cabeça perto e longe, e quem é manso ou montaria.
 - É o maior trabalho do plano: são 63 espécies. Sai em partes se for preciso (10, 10.1, 10.2...), por região, sem baixar a qualidade das últimas.
 - **No fim,** teste cego: descrever só o comportamento de cada uma, sem nome nem aparência, e acertar quem é. As que se confundem voltam para o processo.
-- Medir o mundo: mudar tantos golpes e jeitos de caçar mexe no equilíbrio, que a versão 11 acerta.
+- Medir o mundo: mudar tantos golpes e jeitos de caçar mexe no equilíbrio, que a versão 12 acerta.
 - Ao usuário, contar só por cima: o novo de cada espécie ele descobre jogando.
 
 ---
 
-# 11 Pente fino
+# 11 Corpo vivo
+
+- [ ] Protótipo no lobo, para o usuário aprovar
+- [ ] Corpo que erra
+- [ ] Pés que pisam de verdade
+- [ ] Disputa corpo a corpo
+- [ ] Golpe que mexe no corpo
+- [ ] Partes que pensam um pouco
+- [ ] Espaço de verdade
+- [ ] Levar a todas as espécies
+- [ ] Cenário com mais volume
+
+**Decidido**
+- Aproximar os corpos dos de Rain World, com todas as ideias abaixo, **depois da versão 10**.
+
+**A ideia** (*nosso* daqui em diante)
+- Hoje o bicho decide o caminho e o corpo acompanha: a física quase só enfeita. Passa a ser **a cabeça quer, e o corpo tenta**.
+
+**O que muda, do que mais rende ao que menos rende**
+1. **Corpo que erra:** escorrega na beira, calcula mal um salto, derrapa na curva, tropeça num cadáver. Conforme o cansaço, a ferida, a pressa e o chão molhado.
+2. **Pés que pisam de verdade:** cada pata procura um apoio, segura e empurra. Sem apoio, o corpo cede.
+3. **Disputa corpo a corpo:** a mordida prende, um puxa e o outro se debate, rolam e caem juntos da plataforma. O mais pesado arrasta, e dá para escapar.
+4. **Golpe que mexe no corpo:** a pancada empurra a parte atingida, e não o bicho inteiro. A cabeça vira, a perna falha, a asa fecha.
+5. **Partes que pensam um pouco:** a cabeça segue uma coisa enquanto o corpo faz outra, a cauda equilibra, a perna machucada é poupada.
+6. **Espaço de verdade:** espremer-se, encostar nos outros para passar, ser empurrado por um maior.
+
+**Como fazer**
+- **Primeiro, um protótipo só no lobo:** quatro patas, bando e briga de perto mostram quase tudo da lista. O desenho aprovado não muda. O usuário joga e decide antes de levar aos outros.
+- Depois, por tipo de corpo: quatro patas, duas pernas, rastejantes, voadores, nadadores, gigantes. Cada espécie erra, pisa e disputa do seu jeito, como definido na versão 10.
+- **Inteiro só perto do jogador.** Longe, uma conta simples com o mesmo resultado médio: quedas, disputas ganhas e cansaço.
+- **O pinguim do jogador continua preciso:** o controle nunca tropeça sozinho. Ser mordido, arrastado ou empurrado vale para ele, com como escapar. Os outros slugpenguins erram pouco.
+- O erro não pode parecer defeito nem burrice: é raro em quem está bem, e o bicho se recupera.
+
+**Cuidados**
+- **Bicho travado é o maior risco.** Medir antes e depois quantos ficam presos, em todas as salas. Quem cai em lugar ruim precisa saber sair.
+- O aviso do golpe continua só na pose, inteiro e no mesmo tempo. A dor não interrompe ataque. O acerto continua sendo o desenho, agora com a parte mexida.
+- Virar de lado continua sem parecer 3D. Cadáver assentado continua sem se mexer.
+- Agarrar cadáver ou criatura está arquivado para todos: a disputa usa só a mordida que prende, e não traz de volta o botão de agarrar.
+- Pesa no iPhone: medir com a sala cheia, num aparelho de verdade. Se pesar, diminui primeiro em quem está longe ou fora da tela.
+- Mexe no que a versão 10 fez em cada espécie: guardar as fichas dela e repetir o teste cego no fim.
+
+**Cenário com mais volume**
+- Luz e sombra nas paredes, canos e plantas, sem sair do 2D, do pixel art nem da grade, e sem parallax. Vem por último, e só se sobrar desempenho no iPhone.
+
+---
+
+# 12 Pente fino
 
 **Decidido:** só começa **depois de todas as grandes atualizações**, com o mundo já completo.
 
