@@ -809,6 +809,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - [ ] Combate inteiro
 - [ ] Como as criaturas se relacionam
 - [ ] Equilíbrio do mundo
+- [ ] Polir o código
 
 ## Área de acerto
 
@@ -857,6 +858,21 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - Separar a fome boa, que gera caçada, da ruim, que só mata devagar.
 - Ver se os apex morrem na medida certa: no começo, quase nunca morriam; depois, chegaram a sumir 2 ou 3 em duas semanas.
 - As versões 6 e 7 já medem o mundo antes e depois, para não o deixar quebrar até aqui. Este é o acerto final.
+
+## Polir o código
+
+**Decidido**
+- Uma **polida nas linhas de código**, depois de tudo pronto.
+
+**Nosso**
+- **Por que:** já são umas 39 mil linhas, e vão crescer até aqui. Código repetido ou confuso faz cada mudança quebrar outra coisa.
+- **O jogo não muda:** nenhuma regra, número, desenho ou som. É só por dentro. O que aparecer de defeito vira conserto à parte.
+- Apagar o que ninguém mais usa, juntar o que se repete, dividir os arquivos grandes demais (`hero.ts`, `actor.ts`, `mind.ts`) por assunto e dar nomes claros.
+- O que está arquivado a pedido do usuário (parry, agarrar) **não se apaga** sem perguntar.
+- Uma parte por vez, com os testes passando entre uma e outra. Comparar o mundo de uma mesma semente antes e depois: tem que sair igual.
+- Medir o que mais pesa, com a sala cheia e no iPhone, e acelerar só isso. Encurtar também o tempo dos testes, sem tirar nenhum.
+- Atualizar `docs/tecnico.md` e `README.md` com a arrumação nova.
+- Fazer **por último**, depois do equilíbrio. Uma limpeza pequena no fim de cada versão, antes disso, evita que tudo se acumule aqui.
 
 ---
 
