@@ -41,3 +41,13 @@ Cada par tem uma história gravada em `src/relics.ts`. As duas metades retêm o 
 | nocego | A voz revela presenças atrás da pedra. Enquanto o eco as marca, a lança encontra o ponto fraco e interrompe o ataque. |
 
 A explosão da Fênix é a única em todas as direções. O gesto de chamar não dispara ataque. As defesas se resolvem por prioridade no contato. A visão não é consumida se outra defesa já resolveu o golpe.
+
+### Julgamento da 5.1
+
+Lutas simuladas contra apex, com a alma sozinha.
+
+- **mato e ursorei** mantêm sete de sete apex presos 99% do tempo: a primeira guardando e puxando a lança sem parar, a outra pulando e olhando para cima.
+- **torre:** parado, sem apertar nada, o pinguim terminou 25 s com a vida cheia contra seis de sete apex. Sem a alma, morreu em até 4 s contra seis deles.
+- **fardo:** largar a lança com o botão secundário não funciona, porque `recall` a traz de volta na hora.
+- **Terminam em atordoar** (`bind`): mato, ursorei, coral, espiral, colosso, eclipse, leviata e nocego.
+- Os trios e as lutas na água não foram medidos. O pinguim simulado joga mal: serve para achar o que passa do ponto, e não para dizer qual alma é fraca.
