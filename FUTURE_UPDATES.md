@@ -91,6 +91,8 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 
 - [ ] **Defeito:** a onda da trombeta acerta várias vezes e mata de uma vez
 - [ ] **Defeito:** o rei fica preso entre a sala do trono e a entrada da forja
+- [ ] **Defeito:** criatura vista dormindo não conta nas estatísticas
+- [ ] O rei dos pinguins entre os apex, nas estatísticas
 - [ ] A lanterna lendária do rei
 - [ ] O rei dos pinguins com cara de apex
 - [ ] A voz grave do rei
@@ -105,6 +107,14 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
   - Cada disparo acerta cada corpo **uma vez só**, para todos, e continua atravessando. Teste contra a parede, com `ring` e `dust`.
 - **Rei preso no cipó:** na sala do trono (`ca2`), ele desce e sobe sem parar pela passagem para `te1`, não aparece embaixo e não sai do lugar. *Ainda não reproduzido.* Olhar a ronda do rei (`king`, em `src/life/mind.ts`), a entrada e a saída por baixo (`depart`, `pass` e `emerge`, em `src/life/actor.ts`), o alçapão de uma via da 5.1 e o tamanho dele, maior que o dos outros.
   - Conferir **com todo mundo**: qualquer bicho que use passagem por cipó, em todas as salas ligadas por cima e por baixo, chega, aparece e segue caminho. Num mundo já começado, quem está preso se solta sozinho.
+
+- **Visto que não conta:** o jogador viu um apex cochilando, e as estatísticas não o marcaram. *Causa, pelo código:* quem sabe ficar imóvel (`still`) conta como escondido quando está deitado, e o registro de quem apareceu (`jot`, em `src/game.ts`) ignora os escondidos.
+  - Está na tela, com luz e sem camuflagem no desenho: **conta como visto**, mesmo dormindo ou morto. Só não conta quem está camuflado de verdade ou no escuro. Para os bichos, nada muda: continuam sem notar quem está imóvel.
+  - Vale também para o que o diário mostra como desconhecido. Quem já foi visto assim conta da próxima vez que aparecer.
+- **O rei entre os apex**, *decidido:* ele é um apex como qualquer outro, e falta na página deles. Hoje conta como pinguim comum, porque é da mesma espécie.
+  - Ganha o seu quadro dourado, com rosto próprio (coroa, cicatriz e manto), e a sua conta de visto e de morto. Apagado até ser visto.
+  - O pinguim comum continua na página dele, e o rei deixa de somar lá. Num mundo já começado, conta a partir dali; se a alma do rei já é do jogador, aparece como visto e morto.
+  - Os totais de vistos e de almas precisam bater, com ele contado uma vez só. Conferir as outras contas que esquecem o rei por usar só `isApex`, em vez de `reigns`.
 
 **A lanterna lendária do rei**, *decidido*
 - Ele a leva **na coxa**. É **única no mundo**, só ele tem, e **cai quando ele morre**.
