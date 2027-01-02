@@ -73,6 +73,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - **Refazer as habilidades de alma que se repetem** e **resolver o problema dos gestos**.
 - **No máximo três almas ativas ao mesmo tempo.** Substitui a decisão anterior, de que se somavam sem limite. O jogador junta quantas quiser e escolhe as três.
 - **Todas as almas no mesmo nível, sempre nivelando para cima.** Nenhuma é enfraquecida para se igualar: as mais fracas é que sobem. Quem julga se estão niveladas é o agente. Assim nenhuma fica esquecida por haver só três lugares.
+- **Toda alma é forte no combate**, sem exceção. Senão, as de exploração ou de fuga perdem para as de poder bruto.
 - **A alma da Fênix** (esta o usuário conhece): continua renascendo de um golpe mortal, com a explosão de brasas, mas **uma vez por dia do mundo**. Ao renascer, ganha por um tempo **bônus de ataque e de velocidade**.
 - Continua valendo o pedido da 5.0: fora da caixa, divertidas, **sem limites, OP cada uma de um jeito diferente**, nada genérico. E o usuário não pode saber quais são.
 
@@ -99,8 +100,8 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - Nenhuma fere amigo, montaria ou súdito sem querer.
 - **Como nivelar:**
   - A régua é a alma mais forte de hoje. As outras sobem até que escolher três **doa**.
-  - Julgar cada uma por cinco perguntas: quantas vezes por dia serve? Serve em qualquer lugar, ou só na água, no ar ou contra certo bicho? Muda o resultado de uma luta contra um apex? Serve fora de luta? Dá vontade de usar?
-  - **Forte de um jeito diferente, e não com o mesmo número.** Uma domina a luta, outra a fuga, outra a exploração. Quem só serve num lugar precisa ser a melhor de todas ali **e** ter um uso fora dali.
+  - Julgar cada uma por cinco perguntas: quantas vezes por dia serve? Serve em qualquer lugar, ou só na água, no ar ou contra certo bicho? **Muda o resultado de uma luta contra um apex? Se não, não passa.** Serve fora de luta também? Dá vontade de usar?
+  - **Forte de um jeito diferente, e não com o mesmo número.** Todas ganham lutas, cada uma por um caminho: bater, controlar, enganar, mover-se, defender-se, virar o lugar ou os bichos contra o inimigo. O uso fora de luta é um extra. Quem hoje só serve num lugar ou numa situação rara passa a valer em **qualquer luta**, em terra, na água e no ar, e é ainda melhor no seu lugar.
   - Subir é ampliar a ideia, com mais situações e consequências, e não só aumentar dano ou duração.
   - Medir com lutas simuladas contra todos os apex, cada alma sozinha e em trios. **Nenhuma pode estar em quase todos os melhores trios, nem ficar fora de todos.**
   - Se um trio deixar o jogo sem perigo, não se enfraquece a alma: sobe o desafio, no cérebro dos apex (versão 7). Avisar o usuário.
