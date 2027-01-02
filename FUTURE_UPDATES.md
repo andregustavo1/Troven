@@ -92,7 +92,9 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - [ ] O rei dos pinguins com cara de apex
 - [ ] A voz grave do rei
 - [ ] Diário sem seta: a própria página vira
-- [ ] Ícone novo do diário, do lado direito da bolsa
+- [ ] Ícone novo do diário
+- [ ] Os quatro lugares no canto da tela: almas, diário, lanterna e bolsa
+- [ ] Lanterna como item: na mão, na coxa ou na bolsa
 - [ ] Sarar sempre gasta calorias, também nas partes do corpo
 
 **Defeitos vistos pelo usuário na 5.2**
@@ -105,30 +107,46 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - Ele a leva **na coxa**. É **única no mundo**, só ele tem, e **cai quando ele morre**.
 - *Nosso:* ferro negro e ouro velho, com uma coroa pequena no topo e uma chama roxa e dourada, a cor da alma dele. Borda dourada na bolsa, como as peças lendárias.
 - *Nosso:* ilumina mais longe que a comum, com luz mais quente, e **nunca se apaga nem se perde**: o que acontece com as lendárias vale para ela. Acende sozinha no escuro, como as outras.
-- *Nosso:* quem a pega a usa na coxa, no lugar da lanterna comum, que volta para a bolsa ou fica no chão. Os outros pinguins reconhecem a luz do rei de longe e olham para ela. Não dá ordem nem amizade.
+- *Nosso:* equipa-se como qualquer lanterna (ver abaixo). Os outros pinguins reconhecem a luz do rei de longe e olham para ela. Não dá ordem nem amizade.
 - Num mundo já começado, o rei vivo a recebe uma vez só. Se ele já morreu, ela aparece onde ficou o que era dele, ou no trono.
 - Na versão 8, com as lanternas vivas, ela continua sendo única.
 
 **O rei**, *decidido*
 - Hoje parece um pinguim normal, só maior. Passa a ter **cara de apex ruim**, com uma **cicatriz no olho**, e a ser **bem mais imponente**.
+- Usa um **manto vermelho grande**.
 - A **voz dele é mais grave e grossa**.
 - **Com o seu povo, continua bonzinho.**
 
 *Nosso*
-- Corpo de guerreiro velho: peito largo, pescoço grosso, ombros altos, cabeça baixa de quem encara, olhar duro, bico marcado e manto pesado e gasto. Mantém a coroa, e continua claramente um slugpenguin.
+- Corpo de guerreiro velho: peito largo, pescoço grosso, ombros altos, cabeça baixa de quem encara, olhar duro, bico marcado. Mantém a coroa, e continua claramente um slugpenguin.
+- **O manto:** de pano pesado, preso nos ombros, arrasta no chão e mexe com o passo, o vento e a queda, como o cachecol. Gola grossa e barra gasta. Não esconde a lanterna, a lança nem a pose do golpe, e não leva golpe: não conta na área de acerto.
 - A cicatriz corta o olho de cima a baixo. Esse olho fica mais fechado, mas aparece. É a única exceção à regra dos olhos inteiros dos pinguins.
 - Anda devagar, sem pressa, e pesa no chão. Parado, apoia a lança e vigia. Os outros abrem caminho.
 - **Duro por fora, manso com os seus:** perto dos súditos, baixa a lança, inclina a cabeça e deixa os filhotes chegarem. Diante de intruso, cresce e encara. Só o corpo mostra isso: as regras dele não mudam.
 - **Voz:** o mesmo "nutt" dos pinguins, da mesma gravação, bem mais grave e um pouco mais lento. Curta, para não virar rugido.
 - É só desenho, jeito e som: força, vida, alcance e golpes ficam iguais. A área de acerto acompanha o que mudar no desenho. O jogador que herda a coroa não muda de corpo.
-- Mostrar o desenho ao usuário antes de publicar, em pé, andando, lutando e com um filhote. Trocar também o rosto nas estatísticas e na alma.
+- **Não mostrar o desenho ao usuário antes de publicar: ele quer a surpresa** (decidido). Conferir em pé, andando, lutando, no cipó e com um filhote. Trocar também o rosto nas estatísticas e na alma.
 
 **Diário dos deuses**, *decidido*
 - **Sem seta.** Tocar na **página direita** avança; tocar na **esquerda** volta.
-- **Ícone melhor**, e **do lado direito da bolsa**.
+- **Ícone melhor.** O lugar dele está em "Os quatro lugares", abaixo.
 - *Nosso, o ícone:* um livro antigo de verdade, reconhecível de relance no tamanho do jogo: capa escura de couro, lombada grossa, cantos de metal, um fecho, e no meio um emblema metade claro, metade escuro. A fita dourada sai por baixo. Com novidade grande, o emblema brilha de leve; aberto o diário, o livro do ícone se abre.
-- *Nosso, o lugar:* hoje a bolsa fica no canto direito da tela, e o diário, à esquerda dela. Passa a ser: almas, bolsa e, no canto, o diário. A bolsa se afasta para a esquerda **só depois de o diário ser achado**; antes, fica onde está. Mesma borda escura da bolsa, para se ler em qualquer fundo, e toques que não se sobrepõem. Comparar três desenhos no tamanho real e conferir em iPhone pequeno e grande, longe da curva da tela.
+- *Nosso:* comparar três desenhos do ícone no tamanho real antes de escolher.
 - *Nosso:* arrastar continua valendo. Na primeira e na última página, a folha só ergue o canto e cai. A fita dos dias dourados e fechar o livro têm área própria, que não vira a folha.
+
+**Os quatro lugares no canto da tela**, *decidido*
+- Da esquerda para a direita: **1 almas, 2 diário, 3 lanterna, 4 bolsa**. **A bolsa nunca sai do lugar dela**, o mais à direita, onde já está hoje.
+- Tudo já tem o seu lugar previsto. Achar algo **só revela o que faltava**, sem redesenhar o resto da tela.
+- **Não fica buraco:** o que já se tem encosta na bolsa, sempre nessa ordem. Com o diário e sem lanterna, o diário fica ao lado da bolsa; ao ganhar a lanterna, ela toma esse lugar, e o diário passa para o seguinte.
+- *Nosso:* os quatro com o mesmo tamanho, a mesma distância e a mesma borda escura, e toques que não se sobrepõem. Antes de achado, nada indica que falta algo. Na troca de lugar, o ícone desliza, sem pular. Conferir em iPhone pequeno e grande, com todas as combinações.
+- *Nosso:* a lanterna sai de dentro da bolsa aberta e passa a este lugar. Uma vez revelado, ele fica, mesmo vazio, com a sombra dela. O ícone mostra se está acesa e qual é, e um toque a tira da coxa para a mão.
+
+**Lanterna como item**, *decidido*
+- A lanterna é um **item como os outros**: pega-se, fica na mão e **pode ser guardada na bolsa**, quantas couberem.
+- Com ela na mão, o **botão principal a equipa na coxa**, e ela aparece no lugar dela na tela. **Se já havia outra, substitui.**
+- *Nosso:* a que sai vai para a mão, pronta para guardar, equipar de novo ou largar. Nunca cai nem some sozinha.
+- *Nosso:* pegar do chão não a equipa mais sozinha. Só a da coxa ilumina; na mão, também acende; na bolsa, fica apagada.
+- *Nosso:* os outros pinguins seguem a mesma regra, e a lanterna que já está na coxa num mundo começado continua lá. Testes: equipar, trocar, guardar, largar, morrer e reabrir o jogo sem perder nem duplicar nenhuma, a do rei também.
 
 **Calorias e feridas**, *decidido*
 - **Sarar consome calorias**, e sem calorias ninguém se recupera.
