@@ -89,6 +89,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - [ ] O rei dos pinguins com cara de apex
 - [ ] A voz grave do rei
 - [ ] Diário sem seta: a própria página vira
+- [ ] Ícone novo do diário, do lado direito da bolsa
 - [ ] Sarar sempre gasta calorias, também nas partes do corpo
 
 **O rei**, *decidido*
@@ -107,6 +108,9 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 
 **Diário dos deuses**, *decidido*
 - **Sem seta.** Tocar na **página direita** avança; tocar na **esquerda** volta.
+- **Ícone melhor**, e **do lado direito da bolsa**.
+- *Nosso, o ícone:* um livro antigo de verdade, reconhecível de relance no tamanho do jogo: capa escura de couro, lombada grossa, cantos de metal, um fecho, e no meio um emblema metade claro, metade escuro. A fita dourada sai por baixo. Com novidade grande, o emblema brilha de leve; aberto o diário, o livro do ícone se abre.
+- *Nosso, o lugar:* encostado na bolsa, à direita, no mesmo tamanho e com a mesma borda escura dos espaços dela, para se ler em qualquer fundo. A lanterna, as almas e a pausa se ajeitam em volta, sem nada se sobrepor. Antes de achado, o espaço não existe. Comparar três desenhos no tamanho real e conferir em iPhone pequeno e grande.
 - *Nosso:* arrastar continua valendo. Na primeira e na última página, a folha só ergue o canto e cai. A fita dos dias dourados e fechar o livro têm área própria, que não vira a folha.
 
 **Calorias e feridas**, *decidido*
