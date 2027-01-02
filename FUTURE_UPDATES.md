@@ -6,12 +6,11 @@ e no `VERSOES.md`. Quando uma versão for publicada, ela sai daqui e vira uma se
 Em cada assunto, **Decidido** é do usuário. **Nosso** é detalhe ou sugestão nossa: pode mudar, e ele pode recusar.
 Este arquivo não tem segredos: o que o usuário quer descobrir jogando fica só nas páginas de segredos.
 
-O jogo está na **5.1**. Cada atualização nova é um número inteiro (5, 6, 7...); conserto e ajuste somam depois do ponto (4.5, 5.1, 5.2...).
+O jogo está na **5.2**. Cada atualização nova é um número inteiro (5, 6, 7...); conserto e ajuste somam depois do ponto (4.5, 5.1, 5.2...).
 
 | Versão | Atualização | Situação |
 |---|---|---|
 | **4.x** | [O que ficou para trás](#4x-o-que-ficou-para-trás) | defeitos, polimento e perguntas em aberto, entre uma versão e outra |
-| **5.2** | [Diário dos deuses](#52-diário-dos-deuses) | **pronta para fazer**; não recomeça o mundo |
 | **5.3** | [Almas, acabamento](#53-almas-acabamento) | **pronta para fazer**; não recomeça o mundo |
 | **6** | [Exploração: karma e mundo mais vivo](#6-karma-e-mundo-mais-vivo) | planejada |
 | **7** | [Exploração: caçadas e apex](#7-caçadas-e-apex) | planejada |
@@ -59,57 +58,6 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 ## Para o usuário decidir
 - [ ] O jeito e a velocidade do sem-rosto curvado, antes de levar aos outros gigantes, na versão 10. **Ele pediu para ser lembrado disto.**
 - [ ] As sugestões marcadas como **Nosso** nas atualizações acima.
-
----
-
-# 5.2 Diário dos deuses
-
-- [ ] O diário como item, escondido no castelo
-- [ ] O lugar dele ao lado da mochila
-- [ ] A página de cada dia
-- [ ] Os grandes acontecimentos
-- [ ] Tirar os registros da pausa
-
-**Decidido**
-- O diário do mundo **sai das configurações e vira parte do jogo**: o **diário dos deuses**, um item escondido em algum lugar do castelo do rei dos pinguins.
-- Achado, fica **num lugar só dele, ao lado da mochila**.
-- Mostra **só o principal**, numa tela bem bonita: o dia, quantos estão vivos, quantos nasceram e quantos morreram; espécie extinta; calamidade; apex morto por outro apex ou caçado por outra criatura; e coisas assim.
-- **Conta o que aconteceu ou está acontecendo, nunca o que vai acontecer.**
-- Nunca entrega tudo, mas não deixa o jogador no escuro sobre o mundo.
-
-**Achar o diário**
-- *Nosso:* escondido de verdade, mas ao alcance de quem olha com atenção. Não exige luta com o rei nem trair os pinguins. O lugar exato fica só nas páginas de segredos.
-- Há um só no mundo. Ninguém o rouba, come, troca nem carrega. **Uma vez achado, é do jogador até o mundo recomeçar**, mesmo morrendo.
-- Ele já vinha escrevendo antes de ser achado: abre com os grandes acontecimentos desde o primeiro dia.
-- Num mundo já começado na 5.0 ou na 5.1, ele aparece no esconderijo sem recomeçar nada. Antes de achado, não há lugar vazio na tela nem pista de que existe.
-- Ao pegá-lo, um momento curto: as páginas se viram sozinhas, e a última se escreve na frente dele.
-
-**A tela**
-- Um **livro antigo aberto**, em pixel art, que ocupa quase a tela inteira: capa escura, folhas gastas, tinta que brilha de leve. De um lado, a margem é clara; do outro, escura. É só enfeite, sem explicação.
-- **Uma página por dia.** No alto, o dia, com o desenho do sol, da lua e do tempo que fez. Embaixo, três contas grandes com ícones: vivos, nascidos e mortos.
-- **No meio, até quatro acontecimentos**, cada um com uma ilustração pequena e uma frase curta em inglês, no tom de crônica: o rosto do apex que caiu e o de quem o matou, a espécie que se acabou apagando-se da folha, a onda, a tempestade, o sol tapado.
-- **Os grandes ocupam a página toda**, em dourado: morte de um apex ou do rei, extinção, volta de uma espécie, eclipse, terremoto. Dia sem nada de importante é uma página calma, só com as contas e um desenho.
-- **A página de hoje está viva:** a tinta ainda se escreve, e o que está acontecendo agora, como uma tempestade, se mexe na folha.
-- Arrastar para o lado ou tocar no canto **vira a folha**, com movimento e som da biblioteca. Uma fita marca os dias dourados e leva direto a eles.
-- **Quando algo grande acontece,** o ícone do diário brilha de leve até ser aberto. Sem aviso na tela, sem som alto e sem texto.
-- Abre com um toque, como a mochila, e fecha com outro. Enquanto está aberto, o mundo segue como segue com a mochila e o mapa.
-- Textos e números valem aqui, como exceção à regra da tela, que é só dos ícones.
-
-**O que ele nunca entrega**
-- Criatura ainda não vista aparece como **silhueta**, sem nome, e lugar não visitado, como "uma terra distante". A exceção de hoje continua: espécie extinta aparece pelo nome.
-- Nada de onde está um bicho agora, quem caça o jogador, território, quem está fraco, segredos, itens, karma ou a barra escondida.
-- Nada de previsão nem pista: nem calamidade chegando, nem espécie por um fio.
-- Morte comum não vira linha, só entra na conta do dia.
-
-**Por dentro**
-- Aproveitar `src/world/chronicle.ts`, que já registra tudo isso e marca os grandes (`rare`). A tela nova lê só dali. `src/diary.ts` sai da pausa.
-- **O registro completo continua por baixo**, e vai para a nuvem como hoje: é com ele que se investigam defeitos. O botão Copiar fica na página da nuvem, e só copia, sem mostrar nada.
-- Nenhum bicho lê o diário, e ele não muda nada no mundo.
-- Guarda pouco: os últimos 30 dias inteiros, e os dourados para sempre.
-- O lugar ao lado da mochila precisa caber em iPhone pequeno junto com a lanterna, as almas e a pausa, com ícone claro no escuro e escuro no claro.
-- As próximas versões escrevem nele: o esquadrão negro (8), os deuses e as portas (9), sempre depois de acontecer.
-- Testes: antes de achado não aparece; sobrevive à morte e ao fechar o app; mundo antigo o recebe uma vez só; nada não descoberto sai com nome; nada do futuro. Conferir a tela em iPhone pequeno e grande.
-- Ao publicar: atualizar a documentação, o `CLAUDE.md` e os segredos, com o lugar escolhido.
 
 ---
 

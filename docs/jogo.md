@@ -57,17 +57,21 @@ volta atrás: quem ele matou continua morto.
 
 ## Pausa
 
-Para o jogo inteiro. Seis botões: voltar, som, estatísticas, diário, nuvem e mundo novo.
+Para o jogo inteiro. Há cinco botões para voltar, mudar o som, ver estatísticas, abrir a nuvem e começar um mundo novo.
 
 - **Estatísticas:** tempo jogado, vida mais longa, dia do mundo, mortes, criaturas vistas, mortas, almas, amigos,
   salas e regiões conhecidas, distância, tempo montado, espetos, arremessos, acertos, forjas, pulos, refeições,
   presentes e "nutts"; quem já o matou; e uma página de rostos, apagados para quem ainda não foi visto. Uma criatura só
   conta como vista de perto, com luz. Sem palavras nem nomes.
-- **Diário do mundo:** o que de fato aconteceu (mortes, nascimentos, tempo, extinções, donos de sala, o que o jogador
-  fez, erros), com "???" no que ele não descobriu (menos a espécie extinta no mundo inteiro, sem nem um ovo, que aparece pelo nome) e o raro em amarelo (apex ou rei morto, espécie extinta ou de volta,
-  alma, terremoto, eclipse). O botão Copiar leva o diário inteiro num texto (gzip em base64). Nenhum bicho o lê. O
-  aparelho guarda os últimos 1500 acontecimentos e 30 dias.
 - **Nuvem:** ver [tecnico.md](tecnico.md). **Mundo novo:** pede confirmação; vale em todos os aparelhos.
+
+## Diário dos Deuses
+
+Depois de encontrado, o livro fica junto da bolsa. Toque para abrir ou fechar. Arraste ou toque nos cantos inferiores para mudar de dia. A fita salta entre dias dourados. No teclado, use B, as setas e Enter. O mundo continua correndo.
+
+Cada folha conta os vivos, os nascimentos e as mortes. Até quatro gravuras contam o que aconteceu. Um brilho discreto anuncia um grande acontecimento. A silhueta guarda o nome de quem ainda não foi visto, salvo quando a espécie se extingue. Um traço indica uma conta que o mundo antigo já não guardava.
+
+Na tela da nuvem, **Copy** copia o registro técnico sem o exibir.
 
 ## Guardar
 

@@ -3,7 +3,7 @@ import { reserveOf } from '../life/hunger';
 import { SPECIES, isApex, type Kind } from '../life/species';
 import type { Stats } from '../stats';
 import { ROOMS, plan, type RegionKey } from './atlas';
-import { DAY, skyAt } from './sky';
+import { DAY, skyAt, levelAt, FLOOD, DROUGHT } from './sky';
 
 /**
  * O diário do mundo: o que de fato aconteceu, para entender depois o que o ecossistema anda fazendo. É só um registro:
@@ -39,7 +39,25 @@ export interface Day {
   rooms: number;
   played: number;
 }
-export interface Log { days: Day[]; events: Entry[]; today: Day; had: string[] }
+/** Folhas pequenas, independentes da rotação do registro de diagnóstico. */
+export interface Leaf {
+  day:number;
+  alive?:number;
+  born?:number;
+  died?:number;
+  lines:Entry[];
+  gold:boolean;
+}
+export interface Log { days: Day[]; events: Entry[]; today: Day; had: string[];
+  book?: { found:boolean; unread:boolean; pages:Leaf[]; weather:Partial<Record<RegionKey,string>> };
+}
+const total=(t:Tally)=>Object.values(t).reduce((n,v)=>n+v,0);
+export function importance(e:Entry) {
+  if(e[1]==='morte') return e[5]==='king'||e[5]==='apex'?5:0;
+  if(e[1]==='extinta'||e[1]==='voltou') return isApex(e[2] as Kind)?0:4;
+  if(e[1]!=='tempo') return 0;
+  return e[3]==='eclipse'||e[3]==='quake'?3:['storm','blizzard','flood','drought'].includes(String(e[3]))?1:0;
+}
 
 /** O aparelho guarda pouco: o diário inteiro fica abaixo de uns 200 mil caracteres. */
 const EVENTS = 1500, DAYS = 30, RIVALS = 12;
@@ -62,10 +80,51 @@ export class Chronicle {
   private owners = new Map<string, number>();
   private was: { forged: number; souls: number; time: number } | null = null;
 
+  found=false;
+  unread=false;
+  private leaves=new Map<number,Leaf>();
+  private sampled=-Infinity;
+  private leaf(day:number) {
+    let page=this.leaves.get(day);
+    if(!page) this.leaves.set(day,page={day,lines:[],gold:false});
+    return page;
+  }
+  private record(e:Entry) {
+    const weight=importance(e);
+    if(!weight)return;
+    const p=this.leaf(Math.floor(e[0]));
+    // A mesma tempestade pode passar por várias regiões. Só uma gravura por fenômeno.
+    if(e[1]==='tempo' && p.lines.some(l=>l[1]==='tempo' && l[3]===e[3])) return;
+    if(weight>=3) {p.gold=true;this.unread=true;}
+    p.lines.push(e);
+    p.lines.sort((a,b)=>importance(b)-importance(a)||b[0]-a[0]);
+    p.lines.length=Math.min(4,p.lines.length);
+  }
+  private summarize(d:Day) {
+    const page=this.leaf(d.day);
+    page.alive=d.alive;
+    page.born=total(d.born);
+    page.died=total(d.died);
+  }
+  private trim() {
+    for(const [d,p] of this.leaves) if(!p.gold && d < this.today.day-DAYS)this.leaves.delete(d);
+  }
+  pages() {
+    this.summarize(this.today);
+    return [...this.leaves.values()].filter(p=>p.day<=this.today.day).sort((a,b)=>a.day-b.day);
+  }
+  happening(what:string) { return Object.values(this.weather).includes(what); }
+  census(beings:Iterable<Being>) {
+    let alive=0;
+    for(const b of beings) if(b.died===null) alive++;
+    this.today.alive=alive;
+  }
   constructor(time: number) { this.today = fresh(Math.floor(time / DAY)); }
 
   note(time: number, what: What, ...rest: (string | number)[]) {
-    this.events.push([Math.round((time / DAY) * 1000) / 1000, what, ...rest]);
+    const e:Entry=[Math.floor((time / DAY) * 1000) / 1000, what, ...rest];
+    this.events.push(e);
+    this.record(e);
     if (this.events.length <= EVENTS) return;
     // Cheio: das mais velhas, saem antes as comuns; o que é raro fica.
     let drop = Math.ceil(EVENTS * 0.1);
@@ -77,18 +136,34 @@ export class Chronicle {
     const cause = by ? by.kind : b.fuel <= reserveOf(b) * 0.02 ? 'fome' : b.ache ?? 'outro';
     if (b.id === hero) this.note(time, 'eu', 'morreu', cause, b.room);
     else {
+      this.today.alive=Math.max(0,this.today.alive-1);
       add(this.today.died, b.kind);
       add(this.today.by, cause);
       if (by?.id === hero) this.note(time, 'eu', 'matou', b.kind, b.room);
       this.note(time, 'morte', b.kind, b.room, by?.id === hero ? 'eu' : cause, b.rank, Math.round((time - b.dawn) / DAY));
     }
   }
-  born(kind: Kind) { add(this.today.born, kind); }
+  born(kind: Kind) { this.today.alive++; add(this.today.born, kind); }
   fought(by: Kind, who: Kind) { add(this.today.fights, `${by}>${who}`); }
   moved() { this.today.moves++; }
   /** O jogador entrou numa sala. */
   entered(time: number, room: string) { this.today.rooms++; this.note(time, 'eu', 'sala', room); }
 
+  /** A janela de um tremor dura menos que o censo. Só se lê o céu presente. */
+  observe(time:number,seed:number) {
+    if(time-this.sampled<2)return;
+    this.sampled=time;
+    let dark = false;
+    for (const region of REGIONS) {
+      const sky = skyAt(region, time / DAY, seed);
+      const level = levelAt(region,time/DAY,seed);
+      const now = sky.eclipse > 0.55 ? 'eclipse' : sky.tremor > 0.25 ? 'quake' : level > FLOOD ? 'flood' : level < DROUGHT ? 'drought' : sky.force > 0.5 && (sky.weather === 'storm' || sky.weather === 'blizzard') ? sky.weather : '';
+      // O eclipse é o mesmo para todos: uma linha só.
+      if (now && now !== this.weather[region] && !(now === 'eclipse' && dark)) this.note(time, 'tempo', now === 'eclipse' ? '*' : region, now);
+      dark ||= now === 'eclipse';
+      this.weather[region] = now;
+    }
+  }
   /** De minuto em minuto: o que mudou desde a última vez. */
   look(time: number, seed: number, beings: Iterable<Being>, rooms: Iterable<{ id: string; owner: number; clutches?: readonly { kind: Kind }[] }>, stats: Stats) {
     if (this.was) {
@@ -97,15 +172,7 @@ export class Chronicle {
       this.today.played += Math.max(0, Math.round(stats.time - this.was.time));
     }
     this.was = { forged: stats.forged, souls: stats.souls.length, time: stats.time };
-    let dark = false;
-    for (const region of REGIONS) {
-      const sky = skyAt(region, time / DAY, seed);
-      const now = sky.eclipse > 0.55 ? 'eclipse' : sky.tremor > 0.25 ? 'quake' : sky.rise >= 1.5 ? 'flood' : sky.force > 0.5 && (sky.weather === 'storm' || sky.weather === 'blizzard') ? sky.weather : '';
-      // O eclipse é o mesmo para todos: uma linha só.
-      if (now && now !== this.weather[region] && !(now === 'eclipse' && dark)) this.note(time, 'tempo', now === 'eclipse' ? '*' : region, now);
-      dark ||= now === 'eclipse';
-      this.weather[region] = now;
-    }
+    this.observe(time,seed);
     const all = [...beings];
     const packs = new Map(all.filter((b) => b.pack && b.died === null).map((b) => [b.pack, b.kind]));
     const eggs = new Set<Kind>();
@@ -140,19 +207,36 @@ export class Chronicle {
       for (const s of now) { const [r, k] = s.split(' ') as [string, string]; if (!this.had.has(s) && old.has(k) && home(k, r)) this.note(time, 'chegou', k, r); }
     }
     this.had = now;
-    if (day > today.day) { this.days.push(today); this.days.splice(0, this.days.length - DAYS); this.today = fresh(day); }
+    if (day > today.day) {
+      this.summarize(today);
+      this.days.push(today);
+      this.days.splice(0, this.days.length - DAYS);
+      this.today = fresh(day);
+      this.today.alive=live.length;
+      this.trim();
+    }
     else { today.kinds = {}; today.regions = {}; }
   }
 
   /** Esquece quem vivia onde: a próxima conta é a primeira. */
   recount() { this.had.clear(); }
 
-  pack(): Log { return { days: this.days, events: this.events, today: this.today, had: [...this.had] }; }
+  pack(): Log { return { days: this.days, events: this.events, today: this.today, had: [...this.had], book:{found:this.found,unread:this.unread,pages:this.pages(),weather:this.weather} }; }
   unpack(log: Log | undefined) {
     if (!log) return;
     this.days = log.days;
     this.events = log.events;
     this.today = log.today;
     this.had = new Set(log.had);
+    if(log.book) {
+      this.found=log.book.found;
+      this.unread=log.book.unread;
+      this.leaves=new Map(log.book.pages.map(p=>[p.day,p]));
+      this.weather=log.book.weather;
+    } else {
+      for(const d of this.days)this.summarize(d);
+      for(const e of this.events)this.record(e);
+      this.trim();
+    }
   }
 }

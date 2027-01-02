@@ -44,7 +44,7 @@ por um tempo.
   entre iguais esperam.
 - **Conviver:** amizades, rivalidades, hierarquia (baixar a cabeça entre os do bando), troca de presentes,
   comida para quem está mal, socorro, luto.
-- **Território:** marca, defende e disputa; o bando que manda numa sala aparece no diário.
+- **Território:** marca, defende e disputa; o registro técnico guarda quem domina cada sala.
 - **Proteger-se do tempo:** da chuva, da cheia, do tremor, do frio e do calor; os de sono pesado não acordam à toa.
 - **Objetos:** pegam, guardam, levam, largam, trocam e roubam; quem rouba não espera ser visto.
 

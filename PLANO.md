@@ -487,7 +487,7 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 - *Nosso:* ele também não desce aonde não há volta; se já está num buraco, faz um esforço maior que o normal para sair. Curvado, não investe nem bate no chão, demora mais a se recompor e quase não escapa de mordidas. Ficaram de fora, por serem só sugestão: quebrar plataformas finas e alargar passagens.
 
 ### Números de versão (do usuário)
-- **A versão de agora é a 5.1, e cada atualização nova é um número inteiro: 5, 6, 7...** Conserto e ajuste somam depois do ponto (4.5, 5.1...). Por um tempo, elas se chamaram 4.1 a 4.6, e a de agora, 4.0.4: o usuário voltou atrás.
+- **A versão de agora é a 5.2, e cada atualização nova é um número inteiro: 5, 6, 7...** Conserto e ajuste somam depois do ponto (4.5, 5.1...). Por um tempo, elas se chamaram 4.1 a 4.6, e a de agora, 4.0.4: o usuário voltou atrás.
 - **O pente fino vem por último** (área de acerto, combate, relações entre as criaturas e equilíbrio), só depois das grandes atualizações. *Nosso:* ficou como versão 12, depois da 10 (corpo vivo) e da 11 (cada espécie, única).
 
 ### Limpeza da lista de pendências (do usuário)
@@ -518,3 +518,10 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 - As três primeiras acendem ao entrar na coleção. Num mundo da 5.0, começa com as três últimas. Depois a escolha é manual, fora de combate. O rodapé mostra a seleção em todas as páginas. A escolha é guardada com o mundo.
 - O poder que só poderá existir na versão 9 terá espaço próprio, sem ocupar os três lugares. Não há pista dele na tela. A regra futura de troca pela manhã no abrigo depende do sono da versão 6.
 - A rua do castelo respeita a abertura da corda do portão. A descida pela sala do trono continua levando ao templo.
+
+### Versão 5.2 — Diário dos Deuses
+
+- O diário saiu da pausa e virou um objeto único. Desde o começo do mundo ele já escreve. Ao encontrá-lo, as folhas viram e a tinta aparece. Ganha um lugar junto da bolsa e fica com o jogador mesmo depois de morrer. O lugar exato fica nos segredos.
+- Cada dia tem paisagem, vivos, nascimentos, mortes e até quatro gravuras com frases em inglês. Morte comum só entra na conta. Acontecimentos grandes douram a página e acendem o livro até a leitura. A fita leva aos dias dourados. A página de hoje muda enquanto o mundo corre.
+- Só se conta o que já aconteceu. Criatura desconhecida vira silhueta e lugar desconhecido fica distante. Espécie extinta aparece pelo nome. O diário guarda 30 dias completos, o dia corrente e todos os dias dourados.
+- A nuvem permite copiar o diagnóstico completo sem exibi-lo. Mundos da 5.0 e da 5.1 continuam com as páginas que foi possível recuperar dos registros guardados.

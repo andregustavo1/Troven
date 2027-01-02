@@ -7,7 +7,7 @@ import { Input, type View } from './input';
 import { mishap, onMishap } from './mishap';
 import { Pause } from './pause';
 import { openLogin } from './login';
-import { openDiary } from './diary';
+import { copyReport } from './report';
 import { cloud, forget, load, store } from './saved';
 import { Sound } from './sound';
 import { TurnScreen, isUpright } from './turn';
@@ -31,10 +31,23 @@ const asked = new URLSearchParams(location.search);
 const world = (asked.has('novo') || asked.has('mundo') ? null : load()) ?? new World(Number(asked.get('mundo')) || (Date.now() ^ (Math.random() * 1e9)) & 0x7fffffff);
 const game = new Game(world, (name, options) => sound.play(name, options));
 
-input.tap = (x, y) => tapBag(view, game.hero, x, y);
+input.tap = (x, y, id) => {
+  if(game.diary.down(view,x,y,id))return true;
+  return tapBag(view,game.hero,x,y,world.log.found);
+};
+for(const type of ['pointerup','pointercancel'] as const) addEventListener(type,e=>{
+  game.diary.up(view,e.clientX/view.scale,e.clientY/view.scale,e.pointerId,type==='pointercancel'||pause.on||upright);
+});
 // No teclado: E abre a bolsa, 1 a 7 trocam com a mão, Q devolve a lança a ela.
 input.key = (code) => {
   const { hero } = game;
+  if(code==='KeyB' && world.log.found){game.diary.toggle();return true;}
+  if(game.diary.opened){
+    if(code==='ArrowLeft'||code==='ArrowRight')game.diary.turn(code==='ArrowLeft'?-1:1);
+    else if(code==='Enter')game.diary.turn(-1,true);
+    else game.diary.close();
+    return true;
+  }
   if (code === 'KeyE') { hero.album = false; hero.bagged = !hero.bagged; }
   else if (code === 'KeyR' && hero.being.souls?.length) { hero.bagged = false; hero.page = 0; hero.album = !hero.album; }
   else if (code === 'KeyQ') hero.clearHand();
@@ -57,8 +70,11 @@ const pause: Pause = new Pause(view, world, () => {
   location.replace(location.pathname);
 }, {
   get state() { return cloud.state; },
-  open: () => { if (cloud.inside) { keep(); send(); } else openLogin(cloud, () => { keep(); send(); }); },
-}, () => openDiary(world));
+  open: () => {
+    if(cloud.inside){keep();send();}
+    openLogin(cloud,()=>{keep();send();},()=>copyReport(world));
+  },
+});
 onMishap((text) => world.log.note(world.time, 'erro', text));
 world.log.note(world.time, 'eu', 'abriu', new Date().toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }));
 let ended = false;
@@ -164,7 +180,10 @@ function draw() {
     grasp,
     lone: hero.unfold > 0 && !hero.dead,
   }, contrast);
-  if (!hero.dead) drawBag(ctx, view, hero, game.stage.time);
+  if (!hero.dead) {
+    if(!game.diary.opened)drawBag(ctx, view, hero, game.stage.time,world.log.found);
+    game.diary.draw(ctx,view,contrast);
+  }
   pause.draw(ctx, contrast);
 }
 
@@ -205,7 +224,9 @@ function turnPage(now: number) {
     pending += passed;
     while (pending >= TICK) {
       pending -= TICK;
+      const found=world.log.found;
       game.step(input.read());
+      if(!found && world.log.found){input.reset();keep();}
     }
     draw();
     if (now > listen) {

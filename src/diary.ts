@@ -1,105 +1,231 @@
-import { pack } from './cloud';
-import { KINDS, isApex, type Kind } from './life/species';
-import { NAMES, PLACES } from './names';
-import { ROOMS, plan, type RegionKey } from './world/atlas';
-import { rare, type Day, type Entry } from './world/chronicle';
 import type { World } from './world/ecology';
+import { DAY } from './world/sky';
+import { importance, type Entry, type Leaf } from './world/chronicle';
+import { plan, ROOMS } from './world/atlas';
+import { KINDS, type Kind } from './life/species';
+import { NAMES, PLACES } from './names';
+import type { Hero } from './life/hero';
+import type { Screen } from './screen';
+import type { View } from './input';
+import { bookArea, paintBook, drawSeal } from './folio';
+import type { Contrast } from './contrast';
 
-/**
- * O diário do mundo, para ler: página comum, com palavras, fora da tela do jogo. Quem ainda não foi visto e aonde não se
- * foi aparecem sem nome, para o diário não contar o que se descobre jogando.
- */
-type Tab = 'tudo' | 'dias' | 'mortes' | 'mundo' | 'eu' | 'erros';
-const TABS: readonly [Tab, string][] = [['tudo', 'All'], ['dias', 'Day by day'], ['mortes', 'Deaths'], ['mundo', 'World'], ['eu', 'You'], ['erros', 'Errors']];
-const OF: Record<Exclude<Tab, 'dias'>, (e: Entry) => boolean> = {
-  tudo: (e) => e[1] !== 'dono' && !(e[1] === 'eu' && e[2] === 'sala'),
-  mortes: (e) => e[1] === 'morte',
-  mundo: (e) => e[1] !== 'morte' && e[1] !== 'eu' && e[1] !== 'erro',
-  eu: (e) => e[1] === 'eu' || (e[1] === 'morte' && e[4] === 'eu'),
-  erros: (e) => e[1] === 'erro',
+export interface Story {
+  ink?: number;
+  title: string;
+  detail: string;
+  faces: { kind: Kind; hidden: boolean }[];
+  weather?: string;
+  active?: boolean;
+  fade?: boolean;
+}
+const NEWS: Record<string, string> = {
+  storm: 'Thunder rolled',
+  blizzard: 'Snow veiled the hills',
+  flood: 'The waters rose',
+  quake: 'The earth shook',
+  eclipse: 'The sun went dark',
+  drought: 'Rivers ran dry',
 };
-const WEATHER: Record<string, string> = { storm: 'storm', blizzard: 'blizzard', flood: 'flood', quake: 'earthquake', eclipse: 'eclipse' };
-const CAUSES: Record<string, string> = { fome: 'hunger', drown: 'drowning', burn: 'fire', fall: 'a fall', quake: 'earthquake', outro: 'unknown cause' };
-const SHOWN = 400;
 
-/** Dia e hora do jogo: `12.5` é o meio-dia do dia 12. */
-export const clock = (at: number) => `day ${Math.floor(at)}, ${String(Math.floor((at % 1) * 24)).padStart(2, '0')}:00`;
-
-export function teller(world: World) {
-  const seen = (k: string): k is Kind => k === 'penguin' || !!world.stats.seen[k as Kind] || !!world.stats.fell[k as Kind];
-  const regions = new Set([...world.known].map((id) => plan(id).region));
-  const who = (k: string) => (!KINDS.includes(k as Kind) ? k : seen(k) ? NAMES[k] : isApex(k as Kind) ? 'apex ???' : '???');
-  // O que se acabou no mundo inteiro já não há como descobrir: aparece pelo nome.
-  const gone = (k: string) => NAMES[k as Kind] ?? k;
-  const land = (r: string) => (r === '*' ? 'the whole world' : regions.has(r as RegionKey) ? PLACES[r as RegionKey] : 'somewhere ???');
-  const at = (room: string) => (ROOMS.some((q) => q.id === room) ? land(plan(room).region) : 'somewhere ???');
-  const cause = (c: string) => (c === 'eu' ? 'you' : CAUSES[c] ?? who(c));
-  const text = (e: Entry): string => {
-    const [, what, a, b, c, d, f] = e.map(String) as string[];
-    switch (what) {
-      case 'morte': return `${who(a!)}${d === 'apex' && seen(a!) ? ' (apex)' : d === 'king' ? ' (king)' : d === 'elder' ? ' (elder)' : ''} died: ${cause(c!)} · ${at(b!)} · ${f} ${f === '1' ? 'day' : 'days'} old`;
-      case 'sumiu': return `${who(a!)}: none left · ${land(b!)}`;
-      case 'chegou': return `${who(a!)}: now lives here too · ${land(b!)}`;
-      case 'extinta': return `${gone(a!)}: species extinct`;
-      case 'voltou': return `${gone(a!)}: returned to the world`;
-      case 'tempo': return `${WEATHER[b!] ?? b} began · ${land(a!)}`;
-      case 'dono': return `a pack claimed territory: ${who(c!)} · ${land(a!)}`;
-      case 'erro': return a!;
-      default: return a === 'sala' ? `you entered a room · ${at(b!)}` : a === 'morreu' ? `you died: ${cause(b!)} · ${at(c!)}` : a === 'matou' ? `you killed: ${who(b!)} · ${at(c!)}`
-        : a === 'forjou' ? 'you forged a spear' : a === 'alma' ? `you took the soul of ${who(b!)}` : `you opened the game · ${b}`;
-    }
+/** Só o que pode sair em tinta. Nunca repassar descrições, erros ou campos crus do registro. */
+export function story(world: World, e: Entry): Story | null {
+  if (!importance(e) || e[0] > world.time / DAY) return null;
+  const [, what, a, b, c, d] = e;
+  const faces: Story['faces'] = [];
+  const name = (k: Kind, extinct = false) => {
+    const hidden = k !== 'penguin' && !world.stats.seen[k];
+    faces.push({ kind: k, hidden });
+    return hidden && !extinct ? 'A shadow' : NAMES[k];
   };
-  // Os que ainda não têm nome contam juntos.
-  const named = (t: Record<string, number>, name: (k: string) => string) => { const out: Record<string, number> = {}; for (const [k, v] of Object.entries(t)) out[name(k)] = (out[name(k)] ?? 0) + v; return out; };
-  const top = (t: Record<string, number>, name: (k: string) => string, n = 5) => Object.entries(named(t, name)).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => `${k} ${v}`).join(', ') || 'none';
-  const sum = (t: Record<string, number>) => Object.values(t).reduce((n, v) => n + v, 0);
-  const day = (d: Day, open = false): string[] => [
-    `day ${d.day}${open ? ' (in progress)' : ''}`,
-    ...(d.alive ? [`alive: ${d.alive} · species: ${Object.keys(d.kinds).length} · hungry: ${Math.round(d.hungry * 100)}%`, `most common: ${top(d.kinds, who, 5)}`, `fullest regions: ${top(d.regions, land)}`] : []),
-    `born ${sum(d.born)}: ${top(d.born, who)}`,
-    `died ${sum(d.died)}: ${top(d.died, who)}`,
-    `causes: ${top(d.by, cause)}`,
-    `hits: ${sum(d.fights)} · ${top(d.fights, (k) => k.split('>').map(who).join(' on '), 3)}`,
-    `crossings: ${d.moves} · you played ${Math.round(d.played / 60)} min and went through ${d.rooms} rooms`,
-  ];
-  return { text, day };
+  if (what === 'tempo') {
+    const room = ROOMS.find((r) => r.region === a && world.known.has(r.id));
+    const weather = String(b);
+    return {
+      title: NEWS[weather]!,
+      detail: a === '*' ? 'Across the world' : room ? PLACES[room.region] : 'A distant land',
+      faces,
+      weather,
+      active: Math.floor(e[0]) === world.log.today.day && world.log.happening(weather),
+    };
+  }
+  if (!KINDS.includes(a as Kind)) return null;
+  if (what === 'extinta' || what === 'voltou') {
+    const fade = what === 'extinta';
+    return { title: name(a as Kind, fade), detail: fade ? 'The last is gone' : 'Life returned', faces, fade };
+  }
+  const victim = name(a as Kind);
+  const title = d === 'king' && !faces[0]!.hidden && a === 'penguin' ? 'The king fell' : victim + ' fell';
+  const detail =
+    c === 'eu'
+      ? 'By your hand'
+      : KINDS.includes(c as Kind)
+        ? 'By ' + name(c as Kind).replace(/^A shadow$/, 'a shadow')
+        : world.known.has(String(b))
+          ? PLACES[plan(String(b)).region]
+          : 'A distant land';
+  return { title, detail, faces };
 }
 
-/** O diário inteiro, com tudo, apertado num texto só para colar numa conversa. */
-export const report = (world: World) => pack(JSON.stringify({ seed: world.seed, time: Math.round(world.time), ...world.log.pack() }));
+// O livro não entra na lista de coisas disputadas. É o mesmo exemplar em qualquer save da era.
+const shelf = { room: 'ca1', x: 275, y: 448 };
+const symbol = [
+  '.dddddddd.',
+  'dggggggggd',
+  'dgpbbbbgpd',
+  'dgbbgbbbpd',
+  'dgbgygbbpd',
+  'dgbbgbbbpd',
+  'dgpbbbbgpd',
+  'dggggggggd',
+  'dwwwwwwwrd',
+  '.ddddddddr',
+];
+const palette: Record<string, string> = { d: '#150e20', g: '#c79249', p: '#734345', b: '#35274a', y: '#fff1a6', w: '#efcf91', r: '#d84742' };
 
-export function openDiary(world: World) {
-  if (document.querySelector('.diario')) return;
-  const { text, day } = teller(world);
-  const { log } = world;
-  const box = document.createElement('div');
-  box.className = 'diario';
-  const make = <K extends keyof HTMLElementTagNameMap>(tag: K, parent: HTMLElement, words = '', name = '') => { const el = document.createElement(tag); el.textContent = words; if (name) el.className = name; parent.append(el); return el; };
-  const head = make('header', box);
-  const list = make('section', box);
-  const show = (tab: Tab) => {
-    for (const b of head.querySelectorAll('button[data-tab]')) b.classList.toggle('on', (b as HTMLElement).dataset.tab === tab);
-    list.replaceChildren();
-    list.scrollTop = 0;
-    if (tab === 'dias') {
-      for (const [i, d] of [log.today, ...[...log.days].reverse()].entries()) { const art = make('article', list); day(d, i === 0).forEach((t, j) => make(j ? 'p' : 'h2', art, t)); }
-      return;
+export class Diary {
+  opened = false;
+  private day: number | null = null;
+  private unveiled = -Infinity;
+  private turned = -Infinity;
+  private direction = 1;
+  private writing = new Map<Entry, number>();
+  private readingDay = -1;
+  private pointer?: { x: number; y: number; id: number };
+  constructor(
+    private world: World,
+    private hero: Hero,
+    private play: (pitch: number) => void
+  ) {}
+  private get now() {
+    return this.world.time;
+  }
+  private get log() {
+    return this.world.log;
+  }
+  private get here() {
+    return this.hero.stage.id === shelf.room && !this.log.found;
+  }
+  discover() {
+    const h = this.hero;
+    if (!this.here || h.dead || h.absent || Math.abs(h.x - shelf.x) > 12 || Math.abs(h.foot - shelf.y) > 9) return false;
+    this.log.found = true;
+    h.stage.dust.star(shelf.x, shelf.y - 6, 14, '#ffe09b');
+    this.open(true);
+    return true;
+  }
+  drawItem(s: Screen) {
+    if (!this.here) return;
+    const { x, y } = shelf;
+    for (const [j, row] of symbol.entries()) for (const [i, c] of [...row].entries()) if (c !== '.') s.plot(x + i - 5, y - 10 + j, palette[c]!);
+    const f = (this.now * 0.65) % 1;
+    s.plot(x - 2, y - 10 - Math.floor(f * 6), '#ffe9ab', Math.sin(f * Math.PI));
+  }
+  private open(first = false) {
+    this.opened = true;
+    this.hero.album = this.hero.bagged = this.hero.reading = false;
+    this.day = null;
+    this.writing.clear();
+    this.readingDay = -1;
+    this.log.unread = false;
+    this.log.census(this.world.beings.values());
+    this.unveiled = first ? this.now : -Infinity;
+    this.turned = this.now;
+    this.direction = 1;
+    this.play(first ? 0.85 : 1.16);
+  }
+  close() {
+    this.opened = false;
+    this.pointer = undefined;
+  }
+  toggle() {
+    if (!this.log.found || this.hero.dead) return;
+    if (this.opened) this.close();
+    else this.open();
+  }
+  private selected(pages: Leaf[]) {
+    const p = pages.findIndex((l) => l.day === this.day);
+    return p < 0 ? pages.length - 1 : p;
+  }
+  turn(direction: number, gold = false) {
+    if (!this.opened) return;
+    const pages = this.log.pages();
+    const current = this.selected(pages);
+    let next = current + direction;
+    if (gold) {
+      for (let i = 1; i <= pages.length; i++) {
+        next = (current + direction * i + pages.length) % pages.length;
+        if (pages[next]!.gold) break;
+      }
     }
-    const lines = log.events.filter(OF[tab]).slice(-SHOWN).reverse();
-    for (const e of lines) { const p = make('p', list, '', rare(e) ? 'raro' : e[1]); make('time', p, clock(e[0])); p.append(text(e)); }
-    if (!lines.length) make('p', list, 'Nothing yet.');
-  };
-  for (const [tab, name] of TABS) { const b = make('button', head, name); b.dataset.tab = tab; b.onclick = () => show(tab); }
-  const copy = make('button', head, 'Copy', 'copiar');
-  copy.onclick = async () => {
-    // O iPhone só deixa copiar dentro do toque: o texto vai como promessa.
-    const ready = report(world);
-    try { await navigator.clipboard.write([new ClipboardItem({ 'text/plain': ready.then((t) => new Blob([t], { type: 'text/plain' })) })]); copy.textContent = 'Copied'; }
-    catch { try { await navigator.clipboard.writeText(await ready); copy.textContent = 'Copied'; } catch { copy.textContent = 'Failed'; } }
-  };
-  make('button', head, 'Close').onclick = () => box.remove();
-  // O jogo prende os toques e as teclas da página inteira; aqui dentro, não.
-  for (const type of ['touchstart', 'touchmove', 'touchend', 'contextmenu', 'dblclick', 'keydown', 'keyup', 'pointerdown', 'pointerup', 'mousedown', 'wheel']) box.addEventListener(type, (e) => { e.stopPropagation(); if ((e as KeyboardEvent).key === 'Escape') box.remove(); });
-  document.body.append(box);
-  show('dias');
+    if (!pages[next] || next === current) return;
+    this.day = next === pages.length - 1 ? null : pages[next]!.day;
+    this.writing.clear();
+    this.readingDay = -1;
+    this.direction = direction;
+    this.unveiled = -Infinity;
+    this.turned = this.now;
+    this.play(direction > 0 ? 1.32 : 1.08);
+  }
+  private spot(view: View) {
+    return { x: Math.round(view.width - view.safe.right) - 20 - (this.hero.being.souls?.length ? 58 : 29), y: Math.round(view.safe.top) + 15 };
+  }
+  down(view: View, x: number, y: number, id: number) {
+    if (!this.log.found) return false;
+    const q = this.spot(view);
+    if (Math.abs(x - q.x) < 14.5 && Math.abs(y - q.y) < 14) {
+      this.toggle();
+      return true;
+    }
+    if (!this.opened) return false;
+    this.pointer = { x, y, id };
+    return true;
+  }
+  up(view: View, x: number, y: number, id: number, cancel = false) {
+    const p = this.pointer;
+    if (!p || id !== p.id) return;
+    this.pointer = undefined;
+    if (!this.opened || cancel) return;
+    const q = bookArea(view);
+    if (Math.abs(x - p.x) > 23 && Math.abs(x - p.x) > Math.abs(y - p.y)) this.turn(x < p.x ? 1 : -1);
+    else if (Math.abs(x - q.ribbon) < 14 && y < q.top + 31 && this.log.pages().some((l) => l.gold)) this.turn(-1, true);
+    else if (y > q.top + q.height - 32 && x < q.left + 43) this.turn(-1);
+    else if (y > q.top + q.height - 32 && x > q.left + q.width - 43) this.turn(1);
+    else this.close();
+  }
+  draw(ctx: CanvasRenderingContext2D, view: View, contrast: Contrast) {
+    if (!this.log.found) return;
+    const { x, y } = this.spot(view);
+    if (this.opened) {
+      const pages = this.log.pages(),
+        i = this.selected(pages),
+        page = pages[i]!;
+      const lines: Story[] = [];
+      const starts = new Map<Entry, number>();
+      for (const e of page.lines) {
+        const line = story(this.world, e);
+        if (!line) continue;
+        const start = this.writing.get(e) ?? (this.readingDay === page.day && i === pages.length - 1 ? this.now : -Infinity);
+        starts.set(e, start);
+        lines.push({ ...line, ink: Math.min(1, (this.now - start) / 1.1) });
+      }
+      this.writing = starts;
+      this.readingDay = page.day;
+      const age = this.now - this.unveiled;
+      if (i === pages.length - 1) this.log.unread = false;
+      paintBook(
+        ctx,
+        view,
+        page,
+        lines,
+        this.now,
+        i,
+        pages.length,
+        pages.some((l) => l.gold),
+        age,
+        this.direction * (age < 0.92 ? (age % 0.31) / 0.31 : Math.min(1, (this.now - this.turned) / 0.32))
+      );
+    }
+    drawSeal(ctx, x, y, contrast.dark('codex', x, y, 8), this.log.unread, this.now, this.opened);
+  }
 }

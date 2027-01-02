@@ -612,6 +612,7 @@ export function decorate(p: Painter, own?: readonly Item[], light?: Draw) {
   for (const v of land.vines) used.push({ x0: v.x - 5, x1: v.x + 5, y: v.y1 });
   // Manter livre também a boca superior das cordas do castelo.
   if (plan.id === 'ca1' || plan.id === 'ca2') for (const v of land.vines) used.push({ x0: v.x - 10, x1: v.x + 10, y: v.y0 });
+  if (plan.id === 'ca1') used.push({x0:264,x1:286,y:448});
   const taken = (x: number, y: number, w: number) => used.some((u) => (u.y < 0 || Math.abs(u.y - y) < 40) && u.x1 > x - w / 2 && u.x0 < x + w / 2);
 
   if (!p.outside || p.bricked) interior(p, r, taken, light);

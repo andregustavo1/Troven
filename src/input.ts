@@ -35,7 +35,7 @@ export class Input {
   private released = new Set<ButtonName>();
 
   /** Quem mais quer os toques e as teclas antes dos controles: a bolsa. Verdadeiro é dele. */
-  tap: ((x: number, y: number) => boolean) | null = null;
+  tap: ((x: number, y: number, pointer: number) => boolean) | null = null;
   key: ((code: string) => boolean) | null = null;
   /** A pausa vem antes de todos, e vale até com ele caído. */
   menu: { tap(x: number, y: number): boolean; key(code: string): boolean } | null = null;
@@ -46,7 +46,7 @@ export class Input {
       const x = e.clientX / view.scale;
       const y = e.clientY / view.scale;
       if (this.menu?.tap(x, y)) return;
-      if (!this.asleep && this.tap?.(x, y)) return;
+      if (!this.asleep && this.tap?.(x, y, e.pointerId)) return;
       if (e.pointerType === 'mouse') return;
       this.touch = true;
       if (x < view.width / 2) {

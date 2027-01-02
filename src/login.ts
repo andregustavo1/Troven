@@ -7,7 +7,7 @@ const LOCK = svg('3041 2114 7114 1586 1581 1585');
 const GO = svg('0461 5214 6323 8411 5631 5711');
 const WAIT = svg('1421 4421 7421');
 
-export function openLogin(cloud: Cloud, entered: () => void) {
+export function openLogin(cloud: Cloud, entered: () => void, copy: () => Promise<void>) {
   if (document.querySelector('.entrar')) return;
   const box = document.createElement('div');
   box.className = 'entrar';
@@ -20,6 +20,25 @@ export function openLogin(cloud: Cloud, entered: () => void) {
   // O jogo prende os toques e as teclas da página inteira; aqui dentro, não.
   for (const type of ['touchstart', 'touchmove', 'contextmenu', 'dblclick', 'keydown', 'keyup', 'pointerdown']) box.addEventListener(type, (e) => { e.stopPropagation(); if ((e as KeyboardEvent).key === 'Escape') close(); });
   box.addEventListener('click', (e) => { if (e.target === box) close(); });
+  const options=document.createElement('div');
+  options.className='opcoes';
+  const action=(title:string,fn:()=>void)=>{
+    const b=document.createElement('button');
+    b.textContent=title;
+    b.onclick=fn;
+    options.append(b);
+    return b;
+  };
+  if(cloud.inside) {
+    form.remove();
+    action('Sync',()=>{entered();close();});
+  }
+  const copier=action('Copy',async()=>{
+    try { await copy(); copier.textContent='Copied'; }
+    catch { copier.textContent='Failed'; }
+  });
+  action('Close',close);
+  box.append(options);
   let busy = false;
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -39,5 +58,5 @@ export function openLogin(cloud: Cloud, entered: () => void) {
   });
   const refuse = () => { void form.offsetWidth; form.classList.add('nao'); };
   document.body.append(box);
-  email.focus();
+  if (!cloud.inside && matchMedia('(pointer: fine)').matches) email.focus();
 }

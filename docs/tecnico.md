@@ -18,7 +18,7 @@ Publicado na Vercel a partir da `main`. PWA com service worker: a versão nova b
 | Mundo | `src/world/` |
 | Pintura | `src/screen.ts`, `src/paint/` |
 | Itens, forja, bolsa, almas | `src/items.ts`, `src/materials.ts`, `src/forge.ts`, `src/bag.ts`, `src/souls.ts`, `src/relics.ts`, `src/life/gifts.ts`, `src/album.ts` |
-| Pausa, contas, diário, nomes | `src/pause.ts`, `src/stats.ts`, `src/diary.ts`, `src/world/chronicle.ts`, `src/names.ts` |
+| Pausa, contas, diário, nomes | `src/pause.ts`, `src/stats.ts`, `src/diary.ts`, `src/folio.ts`, `src/glyphs.ts`, `src/report.ts`, `src/world/chronicle.ts`, `src/names.ts` |
 | Som | `src/sound.ts`, `src/ambience.ts` |
 | Guardar e nuvem | `src/saved.ts`, `src/cloud.ts`, `src/login.ts` |
 
@@ -37,7 +37,8 @@ registrado uma vez (`mishap.ts`) e o jogo segue.
 Supabase, projeto **Troven** (nunca o Aula nem o Noted). O aparelho manda; a nuvem é cópia, a cada 120 s, na pausa, ao sair
 e ao voltar. Do mesmo mundo, segue o que andou mais; recomeçado num aparelho, o recomeço vale em todos; o que perde vai
 para `spares` (os seis últimos). Só a primeira conta guarda; ela nasce sem confirmar e-mail (função `dono`). Mundo de
-versão mais nova não é trazido nem coberto. O diário vai também em aberto para a tabela `logs`.
+versão mais nova não é trazido nem coberto. O registro técnico vai também em aberto para a tabela `logs`. Na nuvem, Copy copia o diagnóstico em gzip e base64.
+- Na 5.2, `log.book` guarda descoberta, brilho, clima e páginas compactas. Mantém o dia atual, os últimos 30 completos e os dourados para sempre. Na ausência desse campo recupera o que restar dos 30 resumos e 1500 registros técnicos. A descoberta dispara um salvamento local. A era continua a mesma.
 
 ## Testes
 

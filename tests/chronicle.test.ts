@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { teller } from '../src/diary';
+import { story } from '../src/diary';
 import { SPECIES, KINDS } from '../src/life/species';
 import { NAMES } from '../src/names';
 import { dawn } from '../src/saved';
@@ -40,14 +40,18 @@ describe('o diário do mundo', () => {
     expect(JSON.stringify(c.pack()).length).toBeLessThan(230_000);
   });
   it('não conta o que ainda não se descobriu', () => {
-    const t = teller(new World(7));
+    const world = new World(7);
     const hidden = KINDS.filter((k) => k !== 'penguin');
-    const all = hidden.map((k) => t.text([1, 'morte', k, 'pa4', 'fome', 'common', 2])).join(' ');
+    const all = hidden.map((k) => {
+      const line = story(world,[0.1,'morte',k,'pa4','fome','apex',2])!;
+      expect(line.faces[0]!.hidden).toBe(true);
+      return line.title+' '+line.detail;
+    }).join(' ');
     for (const k of hidden) expect(all).not.toContain(NAMES[k]);
-    expect(all).toContain('somewhere ???');
+    expect(all).toContain('A distant land');
   });
   it('a espécie que se acabou no mundo inteiro aparece pelo nome, e só quando não resta nem um ovo', () => {
-    expect(teller(new World(7)).text([1, 'extinta', 'bule'])).toBe(`${NAMES.bule}: species extinct`);
+    expect(story(new World(7),[0.1,'extinta','bule'])?.title).toBe(NAMES.bule);
     const c = new Chronicle(0);
     const all = [...w.beings.values()].filter((b) => b.died === null);
     const left = all.filter((b) => b.kind !== 'bule');

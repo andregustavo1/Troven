@@ -1260,3 +1260,7 @@ do castelo. Só abre na mão e só mostra por onde você passou.
 | Torre | neblina fechada ou tempestade forte |
 | Eclipse | o eclipse |
 | Nó-cego | noite sem lua, ou noite de tempo muito ruim |
+
+## Diário dos Deuses
+
+O diário acompanha o mundo desde o primeiro dia. Só o jogador o encontra e lê. Nenhum animal o disputa ou usa os registros para tomar decisões.
