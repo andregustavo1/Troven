@@ -12,22 +12,20 @@ O que está decidido e já foi feito. O que vem pela frente, e o que ficou por r
   comportamento, necessidades e relações entre os bichos.
 
 ### Lança
-- Três partes: **cabo** (peso), **ponta** e **alma** (habilidade).
-- Sem tiers. A lança tem alma ou não tem, e cada alma tem a sua utilidade.
+- Duas partes, o cabo e a ponta. As almas são consumidas à parte.
 - Cada material tem o seu cabo e a sua ponta, com desenho próprio, e dá para misturar o cabo de um com a ponta de outro.
 - **Só o material do cabo define a densidade**, e ela é sempre a mesma para aquele material. Não há versão leve, média e
   pesada do mesmo material. A ponta não pesa.
 - **Um material para cada densidade, de 0,7 a 1,5, de 0,05 em 0,05** (17). 1,0 é a lança de hoje.
 - Materiais do usuário: diamante, ametista, cristal de gelo, pyro ore (minério de fogo) e pena de fênix; mais os nove
   aprovados: bambu, espinha de peixe, osso, madeira, coral, pedra, obsidiana, ferro e meteorito; e chifre, concha e
-  ouro. O peso de cada um, aprovado, está na tabela do fim.
-- O material só muda o peso e o desenho. Queimar, congelar e qualquer outro poder é só da alma.
+  ouro. O peso comum de cada um, aprovado, está na tabela do fim.
+- O material comum define peso ou efeito, conforme o pedestal. Queimar, congelar e qualquer outro poder é só da alma.
 - As lanças são a parte principal do jogo: precisam parecer vivas e contar uma história. A régua é a lança do lobo
   vermelho do jogo antigo (`common` em `src/skins.ts`, commit `301684a`). Os cabos do primeiro conceito foram aprovados,
   com pedido de mais detalhes; as pontas foram recusadas por serem genéricas.
 - Com a lança arremessada, o pinguim fica sem o peso dela até pegá-la de volta.
-- A ponta, por enquanto, é só o desenho. A ideia original, para depois: ela define um dos multiplicadores de dano.
-- Materiais raros caem dos predadores apex mais difíceis.
+- A ponta define o efeito no acerto. Ver a versão 5.0.
 
 ### Densidade
 - Multiplica o dano e a espera entre ataques.
@@ -38,26 +36,18 @@ O que está decidido e já foi feito. O que vem pela frente, e o que ficou por r
 ### Forja
 - Fica no centro da sala de um templo, e é onde se cria tudo.
 - Sem menu: cada material é posto com a mão, e bater na forja termina a lança.
-- **Não se acham mais cabos e pontas, só materiais** (do usuário): cada um nasce no seu habitat ou cai de uma criatura. Posto no pedestal da esquerda
+- **No caso comum, acham-se materiais** (do usuário): cada um nasce no seu habitat ou cai de uma criatura. Posto no pedestal da esquerda
   vira o cabo; no da direita, a ponta. *Nosso:* chifre e espinha só vêm de criatura; a pena de fênix, dela e do ninho.
 - **Lanças já prontas, bem raras, em lugares determinados** (do usuário). *Quais lugares e quais lanças, escolha nossa; não contar.*
-- **Dividida em duas** (do usuário): os pedestais, para o material do cabo e o da ponta; e a parte central, a chama, que acende
-  conforme a alma posta nela. **A ordem é: lança completa e, depois, a alma.**
+- Os pedestais recebem as duas peças e a chama reage à combinação.
 - **As especificações da lança (dano, densidade) só aparecem dentro do templo**, num lugar próprio para examinar a arma.
   No resto do jogo não aparece número nenhum.
 - A espera entre espetos é **0,7 s na densidade 1,0**, na proporção da densidade nas outras (do usuário). Na forja os três números são diferentes: peso,
   dano (*nosso:* o de um espeto correndo) e a espera, com um relógio.
 - Templo escolhido: **o último fogo** (`plano/templo-1.png`, feito por `plano/templo.py`): a bacia dentro de um sol de
   pedra, a bigorna na frente e, ao lado, a balança e a laje que examinam a lança. Os outros dois conceitos ficaram de fora.
-- **O fogo começa apagado** e só acende quando se põe algo nele. Reage ao material e, principalmente, à alma.
-- O fogo, aprovado como desenhado (`plano/fogo-*.png`):
-  - o cabo e a ponta ficam nos pedestais, e sulcos no chão levam a cor deles até a bacia; só a alma vai dentro do fogo;
-  - a chama tem a cor do material e solta algo dele (folhas, bolhas, flocos, faíscas); o leve queima alto e nervoso, o
-    denso, baixo e largo, e assim se vê o peso sem número;
-  - a alma toma a chama inteira: muda a forma, o movimento e a luz da sala; o material fica só na borda;
-  - pinos do aro: os da esquerda acendem com o cabo, os da direita com a ponta, e os raios do sol, com a alma;
-  - as seis almas do desenho (fogo, gelo, raio, vento, sombra, vida) são só exemplo.
-- Para desmontar, gasta-se uma **resina** na forja, e todas as peças voltam. **A alma só sai com a resina especial.**
+- O fogo começa apagado. Com as peças, os sulcos e pinos do aro ganham as duas cores. A chama mostra o peso.
+- Para desmontar, gasta-se uma **resina** na forja, e todas as peças voltam. **A lendária exige resina especial.**
 
 ### Bolsa e mão
 - Bolsa pequena na coxa do pinguim, com 7 espaços, mais 1 item na mão.
@@ -76,7 +66,7 @@ O que está decidido e já foi feito. O que vem pela frente, e o que ficou por r
 - **Todo apex deixa uma alma ao morrer**, e existe **uma só de cada**. O desenho é o rosto dele dentro de uma chama que emite
   aura (imagem de referência do usuário: máscara escura, dois olhos brancos, um símbolo na testa, chama azul-esverdeada).
 - Se um grupo matar um apex do outro lado do mapa, a alma cai e fica lá até o jogador pegar, ou alguém a carrega como troféu.
-- Por enquanto as almas não fazem nada. Depois vão transformar a lança em **arma lendária**, com habilidade especial.
+- O jogador consome a alma para herdar a habilidade.
 
 ### Segurar (do usuário; arquivado por ele: "é inútil")
 - Segurar o botão secundário (antes era o de ação) num cadáver ou numa criatura, sem nada nas mãos, agarra até soltar o botão.
@@ -274,7 +264,7 @@ O que está decidido e já foi feito. O que vem pela frente, e o que ficou por r
 
 ## Sugestões de números, para testar
 
-| Densidade | Material | Dano | Entre espetos | Carga cheia | Armar o bote | Movimento |
+| Densidade | Material | Dano antes do bônus | Entre espetos | Carga cheia | Armar o bote | Movimento |
 |---|---|---|---|---|---|---|
 | 0,70 | Bambu | ×0,70 | 0,49 s | 0,35 s | 0,25 s | ×1,05 |
 | 0,75 | Pena de fênix | ×0,75 | 0,53 s | 0,38 s | 0,26 s | ×1,04 |
@@ -497,7 +487,7 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 - *Nosso:* ele também não desce aonde não há volta; se já está num buraco, faz um esforço maior que o normal para sair. Curvado, não investe nem bate no chão, demora mais a se recompor e quase não escapa de mordidas. Ficaram de fora, por serem só sugestão: quebrar plataformas finas e alargar passagens.
 
 ### Números de versão (do usuário)
-- **A versão de agora é a 4.4, e cada atualização nova é um número inteiro: 5, 6, 7...** Conserto e ajuste somam depois do ponto (4.5, 5.1...). Por um tempo, elas se chamaram 4.1 a 4.6, e a de agora, 4.0.4: o usuário voltou atrás.
+- **A versão de agora é a 5.0, e cada atualização nova é um número inteiro: 5, 6, 7...** Conserto e ajuste somam depois do ponto (4.5, 5.1...). Por um tempo, elas se chamaram 4.1 a 4.6, e a de agora, 4.0.4: o usuário voltou atrás.
 - **O pente fino vem por último** (área de acerto, combate, relações entre as criaturas e equilíbrio), só depois das grandes atualizações. *Nosso:* ficou como versão 12, depois da 10 (corpo vivo) e da 11 (cada espécie, única).
 
 ### Limpeza da lista de pendências (do usuário)
@@ -505,3 +495,14 @@ trás, olho vermelho aceso, asas enormes rasgadas com dedos negros e a ponta da 
 - O diário na nuvem foi conferido com a conta de verdade: chega junto com o mundo.
 - **Por enquanto, só planejar:** o foco é nas próximas atualizações, sem código novo.
 - **Recusado:** coisas que caem e rolam (árvores, pedras, estruturas que desabam, objetos de empurrar e cenário que quebra). Era uma atualização própria e saiu do plano.
+
+### Versão 5.0 — Pontas, almas e lendárias
+
+- Na 5.0 começa um mundo novo. O pinguim pode armar o bote mesmo correndo. O pulo normal sai ao soltar e não perde o embalo num toque rápido. Na beira, sai sozinho.
+- A praça da vila dá no portão do castelo. A descida da sala do trono leva às duas salas do templo. O rei faz ronda, sai e volta. Os pinguins avisam intrusos de outras espécies e podem atacar quem insiste ou agride.
+- Há menos materiais comuns. Algumas salas ficam vazias, outras dão até duas peças espalhadas. Não nasce nada no templo. A reposição natural acontece longe do jogador.
+- O cabo dita o ritmo e o peso. As pesadas têm um pequeno bônus progressivo de dano, até 8%. O efeito das pontas vale para todos os pinguins. Cortar desgasta partes mais depressa, esmagar tonteia e empurra, fisgar crava no arremesso e atrasa a vítima.
+- Cada apex deixa uma alma, um cabo e uma ponta lendários. Também existem descobertas raras por exploração. Só duas peças lendárias formam uma lança lendária, mesmo de origens diferentes. Ela é um pouco maior e dá o dobro do dano de uma comum de mesmo peso. O âmbar a desmonta sem perder as peças.
+- O brilho no chão e a borda dourada na bolsa identificam os lendários. Cada metade da lança leva a cor da sua origem. A aura da arma é visual.
+- Só o jogador consome almas. O ritual dura quatro segundos e pode ser interrompido. O efeito só entra ao concluir. As habilidades se acumulam, sobrevivem à morte e acabam com o mundo. A primeira libera o quadrado ao lado da bolsa, com frases curtas em inglês. As descobertas ficam nas páginas de segredos.
+- Consumir a alma de um rei declarado também transfere a coroa. Os da espécie saúdam o novo rei e não revidam. Diante de intenção de matar, fogem. Apex sem reino não dão essa consequência.

@@ -17,7 +17,7 @@ Publicado na Vercel a partir da `main`. PWA com service worker: a versão nova b
 | Vida | `src/life/` (ver o `README.md`) |
 | Mundo | `src/world/` |
 | Pintura | `src/screen.ts`, `src/paint/` |
-| Itens, forja, bolsa, almas | `src/items.ts`, `src/materials.ts`, `src/forge.ts`, `src/bag.ts`, `src/souls.ts` |
+| Itens, forja, bolsa, almas | `src/items.ts`, `src/materials.ts`, `src/forge.ts`, `src/bag.ts`, `src/souls.ts`, `src/relics.ts`, `src/life/gifts.ts`, `src/album.ts` |
 | Pausa, contas, diário, nomes | `src/pause.ts`, `src/stats.ts`, `src/diary.ts`, `src/world/chronicle.ts`, `src/names.ts` |
 | Som | `src/sound.ts`, `src/ambience.ts` |
 | Guardar e nuvem | `src/saved.ts`, `src/cloud.ts`, `src/login.ts` |

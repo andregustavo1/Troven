@@ -68,6 +68,7 @@ export type SpearState = 'none' | 'held' | 'flying' | 'falling' | 'grounded';
 
 /** Lança fora da mão; (x, y) é o meio dela. */
 export interface Spear {
+  extra?: number;
   state: SpearState;
   x: number;
   y: number;
@@ -94,6 +95,7 @@ export class Combat {
   spear: Spear = { ...HELD };
   /** Densidade da lança: quanto mais densa, mais ela demora entre os golpes e para carregar. */
   density = 1;
+  extra = 0;
   /** Presa nas costas, porque a mão está ocupada com outra coisa. */
   stowed = false;
   /** Direção da mira livre (arremesso). */
@@ -227,7 +229,7 @@ export class Combat {
         this.stabAge = 0;
         this.stabLanded = false;
         this.stabAngle = stabDirection(this.pointed, player.facing, player.grounded);
-        this.stabRoom = player.grounded ? roomFor(player, this.stabAngle, land) : Infinity;
+        this.stabRoom = player.grounded ? roomFor(player, this.stabAngle, land, this.extra) : Infinity;
         if (Math.abs(Math.cos(this.stabAngle)) > 0.2) player.facing = Math.cos(this.stabAngle) > 0 ? 1 : -1;
         events.push({ type: 'stab' });
       }
@@ -254,6 +256,7 @@ export class Combat {
   /** Trajetória de um arremesso solto agora: pontos a cada `every` pixels, a partir de `start`, até `length`. */
   preview(player: Fighter, start: number, every: number, length: number, land?: Land): { x: number; y: number; along: number }[] {
     const ghost = launch(player, this.aim, this.power);
+    ghost.extra = this.extra;
     const dt = 1 / 240;
     const points = [];
     let next = start;
@@ -282,7 +285,8 @@ export class Combat {
   }
 
   /** Uma lança nova na mão, de densidade `density`; sem ela, fica de mãos vazias. */
-  arm(density: number | null) {
+  arm(density: number | null, extra = 0) {
+    this.extra = extra;
     this.density = density ?? 1;
     this.spear = { ...HELD, state: density === null ? 'none' : 'held' };
     this.canPick = this.stowed = false;
@@ -330,6 +334,7 @@ export class Combat {
   hurl(player: Fighter, angle: number, power: number) {
     this.hold = -1;
     this.spear = launch(player, angle, power);
+    this.spear.extra = this.extra;
   }
   /** Onde a lança pode acertar alguém agora; nada, se ela não ameaça ninguém. */
   reaching(player: Fighter): { x0: number; x1: number; y0: number; y1: number } | null {
@@ -348,6 +353,7 @@ export class Combat {
 
   private throwSpear(player: Fighter, power: number, events: CombatEvent[]) {
     this.spear = launch(player, this.aim, power);
+    this.spear.extra = this.extra;
     events.push({ type: 'throw', power });
   }
 
@@ -362,7 +368,7 @@ export class Combat {
   private stabContact(player: Fighter, targets: Box[]) {
     if (this.stabAge < COMBAT.stabHitFrom || this.stabAge > COMBAT.stabHitTo) return null;
     const hand = handOf(player);
-    const reach = HALF + 4 + this.stabReach;
+    const reach = HALF + this.extra + 4 + this.stabReach;
     for (let next = 4; next < reach + 2; next += 2) {
       // O último ponto é a própria ponta: o golpe acerta até o pixel em que ela aparece.
       const d = Math.min(next, reach);
@@ -487,12 +493,12 @@ export function stabDirection(input: Aim, facing: number, grounded: boolean): nu
 }
 
 /** Quanto a lança avança nesta direção até fincar no chão. */
-function roomFor(player: Fighter, angle: number, land: Land): number {
+function roomFor(player: Fighter, angle: number, land: Land, extra: number): number {
   const [dx, dy] = [Math.cos(angle), Math.sin(angle)];
   if (dy < 0.1) return Infinity;
   const hand = handOf(player);
-  for (let d = 4; d < HALF + 4 + COMBAT.stabReach; d++) {
-    if (land.solid(hand.x + dx * d, hand.y + dy * d)) return Math.max(0, d + COMBAT.stabSink / dy - HALF - 4);
+  for (let d = 4; d < HALF + extra + 4 + COMBAT.stabReach; d++) {
+    if (land.solid(hand.x + dx * d, hand.y + dy * d)) return Math.max(0, d + COMBAT.stabSink / dy - HALF - extra - 4);
   }
   return Infinity;
 }
@@ -527,7 +533,7 @@ export function fly(s: Spear, dt: number) {
 }
 
 export function tipOf(s: Spear) {
-  return { x: s.x + Math.cos(s.angle) * HALF, y: s.y + Math.sin(s.angle) * HALF };
+  return { x: s.x + Math.cos(s.angle) * (HALF + (s.extra ?? 0)), y: s.y + Math.sin(s.angle) * (HALF + (s.extra ?? 0)) };
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));

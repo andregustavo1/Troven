@@ -1,3 +1,4 @@
+import { legendary } from '../relics';
 import { COMBAT, Combat, handOf } from '../combat';
 import { material } from '../items';
 import type { Material } from '../materials';
@@ -80,7 +81,7 @@ export class SlugRig implements Rig {
   hold(spear: Lance | null) {
     const lance = lanceOf(spear);
     this.view.lance = lance;
-    this.combat.arm(lance ? lance.shaft.density : null);
+    this.combat.arm(lance ? lance.shaft.density : null, lance && legendary(lance.shaft.key) ? 5 : 0);
   }
 
   private lead(p: Puppet, dt: number): Lead {
@@ -149,7 +150,7 @@ export class SlugRig implements Rig {
     const { combat, shadow } = this;
     if (!combat.stabbing) return null;
     const from = handOf(shadow);
-    const far = COMBAT.spearLength / 2 + 4 + combat.stabReach;
+    const far = COMBAT.spearLength / 2 + combat.extra + 4 + combat.stabReach;
     return { x: from.x + cos(combat.stabAngle) * far, y: from.y + sin(combat.stabAngle) * far };
   }
 

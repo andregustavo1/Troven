@@ -1,3 +1,4 @@
+import { edgeOf, multiplier } from '../relics';
 import { handOf, tipOf } from '../combat';
 import { damageOf } from '../damage';
 import { isFood, type Item } from '../items';
@@ -60,9 +61,9 @@ export function tend(item: Item | null, dt: number, x: number, y: number, lamps:
 }
 
 /** O que uma lança de verdade tira, pela velocidade do encontro: a mesma conta para quem joga e para os outros. */
-export function lanceHurt(b: Being, speed: number, target: Life, angle: number, weak: boolean, density: number): number {
+export function lanceHurt(b: Being, speed: number, target: Life, angle: number, weak: boolean, density: number, lance = b.spear): number {
   const motion = target.vx * cos(angle) + target.vy * Math.sin(angle);
-  return damageOf(max(0, speed - motion), weak) * density * b.force * strength(b);
+  return damageOf(max(0, speed - motion), weak) * density * (lance ? multiplier(lance.shaft, density) : 1) * b.force * strength(b);
 }
 
 /** Golpe dado com o comprimento da lança: o espeto e o bote. */
@@ -98,7 +99,7 @@ export class Folk extends Actor {
   }
   protected get attacks(): readonly Attack[] {
     if (!this.being.spear) return [BEAK];
-    return this.body.mode === 'climb' || this.body.mode === 'swim' ? [SPEAR] : [SPEAR, HURL, POUNCE];
+    return this.body.mode === 'climb' || this.body.mode === 'swim' ? [SPEAR] : this.being.rank === 'king' ? [SPEAR, POUNCE] : [SPEAR, HURL, POUNCE];
   }
 
   // ------------------------------------------------------------------ como os outros o veem
@@ -178,8 +179,14 @@ export class Folk extends Actor {
   }
   private pierce(e: { x: number; y: number; angle: number; speed: number }, o: Dweller, weak: boolean) {
     const { stage, being } = this;
-    const did = o.take({ from: this, hurt: lanceHurt(being, e.speed, o, e.angle, weak, this.skin.combat.density), x: e.x, y: e.y, angle: e.angle, push: 95, how: 'throw', part: weak ? 'head' : undefined, kind: 'spear' });
+    const hurt = lanceHurt(being, e.speed, o, e.angle, weak, this.skin.combat.density, this.flight);
+    const did = o.take({ from: this, hurt, edge: edgeOf(this.flight!.tip), x: e.x, y: e.y, angle: e.angle, push: 95, how: 'throw', part: weak ? 'head' : undefined, kind: 'spear' });
     if (did !== 'hit') return;
+    if (this.flight && edgeOf(this.flight.tip) === 'hook') {
+      stage.pin(this.flight, o, e, being.id, hurt);
+      this.flight = null;
+      this.skin.hold(being.spear);
+    }
     stage.fx.sound(weak ? 'critical' : 'hit', e.x, e.y, 0.75, 1, true);
     stage.dust.spark(e.x, e.y, 9, 100, e.angle + Math.PI, 1);
     stage.fought(this, o);

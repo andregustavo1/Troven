@@ -35,7 +35,8 @@ input.tap = (x, y) => tapBag(view, game.hero, x, y);
 // No teclado: E abre a bolsa, 1 a 7 trocam com a mão, Q devolve a lança a ela.
 input.key = (code) => {
   const { hero } = game;
-  if (code === 'KeyE') hero.bagged = !hero.bagged;
+  if (code === 'KeyE') { hero.album = false; hero.bagged = !hero.bagged; }
+  else if (code === 'KeyR' && hero.being.souls?.length) { hero.bagged = false; hero.page = 0; hero.album = !hero.album; }
   else if (code === 'KeyQ') hero.clearHand();
   else if (/^Digit[1-7]$/.test(code)) hero.swap(+code[5]! - 1);
   else return false;

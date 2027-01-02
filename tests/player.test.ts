@@ -84,8 +84,8 @@ describe('pulo', () => {
     }
   });
 
-  it('sobe sempre o mesmo, com toque ou segurando, em qualquer direção; parado, segurar mais arma o bote', () => {
-    for (const c of [{ axis: 0 }, { axis: 1, aimX: 1 }, { aimY: -1 }]) for (const held of [0.05, c.axis ? 1 : 0.4]) {
+  it('sobe sempre o mesmo, com toque ou segurando, em qualquer direção; segurar mais arma o bote', () => {
+    for (const c of [{ axis: 0 }, { axis: 1, aimX: 1 }, { aimY: -1 }]) for (const held of [0.05, 0.4]) {
       expect(Math.abs(jump(new Player(), held, c).top - TUNING.jumpHeight)).toBeLessThan(0.6);
     }
   });
@@ -194,7 +194,7 @@ describe('pulo', () => {
     };
 
     it('é o salto mais longo, mais baixo que o pulo', () => {
-      const normal = jump(running(), 1, { axis: 1, aimX: 1 });
+      const normal = jump(running(), 0.016, { axis: 1, aimX: 1 });
       for (const aim of [{ aimX: 1 }, { aimX: 1, aimY: 1 }, { aimX: 1, aimY: -1 }, {}]) {
         const flung = jump(slid(), 0, { axis: 1, ...aim });
         expect(flung.seen).toContain('slideJump');
@@ -310,7 +310,7 @@ describe('pulo na parede', () => {
     for (let i = 0; i < 320; i++) {
       const jumpPressed = i === 0 || presses.includes(i);
       const way = presses.length && i >= presses[0]! ? after : axis;
-      events.push(...p.step(DT, { axis: way, jumpPressed, jumpHeld: true, aimX: i ? way : 0, aimY: i ? 0 : -1 }, flat(0, WIDTH)));
+      events.push(...p.step(DT, { axis: way, jumpPressed, jumpHeld: false, aimX: i ? way : 0, aimY: i ? 0 : -1 }, flat(0, WIDTH)));
       top = Math.max(top, -p.y);
       if (events.includes('land')) break;
     }
@@ -329,7 +329,7 @@ describe('pulo na parede', () => {
       for (let c = 0; c < 60; c++) for (let r = c < 30 ? 30 : 30 - rise / 8; r < 40; r++) land.set(c, r, ROCK);
       const q = new Player();
       q.revive(232, 1, 240);
-      for (let i = 0; i < 360; i++) q.step(DT, { axis: 1, jumpPressed: i === 0 || i === 40, jumpHeld: true, aimX: 1, aimY: 0 }, land);
+      for (let i = 0; i < 360; i++) q.step(DT, { axis: 1, jumpPressed: i === 0 || i === 40, jumpHeld: false, aimX: 1, aimY: 0 }, land);
       expect(q.grounded && q.y < 240 - rise + 2, String(rise)).toBe(gets);
     }
   });
@@ -352,8 +352,8 @@ describe('pulo na parede', () => {
     expect(p.wallReady).toBe(false);
     const q = new Player();
     q.x = TUNING.halfWidth;
-    q.step(DT, { axis: -1, jumpPressed: true, jumpHeld: true, aimX: 0, aimY: -1 }, flat(0, WIDTH));
-    for (let i = 0; i < 80; i++) q.step(DT, { axis: -1, jumpPressed: false, jumpHeld: true }, flat(0, WIDTH));
+    q.step(DT, { axis: -1, jumpPressed: true, jumpHeld: false, aimX: 0, aimY: -1 }, flat(0, WIDTH));
+    for (let i = 0; i < 80; i++) q.step(DT, { axis: -1, jumpPressed: false, jumpHeld: false }, flat(0, WIDTH));
     expect(q.step(DT, { axis: -1, jumpPressed: true, aimX: -1 }, flat(0, WIDTH))).toContain('wallJump');
     expect(q.facing).toBe(-1);
   });
@@ -364,7 +364,7 @@ describe('pulo na parede', () => {
       p.x = 9;
       let slow = 0;
       for (let i = 0; i < 300; i++) {
-        p.step(DT, { axis: kick && i > 30 ? 1 : -1, jumpPressed: i === 0 || (kick && i === 30), jumpHeld: true, aimX: 0, aimY: -1 }, flat(0, 60));
+        p.step(DT, { axis: kick && i > 30 ? 1 : -1, jumpPressed: i === 0 || (kick && i === 30), jumpHeld: false, aimX: 0, aimY: -1 }, flat(0, 60));
         if (p.leaning && p.vy > 0) slow = Math.max(slow, i);
         if (p.leaning && i > 110) expect(p.vy).toBeLessThanOrEqual(TUNING.wallFall);
         if (p.grounded && i > 5) break;
@@ -379,7 +379,7 @@ describe('pulo na parede', () => {
     p.x = TUNING.halfWidth;
     let bounced = false;
     for (let i = 0; i < 160; i++) {
-      p.step(DT, { axis: i < 40 ? -1 : 1, jumpPressed: i === 0 || i === 40, jumpHeld: true, aimX: i ? 1 : 0, aimY: i ? 0 : -1 }, flat(0, WIDTH));
+      p.step(DT, { axis: i < 40 ? -1 : 1, jumpPressed: i === 0 || i === 40, jumpHeld: false, aimX: i ? 1 : 0, aimY: i ? 0 : -1 }, flat(0, WIDTH));
       if (p.collide(bear)) bounced = true;
     }
     expect([bounced, p.x > bear.x1]).toEqual([false, true]);

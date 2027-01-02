@@ -1,3 +1,4 @@
+import { hue, relics } from './relics';
 import { COMBAT, handOf, type Combat } from './combat';
 import { spearPixels, type Material } from './materials';
 import type { Carry, Held, Holder, Plot, Point } from './penguin';
@@ -374,6 +375,24 @@ export function lanceCells(shaft: Material, tip: Material, angle: number, time: 
 export function drawLance(plot: Plot, cx: number, cy: number, angle: number, shaft: Material, tip: Material, time: number, outline = 0) {
   const [ox, oy] = [Math.round(cx), Math.round(cy)];
   const cells = lanceCells(shaft, tip, angle, time);
+  // Dois rastros independentes, inclusive nas armas misturadas. Só cor, sem luz de cenário.
+  if (relics.has(shaft.key) || shaft.key === 'rei') {
+    const dx = Math.cos(angle), dy = Math.sin(angle);
+    for (const part of [shaft,tip]) {
+      const of = relics.get(part.key)?.of ?? 'penguin';
+      const c = hue(of);
+      const phase = of.charCodeAt(1) * 0.37;
+      for (let i=0;i<6;i++) {
+        const u = (time*(of==='fenix'?1.8:0.83)+phase+i*0.37)%1;
+        const a = (part===tip ? 3 : -22) + i*3.1;
+        const v = Math.sin(phase + i*2.8 + u*4);
+        const x = ox + dx*a - dy*v*2 + v*u*2;
+        const y = oy + dy*a + dx*v*2 - u*(part===tip ? 10 : 6);
+        plot(x,y,c[2],0.7*Math.sin(Math.PI*u));
+        plot(x,y+1,c[1],0.38*(1-u));
+      }
+    }
+  }
   if (outline) {
     const filled = new Set(cells.map(([x, y]) => x * 512 + y));
     for (const [x, y] of cells) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {

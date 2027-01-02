@@ -344,7 +344,7 @@ export abstract class Society extends Senses {
   // ------------------------------------------------------------------ ir e voltar
 
   /** Por qual sala vizinha se vai até lá: pelo que lembra, longe dos sustos; sem lembrar, pelo faro de casa. */
-  private wayTo(scene: Scene, to: string) {
+  protected wayTo(scene: Scene, to: string) {
     const { being } = this.me;
     const way = route(being, this.s.legs, being.room, to) ?? scene.way(being, to);
     return way && this.shunned(way, scene.time) ? null : way;
@@ -403,6 +403,8 @@ export abstract class Society extends Senses {
   }
   private moveTo(room: string) {
     const { being } = this.me;
+    // Não transfere por acidente a sede do reino nem a guarda da entrada.
+    if (being.rank === 'king' || being.role === 'guard' && being.home === 'te1') return;
     // Um apex não muda de casa; só o que ronda o mundo, que não tem nenhuma.
     if (being.rank === 'apex' && rangeOf(being.kind) !== 'roamer') return;
     being.home = room;

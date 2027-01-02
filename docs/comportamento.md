@@ -66,3 +66,7 @@ acaso, firmam-se de repetir, somem se esquecidas). Fome, medo, filhote e amigo e
 Na sala do jogador o corpo é inteiro (`Stage`/`Actor`); fora dela, simplificado (`Field`): anda em linha, a 72% da
 velocidade, e decide com passos maiores (0,9 s em ação, 2,6 a 3,8 acordado, 4,5 dormindo, 9 sala vazia), com chances no
 lugar das colisões. A cabeça é a mesma, e a identidade e a memória continuam. Todo comportamento novo precisa funcionar nos dois.
+
+## Templo e coroa
+
+Os pinguins defendem o templo contra outras espécies. Dão mais tempo a amigos e poupam quem já está saindo. Diante de um novo rei da espécie, saúdam e se curvam. Ameaçados por ele, fogem sem revidar.

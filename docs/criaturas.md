@@ -62,7 +62,7 @@ Ninguém é igual a outro (`being.ts`, `variety.ts`):
 
 ## Predadores apex
 
-Um só de cada no mundo, **não renasce**, não recua por estar ferido, deixa a alma e três materiais ao morrer.
+Um só de cada no mundo, **não renasce**, não recua por estar ferido, deixa a alma, duas peças lendárias e os materiais comuns ao morrer.
 
 | Jeito | Quem |
 |---|---|

@@ -1,3 +1,4 @@
+import { legendary, relics } from './relics';
 import { MATERIALS, type Material } from './materials';
 import { FRUITS, ROTS, type FruitKey } from './world/fruits';
 import { DAY } from './world/sky';
@@ -15,7 +16,7 @@ export type Item =
   | { type: 'raw'; of: MaterialKey }
   | { type: 'spear'; shaft: MaterialKey; tip: MaterialKey; soul?: Kind }
   | { type: 'resin' }
-  /** A resina rara, que solta a alma presa numa lança. */
+  /** A resina rara, que solta as peças de uma lança lendária. */
   | { type: 'amber' }
   /** A alma de um predador apex: só há uma de cada. */
   | { type: 'soul'; of: Kind }
@@ -34,7 +35,7 @@ export const staleness = (item: Food) => Math.min(1, (item.age ?? 0) / ((item.ty
 
 const BY_KEY = new Map(MATERIALS.map((m) => [m.key, m]));
 export function material(key: MaterialKey): Material {
-  const found = BY_KEY.get(key);
+  const found = BY_KEY.get(key) ?? relics.get(key)?.material;
   if (!found) throw new Error(`Material desconhecido: ${key}`);
   return found;
 }
@@ -42,7 +43,10 @@ export function material(key: MaterialKey): Material {
 /** Quanto uma coisa vale para quem troca: o raro e o trabalhado valem mais. */
 const WORTH: Record<string, number> = { bambu: 1, madeira: 1, osso: 1.2, espinha: 1.2, pedra: 1.2, concha: 1.5, gelo: 1.6, chifre: 1.8, coral: 1.8, ametista: 2.2, obsidiana: 2.4, ferro: 2.4, pyro: 2.6, ouro: 3.6, diamante: 4, meteorito: 4.2, fenix: 4.6, espeto: 0.4, rei: 5 };
 const CHARM: Record<Trinket, number> = { shell: 0.8, feather: 0.8, flower: 0.6, pearl: 2.6, coin: 1.6, bell: 1.8 };
+export const precious = (item: Item | null | undefined) => item?.type === 'soul' ||
+  (item?.type === 'raw' && legendary(item.of)) || (item?.type === 'spear' && legendary(item.shaft));
 export function worth(item: Item): number {
+  if (precious(item)) return item.type === 'spear' ? 18 : 9;
   if (item.type === 'spear') return ((WORTH[item.shaft] ?? 1) + (WORTH[item.tip] ?? 1)) * 1.2 + (item.soul ? 9 : 0);
   if (item.type === 'soul') return 9;
   if (item.type === 'amber') return 5;

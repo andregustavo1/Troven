@@ -188,7 +188,7 @@ function folk(random: Dice, next: () => number, add: (o: Omit<Origin, 'id' | 'se
   const arm = (b: Being, of = 'espeto') => { b.spear = { shaft: of, tip: of }; return b; };
   const village = next();
   arm(add({ kind, room: 'ca2', pack: village, rank: 'king', role: 'king', temper: { brave: 0.95, loyal: 0.95, tolerant: 0.62 } }), 'rei');
-  for (const room of ['ca2', 'ca1', 'vi1']) arm(add({ kind, room, pack: village, role: 'guard', temper: { brave: 0.85, fierce: 0.5, loyal: 0.95 } }));
+  for (const room of ['ca2', 'ca1', 'te1']) arm(add({ kind, room, pack: village, role: 'guard', temper: { brave: 0.85, fierce: 0.5, loyal: 0.95 } }));
   for (const room of ['vi1', 'vi1', 'vi1', 'vi2', 'vi2', 'ca1', 'vi1']) arm(add({ kind, room, pack: village, role: 'villager' }));
   for (const room of ['vi1', 'vi2']) add({ kind, room, pack: village, role: 'villager', grown: between(random, 0.2, 0.7) });
   // Os exploradores: cada um por si, bons de lança, longe de casa.

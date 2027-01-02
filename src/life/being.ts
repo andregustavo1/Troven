@@ -99,6 +99,12 @@ export interface Being {
   carry: Item | null;
   /** A lança dele, na mão ou nas costas. */
   spear: Lance | null;
+  /** Faz parte do indivíduo, não do que ele solta ao morrer. */
+  souls?: Kind[];
+  weakness?: number;
+  foe?: number;
+  fightingUntil?: number;
+  snaggedUntil?: number;
   /** O que vai preso na coxa de um pinguim, fora da bolsa: a lanterna. */
   belt: Item | null;
   /** Os sete espaços da bolsa de um pinguim. */
@@ -174,12 +180,12 @@ export function harmOf(b: Being, part: Part): Harm {
 /** O corpo e, na mesma medida, a parte em que pegou. Devolve o estado novo da parte, só quando ele muda. */
 /** Quanto a vida já se esvai, de 0 a 1: nada até perder mais de um terço, tudo à beira da morte. */
 export const ebb = (b: Being): number => Math.max(0, Math.min(1, (0.64 - b.life / fullLife(b)) / 0.52));
-export function wound(b: Being, part: Part, damage: number): Harm | null {
+export function wound(b: Being, part: Part, damage: number, cut = 1): Harm | null {
   b.life = Math.max(0, b.life - damage);
   if (part === 'body') return null;
   const before = harmOf(b, part);
   // De uma vez, no máximo passa ao estado seguinte.
-  const worn = Math.min((b.limbs[part] ?? 0) + damage / (HOLDS[part] * fullLife(b)), before === WHOLE ? 0.99 : 1);
+  const worn = Math.min((b.limbs[part] ?? 0) + damage * cut / (HOLDS[part] * fullLife(b)), before === WHOLE ? 0.99 : 1);
   b.limbs[part] = worn;
   const after = harmOf(b, part);
   return after === before ? null : after;

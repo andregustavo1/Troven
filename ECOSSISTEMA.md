@@ -168,7 +168,7 @@ Com isso ela monta uma ideia do outro: o tamanho, se está armado, se vem na dir
 A ideia pode estar velha ou errada.
 Quem corre de passagem assusta menos que quem vem direto. Para ler uma arma ou um gesto o bicho precisa olhar.
 O alvo da mira ou da mordida no ar se sente mais ameaçado que uma testemunha. Um golpe para cima também intimida.
-Pinguim encolhido para o bote não está pedindo paz: virado para alguém, vai atacar; de costas, vai fugir, e todos leem assim. Abaixar o corpo, guardar a arma ou recuar pode evitar a luta. Quem insiste em blefar vai perdendo o efeito naquele encontro.
+Mesmo correndo, o pinguim pode armar o bote. Pinguim encolhido para o bote não está pedindo paz: virado para alguém, vai atacar; de costas, vai fugir, e todos leem assim. Abaixar o corpo, guardar a arma ou recuar pode evitar a luta. Quem insiste em blefar vai perdendo o efeito naquele encontro.
 
 Ao investigar ou espreitar, encurta o passo perto do outro. Pode recuar de frente e acompanhar o ritmo de um amigo. Vale também para as salas distantes.
 
@@ -359,9 +359,9 @@ descobriu e quantas matou, além de tempo, mortes, quem o matou, almas, amizades
 
 ## 15. Lanças, forja e almas
 
-- Lança é **cabo, ponta e alma**. São 17 materiais, cada um com desenho próprio, e dá para misturar. O cabo define o peso: leve é
-  rápida, densa bate mais forte e demora mais.
-- No chão só há **material bruto**, cada um no seu lugar, e a terra repõe devagar:
+- Os 17 materiais comuns podem virar cabo ou ponta. O cabo dá peso e ritmo, com bônus de até 8% para as mais pesadas. A ponta corta, esmaga ou fisga. Veja [lanças e itens](docs/lancas-e-itens.md).
+- A vila dá no portão do castelo. Sob o trono, o templo é sagrado para os pinguins. Os guardas intimidam intrusos e atacam quem insiste. O rei dá preferência à ronda por ali.
+- Muitas salas não dão material. Nas demais, até duas peças naturais afastadas. Nada nasce na forja.
 
 | Material | Onde nasce |
 |---|---|
@@ -369,22 +369,22 @@ descobriu e quantas matou, além de tempo, mortes, quem o matou, almas, amizades
 | Concha, coral | concha na costa e no recife; coral só no recife |
 | Cristal de gelo | vale e picos |
 | Bambu, resina | bosque e pântano |
-| Pedra | vila, vale, picos, ruínas, cemitério, cavernas, cratera, templo |
+| Pedra | vila, vale, picos, ruínas, cemitério, cavernas, cratera |
 | Osso | cemitério dos gigantes, e muitas criaturas |
 | Ferro | ruínas e cratera |
 | Ametista | cavernas de cristal |
 | Obsidiana, pyro ore | vulcão |
 | Meteorito | cratera |
-| Ouro, diamante | raros: ouro no templo e nas ruínas, diamante nas cavernas de cristal |
+| Ouro, diamante | raros: ouro nas minas e nas ruínas, diamante nas cavernas de cristal |
 | Chifre, espinha de peixe | só de criaturas |
 | Pena de fênix | só da Fênix, e uma no ninho dela |
 
 - Quase toda criatura grande também deixa material ao morrer (veja em cada uma).
 - Na forja do templo, o material do pedestal da **esquerda vira o cabo**; o da **direita, a ponta**. Bater termina a lança.
 - A espera entre golpes acompanha o peso do cabo: 0,7 s no peso 1,0.
-- Bem raramente se acha uma lança já pronta, deixada por alguém. Resina a desmonta; só a resina rara solta a alma.
-- Cada apex deixa **uma alma**, única no mundo. Se ele morrer longe, ela fica lá, ou alguém a leva. Hoje a alma só
-  muda o fogo da forja: ainda não dá poder.
+- A resina desmonta a lança comum. A lendária exige âmbar e devolve as duas peças. A arma pronta é maior e dá o dobro do dano de outra do mesmo peso.
+- Cada apex deixa uma alma única e duas peças lendárias. As peças se misturam com outras lendárias. Se ele morrer longe, o que cair espera lá ou alguém leva.
+- O jogador consome as almas e conserva as habilidades até o próximo mundo. Os súditos de um rei reconhecem quem consumiu a alma dele, saúdam e fogem de ameaças sem revidar.
 
 ## 16. Todas as criaturas comuns
 
@@ -1209,7 +1209,6 @@ Um nó de tentáculos sem olho nenhum. Vem nas noites sem lua ou de tempo muito 
 - Cenário que reage: pegadas, marcas de luta, plantas que se fecham, lugares que mudam com o tempo (a seguir).
 - Ruínas com vestígios de acontecimentos antigos, e criaturas curiosas investigando o que foi abandonado (a seguir).
 - Coisas que caem, rolam e desabam, objetos de empurrar e cenário que se quebra em luta (adiado).
-- Poder das almas e lanças lendárias.
 - Trocas com os pinguins.
 - Parry (fora do jogo por enquanto).
 

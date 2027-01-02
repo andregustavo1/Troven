@@ -19,7 +19,7 @@ pixels. Sala a sala: [tabelas/salas.md](tabelas/salas.md).
 | Volcano (vulcão) | lava | muito quente, cinza |
 | Crater (cratera) | o meteoro | cinza |
 | Crystal Caves (cristais) | cavernas | estável |
-| Temple (templo) | a forja | estável |
+| Temple (templo) | a forja sob a sala do trono | estável |
 | Salt Flats (salinas) | planícies brancas | seco |
 | Abyss (abismo) | o fundo do mar | escuro |
 | Mine (mina) | trilhos, elevador, broca | estável |

@@ -1,3 +1,4 @@
+import { edgeOf } from '../src/relics';
 /**
  * As tabelas de `docs/tabelas/` saem do código, para a documentação não mentir sobre número nenhum. Mudou o jogo, este
  * teste falha até se refazer com `DOCS=1 npm test -- docs`. Os textos em volta (`docs/*.md`) são escritos à mão.
@@ -82,11 +83,11 @@ function materials() {
   const rows = MATERIALS.map((m) => {
     const d = m.density;
     const raw = worth({ type: 'raw', of: m.key });
-    return [`**${m.name}** \`${m.key}\``, d, COMBAT.stabCooldown * d, COMBAT.throwFull * d, 1 - (d - 1) * 0.16, raw, m.story];
+    return [`**${m.name}** \`${m.key}\``, {cut:"Cortar",crush:"Esmagar",hook:"Fisgar"}[edgeOf(m.key)], d, COMBAT.stabCooldown * d, COMBAT.throwFull * d, 1 - (d - 1) * 0.16, raw, m.story];
   });
   const lodes = table(['Região', 'O que a terra dá (peso no sorteio)'], REGIONS.map((r) => [PLACES[r], lodesOf(r).map(([of, w, where]) => `${of} ${n(w)}${where === 'sea' ? ' (no fundo)' : where === 'hard' ? ' (difícil)' : ''}`).join(', ')]));
-  return page('Materiais', 'A densidade vem só do cabo e multiplica o dano, a espera entre espetos e a carga do arremesso; o movimento muda ao contrário. Espeto (o de todo pinguim) e a lança do rei não se forjam.',
-    '## Os materiais', table(['Material', 'Densidade', 'Entre espetos (s)', 'Carga cheia (s)', 'Movimento (×)', 'Valor de troca', 'História (no jogo)'], rows), '## Onde se acham', lodes);
+  return page('Materiais', 'O cabo define o ritmo e o peso, com até 8% de bônus nas pesadas. A ponta define o efeito. As lendárias dão o dobro do dano e exigem duas peças lendárias.',
+    '## Os materiais', table(['Material', 'Ponta', 'Densidade', 'Entre espetos (s)', 'Carga cheia (s)', 'Movimento (×)', 'Valor de troca', 'História (no jogo)'], rows), '## Onde se acham', lodes);
 }
 
 function fruits() {

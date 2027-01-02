@@ -72,6 +72,8 @@ export class Mind extends Leisure {
   /** Entrega o que leva a quem está na frente: o corpo entrega e apaga. */
   hands = false;
   private settled = 0;
+  private saluted = -99;
+  private royalFear = -99;
   /** Até quando não volta a cravar os dentes, nem a arrastar o que já levou. */
   private seized = 0;
   private hauled = 0;
@@ -113,6 +115,12 @@ export class Mind extends Leisure {
     const t = this.know(from);
     t.sure = 1;
     [t.x, t.y] = [from.x, from.y];
+    if (from.rules?.(being.kind)) {
+      this.royalFear = now + 7;
+      t.heat = 0;
+      this.scare(0.8);
+      return;
+    }
     const friend = max(0, regard(being, from.badge));
     // Vinha brigando com outro: deve ter sido sem querer.
     const slip = t.after !== 0 && t.after !== being.id && t.firm > 0.25;
@@ -406,6 +414,15 @@ export class Mind extends Leisure {
     if (this.room !== being.room) { this.room = being.room; this.spot = this.treat = this.guard = null; }
     this.corner(scene);
     this.weigh(scene, dt, intent.act === 'eat' || intent.act === 'guard' || intent.act === 'brood');
+    // A coroa se reconhece mesmo entre estranhos. O medo de um golpe não vira vingança.
+    for (const t of this.tracks.values()) if (t.life.rules?.(being.kind)) {
+      if (t.aimed || (t.after === being.id && t.pressure > 0.46)) this.royalFear = now + 5;
+      t.like = 1;
+      t.prey = t.heat = t.called = t.unease = 0;
+      t.threat = this.royalFear > now ? 1.6 : 0;
+      if (this.duel?.id === t.life.badge.id) this.duel = null;
+      if (this.feud?.id === t.life.badge.id) this.feud = null;
+    }
     // Só a própria fome ele conhece.
     const left = fed(being);
     const drive = (this.drive = clamp((0.86 - left) / 0.62) + lack(being) * 0.6);
@@ -434,6 +451,7 @@ export class Mind extends Leisure {
     const ready = ripe(being);
     const list: Option[] = [];
     const put = (act: Act, score: number, who: Track | null = null, thing: Thing | null = null, fruit: Fruit | null = null, about?: Dispute) => {
+      if (who?.life.rules?.(being.kind) && !['greet', 'bow', 'flee', 'follow', 'watch', 'give', 'mourn'].includes(act)) return;
       if (score > 0.02 && (act !== 'haul' || HOLDING.on)) list.push({ act, score: score * (0.86 + 0.28 * whim(being, act.length * 13 + act.charCodeAt(0), now, 0.12)), who, thing, fruit, about });
     };
     // Alguém o chamou: responde.
@@ -503,6 +521,20 @@ export class Mind extends Leisure {
       if (t.sure < 0.3) continue;
       const near = clamp(1.15 - t.gap / 320, 0.1, 1);
       const kin = being.pack !== 0 && being.pack === badge.clan && t.face > 0.35;
+      if (o.rules?.(being.kind)) {
+        if (o.dead) continue;
+        if (now < this.royalFear) put('flee', 6, t);
+        else if (t.gap < 155 && t.face > 0.35 && !this.asleep) {
+          if (now - this.saluted > 18) {
+            this.saluted = now;
+            feel(being, badge.id, { like: 1.5, fear: -1 }, now);
+          }
+          if (now - this.saluted < 1.45) put('greet', 1.42, t);
+          else if (now - this.saluted < 2.7) put('bow', 1.4, t);
+          else if (t.gap > 90 && t.beckon > 0.35) put('follow', 0.82, t);
+        }
+        continue;
+      }
       if (o.dead) {
         const eats = !palatable(being.kind, badge.kind) || (badge.kind === being.kind && (kin || t.like > 0.2)) ? 0 : (s.diet[SPECIES[badge.kind].made] ?? 0) * (1 + taste(being, badge.kind) * 0.5);
         // Um cadáver é comida para quem come aquilo, e luto para quem gostava dele.
@@ -526,6 +558,15 @@ export class Mind extends Leisure {
       // Quem ele leva, ou o leva, já está resolvido.
       if (o === me.steed || o === me.rider) continue;
 
+      // Um visitante de saída não recebe nova ameaça na soleira.
+      if (being.kind === 'penguin' && (being.room === 'te1' || being.room === 'te2') &&
+          badge.kind !== 'penguin' && t.sure > 0.45 && !this.asleep) {
+        if (t.approach < -9 && !o.striking) { put('watch', 1.2, t); continue; }
+        const violent = o.striking === 'act' || t.heat > 0.5;
+        const limit = t.like > 0.3 ? 4 : 2;
+        put(violent || t.warned >= limit ? 'fight' : 'warn', violent ? 4 : 1.95, t);
+        continue;
+      }
       // Uma luz forte chegando: uns se afastam dela, outros se encolhem, e uns poucos vêm ver o que é.
       const dazzle = o.glow > 0.6 && t.gap < 110 && badge.kind !== being.kind ? DAZZLE[being.kind] : undefined;
       if (dazzle) {
@@ -672,8 +713,27 @@ export class Mind extends Leisure {
     // De barriga cheia e curioso, vai conhecer o que nunca viu.
     if (!being.role && !being.errand && !being.brood && !being.nest && worst < 0.2 && drive < 0.35 && awake > 0.5 && !being.parent && this.random() < (dt / 520) * temper.curious ** 2 * 2) this.depart(scene);
     // Quem é de andar pelo mundo não para muito tempo no mesmo lugar.
+    const king = being.rank === 'king' && being.home === 'ca2';
+    const guard = being.role === 'guard' && being.home === 'te1';
+    if ((king || guard) && worst < 0.3) {
+      const local = king ? ['ca1','ca2','te1','te2'].includes(being.room) : being.room === 'te1';
+      // O passeio e uma caçada ainda cabem na ronda. Fora de casa, uma vez
+      // saciado ou sem comida à vista, não emenda uma viagem aleatória na outra.
+      if (!local && now - this.came > 12 && (drive < 0.65 || food < 0.15)) {
+        const to = this.wayTo(scene, being.home);
+        if (to) {
+          if (being.errand?.to !== to) being.errand = { to, at: now };
+          being.aim = being.home;
+          put('travel', 1.1);
+        }
+      } else if (king && local && !being.errand && awake > 0.4 && drive < 0.65 && this.random() < dt/45) {
+        const aim = being.room === 'te2' ? 'ca2' : this.random() < 0.28 ? 'vi1' : 'te2';
+        const to = this.wayTo(scene, aim);
+        if (to) { being.errand = { to, at: now }; being.aim = aim; }
+      }
+    }
     // O rei anda pela terra dos seus, e chama o bando para ir junto.
-    if (being.rank === 'king' && !being.errand && !being.nest && !being.brood && awake > 0.5 && worst < 0.2 && drive < 0.6 && (this.friends() > 0 || this.company().length > 0) && this.random() < dt / 80 && this.depart(scene)) {
+    if (being.rank === 'king' && !being.errand && !being.nest && !being.brood && awake > 0.5 && worst < 0.2 && drive < 0.6 && (this.friends() > 0 || this.company().length > 0) && this.random() < dt / 360 && this.depart(scene)) {
       being.errand!.at = now + 2.5;
       this.checked = now + 90 + this.random() * 120;
       scene.call({ from: me, kind: 'here', about: null, x: me.x, y: me.y, far: 420 });
@@ -950,6 +1010,11 @@ export class Mind extends Leisure {
         intent.to = null;
         pose.beat = 0.5 + sin(now * 9) * 0.5;
         pose.rear = 0.4;
+        if (t?.life.rules?.(being.kind)) {
+          intent.face = t;
+          pose.crouch = 0.25 + 0.65 * sin(age * Math.PI) ** 2;
+          pose.open = 0.4;
+        }
         if (age > 1.6 && t) t.known += 30;
         break;
       }
@@ -1003,6 +1068,14 @@ export class Mind extends Leisure {
       case 'contest': if (t) this.measure(t, scene, dt); break;
       case 'bow': {
         if (!t) break;
+        if (t.life.rules?.(being.kind)) {
+          intent.to = null;
+          intent.face = t;
+          pose.crouch = 1;
+          pose.rear = 0;
+          pose.fear = 0;
+          break;
+        }
         // De cabeça baixa, sai de lado, sem dar as costas.
         if (t.gap < 78) this.go(me.x + sign(me.x - t.x || 1) * 60, me.y, 0.14);
         else intent.to = null;

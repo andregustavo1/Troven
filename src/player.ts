@@ -28,7 +28,7 @@ export const TUNING = {
   /** Direcional para baixo: abaixa enquanto o botão estiver apertado, no mínimo por este tempo. */
   duckTime: 0.3,
   /**
-   * Bote: parado no chão, segurar o botão de pulo além de um toque (`pounceTap`) o arma; cheio, depois de `pounceCharge`, soltar o dispara
+   * Bote: no chão, segurar o botão de pulo além de um toque (`pounceTap`) o arma; cheio, depois de `pounceCharge`, soltar o dispara
    * rasteiro para o lado apontado ou, sem apontar, para a frente. Solto antes da hora, é o pulo de sempre.
    */
   pounceTap: 0.13,
@@ -203,6 +203,7 @@ export class Player {
   private leap: 'slideJump' | 'pounce' | null = null;
   /** Segundos parado com o botão de pulo seguro; negativo quando não está. */
   private poise = -1;
+  private runningTap = 0;
   /** Tempo restante do deslize. */
   private slide = 0;
   private slideWait = 0;
@@ -296,11 +297,11 @@ export class Player {
 
   /** Armando o bote: de pé, encolhido para a frente. Nada a ver com abaixar, que é pedir paz. */
   get coiling() {
-    return this.poise > TUNING.pounceTap && this.grounded;
+    return this.poise > TUNING.pounceTap + this.runningTap && this.grounded;
   }
   /** Quanto o bote está armado, de 0 a 1. */
   get charge() {
-    return this.coiling ? Math.min(1, (this.poise - TUNING.pounceTap) / (TUNING.pounceCharge * this.weight)) : 0;
+    return this.coiling ? Math.min(1, (this.poise - TUNING.pounceTap - this.runningTap) / (TUNING.pounceCharge * this.weight)) : 0;
   }
   /** No ar, no meio do bote. */
   get pouncing() {
@@ -742,6 +743,7 @@ export class Player {
       const floor = land.floor(this.x, t.foot, this.y - t.step - 1, this.y + t.step + 1);
       if (floor !== null) this.y = floor;
       else {
+        if (this.poise >= 0) { this.buffer = t.buffer; this.queued = 'jump'; }
         // Passou da beira: cai, com o embalo que tinha.
         this.grounded = false;
         this.edge = t.edgeGrace;
@@ -765,13 +767,16 @@ export class Player {
   }
 
   /**
-   * Parado, o botão de pulo espera para saber se é um toque ou se ele quer armar o bote. Devolve o que sai ao soltar, no passo em que solta;
-   * correndo, o pulo sai na hora, como sempre.
+   * O botão de pulo espera para saber se é um toque ou se ele quer armar o bote.
+   * Correndo, o toque tem uma pequena folga antes de começar a frear.
    */
   private hold(dt: number, input: Controls, events: PlayerEvent[]): JumpKind | null {
     const [aimX, aimY] = [input.aimX ?? 0, input.aimY ?? 0];
     if (this.poise < 0) {
-      if (input.jumpPressed && input.jumpHeld && !input.axis && Math.abs(this.vx) < 45 && this.grounded && !this.ducking && this.canJump('jump') && jumpKind(aimX, aimY) === 'jump') this.poise = 0;
+      if (input.jumpPressed && input.jumpHeld && !this.sliding && this.grounded && !this.ducking && this.canJump('jump') && jumpKind(aimX, aimY) === 'jump') {
+        this.runningTap = input.axis || Math.abs(this.vx) >= 45 ? 0.045 : 0;
+        this.poise = 0;
+      }
       return null;
     }
     if (input.jumpHeld) {

@@ -31,9 +31,9 @@ Mirando o arremesso, anda mais devagar.
 
 ## Bote
 
-- **Parado no chão, segurar o botão de pulo** arma o bote, em 0,35 s depois do tempo de um toque (0,13 s); lança pesada demora mais. Soltar
+- **No chão, mesmo correndo, segurar o botão de pulo** arma o bote, em 0,35 s depois do tempo de um toque (0,13 s parado ou 0,175 s correndo); lança pesada demora mais. Soltar
   dispara rasteiro para o lado apontado ou, sem apontar, para a frente. Serve para atacar, com a lança somando o embalo, ou para fugir. Esbarra nos corpos.
-- **Um toque continua sendo o pulo**, da mesma altura. Parado, ele sai ao soltar o botão; correndo, na hora, e aí não há bote. Soltar antes de armar também é
+- **Um toque continua sendo o pulo**, da mesma altura. Ele sai ao soltar o botão ou ao passar da beira. Soltar antes de armar também é
   só o pulo. Com o direcional para baixo ao soltar, desiste; bem para cima, pula. Um golpe recebido desfaz.
 - **Não se parece com pedir paz:** o corpo se encolhe para trás, de cabeça alta, lança à frente e rabo erguido, e treme quando está pronto. Os bichos
   leem o bote apontado para eles como ataque, e o de costas como fuga. Nunca como submissão (`poised`, em `src/life/life.ts`).

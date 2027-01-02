@@ -58,16 +58,16 @@ export const ROOMS: readonly RoomPlan[] = [
   room('re4', 'reef', 2, 12, 4, 2, 'flood', { water: 0.22, has: ['nest'] }),
   room('re5', 'reef', 3, 10, 3, 1, 'flood', { water: 0.42 }),
   // Vila dos pinguins e o castelo.
-  room('vi1', 'village', 5, 7, 4, 1, 'open', { has: ['igloos', 'market', 'hearth'], rough: 0.25 }),
-  room('vi2', 'village', 6, 8, 3, 1, 'cave', { has: ['camp'] }),
-  room('ca1', 'village', 5, 5, 3, 2, 'built', { has: ['gate', 'statues'] }),
+  room('vi1', 'village', 5, 5, 2, 3, 'open', { has: ['igloos', 'market', 'hearth'], rough: 0.25 }),
+  room('vi2', 'village', 6, 8, 2, 1, 'cave', { has: ['camp'] }),
+  room('ca1', 'village', 7, 5, 1, 3, 'built', { has: ['gate', 'statues'] }),
   room('ca2', 'village', 8, 5, 2, 2, 'built', { has: ['throne'] }),
   room('ca3', 'village', 7, 2, 1, 3, 'shaft', { has: ['tower'] }),
   // Vale nevado: bonecos de neve e lobos.
-  room('va1', 'valley', 9, 7, 3, 1, 'open', { has: ['totem'], rough: 0.7 }),
+  room('va1', 'valley', 10, 7, 2, 1, 'open', { has: ['totem'], rough: 0.7 }),
   room('va2', 'valley', 12, 7, 3, 2, 'open', { has: ['arena'], rough: 1 }),
   room('va3', 'valley', 10, 5, 3, 2, 'open', { has: ['graves'], rough: 1 }),
-  room('va4', 'valley', 9, 8, 3, 1, 'cave', { has: ['nest'] }),
+  room('va4', 'valley', 10, 8, 2, 1, 'cave', { has: ['nest'] }),
   room('va5', 'valley', 13, 5, 3, 2, 'open', { has: ['lake'], rough: 0.8 }),
   // Picos.
   room('pi1', 'peaks', 10, 2, 2, 3, 'cliff', { has: ['bridge'] }),
@@ -118,8 +118,8 @@ export const ROOMS: readonly RoomPlan[] = [
   room('ct5', 'crystal', 9, 11, 3, 2, 'flood', { water: 0.66, has: ['lake'] }),
   room('ct6', 'crystal', 15, 9, 3, 1, 'cave', { has: ['camp'] }),
   // O templo do último fogo.
-  room('te1', 'temple', 15, 10, 3, 1, 'built', { has: ['mural', 'gate'] }),
-  room('te2', 'temple', 15, 11, 2, 1, 'temple', { has: ['forge'] }),
+  room('te1', 'temple', 8, 7, 2, 1, 'built', { has: ['mural', 'gate'] }),
+  room('te2', 'temple', 8, 8, 2, 1, 'temple', { has: ['forge'] }),
   // Salinas: o mar que foi embora, em cima da costa.
   room('sa1', 'salt', 1, 5, 4, 1, 'open', { has: ['pier'], rough: 0.15 }),
   room('sa2', 'salt', 0, 3, 4, 2, 'open', { has: ['ark'], rough: 0.12, bare: true }),
@@ -189,7 +189,7 @@ export const ROOMS: readonly RoomPlan[] = [
 export const DOORS: readonly (readonly [string, string, number?])[] = [
   ['co1', 'co2'], ['co2', 'vi2'], ['co2', 'co3', 0.4], ['co3', 'vi1', 0.75], ['co1', 'co4', 0.62], ['co4', 'co5'], ['co2', 'co5', 0.55], ['co4', 're1', 0.3], ['co5', 're5', 0.4], ['co5', 'cr5'],
   ['re1', 're5'], ['re1', 're2', 0.3], ['re2', 're3', 0.25], ['re3', 're5', 0.5], ['re3', 're4', 0.6], ['re2', 're4', 0.75],
-  ['vi1', 'vi2', 0.6], ['vi1', 'ca1', 0.35], ['vi1', 'va1'], ['ca1', 'ca2', 0.8], ['ca1', 'ca3', 0.5], ['ca2', 'va3', 0.8], ['ca3', 'pi6', 0.4], ['vi2', 'cr5', 0.4], ['vi2', 'va4'],
+  ['vi1', 'vi2', 0.6], ['vi1', 'ca1', 0.22], ['ca1', 'ca2', 0.31], ['ca1', 'ca3', 0.5], ['ca2', 'va3', 0.8], ['ca3', 'pi6', 0.4], ['vi2', 'cr5', 0.4],
   ['va1', 'va2', 0.3], ['va1', 'va3', 0.7], ['va1', 'va4', 0.4], ['va3', 'va5', 0.7], ['va3', 'pi1', 0.4], ['va4', 'va2', 0.7], ['va4', 'ct1', 0.6], ['va2', 'va5', 0.6], ['va2', 'bo1', 0.3], ['va2', 'bo4', 0.8], ['va2', 'ct2', 0.35], ['va5', 'bo2', 0.8], ['va5', 'pi2', 0.4],
   ['pi6', 'pi1', 0.7], ['pi1', 'pi2', 0.75], ['pi1', 'pi3', 0.25], ['pi2', 'pi3', 0.3], ['pi2', 'pi5', 0.6], ['pi3', 'pi4', 0.7], ['pi4', 'pi5', 0.6], ['pi5', 'bo2', 0.7],
   ['bo1', 'bo3'], ['bo1', 'bo2', 0.5], ['bo1', 'bo4', 0.25], ['bo2', 'bo5', 0.8], ['bo3', 'bo5', 0.6], ['bo3', 'pa1', 0.6], ['bo3', 'ru1'], ['bo4', 'pa1'], ['bo4', 'ct6', 0.7], ['bo5', 'ru2', 0.8],
@@ -199,8 +199,8 @@ export const DOORS: readonly (readonly [string, string, number?])[] = [
   ['vu1', 'vu2', 0.4], ['vu1', 'vu5', 0.6], ['vu2', 'vu3', 0.6], ['vu2', 'vu4', 0.5], ['vu3', 'vu4', 0.5], ['vu1', 'cr1'], ['vu3', 'cr1', 0.6], ['vu5', 'cr3', 0.4],
   ['cr1', 'cr2', 0.5], ['cr1', 'cr3', 0.5], ['cr3', 'cr4', 0.6], ['cr2', 'cr4', 0.4],
   ['cr5', 'ct1', 0.4], ['cr5', 'ct3', 0.6], ['ct1', 'ct2', 0.3], ['ct1', 'ct3', 0.7], ['ct1', 'ct4', 0.7], ['ct1', 'ct5', 0.4], ['ct2', 'ct4', 0.6], ['ct2', 'ct6'], ['ct3', 'ct5', 0.5], ['ct4', 'ct5', 0.8],
-  ['ct6', 'te1', 0.5], ['ct4', 'te1', 0.3], ['te1', 'te2', 0.3],
-  ['sa1', 'co3', 0.5], ['sa1', 'ca1', 0.7], ['sa1', 'sa2', 0.3], ['sa1', 'sa3', 0.5], ['sa1', 'sa4', 0.3], ['sa2', 'sa3', 0.85], ['sa2', 'sa6', 0.25], ['sa3', 'ca3', 0.8], ['sa3', 'sa7', 0.6], ['sa4', 'sa5', 0.7], ['sa5', 'co1', 0.2], ['sa5', 'co3', 0.5], ['sa6', 'sa7', 0.8], ['sa7', 'ca3', 0.6],
+  ['ca2', 'te1', 0.5], ['te1', 'te2', 0.3],
+  ['sa1', 'co3', 0.5], ['sa1', 'vi1', 0.7], ['sa1', 'sa2', 0.3], ['sa1', 'sa3', 0.5], ['sa1', 'sa4', 0.3], ['sa2', 'sa3', 0.85], ['sa2', 'sa6', 0.25], ['sa3', 'ca3', 0.8], ['sa3', 'sa7', 0.6], ['sa4', 'sa5', 0.7], ['sa5', 'co1', 0.2], ['sa5', 'co3', 0.5], ['sa6', 'sa7', 0.8], ['sa7', 'ca3', 0.6],
   ['ab1', 're2', 0.6], ['ab1', 'ab2', 0.5], ['ab1', 'ab3', 0.3], ['ab2', 're4', 0.5], ['ab2', 'ab4', 0.4], ['ab2', 'ab5', 0.4], ['ab3', 'ab4', 0.7], ['ab3', 'ab6', 0.6], ['ab4', 'ab6', 0.7], ['ab4', 'ab7', 0.3], ['ab5', 'ct3', 0.4], ['ab5', 'mi3', 0.75], ['ab5', 'ab7', 0.6], ['ab7', 'mi7', 0.75],
   ['mi1', 'ct4', 0.6], ['mi1', 'ct5', 0.5], ['mi1', 'mi2', 0.5], ['mi1', 'mi4', 0.3], ['mi2', 'mi4', 0.7], ['mi2', 'mi6', 0.5], ['mi2', 'fu3', 0.8], ['mi3', 'ct5', 0.7], ['mi3', 'mi4', 0.4], ['mi3', 'mi7', 0.4], ['mi4', 'mi5', 0.7], ['mi5', 'mi6', 0.5], ['mi5', 'mi7', 0.5], ['mi6', 'fu5', 0.7],
   ['fu1', 'pa3', 0.3], ['fu1', 'pa4', 0.5], ['fu1', 'fu3', 0.6], ['fu2', 'pa4', 0.6], ['fu2', 'os3', 0.5], ['fu2', 'fu3', 0.5], ['fu2', 'fu4', 0.4], ['fu3', 'fu4', 0.6], ['fu3', 'fu5', 0.5], ['fu4', 'fu6', 0.3], ['fu4', 'cm1', 0.5], ['fu5', 'fu6', 0.5],
@@ -216,10 +216,10 @@ export const FALLS: readonly string[] = ['co1-co4', 'co4-re1', 're1-re2', 're3-r
 
 /** Tocas que cortam caminho por dentro da terra, entre duas salas quaisquer. */
 export const BURROWS: readonly (readonly [string, string])[] = [
-  ['co1', 'vi1'], ['co2', 're3'], ['vi1', 'cr5'], ['ca1', 'co3'], ['ca2', 'vi2'], ['va1', 'pi6'], ['va2', 'va3'], ['va4', 'ct3'], ['va5', 'pi4'], ['bo1', 'ct2'], ['bo2', 'pi4'], ['bo4', 'pa3'],
+  ['co1', 'vi1'], ['co2', 're3'], ['vi1', 'cr5'], ['ca2', 'vi2'], ['va1', 'pi6'], ['va2', 'va3'], ['va4', 'ct3'], ['va5', 'pi4'], ['bo1', 'ct2'], ['bo2', 'pi4'], ['bo4', 'pa3'],
   ['bo5', 'pa1'], ['pa2', 'os3'], ['ru1', 'os1'], ['ru2', 'bo3'], ['ru3', 'ru5'], ['ru4', 'vu2'], ['os2', 'cr3'], ['os4', 'cr4'], ['vu1', 'vu3'], ['vu4', 'cr2'], ['cr1', 'vu5'], ['ct5', 're5'], ['ct6', 'os1'],
-  ['re4', 'ct3'], ['re2', 'co5'], ['pi3', 'pi5'], ['te1', 'va2'], ['pi2', 'va1'],
-  ['sa2', 'sa4'], ['sa6', 'pi6'], ['sa7', 'ca1'], ['ab3', 'co4'], ['ab6', 'mi7'], ['mi1', 'va4'], ['mi5', 'ct6'], ['mi6', 'bo4'], ['fu3', 'ct6'], ['fu6', 'os1'], ['cm2', 'pa4'], ['cm4', 'vu5'],
+  ['re4', 'ct3'], ['re2', 'co5'], ['pi3', 'pi5'], ['pi2', 'va1'],
+  ['sa2', 'sa4'], ['sa6', 'pi6'], ['ab3', 'co4'], ['ab6', 'mi7'], ['mi1', 'va4'], ['mi5', 'ct6'], ['mi6', 'bo4'], ['fu3', 'ct6'], ['fu6', 'os1'], ['cm2', 'pa4'], ['cm4', 'vu5'],
   ['cp4', 'pi3'], ['cp3', 'bo3'], ['pl3', 'ru1'], ['pl4', 'cp2'], ['pl6', 'vu3'], ['pl5', 'cr1'], ['qu2', 'cr3'], ['qu5', 'os2'], ['qu4', 'fu2'], ['du3', 'cr4'], ['du2', 'du4'], ['du5', 'du7'], ['du6', 'qu1'],
 ];
 

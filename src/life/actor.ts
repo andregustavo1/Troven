@@ -1,3 +1,4 @@
+import { edgeOf } from '../relics';
 import { mime } from './language';
 import { preparedShot } from './shots';
 import { hypot } from '../fast';
@@ -391,7 +392,7 @@ export class Actor implements Dweller {
     this.noise = max(0, this.noise - dt * 2.2);
     if (this.dead) { this.lieDead(dt); return; }
     this.stun = max(0, this.stun - dt);
-    this.cool -= dt;
+    this.cool -= dt * (1 - (being.weakness ?? 0) * 0.55);
     this.trick -= dt;
     this.hot = max(0, this.hot - dt);
     if (this.burnt && (this.burnt.left -= dt) <= 0) this.burnt = null;
@@ -410,7 +411,7 @@ export class Actor implements Dweller {
 
     const { intent } = mind;
     const free = this.stun <= 0;
-    if (!free) this.swing = null;
+    if (!free || this.swing?.at.rules?.(being.kind)) this.swing = null;
     this.clutch();
     this.board();
     if (this.coming) this.arrive(dt);
@@ -455,7 +456,7 @@ export class Actor implements Dweller {
     const load = loadOf(this.grip, this.captor) + (this.rider ? this.rider.mass * 0.4 : 0);
     if (load && body.speed > 6) spend(being, 'push', min(1.4, load / this.mass) * dt);
     body.grit = this.wriggle > 0 ? 1.35 : 1;
-    const k = pace(being) * burden(this.mass, load);
+    const k = (1 - (being.weakness ?? 0) * 0.55) * pace(being) * burden(this.mass, load) * ((being.snaggedUntil ?? 0) > this.stage.time ? 0.44 : 1);
     body.spry = springOf(being);
     body.walk = s.walk * being.swift * (0.7 + 0.3 * being.size) * k;
     body.run = s.run * being.swift * k;
@@ -667,7 +668,7 @@ export class Actor implements Dweller {
   protected pick() {
     const { who } = this.mind.intent;
     const { body, stage } = this;
-    if (!who || who.life.dead || !stage.lives.includes(who.life as Dweller)) return;
+    if (!who || who.life.dead || who.life.rules?.(this.being.kind) || !stage.lives.includes(who.life as Dweller)) return;
     const o = who.life;
     const gap = gapOf(this, o);
     const [dx, dy] = [o.x - this.x, o.y - this.y];
@@ -860,10 +861,11 @@ export class Actor implements Dweller {
   protected deal(w: Swing, l: Dweller, z: Zone) {
     const { attack: a } = w;
     const { stage, being } = this;
+    if (l.rules?.(being.kind)) return;
     const hurt = hurtOf(being, a);
     const [x, y] = [clamp(this.tip(w).x, z.x0, z.x1), clamp(this.tip(w).y, z.y0, z.y1)];
     const angle = a.push < 0 ? w.angle + PI : abs(cos(w.angle)) < 0.2 ? w.angle : cos(w.angle) < 0 ? PI + 0.35 : -0.35;
-    const did = l.take({ from: this, hurt, x, y, angle, push: abs(a.push), how: 'body', part: z.part, kind: a.kind });
+    const did = l.take({ source: w, from: this, hurt, x, y, angle, push: abs(a.push), edge: (a.kind === 'spear' || a.kind === 'leap' && being.kind === 'penguin') && being.spear ? edgeOf(being.spear.tip) : undefined, how: 'body', part: z.part, kind: a.kind });
     if (did === 'parry') { this.parried(); return; }
     if (did === 'miss') return;
     w.landed = true;
@@ -887,8 +889,9 @@ export class Actor implements Dweller {
     this.noise = 1;
     for (const s of [-1, 1]) stage.dust.burst(x + s * r * 0.4, y, 9, 60 + r * 1.6, s);
     for (const l of stage.lives) {
+      if (l.rules?.(being.kind)) continue;
       if (l === this || l.dead || abs(l.x - x) > r + l.half || (l.mode === 'ground' ? abs(l.foot - y) > 12 : !this.underfoot(a, l)) || (l !== w.at && this.mind.spares(l))) continue;
-      const did = l.take({ from: this, hurt: hurtOf(being, a), x: l.x, y: l.foot - 3, angle: l.x < x ? PI + 0.9 : -0.9, push: a.push, how: 'quake', kind: a.kind });
+      const did = l.take({ source: w, from: this, hurt: hurtOf(being, a), x: l.x, y: l.foot - 3, angle: l.x < x ? PI + 0.9 : -0.9, push: a.push, how: 'quake', kind: a.kind });
       if (did === 'hit') { w.landed = true; stage.fought(this, l); }
     }
   }
@@ -931,7 +934,7 @@ export class Actor implements Dweller {
     const known = b.from ? this.mind.tracks.get(b.from.badge.id) : null;
     const dodged = b.how === 'body' && b.from !== null && b.from.weapon !== 'aimed' && !!known && known.sure > 0.5 && this.stun <= 0 && !this.captor && !this.mind.asleep && stage.random() < slip(being, this.mass, b.from.bulk, this.body.bow > 0.35 ? 0.5 : this.body.limp);
     const hurt = felt(being, b.hurt, b.how, part, dodged);
-    const { share, weight, changed } = suffer(being, hurt, part, stage.random);
+    const { share, weight, changed } = suffer(being, hurt, part, stage.random, b.edge);
     this.flash = 0.08;
     // Todo dano se ouve, e de longe: a lança já traz o seu próprio som.
     if (b.how !== 'spear' && b.how !== 'throw') stage.fx.sound('hit', b.x, b.y, 0.55 + weight * 0.5, clamp(1.25 - this.mass * 0.02 - weight * 0.2, 0.65, 1.25), true);
@@ -939,12 +942,13 @@ export class Actor implements Dweller {
     this.camo = 0;
     if (this.grip && weight > 0.12) stage.release(this);
     this.noise = max(this.noise, 0.6);
-    const v = b.push / (0.7 + this.mass);
+    const v = b.push * (b.edge === 'crush' ? 1 + min(1.75, hurt * 0.4) : 1) / (0.7 + this.mass);
     this.body.shove(cos(b.angle) * v, sin(b.angle) * v - min(50, v * 0.4), v > 150);
     pain.feel(weight, !this.swing);
     if (b.shot === 'frost') { this.stun = max(this.stun, 0.3); this.burnt = { color: 0xffffe0b0, left: 0.8 }; }
     if (b.shot === 'gum') this.stun = max(this.stun, 0.35);
-    if (part === 'head' && this.dizzy.strike(hurt * Math.sqrt(20 / this.full))) {
+    const hammer = b.edge === 'crush';
+    if ((part === 'head' || hammer) && this.dizzy.strike(hurt * Math.sqrt(20 / this.full) * (hammer ? part === 'head' ? 2.2 : 1.2 : 1))) {
       this.stun = max(this.stun, 0.8);
       this.swing = null;
     }
@@ -1578,7 +1582,7 @@ export class Actor implements Dweller {
     if (!this.dead && being.kind !== 'penguin' && (signs.gore > 0.1 || signs.gaunt > 0.3)) ink.ail(this.spin.turning ? rig.zones(p) : this.zones(), { size: being.size * sqrt(this.half / 9), facing: p.facing, seed: p.seed, gaunt: signs.gaunt, gore: signs.gore, weary: max(signs.ebb, signs.lack), ribs: ribbed(being), blood, eye: rig.eye });
     this.spin.warp(ink);
     if (!way) this.measure(ink);
-    ink.stamp(screen.put, { aura: this.aura,  flash: this.flash > 0, camo: this.camo, under: this.camo > 0.02 || this.aura ? screen.under : undefined, hide: way ? this.beyond(way.out) : this.stage.land.inside, tint: this.burnt ? { color: this.burnt.color, amount: 0.5 } : pale > 0.05 ? { color: 0xff5c5256, amount: pale } : undefined, fresh: blood, dull: this.dead ? 0 : min(0.8, max(signs.ebb * 0.55, signs.gaunt * 0.62)), gone: this.dead ? clamp((0.86 - being.flesh / max(1, being.whole)) / 0.86, 0, 1) : 0 });
+    ink.stamp(screen.put, { aura: this.aura,  flash: this.flash > 0, camo: this.camo, under: this.camo > 0.02 || this.aura ? screen.under : undefined, hide: way ? this.beyond(way.out) : this.stage.land.inside, tint: this.burnt ? { color: this.burnt.color, amount: 0.5 } : pale > 0.05 ? { color: 0xff5c5256, amount: pale } : undefined, fresh: blood, dull: this.dead ? 0 : min(0.8, max(signs.ebb * 0.55, signs.gaunt * 0.62, being.weakness ?? 0)), gone: this.dead ? clamp((0.86 - being.flesh / max(1, being.whole)) / 0.86, 0, 1) : 0 });
     if (being.carry) {
       const at = this.spin.spot(rig.hand ?? rig.mouth);
       const lift = this.display?.kind === 'raise' ? sin((this.stage.time - this.display.at) * PI / 0.55) : 0;

@@ -100,7 +100,6 @@ Há 2 no começo de um mundo; as outras aparecem raramente.
 | `cr2` | meteorito | pedra |
 | `vu3` | obsidiana | pyro |
 | `ct5` | ametista | diamante |
-| `te1` | pedra | ouro |
 | `pa4` | madeira | espinha |
 
 ## Tesouros que só há num lugar

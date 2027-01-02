@@ -22,7 +22,7 @@ export function forget() {
  * Uma era nova: o usuário pediu que todos recomeçassem num mundo novo. Cada aparelho esquece o seu uma vez só; aumentar
  * este número de novo, só a pedido dele.
  */
-const ERA = 1, MARK = 'troven.era';
+const ERA = 2, MARK = 'troven.era';
 export function dawn(): boolean {
   try {
     if (Number(localStorage.getItem(MARK)) >= ERA) return false;

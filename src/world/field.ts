@@ -1,3 +1,5 @@
+import { edgeOf } from '../relics';
+import { precious } from '../items';
 import { strideSpeed } from '../life/acts';
 import { hypot } from '../fast';
 import { isFood, type Item } from '../items';
@@ -91,6 +93,7 @@ export class Field extends Ground<Ghost> {
   step(now: number) {
     const dt = now - this.last;
     this.last = this.time = now;
+    this.wither(dt);
     for (const t of this.things) t.age += dt;
     if (now - this.seen > 6) { this.seen = now; this.sky = skyAt(this.plan.region, now / DAY, this.seed); this.tide(); this.quake(); }
     while (this.calls.length && this.calls[0]!.at < now - max(6, dt * 1.6)) this.calls.shift();
@@ -314,7 +317,7 @@ export class Ghost implements Peer {
       // O caminho de verdade dá voltas, e quem está fraco para no meio.
       const load = loadOf(this.grip, this.captor);
       // De longe, o bote da fuga do pinguim é só um pouco mais de chão.
-      const speed = strideSpeed(intent, walk, run) * (being.kind === 'penguin' && intent.act === 'flee' ? 1.12 : 1) * pace(being) * gait(being) * burden(this.mass, load);
+      const speed = (1 - (being.weakness ?? 0) * 0.55) * strideSpeed(intent, walk, run) * ((being.snaggedUntil ?? 0) > field.time ? 0.44 : 1) * (being.kind === 'penguin' && intent.act === 'flee' ? 1.12 : 1) * pace(being) * gait(being) * burden(this.mass, load);
       const [dx, dy] = [to.x - this.x, to.y - this.foot];
       const d = hypot(dx, dy);
       const go = min(d, speed * 0.72 * dt);
@@ -454,7 +457,7 @@ export class Ghost implements Peer {
   /** Os golpes que couberem neste passo, com o mesmo aviso, a mesma força e o mesmo descanso. */
   private strike(dt: number) {
     const { being, field, mind } = this;
-    this.cool -= dt;
+    this.cool -= dt * (1 - (being.weakness ?? 0) * 0.55);
     for (let k = 0; k < 3 && this.cool <= 0 && !this.dead; k++) {
       const { who, act } = mind.intent;
       const o = who?.life as Ghost | undefined;
@@ -472,7 +475,7 @@ export class Ghost implements Peer {
       const away = hypot(o.vx, o.vy) / max(40, SPECIES[being.kind].run * being.swift);
       const aim = (a.by === 'shot' ? 0.42 : a.kind === 'charge' || a.kind === 'dive' || a.kind === 'leap' ? 0.46 : 0.6) * (o.stunned || o.low ? 1.35 : 1) * (1 - min(0.6, away * 0.45));
       if (field.random() > aim) { mind.struckOut(false, field.time); continue; }
-      const did = o.take({ from: this, hurt: hurtOf(being, a), x: o.x, y: o.y, angle: o.x < this.x ? PI : 0, push: abs(a.push), how: a.by === 'shot' ? 'shot' : a.by === 'ground' ? 'quake' : a.kind === 'spear' && being.spear ? 'spear' : 'body', kind: a.kind, shot: a.shot });
+      const did = o.take({ from: this, hurt: hurtOf(being, a), x: o.x, y: o.y, angle: o.x < this.x ? PI : 0, push: abs(a.push), edge: (a.kind === 'spear' || a.kind === 'leap' && being.kind === 'penguin') && being.spear ? edgeOf(being.spear.tip) : undefined, how: a.by === 'shot' ? 'shot' : a.by === 'ground' ? 'quake' : a.kind === 'spear' && being.spear ? 'spear' : 'body', kind: a.kind, shot: a.shot });
       if (did === 'parry') { this.stun = 0.5; mind.struckOut(false, field.time); return; }
       mind.struckOut(did === 'hit', field.time);
       if (did === 'miss') continue;
@@ -504,11 +507,12 @@ export class Ghost implements Peer {
     const part = b.how === 'quake' ? 'leg' : b.how !== 'burn' && field.random() < SPECIES[being.kind].shell ? 'shell' : b.part ?? pick(field.random, PARTS[being.kind] ??= partsOf(being));
     const known = b.from ? mind.tracks.get(b.from.badge.id) : null;
     const dodged = b.how === 'body' && b.from !== null && b.from.weapon !== 'aimed' && !!known && known.sure > 0.5 && this.stun <= 0 && !this.captor && !mind.asleep && field.random() < slip(being, massOf(being), b.from.bulk, gait(being));
-    const { share, weight } = suffer(being, felt(being, b.hurt, b.how, part, dodged), part, field.random);
+    const { share, weight } = suffer(being, felt(being, b.hurt, b.how, part, dodged), part, field.random, b.edge);
     this.hot = 8;
     this.noise = max(this.noise, 0.6);
     if (this.grip && weight > 0.12) field.release(this);
-    if (part === 'head' && weight > 0.7 && field.random() < 0.3) this.stun = 0.8;
+    if (b.edge === 'crush' && weight > 0.3 && field.random() < 0.55) this.stun = 1.1;
+    else if (part === 'head' && weight > 0.7 && field.random() < 0.3) this.stun = 0.8;
     if (b.from) mind.struck(b.from, share, field.time);
     if (!b.from) being.ache = b.how;
     if (being.life <= 0) this.die(b.from);
@@ -523,7 +527,7 @@ export class Ghost implements Peer {
     being.died = field.time;
     carcass(being);
     for (const item of leftovers(being, field.random)) {
-      const at = item.type === 'soul' ? field.landing(this.x, this.floor()) : { x: this.x + (field.random() * 2 - 1) * 24, y: this.floor() };
+      const at = precious(item) ? field.safePlace(item, this.x, this.floor()) : { x: this.x + (field.random() * 2 - 1) * 24, y: this.floor() };
       const t = field.drop(item, at.x, at.y, 0, 0, being.id);
       t.still = true;
     }

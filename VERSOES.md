@@ -3,6 +3,10 @@
 O que mudou em cada versão publicada, da mais nova para a mais velha. Sem segredos do jogo. O número da versão aparece
 na pausa, num canto (`src/version.ts`). Os textos e commits de antes falam em "patch": o patch 77 é a 3.0, e cada um depois dele soma um (o 91 é a 3.14).
 
+## Versão 5
+
+- **5.0** · Pontas, almas e lendárias. A vila agora dá no castelo e a forja fica sob o trono. Menos materiais pelo caminho. Dá para armar o bote em movimento. Esta versão começa um mundo novo.
+
 ## Versão 4
 
 Daqui em diante, cada atualização nova é um número inteiro (5, 6, 7...), e o que vem depois do ponto é conserto ou ajuste.
