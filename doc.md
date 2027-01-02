@@ -303,7 +303,11 @@ dano de um espeto correndo e a espera entre espetos.
 ### Almas
 
 Cada predador apex, e o rei dos pinguins, deixa ao morrer a sua: uma só de cada, o rosto dele dentro de uma chama da sua
-cor. Ela desce até um lugar alcançável. Com a alma na mão, use o botão de ação. Um golpe interrompe a cena sem gastar a alma. As habilidades se somam e duram até o fim do mundo. Depois da primeira, o quadrado ao lado da bolsa abre a coleção.
+cor. Ela desce até um lugar alcançável. Com a alma na mão, use o botão de ação. Um golpe interrompe a cena sem gastar a alma. A coleção e a escolha sobrevivem à morte até começar outro mundo.
+
+O quadrado ao lado da bolsa abre a coleção. Toque numa alma para acender ou apagar. As três primeiras acendem sozinhas. Com três acesas, apague uma antes de escolher a próxima. A borda colorida e a chama mostram quais estão ativas. As outras ficam em brasa. A frase em inglês dá só o clima.
+
+As setas no rodapé mudam de página. No meio, as três posições mostram a escolha inteira. Dá para apagar uma ali mesmo. Durante uma luta ou perseguição aparecem cadeados. A troca volta alguns segundos depois que a ameaça passa. O reconhecimento dos reis independe da escolha.
 
 ### Bolsa, mão e cinto
 
@@ -605,8 +609,9 @@ pixels. Sala a sala: tabelas/salas.md.
   sala: está num canto sem saída, num nicho da parede, num vão debaixo do chão ou num monte na ponta de um patamar. Os bichos também
   insistem 0,45 s na boca antes de entrar, para não sumirem nela no meio de uma briga ou perseguição.
 - **O mapa de pano** mostra cada sala visitada em miniatura, com o relevo de verdade (`src/world/minis.ts`, feito junto com
-  `places.ts`), as cores e plantas da região e um desenho do que a marca. Com pouco conhecido, as salas aparecem maiores. O jogador é um
+  `places.ts`), as cores e plantas da região e referências do lugar, como o castelo e a forja. A folha não identifica criaturas nem marca territórios de apex. Com pouco conhecido, as salas aparecem maiores. O jogador é um
   ponto vermelho de onde saem outros, clarinhos.
+- No castelo, o piso sobre a corda do portão permite andar por cima e descer apontando para baixo. A decoração deixa a boca livre.
 - **Ninguém some na beira:** na sala do jogador, quem sai passa o corpo aos poucos pela porta, pelo buraco ou pela toca, e quem chega
   entra do mesmo jeito. Para as regras a saída é imediata: quem está saindo só se vê, já não leva nem dá golpe; quem está chegando só
   golpeia depois de inteiro. Não se vê entrar quem chega segurando ou carregando alguém, nem quem só cabe longe da passagem.
@@ -776,6 +781,7 @@ registrado uma vez (`mishap.ts`) e o jogo segue.
 
 - No `localStorage` (`troven.mundo`): o mundo inteiro, com bichos, memórias, salas, forja, contas e diário. Versão do formato em
   `ecology.ts` (`VERSION`); versão nova precisa saber abrir a antiga.
+- Na 5.1 o formato continua na versão 5. No indivíduo, `souls` guarda a coleção e `litSouls` guarda as escolhas. Na primeira leitura de um save sem a seleção, usam-se as três últimas. Uma seleção vazia fica vazia. Os prazos usam o relógio do mundo, inclusive na nuvem.
 - `ERA`, em `saved.ts`, recomeça o mundo de todos uma vez: só a pedido do usuário. O jogo nunca apaga o mundo sozinho.
 
 ### Nuvem
@@ -2672,7 +2678,7 @@ descobriu e quantas matou, além de tempo, mortes, quem o matou, almas, amizades
 - A espera entre golpes acompanha o peso do cabo: 0,7 s no peso 1,0.
 - A resina desmonta a lança comum. A lendária exige âmbar e devolve as duas peças. A arma pronta é maior e dá o dobro do dano de outra do mesmo peso.
 - Cada apex deixa uma alma única e duas peças lendárias. As peças se misturam com outras lendárias. Se ele morrer longe, o que cair espera lá ou alguém leva.
-- O jogador consome as almas e conserva as habilidades até o próximo mundo. Os súditos de um rei reconhecem quem consumiu a alma dele, saúdam e fogem de ameaças sem revidar.
+- O jogador conserva as almas até o próximo mundo e escolhe até três ativas fora de combate. Os súditos de um rei reconhecem quem consumiu a alma dele mesmo quando está apagada, saúdam e fogem de ameaças sem revidar.
 
 ### 16. Todas as criaturas comuns
 
@@ -3567,52 +3573,35 @@ do castelo. Só abre na mão e só mostra por onde você passou.
 - **Montar** pede que o bicho goste muito de quem sobe (mais de 0,6), seja adulto, esteja bem e seja pesado o bastante
   para carregá-lo.
 
-### Planejado, ainda fora do jogo
-
-- **Versão 5, aura que enfraquece:** é do apex `caveira`, e a alma dele dá a mesma aura ao jogador. Por que ele: é a própria
-  morte, mora no cemitério dos gigantes e luta de perto, sem pressa, contra quem fraquejou. A regra está em
-  `FUTURE_UPDATES.md`, sem o nome.
-- **Versão 5, primeira visão:** a alma é do apex `espiral`. Por que ele: muda de lugar num piscar, e quem o ataca primeiro
-  quase sempre acerta o vazio.
-
 ### Heranças da quinta era
 
 Cada par tem uma história gravada em `src/relics.ts`. As duas metades retêm o desenho e a cor de sua origem mesmo em pares mistos. O cabo do relógio solar aparece no alto de `pi5` durante o auge de um eclipse. A ponta surge nas profundezas de `ab6` depois de um abalo de intensidade acima de 0,76. Cada descoberta fica marcada no mundo para nunca voltar.
 
+#### Almas da versão 5.1
+
 | Origem | Gesto e consequência |
 |---|---|
 | zagaia | Arremessar solta uma imagem da arma, que se desfaz sem virar item. |
-| skraev | Acertar desacelera o mundo. |
-| caveira | A intenção agressiva perto do portador pesa nos passos e torna o agressor vulnerável. |
-| espiral | O primeiro contato ofensivo de cada luta atravessa o corpo. |
-| coral | Uma braçada repele quem nada ao redor. |
-| mato | Agachar atrai objetos soltos pelo chão. |
-| cebola | Pular durante o atordoamento descarta uma camada e espalha goma em todas as direções. |
-| fardo | A voz traz de volta a própria lança caída se as mãos estão livres. |
-| colosso | Um pouso pesado vira uma onda de choque. |
-| semrosto | Abaixar sem atacar apaga a presença. |
-| fenix | Um golpe fatal vira uma explosão de brasas e o corpo renasce. |
-| ursorei | O bote lança uma frente de gelo. |
-| alfa | O chamado abre um leque de fogo. |
-| leviata | Nadar permite mergulhar sem respirar e se impulsionar com o direcional. |
-| verme | O deslize abre caminho com um golpe à frente. |
-| torre | Abaixar devolve projéteis ao atirador. |
-| eclipse | Saltar da parede solta luas em todas as direções. |
+| skraev | Acertar desacelera o mundo. A mão se recupera depressa durante a dilatação. |
+| caveira | A intenção agressiva perto do portador pesa nos passos e torna o agressor vulnerável. O apex faz o mesmo. |
+| espiral | O primeiro contato ofensivo de cada luta atravessa o corpo. A ponta guarda a força prevista e a devolve no próximo acerto. |
+| coral | A ponta semeia coral. O movimento ou o começo de uma agressão rompe o recife, prende e fere por dentro. Na água basta andar menos. |
+| mato | Guardar a lança nas costas atrai objetos. Raízes arrastam e imobilizam um perseguidor. |
+| cebola | Saltar preso ou atordoado descarta uma pele, devolve a pancada e abre uma janela de fuga sem dano. |
+| fardo | A própria lança caída volta sozinha para a mão livre. No caminho de volta atinge um perseguidor sem criar item. |
+| colosso | Cair sobre o adversário o esmaga e devolve o corpo para o alto. Dá para saltar de um para outro. |
+| semrosto | Abaixar sem atacar apaga a presença. O primeiro golpe ao sair da camuflagem embosca a vítima e deixa um vulto intocável. |
+| fenix | Uma vez entre dois amanheceres, um golpe fatal vira brasas e vida cheia. Ataque e velocidade aumentam por 12 segundos e decaem nos três finais. A chama vira cinza até o amanhecer sazonal. Trocar, morrer e recarregar não adiantam. Fogo, fome, frio e afogamento continuam fatais. |
+| ursorei | Bote de frente ou mira para cima fora do chão, com o pulo solto, congela o adversário à frente. |
+| alfa | Sustentar a mira sobre um agressor sopra fogo e derrete os disparos dele na linha do sopro. |
+| leviata | Nadar permite mergulhar sem respirar e se impulsionar. Recuar no aviso de um ataque inverte a corrente e arremessa o atacante para longe. |
+| verme | Deslizar ou mergulhar em velocidade passa por ataques e abre caminho através da guarda adversária. |
+| torre | Firmar-se parado sem atacar devolve projéteis e rebate o corpo a corpo. |
+| eclipse | Um ataque que passa no vazio deixa uma sombra. No fim do golpe ela rouba a vida do agressor para curar o pinguim. |
 | penguin | Bater as asas em pleno ar permite continuar voando. |
-| nocego | A voz revela presenças mesmo atrás da pedra. |
+| nocego | A voz revela presenças atrás da pedra. Enquanto o eco as marca, a lança encontra o ponto fraco e interrompe o ataque. |
 
-#### Para a versão 5.1
-
-- **Repetem a mesma ideia, um ataque em volta:** coral, cebola, colosso, ursorei, alfa, verme e eclipse. No máximo uma fica assim.
-- **Gestos que se atropelam:** na voz, nocego, alfa e fardo; ao abaixar, torre, mato e semrosto. A voz do alfa solta fogo também ao
-  cumprimentar um amigo.
-- **Boas, não mexer na ideia:** leviata, semrosto, torre, fardo, nocego, penguin e mato, só nos gestos que se chocam.
-- **fenix:** o usuário conhece esta e decidiu: uma vez por dia do mundo, com bônus ao renascer.
-- **Nível de cada uma na 5.0, pela leitura do código (falta medir em luta):**
-  - *No alto, são a régua:* skraev, caveira, zagaia, penguin e fenix.
-  - *No meio, sobem um pouco:* espiral, torre, semrosto, alfa, ursorei, eclipse e colosso.
-  - *Embaixo, sobem muito:* coral e leviata, que só servem na água; cebola, que só serve a quem está atordoado ou preso;
-    fardo, mato, nocego e verme, úteis mas sem peso numa luta.
+A explosão da Fênix é a única em todas as direções. O gesto de chamar não dispara ataque. As defesas se resolvem por prioridade no contato. A visão não é consumida se outra defesa já resolveu o golpe.
 
 ---
 

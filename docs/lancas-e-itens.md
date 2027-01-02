@@ -31,7 +31,11 @@ dano de um espeto correndo e a espera entre espetos.
 ## Almas
 
 Cada predador apex, e o rei dos pinguins, deixa ao morrer a sua: uma só de cada, o rosto dele dentro de uma chama da sua
-cor. Ela desce até um lugar alcançável. Com a alma na mão, use o botão de ação. Um golpe interrompe a cena sem gastar a alma. As habilidades se somam e duram até o fim do mundo. Depois da primeira, o quadrado ao lado da bolsa abre a coleção.
+cor. Ela desce até um lugar alcançável. Com a alma na mão, use o botão de ação. Um golpe interrompe a cena sem gastar a alma. A coleção e a escolha sobrevivem à morte até começar outro mundo.
+
+O quadrado ao lado da bolsa abre a coleção. Toque numa alma para acender ou apagar. As três primeiras acendem sozinhas. Com três acesas, apague uma antes de escolher a próxima. A borda colorida e a chama mostram quais estão ativas. As outras ficam em brasa. A frase em inglês dá só o clima.
+
+As setas no rodapé mudam de página. No meio, as três posições mostram a escolha inteira. Dá para apagar uma ali mesmo. Durante uma luta ou perseguição aparecem cadeados. A troca volta alguns segundos depois que a ameaça passa. O reconhecimento dos reis independe da escolha.
 
 ## Bolsa, mão e cinto
 

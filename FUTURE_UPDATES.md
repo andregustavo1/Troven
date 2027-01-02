@@ -6,12 +6,11 @@ e no `VERSOES.md`. Quando uma versão for publicada, ela sai daqui e vira uma se
 Em cada assunto, **Decidido** é do usuário. **Nosso** é detalhe ou sugestão nossa: pode mudar, e ele pode recusar.
 Este arquivo não tem segredos: o que o usuário quer descobrir jogando fica só nas páginas de segredos.
 
-O jogo está na **5.0**. Cada atualização nova é um número inteiro (5, 6, 7...); conserto e ajuste somam depois do ponto (4.5, 5.1, 5.2...).
+O jogo está na **5.1**. Cada atualização nova é um número inteiro (5, 6, 7...); conserto e ajuste somam depois do ponto (4.5, 5.1, 5.2...).
 
 | Versão | Atualização | Situação |
 |---|---|---|
 | **4.x** | [O que ficou para trás](#4x-o-que-ficou-para-trás) | defeitos, polimento e perguntas em aberto, entre uma versão e outra |
-| **5.1** | [Almas que surpreendem](#51-almas-que-surpreendem) | **pronta para fazer**; não recomeça o mundo |
 | **6** | [Exploração: karma e mundo mais vivo](#6-karma-e-mundo-mais-vivo) | planejada |
 | **7** | [Exploração: caçadas e apex](#7-caçadas-e-apex) | planejada |
 | **8** | [Exploração: segredos, trocas, lanternas vivas e o esquadrão negro](#8-segredos-trocas-e-lanternas-vivas) | regras fechadas; lugares e soluções ficam por conta do agente |
@@ -58,57 +57,6 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 ## Para o usuário decidir
 - [ ] O jeito e a velocidade do sem-rosto curvado, antes de levar aos outros gigantes, na versão 10. **Ele pediu para ser lembrado disto.**
 - [ ] As sugestões marcadas como **Nosso** nas atualizações acima.
-
----
-
-# 5.1 Almas que surpreendem
-
-- [ ] Refazer as habilidades que se repetem
-- [ ] Resolver os gestos que se atropelam
-- [ ] Três almas ativas por vez
-- [ ] Nivelar todas as almas, sempre para cima
-- [ ] A alma da Fênix: renascer uma vez por dia
-
-**Decidido**
-- **Refazer as habilidades de alma que se repetem** e **resolver o problema dos gestos**.
-- **No máximo três almas ativas ao mesmo tempo.** Substitui a decisão anterior, de que se somavam sem limite. O jogador junta quantas quiser e escolhe as três.
-- **Todas as almas no mesmo nível, sempre nivelando para cima.** Nenhuma é enfraquecida para se igualar: as mais fracas é que sobem. Quem julga se estão niveladas é o agente. Assim nenhuma fica esquecida por haver só três lugares.
-- **Toda alma é forte no combate**, sem exceção. Senão, as de exploração ou de fuga perdem para as de poder bruto.
-- **A alma da Fênix** (esta o usuário conhece): continua renascendo de um golpe mortal, com a explosão de brasas, mas **uma vez por dia do mundo**. Ao renascer, ganha por um tempo **bônus de ataque e de velocidade**.
-- Continua valendo o pedido da 5.0: fora da caixa, divertidas, **sem limites, OP cada uma de um jeito diferente**, nada genérico. E o usuário não pode saber quais são.
-
-**O que se viu na 5.0** (*nosso*, lendo o código)
-- Cerca de metade das inventadas é a mesma ideia: um movimento comum que solta um ataque em volta (`fan` e `wave`, em `src/life/gifts.ts`). Quais, em `docs/segredos.md`.
-- Várias disparam no mesmo gesto. Com muitas almas, um movimento simples solta tudo junto.
-- Uma ataca num gesto que também se usa em paz, e pode ferir um amigo.
-
-**Nosso**
-- **No máximo uma habilidade pode ser um ataque em volta.** As outras mudam de ideia, e não só de desenho: mexer no lugar, no tempo, no peso, no corpo, no que os bichos percebem ou acreditam, em quem briga com quem.
-- Para cada uma, três ideias, e fica a que mais muda o que o jogador faz. Duas que se descrevem com a mesma frase não servem.
-- **Escolher as três** no quadrado das almas: um toque acende ou apaga. As ativas queimam em cores, e as outras ficam em brasa. Com três acesas, acender outra pede apagar uma antes. Sem palavras nem números.
-- **Trocar só fora de luta**, enquanto não existe o sono. Na versão 6, passa a ser só na manhã, no abrigo. A escolha fica guardada e sobrevive à morte.
-- As três primeiras acendem sozinhas ao serem consumidas; da quarta em diante, chegam apagadas. Num mundo da 5.0 com mais de três, ficam acesas as três últimas.
-- **Fênix:** renasce com a vida cheia, e por uns 12 segundos bate mais forte e anda mais rápido, com o corpo em brasa. O pulo mantém a altura, e a lança, o alcance. Some aos poucos, com as brasas.
-  - **Volta a acender ao amanhecer.** Apagada, a chama dela no quadrado das almas mostra só cinzas. Trocar de alma, morrer ou fechar o app não a reacende: a hora fica guardada com o mundo.
-  - Dormir até de manhã (versão 6) também a reacende.
-  - Quando a incapacitação chegar (versão 8), ela age no golpe que o derrubaria, antes de ele cair. Renascer não custa karma.
-  - Fome, frio, fogo e afogamento continuam matando de verdade.
-- **Virar rei não ocupa lugar:** o respeito dos súditos vem de ter consumido a alma, mesmo apagada. Só a habilidade precisa estar ativa.
-- **Lugar da alma de deus** (versão 9): é um à parte, fora destes três. O quadrado das almas já deve nascer com espaço para ele, sem mostrá-lo nem dar pista.
-- **Mesmo com três, cada habilidade tem o seu momento:** um gesto ou situação que não é o de nenhuma outra, sem botão novo.
-- **O gesto de paz fica em paz:** chamar, cumprimentar, agachar e dar comida nunca ferem nem assustam ninguém.
-- Nenhuma fere amigo, montaria ou súdito sem querer.
-- **Como nivelar:**
-  - A régua é a alma mais forte de hoje. As outras sobem até que escolher três **doa**.
-  - Julgar cada uma por cinco perguntas: quantas vezes por dia serve? Serve em qualquer lugar, ou só na água, no ar ou contra certo bicho? **Muda o resultado de uma luta contra um apex? Se não, não passa.** Serve fora de luta também? Dá vontade de usar?
-  - **Forte de um jeito diferente, e não com o mesmo número.** Todas ganham lutas, cada uma por um caminho: bater, controlar, enganar, mover-se, defender-se, virar o lugar ou os bichos contra o inimigo. O uso fora de luta é um extra. Quem hoje só serve num lugar ou numa situação rara passa a valer em **qualquer luta**, em terra, na água e no ar, e é ainda melhor no seu lugar.
-  - Subir é ampliar a ideia, com mais situações e consequências, e não só aumentar dano ou duração.
-  - Medir com lutas simuladas contra todos os apex, cada alma sozinha e em trios. **Nenhuma pode estar em quase todos os melhores trios, nem ficar fora de todos.**
-  - Se um trio deixar o jogo sem perigo, não se enfraquece a alma: sobe o desafio, no cérebro dos apex (versão 7). Avisar o usuário.
-  - A Fênix de uma vez por dia é decisão dele, e não conta como enfraquecer. Ela também sobe, se ficar para trás.
-  - Alma nova, de qualquer versão, já nasce nesse nível.
-- As quatro que o usuário criou e as boas não mudam de ideia, mas podem ficar mais fortes. Quem já consumiu uma alma refeita passa a ter a habilidade nova.
-- Testes: cada uma sozinha e em trios; nunca quatro ativas; a Fênix salva uma vez, e a segunda morte do mesmo dia é de verdade, mesmo depois de trocar de alma ou reabrir o jogo; apagada não faz nada; não troca em luta; nenhum par no mesmo gesto; gestos de paz com todas as almas não causam dano.
 
 ---
 

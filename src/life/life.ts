@@ -28,6 +28,7 @@ export interface Life {
   readonly badge: Badge;
   /** A coroa que este indivíduo reconhece à vista. */
   rules?(kind: Kind): boolean;
+  spare?(target: Life): boolean;
   landedShot?(target: Life): void;
   /** O meio do corpo. */
   readonly x: number;

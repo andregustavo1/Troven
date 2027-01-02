@@ -101,6 +101,11 @@ export interface Being {
   spear: Lance | null;
   /** Faz parte do indivíduo, não do que ele solta ao morrer. */
   souls?: Kind[];
+  /** Ausente só nas partidas da 5.0. Uma lista vazia é uma escolha. */
+  litSouls?: Kind[];
+  ashes?: number;
+  blazeUntil?: number;
+  clashUntil?: number;
   weakness?: number;
   foe?: number;
   fightingUntil?: number;
@@ -192,6 +197,10 @@ export function wound(b: Being, part: Part, damage: number, cut = 1): Harm | nul
 }
 
 const STRANGER: Readonly<Bond> = { like: 0, fear: 0, warned: 0, seen: 0, over: 0 };
+/** A ausência da seleção identifica o save anterior à 5.1. */
+export function lit(b: Being): readonly Kind[] {
+  return b.litSouls ?? (b.souls && b.souls.length > 3 ? b.souls.slice(-3) : b.souls) ?? [];
+}
 export const bondOf = (b: Being, id: number): Readonly<Bond> => b.bonds.get(id) ?? STRANGER;
 /** Muda o que ele sente por alguém. Quem é tolerante esquece mais; o rancoroso guarda. */
 export function feel(b: Being, id: number, { like = 0, fear = 0, warned = 0, over = 0 }: Partial<Bond>, now = 0): Bond {

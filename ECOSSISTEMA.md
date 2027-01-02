@@ -384,7 +384,7 @@ descobriu e quantas matou, além de tempo, mortes, quem o matou, almas, amizades
 - A espera entre golpes acompanha o peso do cabo: 0,7 s no peso 1,0.
 - A resina desmonta a lança comum. A lendária exige âmbar e devolve as duas peças. A arma pronta é maior e dá o dobro do dano de outra do mesmo peso.
 - Cada apex deixa uma alma única e duas peças lendárias. As peças se misturam com outras lendárias. Se ele morrer longe, o que cair espera lá ou alguém leva.
-- O jogador consome as almas e conserva as habilidades até o próximo mundo. Os súditos de um rei reconhecem quem consumiu a alma dele, saúdam e fogem de ameaças sem revidar.
+- O jogador conserva as almas até o próximo mundo e escolhe até três ativas fora de combate. Os súditos de um rei reconhecem quem consumiu a alma dele mesmo quando está apagada, saúdam e fogem de ameaças sem revidar.
 
 ## 16. Todas as criaturas comuns
 

@@ -610,6 +610,8 @@ export function decorate(p: Painter, own?: readonly Item[], light?: Draw) {
   for (const h of site.hollows) used.push({ x0: h.x - 46, x1: h.x + 46, y: h.y });
   for (const [, m] of site.marks) used.push({ x0: m.x - m.wide / 2 - 4, x1: m.x + m.wide / 2 + 4, y: m.y });
   for (const v of land.vines) used.push({ x0: v.x - 5, x1: v.x + 5, y: v.y1 });
+  // Manter livre também a boca superior das cordas do castelo.
+  if (plan.id === 'ca1' || plan.id === 'ca2') for (const v of land.vines) used.push({ x0: v.x - 10, x1: v.x + 10, y: v.y0 });
   const taken = (x: number, y: number, w: number) => used.some((u) => (u.y < 0 || Math.abs(u.y - y) < 40) && u.x1 > x - w / 2 && u.x0 < x + w / 2);
 
   if (!p.outside || p.bricked) interior(p, r, taken, light);

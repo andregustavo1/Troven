@@ -43,8 +43,9 @@ pixels. Sala a sala: [tabelas/salas.md](tabelas/salas.md).
   sala: está num canto sem saída, num nicho da parede, num vão debaixo do chão ou num monte na ponta de um patamar. Os bichos também
   insistem 0,45 s na boca antes de entrar, para não sumirem nela no meio de uma briga ou perseguição.
 - **O mapa de pano** mostra cada sala visitada em miniatura, com o relevo de verdade (`src/world/minis.ts`, feito junto com
-  `places.ts`), as cores e plantas da região e um desenho do que a marca. Com pouco conhecido, as salas aparecem maiores. O jogador é um
+  `places.ts`), as cores e plantas da região e referências do lugar, como o castelo e a forja. A folha não identifica criaturas nem marca territórios de apex. Com pouco conhecido, as salas aparecem maiores. O jogador é um
   ponto vermelho de onde saem outros, clarinhos.
+- No castelo, o piso sobre a corda do portão permite andar por cima e descer apontando para baixo. A decoração deixa a boca livre.
 - **Ninguém some na beira:** na sala do jogador, quem sai passa o corpo aos poucos pela porta, pelo buraco ou pela toca, e quem chega
   entra do mesmo jeito. Para as regras a saída é imediata: quem está saindo só se vê, já não leva nem dá golpe; quem está chegando só
   golpeia depois de inteiro. Não se vê entrar quem chega segurando ou carregando alguém, nem quem só cabe longe da passagem.
