@@ -11,6 +11,7 @@ O jogo está na **5.0**. Cada atualização nova é um número inteiro (5, 6, 7.
 | Versão | Atualização | Situação |
 |---|---|---|
 | **4.x** | [O que ficou para trás](#4x-o-que-ficou-para-trás) | defeitos, polimento e perguntas em aberto, entre uma versão e outra |
+| **5.1** | [Almas que surpreendem](#51-almas-que-surpreendem) | **pronta para fazer**; não recomeça o mundo |
 | **6** | [Exploração: karma e mundo mais vivo](#6-karma-e-mundo-mais-vivo) | planejada |
 | **7** | [Exploração: caçadas e apex](#7-caçadas-e-apex) | planejada |
 | **8** | [Exploração: segredos, trocas, lanternas vivas e o esquadrão negro](#8-segredos-trocas-e-lanternas-vivas) | regras fechadas; lugares e soluções ficam por conta do agente |
@@ -56,6 +57,31 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 ## Para o usuário decidir
 - [ ] O jeito e a velocidade do sem-rosto curvado, antes de levar aos outros gigantes, na versão 10. **Ele pediu para ser lembrado disto.**
 - [ ] As sugestões marcadas como **Nosso** nas atualizações acima.
+
+---
+
+# 5.1 Almas que surpreendem
+
+- [ ] Refazer as habilidades que se repetem
+- [ ] Resolver os gestos que se atropelam
+
+**Decidido**
+- **Refazer as habilidades de alma que se repetem** e **resolver o problema dos gestos**.
+- Continua valendo o pedido da 5.0: fora da caixa, divertidas, **sem limites, OP cada uma de um jeito diferente**, nada genérico. E o usuário não pode saber quais são.
+
+**O que se viu na 5.0** (*nosso*, lendo o código)
+- Cerca de metade das inventadas é a mesma ideia: um movimento comum que solta um ataque em volta (`fan` e `wave`, em `src/life/gifts.ts`). Quais, em `docs/segredos.md`.
+- Várias disparam no mesmo gesto. Com muitas almas, um movimento simples solta tudo junto.
+- Uma ataca num gesto que também se usa em paz, e pode ferir um amigo.
+
+**Nosso**
+- **No máximo uma habilidade pode ser um ataque em volta.** As outras mudam de ideia, e não só de desenho: mexer no lugar, no tempo, no peso, no corpo, no que os bichos percebem ou acreditam, em quem briga com quem.
+- Para cada uma, três ideias, e fica a que mais muda o que o jogador faz. Duas que se descrevem com a mesma frase não servem.
+- **Cada habilidade tem o seu momento:** um gesto ou situação que não é o de nenhuma outra, sem botão novo. Ter todas as almas nunca solta duas coisas sem o jogador querer.
+- **O gesto de paz fica em paz:** chamar, cumprimentar, agachar e dar comida nunca ferem nem assustam ninguém.
+- Nenhuma fere amigo, montaria ou súdito sem querer.
+- As quatro que o usuário criou e as boas não mudam. Quem já consumiu uma alma refeita passa a ter a habilidade nova.
+- Testes: cada uma sozinha e todas juntas; nenhum par no mesmo gesto; gestos de paz com todas as almas não causam dano.
 
 ---
 

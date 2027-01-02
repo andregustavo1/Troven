@@ -3601,6 +3601,14 @@ Cada par tem uma história gravada em `src/relics.ts`. As duas metades retêm o 
 | penguin | Bater as asas em pleno ar permite continuar voando. |
 | nocego | A voz revela presenças mesmo atrás da pedra. |
 
+#### Para a versão 5.1
+
+- **Repetem a mesma ideia, um ataque em volta:** coral, cebola, colosso, ursorei, alfa, verme e eclipse. No máximo uma fica assim.
+- **Gestos que se atropelam:** na voz, nocego, alfa e fardo; ao abaixar, torre, mato e semrosto. A voz do alfa solta fogo também ao
+  cumprimentar um amigo.
+- **Boas, não mexer na ideia:** leviata, semrosto, torre, fardo, nocego, penguin e mato, só nos gestos que se chocam.
+- **fenix:** o usuário abriu esta e vai julgar.
+
 ---
 
 <a id="docs-tabelas-segredos"></a>
