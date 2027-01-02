@@ -191,7 +191,7 @@ Tudo sai de uma vez, na mesma versão.
 **Nosso**
 - Mudam as duas salas de hoje, a entrada e a forja do último fogo, com o desenho aprovado. Desce-se de dentro do castelo, pela sala do trono. As passagens que ligavam o templo às cavernas de cristal se fecham ou viram outro caminho, sem isolar nenhuma sala.
 - **Vila, castelo e templo viram um lugar só:** a praça da vila dá direto no portão do castelo, por um caminho de chão, curto e largo, sem pulo difícil, água funda nem subida. Um filhote precisa conseguir ir e voltar. Da vila à forja, poucas salas.
-- Conferir por que é difícil hoje: o tamanho das salas entre uma e outra, a altura das passagens e a rota dos pinguins. As salas continuam com a cara aprovada; mudam o lugar delas no mapa e as ligações.
+- *Por que é difícil hoje:* as duas já são vizinhas (`vi1` e `ca1`, em `src/world/atlas.ts`), mas o castelo fica **em cima** da vila. Só se chega subindo, por uma passagem numa sala muito larga. Ficarem lado a lado, na mesma altura, resolve. As salas continuam com a cara aprovada; mudam o lugar delas no mapa e as ligações.
 - O rei passa pela vila na ronda, e chega a tempo quando ela é atacada. O bando se recolhe no castelo quando vê perigo grande.
 - As ligações da vila com as outras regiões continuam, mas quem vem de fora passa antes por uma entrada que os vigias enxergam.
 - **Passo a passo:** primeiro o aviso, no corpo e no "nutt"; depois cercam e empurram para fora; quem insiste ou ataca, eles matam. Nunca caçam quem já está saindo.
