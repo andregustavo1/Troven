@@ -5,11 +5,11 @@ na pausa, num canto (`src/version.ts`). Os textos e commits de antes falam em "p
 
 ## Versão 5
 
-- **5.2** · Diário dos Deuses. O mundo ganha uma crônica ilustrada dia a dia. Uma fita reúne os grandes acontecimentos. A cópia do registro técnico passa para a nuvem. O mundo atual continua.
+- **5.2** · ***The Gods' Diary*** · Diário dos Deuses. O mundo ganha uma crônica ilustrada dia a dia. Uma fita reúne os grandes acontecimentos. A cópia do registro técnico passa para a nuvem. O mundo atual continua.
 
-- **5.1** · Almas que surpreendem. Escolha até três na coleção fora de combate. Gestos separados, habilidades revistas, descida do castelo desimpedida e mapa sem pistas de criaturas. O mundo da 5.0 continua.
+- **5.1** · ***Awakened Souls*** · Almas que surpreendem. Escolha até três na coleção fora de combate. Gestos separados, habilidades revistas, descida do castelo desimpedida e mapa sem pistas de criaturas. O mundo da 5.0 continua.
 
-- **5.0** · Pontas, almas e lendárias. A vila agora dá no castelo e a forja fica sob o trono. Menos materiais pelo caminho. Dá para armar o bote em movimento. Esta versão começa um mundo novo.
+- **5.0** · ***The Forge Update*** · Pontas, almas e lendárias. A vila agora dá no castelo e a forja fica sob o trono. Menos materiais pelo caminho. Dá para armar o bote em movimento. Esta versão começa um mundo novo.
 
 ## Versão 4
 
