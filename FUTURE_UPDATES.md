@@ -64,9 +64,12 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 
 - [ ] Refazer as habilidades que se repetem
 - [ ] Resolver os gestos que se atropelam
+- [ ] Três almas ativas por vez
+- [ ] A alma da Fênix: falta ele decidir
 
 **Decidido**
 - **Refazer as habilidades de alma que se repetem** e **resolver o problema dos gestos**.
+- **No máximo três almas ativas ao mesmo tempo.** Substitui a decisão anterior, de que se somavam sem limite. O jogador junta quantas quiser e escolhe as três.
 - Continua valendo o pedido da 5.0: fora da caixa, divertidas, **sem limites, OP cada uma de um jeito diferente**, nada genérico. E o usuário não pode saber quais são.
 
 **O que se viu na 5.0** (*nosso*, lendo o código)
@@ -77,11 +80,16 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 **Nosso**
 - **No máximo uma habilidade pode ser um ataque em volta.** As outras mudam de ideia, e não só de desenho: mexer no lugar, no tempo, no peso, no corpo, no que os bichos percebem ou acreditam, em quem briga com quem.
 - Para cada uma, três ideias, e fica a que mais muda o que o jogador faz. Duas que se descrevem com a mesma frase não servem.
-- **Cada habilidade tem o seu momento:** um gesto ou situação que não é o de nenhuma outra, sem botão novo. Ter todas as almas nunca solta duas coisas sem o jogador querer.
+- **Escolher as três** no quadrado das almas: um toque acende ou apaga. As ativas queimam em cores, e as outras ficam em brasa. Com três acesas, acender outra pede apagar uma antes. Sem palavras nem números.
+- **Trocar só fora de luta:** assim a escolha importa, e o combate não vira menu. A escolha fica guardada e sobrevive à morte.
+- As três primeiras acendem sozinhas ao serem consumidas; da quarta em diante, chegam apagadas. Num mundo da 5.0 com mais de três, ficam acesas as três últimas.
+- **Virar rei não ocupa lugar:** o respeito dos súditos vem de ter consumido a alma, mesmo apagada. Só a habilidade precisa estar ativa.
+- As almas dos dois deuses (versão 9) também ocupam um dos três lugares, além da regra da barra.
+- **Mesmo com três, cada habilidade tem o seu momento:** um gesto ou situação que não é o de nenhuma outra, sem botão novo.
 - **O gesto de paz fica em paz:** chamar, cumprimentar, agachar e dar comida nunca ferem nem assustam ninguém.
 - Nenhuma fere amigo, montaria ou súdito sem querer.
 - As quatro que o usuário criou e as boas não mudam. Quem já consumiu uma alma refeita passa a ter a habilidade nova.
-- Testes: cada uma sozinha e todas juntas; nenhum par no mesmo gesto; gestos de paz com todas as almas não causam dano.
+- Testes: cada uma sozinha e em trios; nunca quatro ativas; apagada não faz nada; não troca em luta; nenhum par no mesmo gesto; gestos de paz com todas as almas não causam dano.
 
 ---
 
