@@ -112,6 +112,14 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - [ ] Mais bichos que comem fruta
 - [ ] Amizade entre bonecos de neve e slugpenguins
 - [ ] Cenário que reage
+- [ ] Trocar o lugar onde o mundo fica guardado no aparelho (ver abaixo)
+
+## Guardar sem bater no teto
+
+**Nosso**
+- *Medido na 5.0:* um mundo de três dias ocupa 1,1 milhão de caracteres no `localStorage`. O Safari costuma aceitar perto de 5 MB por site, e pode contar dois bytes por letra: nesse caso, já é quase metade. Cheio, o jogo deixa de guardar sem avisar.
+- Antes de o mapa crescer, passar o mundo para o `IndexedDB`, comprimido, com muito mais espaço. O `localStorage` fica só com o que é pequeno.
+- Trazer o mundo antigo sem perda, e conferir a nuvem, o recomeço por `ERA` e fechar o app no meio de uma gravação.
 
 ## Karma (só do jogador)
 
