@@ -1,13 +1,14 @@
 {
   "name": "troven",
   "private": true,
-  "version": "0.1.0",
+  "version": "5.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
-    "test": "vitest run"
+    "test": "node tools/testar.mjs",
+    "test:rapido": "node tools/testar.mjs --rapido"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

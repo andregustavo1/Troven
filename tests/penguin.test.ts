@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { COMBAT, Combat, type CombatControls } from '../src/combat';
 import { Penguin, type Act } from '../src/penguin';
 import { Player, TUNING, touches, type Controls } from '../src/player';
+import { flat } from '../src/terrain';
+import { Slug } from '../src/slug';
 import { SpearView } from '../src/spear';
 
 const DT = 1 / 120;
@@ -10,16 +12,15 @@ const IDLE = { axis: 0, aimX: 0, aimY: 0, jumpPressed: false, jumpHeld: false, a
 type Input = Partial<Controls & CombatControls>;
 
 /** Roda `steps` passos com o pinguim desenhado em cada um; `see` recebe o que saiu na tela. */
-function play(steps: number, input: (n: number) => Input, see: (f: { n: number; spear: SpearView; cells: [number, number][]; player: Player; combat: Combat; hand: { x: number; y: number } | null }) => void) {
+function play(steps: number, input: (n: number) => Input, see: (f: { n: number; spear: SpearView; cells: [number, number][]; player: Player; combat: Combat; hand: { x: number; y: number } | null }) => void, penguin: Penguin | Slug = new Penguin()) {
   const player = new Player();
   const combat = new Combat();
-  const penguin = new Penguin();
   const spear = new SpearView();
   player.x = 200;
   for (let n = 0; n < steps; n++) {
     const controls = { ...IDLE, ...input(n), slow: combat.aiming };
-    for (const event of player.step(DT, controls, 0, 400)) penguin.react(event, player);
-    combat.step(DT, controls, player, 400, []);
+    for (const event of player.step(DT, controls, flat(0, 400))) penguin.react(event, player);
+    combat.step(DT, controls, player, flat(0, 400), []);
     const ahead = player.facing > 0 ? 0 : Math.PI;
     const act: Act | null = combat.stabbing ? { kind: 'stab', angle: combat.stabAngle, power: combat.stabReach / COMBAT.stabReach }
       : combat.aiming ? { kind: 'aim', angle: combat.aim, power: combat.power }
@@ -27,10 +28,17 @@ function play(steps: number, input: (n: number) => Input, see: (f: { n: number; 
     penguin.act = act;
     penguin.update(DT, player);
     spear.update(DT, player, combat, penguin);
-    const cells: [number, number][] = [];
-    const held = spear.held(() => {}, GROUND, player, penguin, combat);
-    penguin.draw((x, y) => cells.push([x, y]), player.x, GROUND + player.y, player, held);
-    see({ n, spear, cells, player, combat, hand: held && held.hand });
+    // O desenho é a parte cara: só sai para quem olha para ele.
+    let drawn: [number, number][] | null = null;
+    const held = () => spear.held(() => {}, GROUND, player, penguin, combat);
+    see({
+      n, spear, player, combat,
+      get cells() {
+        if (!drawn) { const out: [number, number][] = (drawn = []); penguin.draw((x, y) => out.push([x, y]), player.x, GROUND + player.y, player, held()); }
+        return drawn;
+      },
+      get hand() { return held()?.hand ?? null; },
+    });
   }
 }
 
@@ -41,9 +49,9 @@ const SCENES: Record<string, (n: number) => Input> = {
   espeto: (n) => tap(n, 10),
   'espeto para cima': (n) => ({ ...tap(n, 10), aimX: -0.7, aimY: -0.7 }),
   parry: (n) => ({ parryPressed: n === 10 }),
-  'pulo alto': (n) => ({ aimY: -1, jumpPressed: n === 10 }),
-  'pulo alto correndo': (n) => ({ axis: 1, aimX: 0.7, aimY: -0.7, jumpPressed: n === 20 }),
-  impulso: (n) => ({ aimX: 1, jumpPressed: n === 10 }),
+  'pulo cheio': (n) => ({ jumpPressed: n === 10, jumpHeld: n >= 10 }),
+  'pulo curto correndo': (n) => ({ axis: 1, aimX: 1, jumpPressed: n === 20 }),
+  'salto do deslize': (n) => ({ aimX: 0.7, aimY: 0.7, jumpPressed: n === 10 || n === 40 }),
   deslize: (n) => ({ aimX: 0.7, aimY: 0.7, jumpPressed: n === 10 }),
   abaixado: (n) => ({ aimY: 1, jumpPressed: n === 10, jumpHeld: n >= 10 && n < 80 }),
   mirando: (n) => ({ aimX: 0.9, aimY: -0.4, attackPressed: n === 10, attackHeld: n >= 10 }),
@@ -141,5 +149,65 @@ describe('pinguim', () => {
       expect(hand === null).toBe(!combat.armed);
       expect(cells.length).toBeGreaterThan(200);
     });
+  });
+});
+
+describe('slugpenguin', () => {
+  for (const [name, input] of Object.entries(SCENES)) {
+    it(`${name}: inteiro, sem entrar no chão, sem se esticar, com a mão na lança`, () => {
+      play(400, input, ({ cells, player, combat, hand }) => {
+        expect(cells.length).toBeGreaterThan(200);
+        for (const [x, y] of cells) {
+          if (!Number.isInteger(x) || !Number.isInteger(y) || y >= GROUND) throw new Error(`pixel em ${x}, ${y}`);
+          // O rabo e o cachecol arrastam, mas nada se solta do corpo.
+          if (Math.hypot(x - player.x, y - GROUND - player.y + 13) > 44) throw new Error(`solto em ${x}, ${y}`);
+        }
+        expect(combat.armed).toBe(true);
+        expect(Math.hypot(hand!.x, hand!.y + 14)).toBeLessThan(22);
+      }, new Slug());
+    });
+  }
+
+  it('volta a ficar em pé e quieto depois de correr', () => {
+    const tops: number[] = [];
+    play(400, (n) => ({ axis: n < 60 ? 1 : 0 }), ({ n, cells }) => {
+      if (n > 330) tops.push(GROUND - Math.min(...cells.map(([, y]) => y)));
+    }, new Slug());
+    // Em pé tem a altura da área de acerto; só a respiração mexe.
+    expect(Math.min(...tops)).toBeGreaterThanOrEqual(TUNING.height - 1);
+    expect(Math.max(...tops)).toBeLessThanOrEqual(TUNING.height + 1);
+  });
+
+  it('o rabo nunca fica preso na frente do corpo ao virar', () => {
+    for (let first = 5; first <= 100; first += 5) for (const second of [6, 15, 30, 60]) {
+      const slug = new Slug();
+      play(first + second + 160, (n) => ({ axis: n < first ? 1 : n < first + second ? -1 : 0 }), ({ n, player }) => {
+        const nodes = (slug as unknown as { tail: { x: number }[] }).tail;
+        // Parado, ele já passou inteiro para trás, esticado.
+        if (n === first + second + 159) {
+          const behind = nodes.map((t) => (player.x - t.x) * player.facing);
+          behind.forEach((b, i) => expect(b, `${first}/${second}, pedaço ${i}`).toBeGreaterThan(i ? behind[i - 1]! : 2));
+        }
+      }, slug);
+    }
+  }, 20_000);
+
+  it('todo pulo dá o mortal para a frente, parado ou correndo; o do deslize também', () => {
+    for (const side of [1, -1] as const) for (const kind of ['parado', 'correndo', 'deslize']) {
+      const [player, slug] = [new Player(), new Slug()];
+      player.x = 300;
+      player.facing = side;
+      const spins: number[] = [];
+      for (let n = 0; n < 114; n++) {
+        const slide = kind === 'deslize';
+        const go = kind === 'correndo' || slide ? side : 0;
+        const aimY = slide && n < 45 ? 1 : 0;
+        const jumpPressed = n === 40 ? slide : n === 66;
+        for (const e of player.step(DT, { axis: go, aimX: go, aimY, jumpPressed }, flat(0, 600))) slug.react(e, player);
+        slug.update(DT, player);
+        if (n > 72) spins.push(slug.place(player, 0, 0).spin * side);
+      }
+      spins.forEach((s, i) => expect(s, kind).toBeGreaterThan(i ? spins[i - 1]! : 0));
+    }
   });
 });

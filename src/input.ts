@@ -1,11 +1,10 @@
-import type { CombatControls } from './combat';
-import type { Controls } from './player';
+import type { Pad } from './life/hero';
 
 /** Medidas dos controles, em pixels do jogo. */
 export const STICK_RADIUS = 20;
 export const BUTTON_RADIUS = 15;
 /** Distância do centro, em pixels do jogo, a partir da qual o direcional vale. */
-const DEAD_ZONE = 4;
+const DEAD_ZONE = STICK_RADIUS * 0.1;
 
 export interface View {
   width: number;
@@ -15,14 +14,11 @@ export interface View {
   safe: { left: number; right: number; top: number; bottom: number };
 }
 
-/** Raio do botão de trocar de cajado, menor que os outros. */
-export const SWAP_RADIUS = 10;
-
-export type ButtonName = 'jump' | 'attack' | 'parry' | 'swap';
-const BUTTONS: ButtonName[] = ['jump', 'attack', 'parry', 'swap'];
+export type ButtonName = 'jump' | 'attack' | 'parry';
+const BUTTONS: ButtonName[] = ['jump', 'attack', 'parry'];
 
 const KEYS: Record<string, ButtonName | 'left' | 'right' | 'up' | 'down'> = {
-  Space: 'jump', KeyJ: 'attack', KeyF: 'attack', KeyK: 'parry', KeyG: 'parry', KeyI: 'swap', KeyQ: 'swap',
+  Space: 'jump', KeyJ: 'attack', KeyF: 'attack', KeyK: 'parry', KeyG: 'parry',
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
 };
@@ -31,8 +27,6 @@ const KEYS: Record<string, ButtonName | 'left' | 'right' | 'up' | 'down'> = {
 export class Input {
   touch = matchMedia('(pointer: coarse)').matches;
   stick = { active: false, knobX: 0, knobY: 0 };
-  /** Há um cajado nas costas: o botão de troca aparece. */
-  swaps = false;
   private asleep = false;
   private stickId = -1;
   private touches = new Map<number, ButtonName>();
@@ -40,17 +34,22 @@ export class Input {
   private pressed = new Set<ButtonName>();
   private released = new Set<ButtonName>();
 
-  /** `tap` recebe cada toque antes dos controles e devolve se ficou com ele. */
-  constructor(target: HTMLElement, private view: View, tap: (x: number, y: number) => boolean) {
+  /** Quem mais quer os toques e as teclas antes dos controles: a bolsa. Verdadeiro é dele. */
+  tap: ((x: number, y: number, pointer: number) => boolean) | null = null;
+  key: ((code: string) => boolean) | null = null;
+  /** A pausa vem antes de todos, e vale até com ele caído. */
+  menu: { tap(x: number, y: number): boolean; key(code: string): boolean } | null = null;
+
+  constructor(target: HTMLElement, private view: View) {
     target.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       const x = e.clientX / view.scale;
       const y = e.clientY / view.scale;
-      if (e.pointerType !== 'mouse') this.touch = true;
-      if (tap(x, y) || e.pointerType === 'mouse') return;
-      const swap = this.buttonHome('swap');
-      const onSwap = this.swaps && Math.hypot(swap.x - x, swap.y - y) < SWAP_RADIUS + 5;
-      if (x < view.width / 2 && !onSwap) {
+      if (this.menu?.tap(x, y)) return;
+      if (!this.asleep && this.tap?.(x, y, e.pointerId)) return;
+      if (e.pointerType === 'mouse') return;
+      this.touch = true;
+      if (x < view.width / 2) {
         if (this.stickId !== -1) return;
         this.stickId = e.pointerId;
         this.stick.active = true;
@@ -73,6 +72,8 @@ export class Input {
     }
 
     addEventListener('keydown', (e) => {
+      if (!e.repeat && this.menu?.key(e.code)) { e.preventDefault(); return; }
+      if (!e.repeat && !this.asleep && this.key?.(e.code)) { e.preventDefault(); return; }
       const action = KEYS[e.code];
       if (!action) return;
       e.preventDefault();
@@ -128,8 +129,7 @@ export class Input {
     const gap = BUTTON_RADIUS * 2 + 7;
     if (name === 'jump') return { x, y };
     if (name === 'attack') return { x: x - gap, y };
-    if (name === 'parry') return { x: x - gap * 2, y };
-    return { x: x - gap * 2 - BUTTON_RADIUS - SWAP_RADIUS - 6, y };
+    return { x: x - gap * 2, y };
   }
 
   held(name: ButtonName) {
@@ -147,7 +147,7 @@ export class Input {
   }
 
   /** Lê os controles do próximo passo; apertar e soltar são entregues uma única vez. */
-  read(): Controls & CombatControls & { swapPressed: boolean } {
+  read(): Pad {
     const { x: aimX, y: aimY } = this.aim;
     const { knobX, knobY } = this.stick;
     const axis = !this.asleep && Math.hypot(knobX, knobY) >= DEAD_ZONE ? stickAxis(knobX, knobY) : aimX;
@@ -161,7 +161,7 @@ export class Input {
       attackHeld: this.held('attack'),
       attackReleased: this.released.has('attack'),
       parryPressed: this.pressed.has('parry'),
-      swapPressed: this.pressed.has('swap'),
+      parryHeld: this.held('parry'),
     };
     this.pressed.clear();
     this.released.clear();
@@ -178,7 +178,7 @@ export class Input {
       const home = this.buttonHome(name);
       return Math.hypot(home.x - x, home.y - y);
     };
-    return BUTTONS.filter((name) => name !== 'swap' || this.swaps).reduce((a, b) => (distance(b) < distance(a) ? b : a));
+    return BUTTONS.reduce((a, b) => (distance(b) < distance(a) ? b : a));
   }
 
   private drag(x: number, y: number) {
@@ -206,11 +206,9 @@ export class Input {
 
 const isButton = (action: string): action is ButtonName => (BUTTONS as string[]).includes(action);
 
-/**
- * Tudo ou nada: parado perto do centro, velocidade total fora dele. Apontar para cima ou para
- * baixo (o setor de 45 graus) não anda, para dar para mirar sem sair do lugar.
- */
-export function stickAxis(dx: number, dy = 0): -1 | 0 | 1 {
-  if (Math.abs(dx) < DEAD_ZONE || Math.abs(dx) < Math.abs(dy) * Math.tan(Math.PI / 8)) return 0;
-  return dx > 0 ? 1 : -1;
+/** O raio dá o passo. Na diagonal, a borda ainda dá a corrida inteira. */
+export function stickAxis(dx: number, dy = 0): number {
+  const radius = Math.hypot(dx, dy);
+  if (radius <= DEAD_ZONE || Math.abs(dx) < Math.abs(dy) * Math.tan(Math.PI / 8)) return 0;
+  return Math.sign(dx) * Math.min(1, (radius - DEAD_ZONE) / (STICK_RADIUS - DEAD_ZONE));
 }

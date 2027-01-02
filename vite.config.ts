@@ -3,7 +3,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   build: { target: 'es2022' },
-  test: { include: ['tests/**/*.test.ts'] },
+  test: { include: ['tests/**/*.test.ts'], setupFiles: ['tests/setup.ts'], pool: 'threads', maxWorkers: '100%' },
   plugins: [
     VitePWA({
       // Uma versão nova é baixada em segundo plano e vale na próxima abertura;
@@ -13,13 +13,13 @@ export default defineConfig({
       manifest: {
         name: 'Troven',
         short_name: 'Troven',
-        description: 'Duelo 2D em pixel art',
-        lang: 'pt-BR',
+        description: 'A penguin in a living world',
+        lang: 'en',
         start_url: '/',
         display: 'fullscreen',
         orientation: 'landscape',
-        background_color: '#adb1bc',
-        theme_color: '#adb1bc',
+        background_color: '#0d0b14',
+        theme_color: '#0d0b14',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

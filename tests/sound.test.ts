@@ -5,6 +5,9 @@ import { Sound } from '../src/sound';
 class FakeContext {
   static all: FakeContext[] = [];
   static blocked = false;
+  /** O sistema aceitou o último toque como gesto: um dedo só, rápido e parado. */
+  static gesture = false;
+  private unlocked = false;
   state = 'suspended';
   currentTime = 0;
   sampleRate = 48000;
@@ -22,6 +25,9 @@ class FakeContext {
   createBiquadFilter() { return this.node(); }
   resume() {
     if (this.jammed || FakeContext.blocked) return Promise.reject(new Error('travado'));
+    // Cada canal só começa num gesto aceito; depois, religa sozinho.
+    if (!this.unlocked && !FakeContext.gesture) return Promise.reject(new Error('sem gesto'));
+    this.unlocked = true;
     this.state = 'running';
     return Promise.resolve();
   }
@@ -34,7 +40,17 @@ const listeners = new Map<string, (() => void)[]>();
 const listen = (type: string, run: () => void) => listeners.set(type, [...(listeners.get(type) ?? []), run]);
 const fire = (type: string) => listeners.get(type)?.forEach((run) => run());
 /** Um toque de verdade: o iPhone manda os três, nesta ordem. */
-const tap = () => ['pointerdown', 'pointerup', 'touchend'].forEach(fire);
+const touch = (clean: boolean) => {
+  FakeContext.gesture = false;
+  fire('pointerdown');
+  FakeContext.gesture = clean;
+  fire('pointerup');
+  fire('touchend');
+  FakeContext.gesture = false;
+};
+const tap = () => touch(true);
+/** Soltar o direcional: arrasto, demora ou dois dedos não contam como gesto no iPhone. */
+const drag = () => touch(false);
 const page = { hidden: false, addEventListener: listen };
 const last = () => FakeContext.all.at(-1)!;
 let clock = 0;
@@ -49,7 +65,7 @@ beforeEach(() => {
   vi.stubGlobal('OfflineAudioContext', class { decodeAudioData() { return Promise.reject(new Error('sem áudio')); } });
   vi.stubGlobal('document', page);
   vi.stubGlobal('addEventListener', listen);
-  vi.stubGlobal('navigator', {});
+  vi.stubGlobal('navigator', { userActivation: { get isActive() { return FakeContext.gesture; } } });
   vi.stubGlobal('fetch', () => Promise.reject(new Error('sem rede')));
   vi.spyOn(performance, 'now').mockImplementation(() => clock);
   new Sound();
@@ -102,6 +118,24 @@ describe('som depois de uma interrupção', () => {
     clock += 100;
     tap();
     expect([FakeContext.all.length, last().state]).toEqual([2, 'running']);
+  });
+
+  it('soltar o direcional não abre canais à toa, e o toque seguinte liga o som', () => {
+    for (let i = 0; i < 5; i++) { clock += 2000; drag(); }
+    expect([FakeContext.all.length, last().state]).toEqual([1, 'suspended']);
+    clock += 300;
+    tap();
+    expect(last().state).toBe('running');
+  });
+
+  it('de volta ao jogo, soltar o direcional não troca o canal que toca por um bloqueado', () => {
+    tap();
+    page.hidden = true;
+    fire('visibilitychange');
+    page.hidden = false;
+    fire('visibilitychange');
+    for (let i = 0; i < 5; i++) { clock += 2000; last().currentTime += 2; drag(); }
+    expect([FakeContext.all.length, last().state]).toEqual([1, 'running']);
   });
 
   it('diz que toca, mas o relógio parou: troca', () => {

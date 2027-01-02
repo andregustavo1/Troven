@@ -25,7 +25,11 @@ e nivela os arquivos; o nome da pasta que ele espera está entre parênteses.
 - Wolf Monster (`wolfm`): https://opengameart.org/content/wolf-monster-sound
 - Deep monster roar (`mroar`): https://opengameart.org/content/cc0-deep-monster-roar
 
-Vozes dos chefes, cajados e som ambiente (cada um em `new/<fim do endereço>`):
+Os sons de fundo (`ambient-*.mp3`) são os do jogo de antes, com nome novo; a receita deles (`BEDS`) está em `tools/sfx.py`,
+no commit `301684a`. Vozes dos bichos e sons do mundo novo usam, além dos packs acima, `rumble`, `flap`, `mroar`, `bell`,
+`icespells`, `bones`, `peacock` e `crowcaw`, da lista abaixo.
+
+Packs do som ambiente e das vozes (na receita antiga, cada um em `new/<fim do endereço>`):
 
 - Sea and river wave sounds: https://opengameart.org/content/sea-and-river-wave-sounds
 - Fireplace Sound Loop: https://opengameart.org/content/fireplace-sound-loop

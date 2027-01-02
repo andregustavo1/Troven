@@ -1,155 +1,111 @@
-import { BUTTON_RADIUS, STICK_RADIUS, SWAP_RADIUS, type Input } from './input';
+import { BUTTON_RADIUS, STICK_RADIUS, type ButtonName, type Input } from './input';
+import type { Verb } from './life/hero';
 import type { JumpKind } from './player';
+import { DEEP, PALE, type Contrast } from './contrast';
 
 /** O botão de pulo mostra o pulo que sairia com o direcional na posição atual. */
 const JUMP_ICONS: Record<JumpKind, string[]> = {
   jump: ['.....#.....', '....###....', '...#####...', '..#######..', '.#########.', '###########'],
-  highJump: [
-    '.....#.....', '....###....', '...#####...', '..#######..', '.#########.', '...........',
-    '.....#.....', '....###....', '...#####...', '..#######..', '.#########.',
-  ],
   duck: ['.#########.', '..#######..', '...#####...', '....###....', '.....#.....', '...........', '.#########.'],
   slide: [
     '##.........', '###......#.', '.###....##.', '..###..###.', '...###.###.', '....######.', '.....#####.', '....######.', '...........', '###########',
   ],
-  dashJump: [
-    '.....#.....', '.....##....', '##.#.###...', '.....####..', '###.######.', '.....####..', '##.#.###...', '.....##....', '.....#.....',
+  // Os dois saltos longos: um arco para a frente; o do deslize sai de uma linha rasteira.
+  pounce: [
+    '...####....', '.##....##..', '#........#.', '#......#.##', '........###', '.......####',
+  ],
+  slideJump: [
+    '...####....', '.##....##..', '#........#.', '#......#.##', '........###', '.......####', '...........', '######.....',
   ],
 };
 
-type MainButton = 'jump' | 'attack' | 'parry';
-/** Duas setas em sentidos opostos. */
-const SWAP_ICON = ['.......#..', '.......##.', '##########', '.......##.', '..#....#..', '.##.......', '##########', '.##.......', '..#.......'];
-
-const ICONS: Record<Exclude<MainButton, 'jump'>, string[]> = {
-  attack: [
+/** O botão de ação mostra o que faria agora. */
+const VERBS: Record<Verb, string[]> = {
+  stab: [
     '.......####', '........###', '.......####', '......##.##', '.....##...#', '....##.....', '...##......', '..##.......',
     '.##........', '##.........',
   ],
-  // A lança girando entre duas setas, como no parry.
-  parry: [
-    '......#..........',
-    '......##.........',
-    '...######........',
-    '..##..##...###...',
-    '.##...#...####...',
-    '.#........###....',
-    '.#.......###.....',
-    '.#......##.....#.',
-    '.#.....##......#.',
-    '.#....##.......#.',
-    '.....##........#.',
-    '....##.........#.',
-    '...##.....#...##.',
-    '...#.....##..##..',
-    '........######...',
-    '.........##......',
-    '..........#......',
-  ],
+  // Uma mão aberta, de cima para baixo.
+  take: ['...#.#.....', '.#.#.#.#...', '.#.#.#.#...', '.#.#.#.#...', '.#######.#.', '.########.#', '.#########.', '..#######..', '...#####...', '...#####...'],
+  // Uma fruta mordida.
+  absorb: ['.....#.....','....##.....','...###..#..','..####.##..','..#######..','..##...##..','..##.#.##..','...#####...','....###....'],
+  eat: ['......##...', '.....#.....', '..###.##...', '.######..#.', '######.....', '######.....', '#######..#.', '#########..', '.#######...', '..##.##....'],
+  // Uma coisa passando de uma mão para outra.
+  give: ['....###....', '...#####...', '...#####...', '....###....', '...........', '#.........#', '##..###..##', '.#########.', '..#######..', '....###....'],
+  // A mão fechada em volta de alguma coisa.
+  hold: ['...........', '...#.#.#...', '..#######..', '.#########.', '.###.#.####', '.#########.', '..#######..', '..#######..', '...#####...', '...#####...'],
+  forge: ['.....#.....', '....##.....', '....###....', '..#.####...', '..######.#.', '.#######.#.', '.##.######.', '.##..##.##.', '..##....##.', '...######..'],
+  // Um pano dobrado em três, com um caminho.
+  map: ['.##.....##.', '#..##.##..#', '#....#....#', '#.#..#..#.#', '#..#.#.#..#', '#...#.#...#', '#....#....#', '#..#.#....#', '#.##.##...#', '##.....####'],
+  // Um bicho de costas largas, com alguém em cima.
+  ride: ['....##.....', '....##.....', '...####....', '....##..##.', '........###', '.#########.', '##########.', '#.#######..', '..#.#..#.#.', '..#.#..#.#.'],
+  // A voz: um bico e as ondas.
+  voice: ['.........#.', '......#...#', '##.....#..#', '#####..#..#', '#######.#.#', '#####..#..#', '##.....#..#', '......#...#', '.........#.'],
 };
 
-const SKULL = [
-  '..WWWWWWW..', '.WWWWWWWWW.', '.WWWWWWWWG.', '.W..WWW..G.', '.W..WWW..G.', '.WWWW.WWWG.', '..GWWWWWG..', '...W.W.W...', '...G.G.G...',
-].map((row) => row.slice(1, -1));
-/** Algarismos gordinhos, com traço de dois pontos. */
-const DIGITS = [
-  ['.####.', '##..##', '##..##', '##..##', '##..##', '##..##', '.####.'],
-  ['.##.', '###.', '.##.', '.##.', '.##.', '.##.', '####'],
-  ['.####.', '##..##', '....##', '...##.', '..##..', '.##...', '######'],
-  ['.####.', '##..##', '....##', '..###.', '....##', '##..##', '.####.'],
-  ['...##.', '..###.', '.####.', '##.##.', '######', '...##.', '...##.'],
-  ['######', '##....', '#####.', '....##', '....##', '##..##', '.####.'],
-  ['.####.', '##....', '#####.', '##..##', '##..##', '##..##', '.####.'],
-  ['######', '....##', '...##.', '...##.', '..##..', '..##..', '..##..'],
-  ['.####.', '##..##', '##..##', '.####.', '##..##', '##..##', '.####.'],
-  ['.####.', '##..##', '##..##', '.#####', '....##', '....##', '.####.'],
-];
-
-const digits = (count: number) => [...String(count)].map((d) => DIGITS[Number(d)]!);
-
-type Mark = 'skull' | 'dash';
-const DASH = ['####', '####'];
-const markRows = (part: Mark | number) => (part === 'skull' ? [SKULL] : part === 'dash' ? [DASH] : digits(part));
-
-/** Largura de uma contagem: partes separadas por 4 pixels. */
-export const tallyWidth = (parts: (Mark | number)[]) =>
-  parts.reduce<number>((sum, part) => sum + 3 + markRows(part).reduce((w, rows) => w + rows[0]!.length + 1, 0), -4);
-
-/** Caveira, traço e números em fila, a partir de `x`, com o meio em `y`. */
-export function drawTally(ctx: CanvasRenderingContext2D, parts: (Mark | number)[], x: number, y: number) {
-  for (const part of parts) {
-    for (const rows of markRows(part)) {
-      const top = y - Math.floor(rows.length / 2);
-      rows.forEach((row, dy) => [...row].forEach((c, dx) => {
-        if (c === '.') return;
-        ctx.fillStyle = c === 'G' ? '#c9cddb' : '#f6f4ef';
-        ctx.fillRect(x + dx, top + dy, 1, 1);
-      }));
-      x += rows[0]!.length + 1;
-    }
-    x += 3;
-  }
-}
+const ICONS: Record<'away' | 'stow', string[]> = {
+  // Trazer a lança das costas: ela em pé e uma seta para a frente.
+  stow: ['.#.........', '###........', '###........', '.#.....#...', '.#.....##..', '.#..######.', '.#.....##..', '.#.....#...', '.#.........', '.#.........', '.#.........'],
+  // Guardar ou largar o que está na mão: a lança em pé e uma seta para trás.
+  away: ['.........#.', '........###', '........###', '...#.....#.', '..##.....#.', '.######..#.', '..##.....#.', '...#.....#.', '.........#.', '.........#.', '.........#.'],
+};
 
 export interface HudState {
   jump: JumpKind;
-  /** Quartos de volta do ícone do parry, que gira junto com a lança. */
-  parryTurn: number;
-  /** Lado do pulo com impulso. */
+  /** Lado para onde ele sai. */
   jumpSide: 1 | -1;
   /** Quanto cada botão está carregado, de 0 a 1. */
-  fill: Record<MainButton, number>;
+  fill: Record<ButtonName, number>;
   /** Botões que agora não fariam nada ficam apagados. */
-  ready: Record<MainButton, boolean>;
-  /** Dá para trocar de cajado agora. */
-  swap: boolean;
-  /** A troca pegaria o outro cajado do chão: o botão chama a atenção. */
-  swapPicks: boolean;
-  /** A lança está ao alcance: o botão de ataque chama a atenção. */
+  ready: Record<ButtonName, boolean>;
+  /** O que o botão de ação faria. */
+  verb: Verb;
+  /** Há alguma coisa ao alcance: o botão de ação chama a atenção. */
   pickup: boolean;
+  /** Sem lança na mão: o botão secundário a traz das costas. */
+  stowed: boolean;
+  /** Há alguém para agarrar, ou já agarrado: o botão secundário mostra a mão. */
+  grasp: boolean;
+  /** Com o mapa aberto, só o botão de ação aparece, por cima dele. */
+  lone: boolean;
 }
 
 /** Força de tudo o que está apagado enquanto o jogador está caído. */
 const OFF = 0.12;
 
 /** Controles de toque, desenhados na mesma grade de pixels do jogo. */
-export function drawHud(ctx: CanvasRenderingContext2D, input: Input, state: HudState) {
+export function drawHud(ctx: CanvasRenderingContext2D, input: Input, state: HudState, contrast: Contrast) {
   if (!input.touch) return;
   const { off } = input;
   const stick = off ? { active: false, knobX: 0, knobY: 0 } : input.stick;
   const base = input.stickHome;
-  ctx.globalAlpha = off ? OFF : stick.active ? 0.75 : 0.4;
-  disc(ctx, base.x, base.y, STICK_RADIUS, '#8d8aa3', 1);
-  disc(ctx, base.x + stick.knobX, base.y + stick.knobY, 8, '#f6f4ef');
+  if (!state.lone) {
+    const dark = contrast.dark('stick', base.x, base.y, STICK_RADIUS);
+    ctx.globalAlpha = off ? OFF : (stick.active ? 0.75 : 0.4) + (dark ? 0.1 : 0);
+    disc(ctx, base.x, base.y, STICK_RADIUS, dark ? '#55505f' : '#8d8aa3', 1);
+    disc(ctx, base.x + stick.knobX, base.y + stick.knobY, 8, dark ? DEEP : PALE);
+  }
 
   for (const name of ['jump', 'attack', 'parry'] as const) {
+    if (state.lone && name !== 'attack') continue;
     const { x, y } = input.buttonHome(name);
+    const dark = contrast.dark(name, x, y, BUTTON_RADIUS);
+    const [ink, under] = dark ? [DEEP, PALE] : [PALE, '#1f1626'];
     const held = input.held(name);
     const fill = state.fill[name];
     const bright = name === 'attack' && state.pickup;
-    ctx.globalAlpha = off ? OFF : held || bright ? 0.9 : state.ready[name] ? 0.45 : 0.18;
-    disc(ctx, x, y, BUTTON_RADIUS, '#f6f4ef', 1);
-    if (held) disc(ctx, x, y, Math.round(9 + (BUTTON_RADIUS - 9) * fill), fill < 1 ? '#c9cddb' : '#f6f4ef');
-    icon(ctx, name === 'jump' ? JUMP_ICONS[state.jump] : ICONS[name], x, y, held ? '#1f1626' : '#f6f4ef', name === 'jump' && state.jumpSide < 0, name === 'parry' ? state.parryTurn : 0);
-  }
-  if (input.swaps) {
-    const { x, y } = input.buttonHome('swap');
-    const held = input.held('swap');
-    ctx.globalAlpha = off ? OFF : held || (state.swap && state.swapPicks) ? 0.9 : state.swap ? 0.5 : 0.18;
-    disc(ctx, x, y, SWAP_RADIUS, '#f6f4ef', held ? 0 : 1);
-    icon(ctx, SWAP_ICON, x, y, held ? '#1f1626' : '#f6f4ef');
+    // Por cima do mapa, um fundo de pano: o que houver desenhado ali não atrapalha.
+    if (state.lone) { ctx.globalAlpha = 0.85; disc(ctx, x, y, BUTTON_RADIUS, '#f2e2bb'); }
+    ctx.globalAlpha = off ? OFF : held || bright ? 0.9 : (state.ready[name] ? 0.45 : 0.18) + (dark ? 0.12 : 0);
+    disc(ctx, x, y, BUTTON_RADIUS, ink, 1);
+    if (held) disc(ctx, x, y, Math.round(9 + (BUTTON_RADIUS - 9) * fill), fill < 1 ? (dark ? '#5d586a' : '#c9cddb') : ink);
+    icon(ctx, name === 'jump' ? JUMP_ICONS[state.jump] : name === 'attack' ? VERBS[state.verb] : state.grasp ? VERBS.hold : ICONS[state.stowed ? 'stow' : 'away'], x, y, held ? under : ink, name === 'jump' && state.jumpSide < 0);
   }
   ctx.globalAlpha = 1;
 }
 
-/** Gira um ícone quadrado 90 graus no sentido horário, sem deformar os pixels. */
-function quarterTurn(rows: string[]): string[] {
-  return rows.map((_, y) => rows.map((_, x) => rows[rows.length - 1 - x]![y]).join(''));
-}
-
-export function icon(ctx: CanvasRenderingContext2D, rows: string[], x: number, y: number, color: string, flip = false, turns = 0) {
+export function icon(ctx: CanvasRenderingContext2D, rows: string[], x: number, y: number, color: string, flip = false) {
   ctx.fillStyle = color;
-  for (let i = 0; i < turns; i++) rows = quarterTurn(rows);
   const left = Math.round(x) - Math.floor(rows[0]!.length / 2);
   const top = Math.round(y) - Math.floor(rows.length / 2);
   rows.forEach((row, dy) => {
