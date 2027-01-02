@@ -453,6 +453,7 @@ Tudo sai de uma vez, na mesma versão.
 
 **Decidido**
 - O jogo fica **mais difícil**. **80% das criaturas predam os slugpenguins**; os outros **20% são aliados ou parecidos** com eles.
+- **Os dragões são os predadores naturais dos pinguins: hostilidade máxima.** A exceção seria uma espécie que sirva de montaria, se houver. **Não contar ao usuário** se há, nem qual.
 - **Os slugpenguins podem se extinguir**, naturalmente, como qualquer espécie. Nada os salva por ordem do sistema.
 
 **Medido:** hoje, 47 das 81 espécies veem o slugpenguin como presa, 58%. Muitas quase não tentam, pela fome ou pela distância.
@@ -460,6 +461,10 @@ Tudo sai de uma vez, na mesma versão.
 **Nosso**
 - Conta por **espécie**, e a meta é perto de 65 de 81. As criaturas das próximas versões entram na mesma conta. Filhos da luz e das trevas ficam de fora, com a regra deles.
 - **Predar é caçar de verdade:** ver, perseguir, atacar e comer. Quem só se defende ou ameaça não conta.
+- **Dragão contra pinguim:** entre as presas à vista, prefere o pinguim, mesmo sem fome, e vai mais longe atrás dele. Aviso ou submissão não o convencem. O Alpha Dragon também.
+- **Os pinguins respondem à altura:** reconhecem qualquer dragão de longe, dão o alarme, e os filhotes correm para dentro. Sozinhos, fogem; em bando, podem enfrentar.
+- Vale entre as espécies, e não contra o jogador. Cada dragão mantém o seu jeito de caçar, a sua hora e o aviso do golpe.
+- Conferir que eles não acampam na vila, nem acabam com os pinguins sozinhos: são os primeiros a medir.
 - Umas 18 espécies mudam de lado. Primeiro as que já comem um pouco de carne, depois as que combinam com emboscada, bando ou veneno. Espécie pequena preda em bando, ou só quem está ferido, sozinho ou dormindo.
 - As mansas, montarias e amigas ficam entre os 20%. Espécie que já é amiga do jogador num mundo começado não vira inimiga do nada: amizade feita continua valendo.
 - Vale para **todos os slugpenguins**, e não para o jogador: nenhuma cabeça sabe quem é ele. Ele sente porque é um deles.
