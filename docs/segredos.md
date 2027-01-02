@@ -52,4 +52,4 @@ Cada par tem uma história gravada em `src/relics.ts`. As duas metades retêm o 
 - **Gestos que se atropelam:** na voz, nocego, alfa e fardo; ao abaixar, torre, mato e semrosto. A voz do alfa solta fogo também ao
   cumprimentar um amigo.
 - **Boas, não mexer na ideia:** leviata, semrosto, torre, fardo, nocego, penguin e mato, só nos gestos que se chocam.
-- **fenix:** o usuário abriu esta e vai julgar.
+- **fenix:** o usuário conhece esta e decidiu: uma vez por dia do mundo, com bônus ao renascer.
