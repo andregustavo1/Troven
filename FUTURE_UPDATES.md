@@ -11,16 +11,18 @@ O jogo está na **5.2**. Cada atualização nova é um número inteiro (5, 6, 7.
 | Versão | Atualização | Situação |
 |---|---|---|
 | **4.x** | [O que ficou para trás](#4x-o-que-ficou-para-trás) | defeitos, polimento e perguntas em aberto, entre uma versão e outra |
-| **5.3** | [Almas, acabamento](#53-almas-acabamento) | **pronta para fazer**; não recomeça o mundo |
-| **5.4** | [O rei imponente, e ajustes](#54-o-rei-imponente-e-ajustes) | **pronta para fazer**; não recomeça o mundo |
-| **6** | [Exploração: karma e mundo mais vivo](#6-karma-e-mundo-mais-vivo) | planejada |
-| **7** | [Exploração: caçadas e apex](#7-caçadas-e-apex) | planejada |
-| **8** | [Exploração: segredos, trocas, lanternas vivas e o esquadrão negro](#8-segredos-trocas-e-lanternas-vivas) | regras fechadas; lugares e soluções ficam por conta do agente |
-| **9** | [Luz e Trevas, e o mapa maior](#9-luz-e-trevas) | regras fechadas; criaturas e salas ficam por conta do agente |
-| **10** | [Corpo vivo](#10-corpo-vivo) | pedida; sai de uma vez, em todos os bichos |
-| **11** | [Cada espécie, única](#11-cada-espécie-única) | pedida; o agente avalia e refaz as genéricas |
-| **12** | [Pente fino](#12-pente-fino) | pedida, só depois de todas as grandes |
-| **13** | [Cabeças afiadas](#13-cabeças-afiadas) | pedida; só polir o cérebro e as decisões das criaturas |
+| **5.3** | ***Soulbound*** · [Almas, acabamento](#53-almas-acabamento) | **pronta para fazer**; não recomeça o mundo |
+| **5.4** | ***Long Live the King*** · [O rei imponente, e ajustes](#54-o-rei-imponente-e-ajustes) | **pronta para fazer**; não recomeça o mundo |
+| **6** | ***Cycle of Karma*** · [Exploração: karma e mundo mais vivo](#6-karma-e-mundo-mais-vivo) | planejada |
+| **7** | ***The Apex Legends*** · [Exploração: caçadas e apex](#7-caçadas-e-apex) | planejada |
+| **8** | ***Secrets & Shadows*** · [Exploração: segredos, trocas, lanternas vivas e o esquadrão negro](#8-segredos-trocas-e-lanternas-vivas) | regras fechadas; lugares e soluções ficam por conta do agente |
+| **9** | ***Twilight of the Gods*** · [Luz e Trevas, e o mapa maior](#9-luz-e-trevas) | regras fechadas; criaturas e salas ficam por conta do agente |
+| **10** | ***Flesh and Bone*** · [Corpo vivo](#10-corpo-vivo) | pedida; sai de uma vez, em todos os bichos |
+| **11** | ***One of a Kind*** · [Cada espécie, única](#11-cada-espécie-única) | pedida; o agente avalia e refaz as genéricas |
+| **12** | ***The Finest Edge*** · [Pente fino](#12-pente-fino) | pedida, só depois de todas as grandes |
+| **13** | ***Wild Minds*** · [Cabeças afiadas](#13-cabeças-afiadas) | pedida; só polir o cérebro e as decisões das criaturas |
+
+**Cada atualização tem um nome, em inglês** (decisão do usuário; ele escolheu *The Forge Update*, da 5.0, e *The Apex Legends*, da 7; os outros são nossos). Ao publicar, o nome vai junto no `VERSOES.md`. Atualização nova já nasce com o seu.
 
 **Cada atualização (5, 6, 7...) começa um mundo novo** (decisão do usuário): aumentar `ERA`, em `src/saved.ts`, ao publicá-la. Conserto depois do ponto não recomeça nada.
 
