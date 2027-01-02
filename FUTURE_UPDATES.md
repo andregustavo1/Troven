@@ -705,7 +705,7 @@ Tudo sai de uma vez, na mesma versão.
 - Serve para **distribuir ainda mais as espécies**.
 
 **Nosso**
-- **O alvo é chegar a umas 200 salas:**
+- **O alvo é chegar a umas 200 salas** (aprovado pelo usuário):
 
 | Versão | Salas novas | Total |
 |---|---|---|
