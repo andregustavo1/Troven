@@ -101,6 +101,8 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - [ ] Ícone novo do diário
 - [ ] Os quatro lugares no canto da tela: almas, diário, lanterna e bolsa
 - [ ] Lanterna como item: na mão, na coxa ou na bolsa
+- [ ] Guardar um item não puxa mais a lança
+- [ ] Item largado vai para o fim da fila
 - [ ] Sarar sempre gasta calorias, também nas partes do corpo
 
 **Defeitos vistos pelo usuário na 5.2**
@@ -169,6 +171,16 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - *Nosso:* a que sai vai para a mão, pronta para guardar, equipar de novo ou largar. Nunca cai nem some sozinha.
 - *Nosso:* pegar do chão não a equipa mais sozinha. Só a da coxa ilumina; na mão, também acende; na bolsa, fica apagada.
 - *Nosso:* os outros pinguins seguem a mesma regra, e a lanterna que já está na coxa num mundo começado continua lá. Testes: equipar, trocar, guardar, largar, morrer e reabrir o jogo sem perder nem duplicar nenhuma, a do rei também.
+
+**Um toque, uma coisa só**, *decidido*
+- Hoje, guardar um item na bolsa também traz a lança das costas para a mão: o botão faz duas coisas. Passa a **só guardar o item**. A lança fica nas costas, e **outro toque** a traz. Substitui a regra anterior, de ela voltar sozinha: mudar também no `CLAUDE.md` e em `docs/` ao publicar.
+- *Nosso:* vale igual ao largar, dar ou acabar de comer: a mão fica vazia, e a lança só volta pelo botão. Com a mão vazia e a lança nas costas, o botão mostra o desenho de puxar a lança. Atacar com ela nas costas continua como está hoje.
+- *Nosso:* conferir as almas que dependem de guardar a lança.
+
+**Fila de itens no mesmo lugar**, *decidido*
+- Com vários itens amontoados, **o que se larga vai para o fim da fila**: o toque seguinte pega o de trás, e não o mesmo de novo.
+- *Nosso:* vale enquanto o jogador está ali. Pegando e largando, passa por todos, um de cada vez, e volta ao primeiro. Ao se afastar, ou com um item só, tudo volta ao normal, e o mais perto vem antes.
+- *Nosso:* o item da vez aparece na frente dos outros e com um contorno leve, para se saber qual vem antes de tocar. Item recém-chegado entra pela distância. Vale também para frutas, pedaços de carne e lanternas.
 
 **Calorias e feridas**, *decidido*
 - **Sarar consome calorias**, e sem calorias ninguém se recupera.
