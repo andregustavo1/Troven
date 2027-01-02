@@ -15,7 +15,7 @@ O jogo está na **4.4**. Cada atualização nova é um número inteiro (5, 6, 7.
 | **6** | [Exploração: karma e mundo mais vivo](#6-karma-e-mundo-mais-vivo) | planejada |
 | **7** | [Exploração: caçadas, apex e gigantes](#7-caçadas-apex-e-gigantes) | planejada |
 | **8** | [Exploração: segredos, trocas, lanternas vivas e o esquadrão negro](#8-segredos-trocas-e-lanternas-vivas) | regras fechadas; lugares e soluções ficam por conta do agente |
-| **9** | [Luz e Trevas](#9-luz-e-trevas) | regras fechadas; criaturas e salas ficam por conta do agente |
+| **9** | [Luz e Trevas, e o mapa maior](#9-luz-e-trevas) | regras fechadas; criaturas e salas ficam por conta do agente |
 | **10** | [Pente fino](#10-pente-fino) | pedida, só depois de todas as grandes |
 
 *Nosso:* a divisão em versões. A exploração vai da versão 6 à 8, e a 9 é a Luz e Trevas; karma e mundo mais vivo saem juntos, primeiro (decisão do usuário).
@@ -96,9 +96,11 @@ Tudo sai de uma vez, na mesma versão.
 - **Peça lendária só se une a peça lendária**, de qualquer apex.
 - A lança se desmonta com a **resina especial**, e as peças voltam.
 - **Peça lendária nunca se perde.** *Nosso:* se cair onde não se alcança, como na lava, volta para um lugar alcançável.
+- **A arma lendária carrega, de leve, a aura do apex** de que veio.
 - Materiais e armas lendários têm um efeito diferente no chão e **borda dourada na bolsa**.
 
 **Nosso**
+- **A aura na arma:** um fio da mesma energia, na cor e no jeito do apex, que sobe do espeto na mão, nas costas, no arremesso e fincada. Com cabo de um e ponta de outro, cada parte tem a sua. É só para ver: não dá poder, não ilumina como lanterna nem encobre a ponta. Acompanha a aura nova dos apex, da versão 7.
 - No chão, um brilho dourado que sobe devagar. O círculo do item na mão muda de cor, para o dourado significar só lendário.
 - O rei passa a deixar as duas peças no lugar da lança pronta que deixa hoje.
 
@@ -314,6 +316,7 @@ Tudo sai de uma vez, na mesma versão.
 - [ ] Virar o dono: herdar o terreno e os servos de um apex
 - [ ] Hostis que caçam até sem fome, apex e predadores
 - [ ] Um pouco mais de fome para todos
+- [ ] Jogo mais difícil: a regra 80/20
 - [ ] Sistema de perseguição: caçadas e brigas que não acabam à toa
 - [ ] Todos os gigantes se curvam
 
@@ -371,11 +374,28 @@ Tudo sai de uma vez, na mesma versão.
 - O terreno continua dele depois de morrer, e só acaba no mundo novo.
 - Só vale para o jogador, como as almas.
 
+## Jogo mais difícil: a regra 80/20
+
+**Decidido**
+- O jogo fica **mais difícil**. **80% das criaturas predam os slugpenguins**; os outros **20% são aliados ou parecidos** com eles.
+
+**Medido:** hoje, 47 das 81 espécies veem o slugpenguin como presa, 58%. Muitas quase não tentam, pela fome ou pela distância.
+
+**Nosso**
+- Conta por **espécie**, e a meta é perto de 65 de 81. As criaturas das próximas versões entram na mesma conta. Filhos da luz e das trevas ficam de fora, com a regra deles.
+- **Predar é caçar de verdade:** ver, perseguir, atacar e comer. Quem só se defende ou ameaça não conta.
+- Umas 18 espécies mudam de lado. Primeiro as que já comem um pouco de carne, depois as que combinam com emboscada, bando ou veneno. Espécie pequena preda em bando, ou só quem está ferido, sozinho ou dormindo.
+- As mansas, montarias e amigas ficam entre os 20%. Espécie que já é amiga do jogador num mundo começado não vira inimiga do nada: amizade feita continua valendo.
+- Vale para **todos os slugpenguins**, e não para o jogador: nenhuma cabeça sabe quem é ele. Ele sente porque é um deles.
+- **Risco: acabar com os pinguins.** Eles precisam de resposta: andar mais em bando, vigias, fugir para a vila, defender-se com a lança. Medir duas semanas e cuidar para a vila não sumir sozinha.
+- Mudar a dieta muda o equilíbrio inteiro: fazer em partes, e não junto com o aumento de fome.
+- Quais espécies mudaram é descoberta do jogador: contar só por cima.
+
 ## Hostis caçam até sem fome
 
 **Decidido**
 - As vezes em que o usuário viu apex, eles não estavam caçando. **A maioria dos apex é feita para ser hostil, e quem é hostil caça até sem fome**, tanto predador comum quanto apex.
-- **Um leve aumento da fome** de todas as criaturas, para instigar mais a caçada.
+- **As calorias gastam mais rápido**, para mais criaturas ficarem com fome e caçarem mais. Antes era um leve aumento; agora é para se sentir.
 
 **Medido** (três sementes, no segundo dia de mundo, longe do jogador)
 - Apex: de metade a dois terços do tempo dormindo, perto da metade do tempo de barriga cheia, e de 0,1% a 3% caçando.
@@ -392,7 +412,7 @@ Tudo sai de uma vez, na mesma versão.
 - Dorme menos e acorda com mais facilidade, com barulho, cheiro ou alguém entrando na sua sala. Continua tendo a sua hora, para haver momentos de atravessar com cuidado.
 - **Não é raiva cega:** ainda poupa os da sua espécie, os amigos e os filhotes dos seus, mede se vale o risco, cansa e larga pelos motivos da caçada longa. Entre dois hostis fortes, medir forças continua vindo antes da briga.
 - Vale para todos igual: caça quem estiver por perto, e não o jogador em especial.
-- O aumento de fome é pequeno e igual para todos, também para o jogador. Ajustar depois do corte de carne da versão 6, e nunca os dois juntos, para saber o efeito de cada um.
+- A fome mais rápida vale para todos, também para o jogador. Ajustar depois do corte de carne da versão 6, e nunca os dois juntos, para saber o efeito de cada um.
 - **Risco alto de extinção:** matar sem comer tira presas do mundo e não alimenta ninguém. Medir duas semanas; se faltar presa, o hostil sem fome passa a expulsar mais e matar menos.
 - Testes: o hostil de barriga cheia procura e ataca; o pacífico não; ninguém ataca os seus; o mesmo perto e longe; e quem anda com cuidado consegue passar por um apex dormindo.
 
@@ -582,6 +602,7 @@ Tudo sai de uma vez, na mesma versão.
 - [ ] O deus do bem e a sua região
 - [ ] O oni e a sua região
 - [ ] A barra escondida
+- [ ] Expansão do mapa, com regiões novas
 - [ ] As duas almas
 - [ ] A abertura das portas
 - [ ] A entrada dos dois deuses
@@ -643,6 +664,21 @@ Tudo sai de uma vez, na mesma versão.
 - A região é dos filhos: bicho de fora quase não entra, e quem entra sai ou morre. Não pode virar um ralo que esvazia as salas vizinhas.
 - As habilidades dos deuses são segredo: só nas páginas de segredos.
 - **O esquadrão negro** (versão 8) ataca quem está com a alma das trevas **ativa** (decidido).
+
+## Expansão do mapa
+
+**Decidido**
+- O mapa cresce **de 20% a 30%**, com **regiões novas além das da luz e das trevas**, na mesma atualização dos deuses.
+- Serve para **distribuir ainda mais as espécies**.
+
+**Nosso**
+- Hoje são 116 salas em 22 regiões: entram de 25 a 35 salas, em 3 ou 4 regiões novas. As da luz e das trevas somam-se a isso.
+- **Cada região tem cara e regra próprias,** e muda o jeito de andar, de se esconder ou de sobreviver. Nada de repetir neve, caverna ou floresta com outra cor.
+- **Espalha quem já existe,** sem aumentar a população, como já decidido. Espécie nova, só se a região pedir.
+- **Ligadas em vários pontos** às regiões de hoje, por cima, por baixo e pelos lados, com atalhos, e nunca como um corredor no fim do mapa. Pelo menos uma fica no caminho de cada porta dos deuses.
+- Mais espaço vazio, abrigos, materiais, ruínas e estruturas com dono. Cada sala nova precisa do seu desenho no mapa.
+- **Mundo já começado também recebe as regiões,** e os bichos chegam a elas andando, sem recomeçar o mundo.
+- Risco: espalhar demais deixa o mundo parado e os pares sem se encontrar. Medir duas semanas.
 
 ---
 
