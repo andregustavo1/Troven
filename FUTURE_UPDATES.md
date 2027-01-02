@@ -18,6 +18,8 @@ O jogo está na **4.4**. Cada atualização nova é um número inteiro (5, 6, 7.
 | **9** | [Luz e Trevas, e o mapa maior](#9-luz-e-trevas) | regras fechadas; criaturas e salas ficam por conta do agente |
 | **10** | [Pente fino](#10-pente-fino) | pedida, só depois de todas as grandes |
 
+**Cada atualização (5, 6, 7...) começa um mundo novo** (decisão do usuário): aumentar `ERA`, em `src/saved.ts`, ao publicá-la. Conserto depois do ponto não recomeça nada.
+
 *Nosso:* a divisão em versões. A exploração vai da versão 6 à 8, e a 9 é a Luz e Trevas; karma e mundo mais vivo saem juntos, primeiro (decisão do usuário).
 
 ---
@@ -191,6 +193,7 @@ Tudo sai de uma vez, na mesma versão.
 - [ ] Karma
 - [ ] Dormir em abrigo
 - [ ] Menos criaturas no começo
+- [ ] Primeira parte do mapa maior (detalhes na versão 9)
 - [ ] O retorno das espécies extintas
 - [ ] Estruturas com dono: caverna de gelo dos ursos e castelo do sem-rosto
 - [ ] Menos aglomeração, mais fome e mais caça
@@ -270,7 +273,7 @@ Tudo sai de uma vez, na mesma versão.
 - **A conta do 0,5:** em 116 salas seriam 58 criaturas, menos do que as 81 espécies. Mesmo com o mapa maior, não sobraria um casal de cada.
 
 **Nosso**
-- **A conta:** partir de umas 180 criaturas, perto de metade de hoje, e um mapa com o dobro das salas, umas 240. Dá perto de 0,75 por sala, com mais da metade vazia. O resto do caminho até 0,5 fica com as mortes de caça e de fome.
+- **A conta:** partir de umas 180 criaturas, perto de metade de hoje. Com o mapa completo, de umas 200 salas, dá perto de 0,9 por sala no começo, com cerca de metade vazia. O resto do caminho até 0,5 fica com as mortes de caça e de fome.
 - Cada espécie precisa de uns 3 vivos para não acabar por azar, e os solitários precisam se achar de longe num mapa maior: cheiro, chamado e memória das terras dos seus.
 - **Segurar o crescimento:** hoje a população sobe uns 30% em dois dias. O limite do mundo desce junto com a partida.
 - Muitas salas vazias ou com um ou dois bichos, e encontro como acontecimento. Sala cheia, só de espécie de bando ou por um motivo: água, comida, migração.
@@ -698,19 +701,28 @@ Tudo sai de uma vez, na mesma versão.
 ## Expansão do mapa
 
 **Decidido**
-- O mapa cresce **bem mais do que os 20% a 30%** pensados antes, para o mundo ficar vazio de verdade, com **regiões novas além das da luz e das trevas**.
+- O mapa cresce para o mundo ficar mais vazio, com **regiões novas além das da luz e das trevas**. **Dobrar foi recusado**, por ser trabalho demais: cresce em partes, nas versões 6 e 9.
 - Serve para **distribuir ainda mais as espécies**.
 
 **Nosso**
-- Hoje são 116 salas em 22 regiões. O alvo é **chegar perto de 240 salas**, com as da luz e das trevas: umas 10 regiões novas, e mais salas nas que já existem.
-- É muito trabalho de desenho. *Sugestão:* metade sai com a versão 6, junto com a redução das criaturas, e metade com os deuses, na 9. Falta ele confirmar.
-- O mapa na tela, o guardar e o mundo de longe precisam aguentar o dobro de salas: conferir no iPhone.
+- **O alvo é chegar a umas 200 salas:**
+
+| Versão | Salas novas | Total |
+|---|---|---|
+| hoje | | 116 |
+| 6: regiões novas, caverna de gelo e castelo | cerca de 30 | 146 |
+| 8: salas secretas | cerca de 8 | 154 |
+| 9: regiões novas | cerca de 30 | 184 |
+| 9: regiões da luz e das trevas | cerca de 16 | 200 |
+
+- Qualidade antes de quantidade: menos salas, se for preciso, para cada uma ter a sua cara.
+- O mapa na tela, o guardar e o mundo de longe precisam aguentar umas 200 salas: conferir no iPhone.
 - **Os temas das regiões novas são surpresa** para o usuário (decidido): não contar nem escrever aqui.
 - **Cada região tem cara e regra próprias,** e muda o jeito de andar, de se esconder ou de sobreviver. Nada de repetir neve, caverna ou floresta com outra cor.
 - **Espalha quem já existe,** sem aumentar a população, como já decidido. Espécie nova, só se a região pedir.
 - **Ligadas em vários pontos** às regiões de hoje, por cima, por baixo e pelos lados, com atalhos, e nunca como um corredor no fim do mapa. Pelo menos uma fica no caminho de cada porta dos deuses.
 - Mais espaço vazio, abrigos, materiais, ruínas e estruturas com dono. Cada sala nova precisa do seu desenho no mapa.
-- **Mundo já começado também recebe as regiões,** e os bichos chegam a elas andando, sem recomeçar o mundo.
+- Cada atualização começa um mundo novo, então não é preciso encaixar as regiões num mundo já começado.
 - Risco: espalhar demais deixa o mundo parado e os pares sem se encontrar. Medir duas semanas.
 
 ---
