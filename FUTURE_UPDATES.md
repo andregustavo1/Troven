@@ -93,6 +93,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - [ ] **Defeito:** o rei fica preso entre a sala do trono e a entrada da forja
 - [ ] **Defeito:** criatura vista dormindo não conta nas estatísticas
 - [ ] O rei dos pinguins entre os apex, nas estatísticas
+- [ ] A página dos apex: sem o olho, com folga, e o apex morto
 - [ ] A lanterna lendária do rei
 - [ ] O rei dos pinguins com cara de apex
 - [ ] A voz grave do rei
@@ -115,6 +116,14 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
   - Ganha o seu quadro dourado, com rosto próprio (coroa, cicatriz e manto), e a sua conta de visto e de morto. Apagado até ser visto.
   - O pinguim comum continua na página dele, e o rei deixa de somar lá. Num mundo já começado, conta a partir dali; se a alma do rei já é do jogador, aparece como visto e morto.
   - Os totais de vistos e de almas precisam bater, com ele contado uma vez só. Conferir as outras contas que esquecem o rei por usar só `isApex`, em vez de `reigns`.
+
+- **A página dos apex**, *decidido:*
+  - **Sem o ícone de quantos viu:** o rosto aceso já diz que foi encontrado. Nas páginas dos bichos comuns, ele continua.
+  - **1 pixel de folga** entre a borda dourada e o ícone de morte, que hoje encostam.
+  - **Apex morto tem outra aparência,** bem diferente do só visto.
+  - *Nosso:* morto, o quadro vira pedra escura rachada, a borda perde o ouro, e o rosto fica cinza com um fio da cor da alma ainda aceso. Se foi o jogador que o matou, a caveira acende; se foi outro bicho, fica apagada. Sem X nos olhos. Os três estados, não visto, visto e morto, se distinguem de relance, em iPhone pequeno.
+  - *Nosso:* apex que morreu sem nunca ter sido visto continua apagado, para não revelar quem era.
+- **A grade dos apex fecha em 21**, *decidido:* faltavam três lugares. São os 18 de hoje, **mais o rei** (nesta versão) e **os dois deuses** (versão 9). Os deuses não mostram lugar vazio nem pista antes de encontrados.
 
 **A lanterna lendária do rei**, *decidido*
 - Ele a leva **na coxa**. É **única no mundo**, só ele tem, e **cai quando ele morre**.
@@ -394,7 +403,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - **O cérebro novo sabe quando e como usar cada uma.**
 
 **Nosso**
-- **Vale para todos os apex**, o rei dos pinguins também, e para os que chegarem nas próximas versões. Os deuses têm as deles, na versão 9.
+- **Vale para todos os apex**, o rei dos pinguins também, e os dois deuses têm as deles, na versão 9.
 - **Só dele:** nasce do corpo, do lugar e da história de cada um. Duas que se descrevem com a mesma frase não servem, e no máximo uma por apex é só dano.
 - **Cada uma com um papel:** abrir a luta, fechar a fuga, virar o jogo quando está perdendo, mudar o lugar da briga, castigar quem repete o mesmo gesto. Pelo menos uma muda o lugar ou o ritmo da luta.
 - **Parentes da alma:** uma delas lembra a habilidade que a alma dele dá, como uma pista de quem ele é. Sem ser igual.
@@ -439,7 +448,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - Com dois apex ao mesmo tempo, fica a do que está mais perto.
 - **Os deuses:** música maior, que cresce em partes conforme a luta avança, e silêncio antes da entrada deles. Uma clara e solene, a outra escura e pesada.
 - **No iPhone:** trechos curtos que se repetem sem emenda audível, comprimidos e baixados só quando preciso, para o jogo não ficar pesado. Obedece ao controle de som do jogo e ao canal que o iPhone às vezes perde.
-- Apex novos das salas secretas (versão 8) também ganham a sua.
+- Os dois deuses ganham as suas na versão 9.
 - O agente não ouve: escolhe por descrição e medida. Por isso, pedir ao usuário que as aprove de ouvido, sem dizer de qual apex é cada uma.
 
 ## Virar o dono
@@ -550,7 +559,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 
 **Decidido**
 - **Segredos, quebra-cabeças e portas** que se abrem com itens específicos. **Não existe chave:** a porta pede algo que o jogador já leva, usado de outro jeito. Por exemplo, uma lança de certo material, uma alma, a lanterna acesa ou uma fruta.
-- Atrás delas: **lanças e materiais lendários, mais apex, ninhos** e outras descobertas.
+- Atrás delas: **lanças e materiais lendários, apex que dominam o lugar, ninhos** e outras descobertas.
 
 **Nosso**
 - **A porta mostra o que pede pelo desenho**, sem texto nem ícone na tela: um encaixe com a forma de uma ponta, um relevo com o rosto de um apex, uma planta que reage à luz, uma boca de pedra com restos de fruta.
@@ -559,7 +568,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - Uma porta aberta fica aberta, no mundo guardado. Nenhuma prende quem entrou, e nenhuma fecha um caminho necessário.
 - **Criaturas também podem abrir algumas sem querer:** um bicho de luz que passa, uma fruta que cai. Ninguém é especial.
 - **Lendários atrás de portas são poucos.** O caminho principal continua sendo matar o apex, e cada peça segue única no mundo.
-- **Os apex novos** moram nessas salas: um de cada, não renascem, têm aura, alma, as duas peças lendárias, rosto nas estatísticas, nome no diário e o cérebro da versão 7. Contam no karma como os outros.
+- **Não há apex novo atrás das portas** (decidido): quem aparece ali são os que já existem, **redistribuídos**. As regiões novas e as secretas revelam apex que as dominam, e nenhum fica muito perto do outro no mapa.
 - Apex fechado não pode morrer de fome nem encher a sala de cadáveres. Ele dorme fundo até a porta se abrir, e então acorda e vive como todos, podendo sair.
 - Quais são, onde ficam e como se abrem é descoberta: escrever só nas páginas de segredos.
 
@@ -755,6 +764,8 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 **Decidido**
 - O mapa cresce para o mundo ficar mais vazio, com **regiões novas além das da luz e das trevas**. **Dobrar foi recusado**, por ser trabalho demais: cresce em partes, nas versões 6 e 9.
 - Serve para **distribuir ainda mais as espécies**.
+- **Os apex também se espalham:** cada um domina a sua região, longe dos outros. É só redistribuição: nenhum apex novo além dos dois deuses.
+- *Nosso:* refazer a casa de cada um conforme o mapa cresce (versões 6, 8 e 9), com várias salas de distância entre dois apex e um lugar que combine com ele. Os que rondam o mundo e os que só surgem nas calamidades continuam assim. Quem mudou de casa é surpresa: só em `docs/segredos.md`.
 
 **Nosso**
 - **O alvo é chegar a umas 200 salas** (aprovado pelo usuário):
