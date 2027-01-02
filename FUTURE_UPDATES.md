@@ -12,6 +12,7 @@ O jogo está na **5.1**. Cada atualização nova é um número inteiro (5, 6, 7.
 |---|---|---|
 | **4.x** | [O que ficou para trás](#4x-o-que-ficou-para-trás) | defeitos, polimento e perguntas em aberto, entre uma versão e outra |
 | **5.2** | [Diário dos deuses](#52-diário-dos-deuses) | **pronta para fazer**; não recomeça o mundo |
+| **5.3** | [Apex que aprendem com as almas](#53-apex-que-aprendem-com-as-almas) | **pronta para fazer**; não recomeça o mundo |
 | **6** | [Exploração: karma e mundo mais vivo](#6-karma-e-mundo-mais-vivo) | planejada |
 | **7** | [Exploração: caçadas e apex](#7-caçadas-e-apex) | planejada |
 | **8** | [Exploração: segredos, trocas, lanternas vivas e o esquadrão negro](#8-segredos-trocas-e-lanternas-vivas) | regras fechadas; lugares e soluções ficam por conta do agente |
@@ -63,7 +64,6 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 
 # 5.2 Diário dos deuses
 
-- [ ] Antes do diário: consertar o que o julgamento da 5.1 achou
 - [ ] O diário como item, escondido no castelo
 - [ ] O lugar dele ao lado da mochila
 - [ ] A página de cada dia
@@ -111,16 +111,31 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - Testes: antes de achado não aparece; sobrevive à morte e ao fechar o app; mundo antigo o recebe uma vez só; nada não descoberto sai com nome; nada do futuro. Conferir a tela em iPhone pequeno e grande.
 - Ao publicar: atualizar a documentação, o `CLAUDE.md` e os segredos, com o lugar escolhido.
 
-## O que o julgamento da 5.1 achou
+---
 
-*Nosso*, medido em lutas simuladas com os apex. Quais almas são, só em `docs/segredos.md`.
+# 5.3 Apex que aprendem com as almas
 
-- **Defeito:** com uma das almas, não dá para largar a própria lança: ela volta para a mão na hora. Largar de propósito precisa largar.
-- **Duas almas prendem qualquer apex para sempre**, repetindo um gesto simples. Ele não dá nem um golpe.
-- **Uma alma torna quase intocável quem fica parado**, sem apertar nada.
-- **Muitas acabam no mesmo efeito:** atordoar. A causa mudou, mas o resultado se repete.
-- **Falta decidir (usuário):** como resolver sem enfraquecer nenhuma. Sugestão: os apex aprendem. Preso de novo em seguida, ele se solta mais rápido a cada vez, e quem vê o golpe voltar para de bater e espera. A primeira vez continua com a força toda.
-- Os testes de hoje só conferem que cada alma faz algo uma vez. Faltam lutas inteiras, sozinhas e em trios, contra todos os apex.
+- [ ] Os apex aprendem com a alma repetida
+- [ ] Largar a lança com qualquer alma ativa
+- [ ] Variar as almas que acabam em atordoar
+- [ ] Medir lutas inteiras, sozinhas e em trios
+
+**Decidido**
+- Consertar o que o julgamento da 5.1 achou, **sem enfraquecer nenhuma alma**: quem melhora são os **apex, que aprendem**.
+
+**O que se achou** (medido em lutas simuladas; quais almas são, só em `docs/segredos.md`)
+- Duas prendem qualquer apex para sempre, repetindo um gesto simples. Ele não dá nem um golpe.
+- Uma torna quase intocável quem fica parado, sem apertar nada.
+- Com uma delas, não dá para largar a própria lança: ela volta para a mão na hora.
+- Muitas acabam no mesmo efeito: atordoar.
+
+**Nosso**
+- **A primeira vez continua com a força toda.** Preso de novo em seguida, o apex se solta mais rápido a cada vez, e dá para ver: ele se debate e rompe o que o prende. Depois de um tempo sem ser preso, volta ao começo.
+- **Golpe devolvido ensina:** quem vê o próprio golpe voltar para de bater, rodeia, espera o jogador se mexer ou ataca por outro lado. Percebe só pelo que aconteceu com ele, sem saber de alma nem de jogador.
+- Vale para todo apex, e contra qualquer um que o prenda ou devolva golpes. Bicho comum não aprende tão depressa. O cérebro completo fica para a versão 7, e isto precisa se encaixar nele.
+- **Largar de propósito larga.** A lança só volta sozinha quando foi arremessada ou arrancada da mão.
+- **Variar o desfecho** das que só atordoam: derrubar, desarmar, cegar, arrastar, virar de lado, fazer errar o alvo, assustar. A força sobe ou fica igual, nunca desce.
+- **Testes:** lutas inteiras contra todos os apex, na terra e na água, cada alma sozinha e em trios. Nenhum gesto repetido prende um apex sem fim, e ficar parado não vence nem salva para sempre. Nenhuma alma em quase todos os melhores trios, nem fora de todos.
 
 ---
 
