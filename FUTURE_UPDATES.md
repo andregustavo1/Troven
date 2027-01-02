@@ -66,11 +66,13 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - [ ] Refazer as habilidades que se repetem
 - [ ] Resolver os gestos que se atropelam
 - [ ] Três almas ativas por vez
+- [ ] Nivelar todas as almas, sempre para cima
 - [ ] A alma da Fênix: renascer uma vez por dia
 
 **Decidido**
 - **Refazer as habilidades de alma que se repetem** e **resolver o problema dos gestos**.
 - **No máximo três almas ativas ao mesmo tempo.** Substitui a decisão anterior, de que se somavam sem limite. O jogador junta quantas quiser e escolhe as três.
+- **Todas as almas no mesmo nível, sempre nivelando para cima.** Nenhuma é enfraquecida para se igualar: as mais fracas é que sobem. Quem julga se estão niveladas é o agente. Assim nenhuma fica esquecida por haver só três lugares.
 - **A alma da Fênix** (esta o usuário conhece): continua renascendo de um golpe mortal, com a explosão de brasas, mas **uma vez por dia do mundo**. Ao renascer, ganha por um tempo **bônus de ataque e de velocidade**.
 - Continua valendo o pedido da 5.0: fora da caixa, divertidas, **sem limites, OP cada uma de um jeito diferente**, nada genérico. E o usuário não pode saber quais são.
 
@@ -91,11 +93,20 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
   - Quando a incapacitação chegar (versão 8), ela age no golpe que o derrubaria, antes de ele cair. Renascer não custa karma.
   - Fome, frio, fogo e afogamento continuam matando de verdade.
 - **Virar rei não ocupa lugar:** o respeito dos súditos vem de ter consumido a alma, mesmo apagada. Só a habilidade precisa estar ativa.
-- As almas dos dois deuses (versão 9) também ocupam um dos três lugares, além da regra da barra.
+- **Lugar da alma de deus** (versão 9): é um à parte, fora destes três. O quadrado das almas já deve nascer com espaço para ele, sem mostrá-lo nem dar pista.
 - **Mesmo com três, cada habilidade tem o seu momento:** um gesto ou situação que não é o de nenhuma outra, sem botão novo.
 - **O gesto de paz fica em paz:** chamar, cumprimentar, agachar e dar comida nunca ferem nem assustam ninguém.
 - Nenhuma fere amigo, montaria ou súdito sem querer.
-- As quatro que o usuário criou e as boas não mudam. Quem já consumiu uma alma refeita passa a ter a habilidade nova.
+- **Como nivelar:**
+  - A régua é a alma mais forte de hoje. As outras sobem até que escolher três **doa**.
+  - Julgar cada uma por cinco perguntas: quantas vezes por dia serve? Serve em qualquer lugar, ou só na água, no ar ou contra certo bicho? Muda o resultado de uma luta contra um apex? Serve fora de luta? Dá vontade de usar?
+  - **Forte de um jeito diferente, e não com o mesmo número.** Uma domina a luta, outra a fuga, outra a exploração. Quem só serve num lugar precisa ser a melhor de todas ali **e** ter um uso fora dali.
+  - Subir é ampliar a ideia, com mais situações e consequências, e não só aumentar dano ou duração.
+  - Medir com lutas simuladas contra todos os apex, cada alma sozinha e em trios. **Nenhuma pode estar em quase todos os melhores trios, nem ficar fora de todos.**
+  - Se um trio deixar o jogo sem perigo, não se enfraquece a alma: sobe o desafio, no cérebro dos apex (versão 7). Avisar o usuário.
+  - A Fênix de uma vez por dia é decisão dele, e não conta como enfraquecer. Ela também sobe, se ficar para trás.
+  - Alma nova, de qualquer versão, já nasce nesse nível.
+- As quatro que o usuário criou e as boas não mudam de ideia, mas podem ficar mais fortes. Quem já consumiu uma alma refeita passa a ter a habilidade nova.
 - Testes: cada uma sozinha e em trios; nunca quatro ativas; a Fênix salva uma vez, e a segunda morte do mesmo dia é de verdade, mesmo depois de trocar de alma ou reabrir o jogo; apagada não faz nada; não troca em luta; nenhum par no mesmo gesto; gestos de paz com todas as almas não causam dano.
 
 ---
@@ -578,6 +589,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - [ ] A trilha épica dos dois deuses (detalhes na versão 7)
 
 **Decidido**
+- **A alma de deus é uma alma bônus:** não ocupa nenhum dos três lugares das almas de apex.
 - **Dois Apex Gods:** o da luz, em cima, e o das trevas, embaixo. São só esses dois. Podem ser mortos e são um pouco mais difíceis que os outros apex.
 - **O deus das trevas não é mais um oni:** é **inspirado no Yveltal**, o Pokémon lendário da imagem que o usuário mandou.
 - Cada lado com região, salas e **cinco servos de conceitos diferentes**, mais o apex.
@@ -635,7 +647,9 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - Fora da sua região, o filho só luta se for atacado, pelo jogador ou por um apex, ou se encontrar o outro lado. Aí vai com tudo.
 - Ver um filho deve ser um acontecimento: andam sós, devagar, e os bichos em volta mudam de jeito quando um passa.
 - **Sinais sem barra:** a alma do servo entra com a cor do seu lado, e a habilidade dá um sinal curto no corpo ao acordar ou adormecer. Nada diz quanto falta.
-- Alma de servo não vai para o quadrado das almas nem ocupa a bolsa: só pesa na barra. As dos dois deuses vão, e lá se vê qual está adormecida.
+- Alma de servo não vai para o quadrado das almas nem ocupa a bolsa: só pesa na barra. As dos dois deuses vão, num lugar à parte, e lá se vê qual está adormecida.
+- **Como a alma bônus funciona:** quem manda nela é a barra escondida, e não o jogador: não se equipa nem se troca na manhã. Fica sempre no lugar dela, acordada ou adormecida. Com as duas, são três de apex mais a que a barra acordar.
+- Por ser um bônus, e de um deus, ela fica **acima** do nível das almas de apex.
 - Os servos têm cabeça e vida própria, como todos. Nenhum deles sabe da barra do jogador.
 - **Cuidado:** ninguém renasce por ordem do sistema. Os filhos são raros, se matam entre si e os apex os caçam: podem acabar sozinhos. A maioria vive e se reproduz na sua região, atrás da porta, e só uns poucos saem para o mapa. Sem nenhum de um lado, a barra não teria mais como pender para o outro.
 - Os que passeiam pelo mapa precisam bastar para mexer na barra antes de a primeira porta se abrir.
