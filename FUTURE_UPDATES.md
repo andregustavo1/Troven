@@ -256,12 +256,21 @@ Tudo sai de uma vez, na mesma versão.
 
 **Decidido**
 - **Menos bichos amontoados**, com o mundo ainda vivo. Referência: Rain World, num mapa menor que o dele.
+- **Alvo: algo em torno de 0,5 criatura por sala na média, com bastante sala vazia**, sem número fixo. Espécie de bando continua enchendo a sala em que está. Com a regra 80/20, não se pode esbarrar em alguém a toda hora.
 - **A intenção de ter menos criaturas é ter mais caçadas** e menos criaturas de barriga cheia.
 - **Cada corpo deixa um pouco menos de carne**, para uma morte não alimentar tanta gente por tanto tempo.
 
-**Medido** (três sementes, sem jogador): o mundo começa com uns 365 bichos em 116 salas e chega a uns 475 em dois dias; salas com 8 ou mais passam de 3 para umas 17.
+**Medido** (três sementes, sem jogador): o mundo começa com uns 365 bichos em 116 salas e chega a uns 475 em dois dias; salas com 8 ou mais passam de 3 para umas 17. Só 12 a 19 das 116 salas ficam vazias.
+- No mundo do usuário, no quarto dia: 486 criaturas, 4,2 por sala. Ele começou com mais de 500, provavelmente por ter nascido antes da redução da partida; a mesma semente, hoje, começa com 364.
+- **De onde vem a partida:** cada espécie começa com um tanto próprio, conforme as suas terras e o tamanho do bando, nunca menos de 3. São 62 espécies comuns, e a soma dá uns 330, mais os apex e os pinguins.
+- **A conta do 0,5:** em 116 salas seriam 58 criaturas, menos do que as 81 espécies. Mesmo com o mapa maior, não sobraria um casal de cada.
 
 **Nosso**
+- **Como chegar perto, sem extinguir espécies:** contar o 0,5 pelo que se **encontra** ao entrar numa sala, acordado e à vista, e não por todos os vivos.
+  - Partir de umas 200 a 220 criaturas, e segurar o crescimento por aí. No mapa maior, dá perto de 1,4 por sala.
+  - Juntar os bandos em poucas salas, deixando **mais da metade vazia**.
+  - Quem descansa ou dorme some de vista: em toca, copa, fundo d'água ou abrigo, e não no meio da passagem.
+  - Cada espécie precisa de uns 3 a 4 vivos para não acabar por azar, e os solitários precisam conseguir se achar de longe.
 - Muitas salas vazias ou com um ou dois bichos, e encontro como acontecimento. Sala cheia, só de espécie de bando ou por um motivo: água, comida, migração.
 - Atacar as duas causas: o crescimento e o ajuntamento. Ninguém some nem renasce por ordem do sistema, e mundo já começado se acomoda sozinho.
 - Menos carne vale para todo cadáver, também para o jogador que come dele. É um corte pequeno, ajustado pela medição, e não mexe nos materiais que a criatura deixa.
