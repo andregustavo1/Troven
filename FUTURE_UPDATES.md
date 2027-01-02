@@ -341,6 +341,7 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 # 7 Caçadas e apex
 
 - [ ] Luta lendária: o cérebro dos apex
+- [ ] De 2 a 3 habilidades especiais para cada apex
 - [ ] Aura mais impactante
 - [ ] Trilha de combate de cada apex
 - [ ] Virar o dono: herdar o terreno e os servos de um apex
@@ -371,6 +372,27 @@ Saiu do jogo a pedido do usuário, com o código guardado. **Só volta se ele pe
 - Os golpes, o dano e a vida não sobem por causa disso: o que fica mais difícil é a cabeça.
 - Funciona longe também, de forma simples: o apex esperto ganha mais brigas, escapa melhor e morre menos à toa. Medir o efeito no mundo.
 - Testes: repetir o mesmo golpe rende cada vez menos; variar volta a render; ele desvia de parte dos arremessos, nunca de todos; dois apex diferentes agem diferente na mesma situação.
+
+## Habilidades especiais dos apex
+
+**Decidido**
+- Cada apex ganha **de 2 a 3 habilidades especiais, além dos ataques de hoje**.
+- **Cada habilidade tem a sua própria espera**, para não virar spam.
+- **O cérebro novo sabe quando e como usar cada uma.**
+
+**Nosso**
+- **Vale para todos os apex**, o rei dos pinguins também, e para os que chegarem nas próximas versões. Os deuses têm as deles, na versão 9.
+- **Só dele:** nasce do corpo, do lugar e da história de cada um. Duas que se descrevem com a mesma frase não servem, e no máximo uma por apex é só dano.
+- **Cada uma com um papel:** abrir a luta, fechar a fuga, virar o jogo quando está perdendo, mudar o lugar da briga, castigar quem repete o mesmo gesto. Pelo menos uma muda o lugar ou o ritmo da luta.
+- **Parentes da alma:** uma delas lembra a habilidade que a alma dele dá, como uma pista de quem ele é. Sem ser igual.
+- **Espera:** de uns 12 a 40 segundos, maior para a mais forte, e um intervalo curto entre duas quaisquer. Nunca as três em seguida. A espera não aparece na tela, mas o corpo mostra quando ele está gasto.
+- **Quando usar:** o cérebro pesa distância, terreno, ferida, cansaço, quantos são os inimigos e o que já funcionou. Guarda a melhor para a hora certa, e não a solta só porque está pronta. Pode errar, e errar custa: fica exposto.
+- **Aviso:** cada uma tem uma pose própria, inteira desde o começo, e sempre há um jeito de escapar. Um acerto sozinho não mata quem está de vida cheia.
+- **Não é resposta às almas:** nenhuma é feita para anular uma alma do jogador.
+- **Vale contra qualquer um:** outro apex, caçador ou bando, perto e longe do jogador. Longe, entra na conta simplificada da briga, com a mesma espera.
+- Parte quebrada pode tirar ou mudar uma habilidade. Quem é calmo só as usa se for atacado.
+- **Surpresa:** quais são fica só em `docs/segredos.md`. Não contar ao usuário.
+- **Cuidado:** apex mais fortes matam mais. Medir duas semanas de mundo, para não acabarem uns com os outros nem com as espécies em volta. Conferir cada habilidade dentro de sala apertada, na água e com a sala cheia no iPhone.
 
 ## Aura mais impactante
 
