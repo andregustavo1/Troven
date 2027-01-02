@@ -51,3 +51,7 @@ Lutas simuladas contra apex, com a alma sozinha.
 - **fardo:** largar a lança com o botão secundário não funciona, porque `recall` a traz de volta na hora.
 - **Terminam em atordoar** (`bind`): mato, ursorei, coral, espiral, colosso, eclipse, leviata e nocego.
 - Os trios e as lutas na água não foram medidos. O pinguim simulado joga mal: serve para achar o que passa do ponto, e não para dizer qual alma é fraca.
+
+## 5.2 — Diário dos Deuses
+
+No castelo dos slugpenguins, na galeria inferior acessível do portão (`ca1`), em x 275 com o chão em y 448. Desça pelas cordas e siga pela galeria até o pequeno brilho. Basta encostar. Há um único exemplar por mundo.

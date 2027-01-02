@@ -52,8 +52,9 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - Lanterna (decisão do usuário): presa na coxa (`belt`), num lugar só dela ao lado da bolsa; apagada de dia, acende aos poucos no escuro (`Wick`, em `folk.ts`). Uns poucos bichos reagem à luz (`DAZZLE`).
 - Fome e ferida tiram agilidade de todos, em proporção (`pace`, em `src/life/hunger.ts`), e de barriga vazia nada sara (decisões do usuário). O pulo perde rapidez, nunca altura, ou as salas prendem quem está fraco.
 - Túnel (decisões do usuário): a boca nunca fica na passagem, só em canto ou relevo à parte (`tuck`, em `src/world/build.ts`; `tests/burrow-real.test.ts` cobra). Entrar é de propósito, para todos: insistir contra a boca, ou bater de novo.
-- Diário do mundo: `src/world/chronicle.ts` registra, `src/diary.ts` mostra, `names.ts` dá os nomes (espécie nova precisa do seu). Com conta, vai para a tabela `logs` do Troven: é por ela, ou pelo texto do botão Copiar (gzip em base64), que se
-  sabe o que aconteceu no jogo real. Nenhuma cabeça o lê, e a página não revela o que não foi descoberto.
+- Diário dos Deuses (5.2). O objeto é único e permanente no mundo. Lugar só em `docs/segredos.md`. Nenhuma criatura o lê.
+  `src/world/chronicle.ts` separa páginas e diagnóstico. `src/diary.ts` filtra o que já aconteceu, `src/folio.ts` desenha e `src/names.ts` dá os nomes.
+  Silhueta para desconhecido, nome para espécie extinta. Nunca mostrar previsões, segredos ou localização de criaturas. O registro técnico vai para `logs` e só se copia na nuvem (gzip em base64).
 - `ERA`, em `src/saved.ts`, recomeça o mundo de todos uma vez: aumentar em cada atualização de número inteiro (5, 6, 7...; decisão do usuário), e fora disso só a pedido. Conserto nunca recomeça.
 - Mundo novo: último botão da pausa, com confirmação. Nunca apagar o mundo do usuário sozinho.
 - Fim do mundo (decisão do usuário): lado sem passagem é paredão inteiro (`seal`, em `src/world/build.ts`), e a câmera passa um pouco da beira (`RIM`).
@@ -167,7 +168,7 @@ O protagonista é um pinguim. Projeto pessoal e privado. Responda em português 
 - A lança na mão dos outros pinguins não tem contorno, como a do jogador (decisão do usuário; `bare`, em `src/life/ink.ts`).
 - O mapa é só um item: na mão, pelo botão de ação, e só com os lugares já visitados. Como achá-lo é segredo: nunca contar.
 - Todo texto que aparece no jogo é em **inglês** (decisão do usuário): diário, nomes (`src/names.ts`), materiais, rótulos. A conversa e os documentos seguem em português.
-- Na tela, ícones em vez de palavras, e nenhum número. As exceções são o lugar de examinar a lança, dentro do templo, e as contas da pausa (`src/pause.ts`), sempre sem palavras nem nome de criatura. Os ícones
+- Na tela, ícones em vez de palavras, e nenhum número. O Diário dos Deuses admite números e frases curtas em inglês. As outras exceções são o lugar de examinar a lança, dentro do templo, e as contas da pausa (`src/pause.ts`), sempre sem palavras nem nome de criatura. Os ícones
   são desenhados no canvas, em `src/hud.ts`.
 - O rosto de cada criatura nas estatísticas (`src/faces.ts`) segue o estilo dos ícones dos chefes do jogo antigo; criatura nova precisa do seu. Não descoberta, aparece apagada.
 - O Safari do iPhone não informa a bateria a PWAs; não recriar esse indicador.

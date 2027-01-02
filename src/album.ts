@@ -1,40 +1,10 @@
+import { GLYPHS } from './glyphs';
 import type { View } from './input';
 import type { Hero } from './life/hero';
 import { DESIGNS, type Origin } from './relics';
 import { SOULS, drawSoul } from './souls';
 
 const { round, min, max, floor, ceil, sin, abs } = Math;
-// Letras de cinco pontos na mesma grade do mundo. Sem depender de fontes do aparelho.
-const GLYPHS: Record<string, number[]> = {
-  A: [14, 17, 17, 31, 17, 17, 17],
-  B: [30, 17, 17, 30, 17, 17, 30],
-  C: [15, 16, 16, 16, 16, 16, 15],
-  D: [30, 17, 17, 17, 17, 17, 30],
-  E: [31, 16, 16, 30, 16, 16, 31],
-  F: [31, 16, 16, 30, 16, 16, 16],
-  G: [15, 16, 16, 23, 17, 17, 15],
-  H: [17, 17, 17, 31, 17, 17, 17],
-  I: [7, 2, 2, 2, 2, 2, 7],
-  J: [7, 1, 1, 1, 1, 17, 14],
-  K: [17, 18, 20, 24, 20, 18, 17],
-  L: [16, 16, 16, 16, 16, 16, 31],
-  M: [17, 27, 21, 21, 17, 17, 17],
-  N: [17, 25, 21, 21, 19, 17, 17],
-  O: [14, 17, 17, 17, 17, 17, 14],
-  P: [30, 17, 17, 30, 16, 16, 16],
-  Q: [14, 17, 17, 17, 21, 18, 13],
-  R: [30, 17, 17, 30, 20, 18, 17],
-  S: [15, 16, 16, 14, 1, 1, 30],
-  T: [31, 4, 4, 4, 4, 4, 4],
-  U: [17, 17, 17, 17, 17, 17, 14],
-  V: [17, 17, 17, 17, 17, 10, 4],
-  W: [17, 17, 17, 21, 21, 21, 10],
-  X: [17, 17, 10, 4, 10, 17, 17],
-  Y: [17, 17, 10, 4, 4, 4, 4],
-  Z: [31, 1, 2, 4, 8, 16, 31],
-  '.': [0, 0, 0, 0, 0, 3, 3],
-  ',': [0, 0, 0, 0, 3, 2, 4],
-};
 function layout(view: View, h: Hero) {
   const { safe, width, height } = view;
   const cols = width - safe.left - safe.right >= 344 ? 2 : 1;

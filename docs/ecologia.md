@@ -38,7 +38,7 @@ do patch 90 perde o excesso uma vez só, ao abrir; ficam os apex, os pinguins, o
 
 ## Morte
 
-A causa vai para o diário (quem matou, fome, água, fogo...). O cadáver é comida que apodrece (os grandes mais devagar);
+A causa vai para o registro técnico (quem matou, fome, água, fogo...). O cadáver é comida que apodrece (os grandes mais devagar);
 pedra, neve e luz não alimentam. Acabada a carne, ficam ossos por 7 dias. Caem o que levava, a lança e os materiais do
 corpo. Espécie sem quem a repovoe some de uma região, ou do mundo, para sempre.
 

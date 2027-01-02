@@ -91,17 +91,21 @@ volta atrás: quem ele matou continua morto.
 
 ### Pausa
 
-Para o jogo inteiro. Seis botões: voltar, som, estatísticas, diário, nuvem e mundo novo.
+Para o jogo inteiro. Há cinco botões para voltar, mudar o som, ver estatísticas, abrir a nuvem e começar um mundo novo.
 
 - **Estatísticas:** tempo jogado, vida mais longa, dia do mundo, mortes, criaturas vistas, mortas, almas, amigos,
   salas e regiões conhecidas, distância, tempo montado, espetos, arremessos, acertos, forjas, pulos, refeições,
   presentes e "nutts"; quem já o matou; e uma página de rostos, apagados para quem ainda não foi visto. Uma criatura só
   conta como vista de perto, com luz. Sem palavras nem nomes.
-- **Diário do mundo:** o que de fato aconteceu (mortes, nascimentos, tempo, extinções, donos de sala, o que o jogador
-  fez, erros), com "???" no que ele não descobriu (menos a espécie extinta no mundo inteiro, sem nem um ovo, que aparece pelo nome) e o raro em amarelo (apex ou rei morto, espécie extinta ou de volta,
-  alma, terremoto, eclipse). O botão Copiar leva o diário inteiro num texto (gzip em base64). Nenhum bicho o lê. O
-  aparelho guarda os últimos 1500 acontecimentos e 30 dias.
 - **Nuvem:** ver tecnico.md. **Mundo novo:** pede confirmação; vale em todos os aparelhos.
+
+### Diário dos Deuses
+
+Depois de encontrado, o livro fica junto da bolsa. Toque para abrir ou fechar. Arraste ou toque nos cantos inferiores para mudar de dia. A fita salta entre dias dourados. No teclado, use B, as setas e Enter. O mundo continua correndo.
+
+Cada folha conta os vivos, os nascimentos e as mortes. Até quatro gravuras contam o que aconteceu. Um brilho discreto anuncia um grande acontecimento. A silhueta guarda o nome de quem ainda não foi visto, salvo quando a espécie se extingue. Um traço indica uma conta que o mundo antigo já não guardava.
+
+Na tela da nuvem, **Copy** copia o registro técnico sem o exibir.
 
 ### Guardar
 
@@ -348,6 +352,10 @@ gelo, caveira, concha, cristal), só aparência. Só há as que o mundo começa 
 Um pano que só se vê na mão, aberto pelo botão de ação, com os lugares já visitados, só em ícones. O jogo não para;
 andar, lutar ou apanhar o fecha.
 
+### Diário dos Deuses
+
+Tem lugar próprio junto da bolsa desde a descoberta. Não ocupa a mão, não cai ao morrer e não entra em trocas. Só o mundo novo apaga a descoberta.
+
 ---
 
 <a id="docs-criaturas"></a>
@@ -478,7 +486,7 @@ por um tempo.
   entre iguais esperam.
 - **Conviver:** amizades, rivalidades, hierarquia (baixar a cabeça entre os do bando), troca de presentes,
   comida para quem está mal, socorro, luto.
-- **Território:** marca, defende e disputa; o bando que manda numa sala aparece no diário.
+- **Território:** marca, defende e disputa; o registro técnico guarda quem domina cada sala.
 - **Proteger-se do tempo:** da chuva, da cheia, do tremor, do frio e do calor; os de sono pesado não acordam à toa.
 - **Objetos:** pegam, guardam, levam, largam, trocam e roubam; quem rouba não espera ser visto.
 
@@ -549,7 +557,7 @@ do patch 90 perde o excesso uma vez só, ao abrir; ficam os apex, os pinguins, o
 
 ### Morte
 
-A causa vai para o diário (quem matou, fome, água, fogo...). O cadáver é comida que apodrece (os grandes mais devagar);
+A causa vai para o registro técnico (quem matou, fome, água, fogo...). O cadáver é comida que apodrece (os grandes mais devagar);
 pedra, neve e luz não alimentam. Acabada a carne, ficam ossos por 7 dias. Caem o que levava, a lança e os materiais do
 corpo. Espécie sem quem a repovoe some de uma região, ou do mundo, para sempre.
 
@@ -770,7 +778,7 @@ Publicado na Vercel a partir da `main`. PWA com service worker: a versão nova b
 | Mundo | `src/world/` |
 | Pintura | `src/screen.ts`, `src/paint/` |
 | Itens, forja, bolsa, almas | `src/items.ts`, `src/materials.ts`, `src/forge.ts`, `src/bag.ts`, `src/souls.ts`, `src/relics.ts`, `src/life/gifts.ts`, `src/album.ts` |
-| Pausa, contas, diário, nomes | `src/pause.ts`, `src/stats.ts`, `src/diary.ts`, `src/world/chronicle.ts`, `src/names.ts` |
+| Pausa, contas, diário, nomes | `src/pause.ts`, `src/stats.ts`, `src/diary.ts`, `src/folio.ts`, `src/glyphs.ts`, `src/report.ts`, `src/world/chronicle.ts`, `src/names.ts` |
 | Som | `src/sound.ts`, `src/ambience.ts` |
 | Guardar e nuvem | `src/saved.ts`, `src/cloud.ts`, `src/login.ts` |
 
@@ -789,7 +797,8 @@ registrado uma vez (`mishap.ts`) e o jogo segue.
 Supabase, projeto **Troven** (nunca o Aula nem o Noted). O aparelho manda; a nuvem é cópia, a cada 120 s, na pausa, ao sair
 e ao voltar. Do mesmo mundo, segue o que andou mais; recomeçado num aparelho, o recomeço vale em todos; o que perde vai
 para `spares` (os seis últimos). Só a primeira conta guarda; ela nasce sem confirmar e-mail (função `dono`). Mundo de
-versão mais nova não é trazido nem coberto. O diário vai também em aberto para a tabela `logs`.
+versão mais nova não é trazido nem coberto. O registro técnico vai também em aberto para a tabela `logs`. Na nuvem, Copy copia o diagnóstico em gzip e base64.
+- Na 5.2, `log.book` guarda descoberta, brilho, clima e páginas compactas. Mantém o dia atual, os últimos 30 completos e os dourados para sempre. Na ausência desse campo recupera o que restar dos 30 resumos e 1500 registros técnicos. A descoberta dispara um salvamento local. A era continua a mesma.
 
 ### Testes
 
@@ -3555,6 +3564,10 @@ do castelo. Só abre na mão e só mostra por onde você passou.
 | Eclipse | o eclipse |
 | Nó-cego | noite sem lua, ou noite de tempo muito ruim |
 
+### Diário dos Deuses
+
+O diário acompanha o mundo desde o primeiro dia. Só o jogador o encontra e lê. Nenhum animal o disputa ou usa os registros para tomar decisões.
+
 ---
 
 <a id="docs-segredos"></a>
@@ -3612,6 +3625,10 @@ Lutas simuladas contra apex, com a alma sozinha.
 - **fardo:** largar a lança com o botão secundário não funciona, porque `recall` a traz de volta na hora.
 - **Terminam em atordoar** (`bind`): mato, ursorei, coral, espiral, colosso, eclipse, leviata e nocego.
 - Os trios e as lutas na água não foram medidos. O pinguim simulado joga mal: serve para achar o que passa do ponto, e não para dizer qual alma é fraca.
+
+### 5.2 — Diário dos Deuses
+
+No castelo dos slugpenguins, na galeria inferior acessível do portão (`ca1`), em x 275 com o chão em y 448. Desça pelas cordas e siga pela galeria até o pequeno brilho. Basta encostar. Há um único exemplar por mundo.
 
 ---
 

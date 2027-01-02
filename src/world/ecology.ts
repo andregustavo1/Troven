@@ -91,6 +91,7 @@ export class World implements Realm {
     this.maps();
     this.relics();
     this.sow(1);
+    this.log.census(this.beings.values());
     // Os passos das salas não caem todos juntos.
     let i = 0;
     for (const f of this.fields.values()) f.next = this.time + (i++ / this.fields.size) * 3;
@@ -267,6 +268,9 @@ export class World implements Realm {
   /** Anda até `time`: as salas longe do jogador dão o passo quando chega a vez delas, poucas de cada vez. */
   step(time: number, budget = 3) {
     this.time = time;
+    this.log.observe(time,this.seed);
+    const midnight = Math.floor(time/DAY)>this.log.today.day;
+    if(midnight) this.log.look(time,this.seed,this.beings.values(),[...this.fields.keys()].map(id=>this.ground(id)),this.stats);
     for (let i = this.passing.length - 1; i >= 0; i--) if (this.passing[i]!.at <= time) this.arrive(this.passing.splice(i, 1)[0]!);
     for (; budget > 0; budget--) {
       let late: Field | null = null;
@@ -485,7 +489,8 @@ export class World implements Realm {
     w.hero = data.hero;
     for (const id of data.known ?? []) if (w.fields.has(id)) w.known.add(id);
     w.stats = unpacked(data.stats);
-    w.log.unpack(data.log);
+    if(data.log) w.log.unpack(data.log);
+    else w.log.today.day=Math.floor(w.time/DAY);
     w.aged = data.time;
     let i = 0;
     for (const f of w.fields.values()) {
@@ -516,6 +521,7 @@ export class World implements Realm {
       }
       w.beings.set(b.id, b);
     }
+    if(!data.log?.book) w.log.census(w.beings.values());
     w.widen(new Set(ROOMS.filter((r) => !data.rooms[r.id]).map((r) => r.id)), crossing);
     if (!data.sparse) w.part(crossing);
     for (const b of w.beings.values()) {

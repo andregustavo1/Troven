@@ -75,3 +75,7 @@ gelo, caveira, concha, cristal), só aparência. Só há as que o mundo começa 
 
 Um pano que só se vê na mão, aberto pelo botão de ação, com os lugares já visitados, só em ícones. O jogo não para;
 andar, lutar ou apanhar o fecha.
+
+## Diário dos Deuses
+
+Tem lugar próprio junto da bolsa desde a descoberta. Não ocupa a mão, não cai ao morrer e não entra em trocas. Só o mundo novo apaga a descoberta.

@@ -11,17 +11,17 @@ const ICON = ['.lllllll.', 'lllllllbk', 'bbbbbbbbk', 'bbbggbbbk', 'bkkggkkbk', '
 const LEATHER: Record<string, string> = { k: '#3a2218', b: '#8a5430', l: '#b5773f', g: '#f0c24a' };
 const SLOT = 17, GAP = 1, RING = 11;
 
-function layout({ width, safe }: View, extra: boolean) {
+function layout({ width, safe }: View, extra: boolean, book=false) {
   const long = SLOT + 7 + 7 * (SLOT + GAP) + 8 + RING * 2;
   const start = Math.round((width - long + safe.left - safe.right) / 2);
   const left = start + SLOT + 7;
-  const y = Math.round(safe.top) + 16 + (extra && width - safe.left - safe.right < long + 128 ? 26 : 0);
+  const y = Math.round(safe.top) + 16 + ((extra || book) && width - safe.left - safe.right < long + (extra && book ? 184 : 128) ? 26 : 0);
   return { button: { x: Math.round(width - safe.right - 20), y: Math.round(safe.top) + 15 }, belt: { x: start + (SLOT >> 1), y }, slots: Array.from({ length: 7 }, (_, i) => ({ x: left + i * (SLOT + GAP) + (SLOT >> 1), y })), hand: { x: start + long - RING, y } };
 }
 
 /** Um toque aqui é da bolsa? Se for, já faz o que ele pede. */
-export function tapBag(view: View, hero: Hero, x: number, y: number): boolean {
-  const { button, slots, hand, belt } = layout(view, !!hero.being.souls?.length);
+export function tapBag(view: View, hero: Hero, x: number, y: number, book=false): boolean {
+  const { button, slots, hand, belt } = layout(view, !!hero.being.souls?.length, book);
   const has = !!hero.being.souls?.length;
   if (has && Math.abs(x - button.x + 29) < 14.5 && Math.abs(y - button.y) < 14) {
     hero.album = !hero.album;
@@ -40,8 +40,8 @@ export function tapBag(view: View, hero: Hero, x: number, y: number): boolean {
   return true;
 }
 
-export function drawBag(ctx: CanvasRenderingContext2D, view: View, hero: Hero, time: number) {
-  const { button, slots, hand, belt } = layout(view, !!hero.being.souls?.length);
+export function drawBag(ctx: CanvasRenderingContext2D, view: View, hero: Hero, time: number, book=false) {
+  const { button, slots, hand, belt } = layout(view, !!hero.being.souls?.length, book);
   const { being, combat, bagged } = hero;
   const box = (x: number, y: number, w: number, h: number, color: string, alpha = 1) => { ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
   // A beira escura está sempre lá, em qualquer fundo.

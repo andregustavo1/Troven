@@ -26,6 +26,7 @@ npm run preview  # serve dist/, com service worker
 | Secundário: um toque guarda a lança nas costas, a traz de volta ou põe na bolsa o item da mão; segurar larga no chão o que está na mão. | botão da lança com a seta | K / G |
 | Subir em cipós e cordas (pulando perto de um, ele se agarra sozinho), nadar | direcional para cima ou para baixo | W S |
 | Entrar em tocas | insistir contra a boca, já encostado, ou bater nela duas vezes; segurar para cima bem nela também vale | A D ou W |
+| Diário dos Deuses, depois de encontrado | tocar no livro, arrastar ou tocar nos cantos, tocar na fita | B, setas, Enter |
 | Bolsa: 7 lugares e a mão; tocar num lugar troca com a mão | botão da bolsa, no alto | E, 1 a 7, Q |
 | Pausa: para o jogo, tira o som e mostra as estatísticas | botão da pausa, no alto | P ou Esc |
 
@@ -85,7 +86,7 @@ A documentação completa está em [`docs/`](docs/README.md), e o que cada criat
 - `src/input.ts`, `src/hud.ts`, `src/turn.ts`: toque, teclado, botões e a tela do celular em pé
 - `src/sound.ts`, `src/ambience.ts`, `src/sfx/`: efeitos e som de fundo (CC0; fontes em `src/sfx/CREDITOS.md`), montados por `tools/sfx.py`
 - `src/pause.ts`, `src/stats.ts`, `src/faces.ts`: a pausa, as contas do jogador e o rosto de cada criatura
-- `src/diary.ts`, `src/world/chronicle.ts`, `src/names.ts`: o diário do mundo (o registro, a página da pausa e os nomes)
+- `src/diary.ts`, `src/folio.ts`, `src/world/chronicle.ts`, `src/names.ts` e `src/report.ts` cuidam do livro e do diagnóstico
 - `src/mishap.ts`: um erro é registrado uma vez e o jogo segue
 - `src/saved.ts`, `src/cloud.ts`, `src/login.ts`: o mundo guardado no aparelho e na nuvem
 

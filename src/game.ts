@@ -1,5 +1,6 @@
 import { precious } from './items';
 import { setGrit } from './dust';
+import { Diary } from './diary';
 import { Forge } from './forge';
 import type { Bed, Mix } from './ambience';
 import { mishap } from './mishap';
@@ -81,10 +82,12 @@ export class Game implements Fx {
   /** As ondas de quem mexeu na água há pouco. */
   private ripples: { x: number; age: number; force: number }[] = [];
 
+  readonly diary: Diary;
   constructor(readonly world: World, private ears: Ears = () => () => {}) {
     const being = world.beings.get(world.hero) ?? this.settle();
     this.hero = new Hero(being);
     this.hero.stats = world.stats;
+    this.diary = new Diary(world,this.hero,rate=>this.ears('flap',{volume:0.48,rate,pan:0}));
     const born1 = !world.known.size;
     this.open(being.room);
     if (born1 || Number.isNaN(being.x)) this.lay(this.cradle());
@@ -179,6 +182,8 @@ export class Game implements Fx {
     stage.dust.update(dt);
     stage.debris.update(dt, stage.land);
     this.forge?.step(dt, hero);
+    if(hero.dead)this.diary.close();
+    else this.diary.discover();
     world.step(stage.time, 1);
     this.jot();
     this.stir();
@@ -409,6 +414,7 @@ export class Game implements Fx {
     for (const [i, q] of scene.pic.props.entries()) if (!q.front && screen.sees(q.x + q.w / 2, q.y + q.h / 2, max(q.w, q.h) / 2 + 16)) q.draw(put, time, sky.wind + (this.stirred[i]?.at ?? 0));
 
     this.forge?.draw(screen, time, hero);
+    this.diary.drawItem(screen);
     for (const b of world.bones.get(stage.id) ?? []) if (sees(b.x, b.y, 40)) drawBones(plot, b, time);
     for (const [i, f] of stage.fruits.entries()) if (sees(f.x, f.y, 70)) drawPlant(plot, f, time, sky.wind, sway.of(i));
     for (const c of stage.clutches) if (sees(c.x, c.y, 30)) drawClutch(plot, c, time);
